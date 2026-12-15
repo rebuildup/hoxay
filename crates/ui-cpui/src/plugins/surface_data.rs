@@ -34,9 +34,14 @@ use crate::git::{
     GIT_REMOTE_TIMEOUT_MS,
 };
 use crate::project_scripts::{
-    project_scripts_list_args, project_scripts_list_from_doc, project_scripts_run_args,
-    projects_capability_from_doc, projects_list_args, projects_list_from_doc, script_run_result_from_doc,
-    ProjectScript, ProjectSummary, ProjectsCapability, ProjectsCapabilityCache, PROJECTS_PLUGIN_ID,
+    classify_project_scripts_error, project_scripts_list_args, project_scripts_list_from_doc,
+    project_scripts_logs_args, project_scripts_results_args, project_scripts_run_args,
+    project_scripts_stop_args, projects_capability_from_doc, projects_list_args,
+    projects_list_from_doc, repo_ambiguous_repo_roots, script_logs_from_doc,
+    script_results_from_doc, script_run_result_from_doc, script_stop_from_doc, scripts_error_text,
+    ProjectScript, ProjectScriptsListResult, ProjectSummary, ProjectsCapability,
+    ProjectsCapabilityCache, ProjectsListResult, ScriptLogsResult, ScriptRun,
+    PROJECTS_PLUGIN_ID,
 };
 use crate::projects as projects_domain;
 use crate::checkpoints::{
@@ -402,6 +407,57 @@ enum PendingCall {
     /// `op` carries the argv inputs plus the notice/refresh context
     /// the result handler derives.
     ProjectsMutation { machine: String, op: ProjectsMutationOp },
+    /// `capability` probe for the open project-scripts surface's
+    /// `cap` prop — the `projectScriptsCapability` TTL-cache path
+    /// (shares `projects_capability_cache` with the projects
+    /// surface; both probe the same plugin contract).
+    ScriptsSurfaceCapability { machine: String },
+    /// `list` — the projects picker's registry read
+    /// (`fetchProjectsList`, no `--all`).
+    ScriptsProjectsList { machine: String },
+    /// `scripts results` — the runs picker's run-record read.
+    ScriptsRunsList { machine: String },
+    /// `scripts list <project> [--repo PATH]` — the scripts pane
+    /// read. `sig` is the effect signature the fetch was issued
+    /// under; the result drops when the signature has since moved
+    /// (the TS `cancelled` cleanup parity).
+    ScriptsScriptsList {
+        machine: String,
+        sig: ScriptsEffectSig,
+    },
+    /// `scripts logs <run-id>` — the run detail's bounded log tail.
+    /// Applies only while `run_id` is still the selected run's id
+    /// (the TS `cancelled` cleanup parity).
+    ScriptsLogs { machine: String, run_id: String },
+    /// `scripts run|stop` mutation — `op` carries the argv inputs.
+    ScriptsMutation { machine: String, op: ScriptsMutationOp },
+}
+
+/// The scripts-list effect signature — `(selected project id,
+/// effective repo, scripts supported, refresh key)`. Stored on the
+/// issued `PendingCall` so a stale response drops like the TS
+/// effect's `cancelled` flag.
+#[derive(Debug, Clone, PartialEq)]
+struct ScriptsEffectSig {
+    project_id: Option<String>,
+    repo: Option<String>,
+    supported: Option<bool>,
+    refresh_key: u64,
+}
+
+/// One issued project-scripts mutation — argv inputs captured at
+/// dispatch (`ProjectScriptsSurface.tsx` `runScript`/`stopRun`).
+#[derive(Debug)]
+enum ScriptsMutationOp {
+    /// `scripts run <project> <name> [--repo PATH] [--shell FAMILY]`.
+    Run {
+        project_id: String,
+        name: String,
+        repo: Option<String>,
+        shell: String,
+    },
+    /// `scripts stop <run-id>`.
+    Stop { run_id: String },
 }
 
 /// One issued projects mutation — argv inputs captured at dispatch
@@ -780,6 +836,94 @@ impl ProjectsUiState {
     }
 }
 
+/// `ProjectScriptsSurface` + section `useState` slots per machine —
+/// the surface-local state the canonical component owns
+/// (`ProjectScriptsSurface.tsx`). There is no shared store: every
+/// read is a per-surface `plugin_call` gated on the probed `cap`.
+#[derive(Debug)]
+pub struct ScriptsUiState {
+    cap: ProjectsCap,
+    /// Projects picker — `projectsResult`/`projectsError`/
+    /// `projectsLoading`.
+    projects: Option<ProjectsListResult>,
+    projects_error: Option<String>,
+    projects_loading: bool,
+    /// `selectedProjectId` — the explicit pick; the `loadProjects`
+    /// result handler keeps it valid-or-first like the TS
+    /// `setSelectedProjectId` updater.
+    selected_project_id: Option<String>,
+    /// `repoRoot` — the multi-repo pick; `effectiveRepo` derives it.
+    repo_root: Option<String>,
+    /// `shell` — `"auto"` default; only explicit families reach argv.
+    shell: String,
+    /// Scripts pane — `scriptsResult`/`scriptsError`/`scriptsLoading`
+    /// + the fixture's `busyName` extension.
+    scripts: Option<ProjectScriptsListResult>,
+    scripts_error: Option<String>,
+    scripts_loading: bool,
+    busy_name: Option<String>,
+    /// Runs pane — `runs`/`runsError`/`runsLoading`.
+    runs: Option<Vec<ScriptRun>>,
+    runs_error: Option<String>,
+    runs_loading: bool,
+    selected_run_id: Option<String>,
+    /// Run detail — `runLogs`/`runLogsError`/`runLogsLoading`.
+    logs: Option<ScriptLogsResult>,
+    logs_error: Option<String>,
+    logs_loading: bool,
+    stop_busy: bool,
+    /// `refreshKey` — bumped by Refresh-runs (`refreshAll`), every
+    /// successful `run`, and the runs-pane refresh; the runs and
+    /// scripts-list effects depend on it (the projects list effect
+    /// does not — `loadProjects` is called directly instead).
+    refresh_key: u64,
+    /// Last applied projects effect signature `listSupported`.
+    projects_sig: Option<Option<bool>>,
+    /// Last applied runs effect signature `(scriptsSupported,
+    /// refreshKey)`.
+    runs_sig: Option<(Option<bool>, u64)>,
+    /// Last applied scripts-list effect signature.
+    scripts_sig: Option<ScriptsEffectSig>,
+    /// Last applied project-reset effect signature — the resolved
+    /// `selectedProject?.id`.
+    reset_sig: Option<Option<String>>,
+    /// Last applied logs effect signature — the resolved
+    /// `detailRunId`.
+    logs_sig: Option<Option<String>>,
+}
+
+impl ScriptsUiState {
+    fn new() -> Self {
+        Self {
+            cap: ProjectsCap::Probing,
+            projects: None,
+            projects_error: None,
+            projects_loading: false,
+            selected_project_id: None,
+            repo_root: None,
+            shell: "auto".to_string(),
+            scripts: None,
+            scripts_error: None,
+            scripts_loading: false,
+            busy_name: None,
+            runs: None,
+            runs_error: None,
+            runs_loading: false,
+            selected_run_id: None,
+            logs: None,
+            logs_error: None,
+            logs_loading: false,
+            stop_busy: false,
+            refresh_key: 0,
+            projects_sig: None,
+            runs_sig: None,
+            scripts_sig: None,
+            reset_sig: None,
+            logs_sig: None,
+        }
+    }
+}
+
 /// Surface-local UI state for the sessions surface — the component's
 /// `useState` slots (`expandedId`, the pinned mutation dialog), keyed
 /// by right-panel scope so sibling scopes keep independent state.
@@ -996,6 +1140,11 @@ pub struct SurfaceDataHost {
     projects_capability_cache: ProjectsCapabilityCache,
     /// `pushNotice` queue — projects mutation/discover outcomes.
     projects_notices: Vec<AutomationsNotice>,
+    /// Project-scripts surface state per machine
+    /// (`ProjectScriptsSurface` + section `useState` port).
+    scripts_ui: HashMap<String, ScriptsUiState>,
+    /// `pushNotice` queue — scripts run/stop outcomes.
+    scripts_notices: Vec<AutomationsNotice>,
     /// `useGitStatus` store (`git.ts` port) — the context card's
     /// Version Control status slice; the git surface driver reuses it
     /// when that surface lands.
@@ -1421,6 +1570,24 @@ impl SurfaceDataHost {
             }
             PendingCall::ProjectsMutation { machine, op } => {
                 self.projects_mutation_result(&machine, op, frame, bridge);
+            }
+            PendingCall::ScriptsSurfaceCapability { machine } => {
+                self.scripts_surface_capability_result(&machine, frame, self.frame_now_ms);
+            }
+            PendingCall::ScriptsProjectsList { machine } => {
+                self.scripts_projects_result(&machine, frame);
+            }
+            PendingCall::ScriptsRunsList { machine } => {
+                self.scripts_runs_result(&machine, frame);
+            }
+            PendingCall::ScriptsScriptsList { machine, sig } => {
+                self.scripts_scripts_result(&machine, &sig, frame);
+            }
+            PendingCall::ScriptsLogs { machine, run_id } => {
+                self.scripts_logs_result(&machine, &run_id, frame);
+            }
+            PendingCall::ScriptsMutation { machine, op } => {
+                self.scripts_mutation_result(&machine, op, frame, bridge);
             }
             PendingCall::CardGitStatus { machine, pane_id } => {
                 self.card_git_status_result(&machine, &pane_id, frame);
@@ -7908,6 +8075,989 @@ impl SurfaceDataHost {
         props
     }
 
+    /* ------------------- project scripts surface (#1381) ---------------- */
+
+    /// The `Project` behind `selectedProjectId` — `None` when the
+    /// pick is unset or the list no longer carries it (the TS
+    /// `projectsResult?.projects.find` chain).
+    fn scripts_selected_project(
+        state: &ScriptsUiState,
+    ) -> Option<&ProjectSummary> {
+        let id = state.selected_project_id.as_deref()?;
+        state
+            .projects
+            .as_ref()?
+            .projects
+            .iter()
+            .find(|p| p.id == id)
+    }
+
+    /// `effectiveRepo` — `repoRoot` only for multi-repo projects;
+    /// single-repo projects never send `--repo` (the plugin defaults
+    /// to the first registered repo).
+    fn scripts_effective_repo(
+        multi_repo: bool,
+        repo_root: Option<&str>,
+    ) -> Option<String> {
+        if multi_repo {
+            repo_root.map(str::to_string)
+        } else {
+            None
+        }
+    }
+
+    /// `detailRunId` — the selected run's id resolved through the
+    /// runs list (`selectedRun?.run_id ?? null`).
+    fn scripts_detail_run_id(state: &ScriptsUiState) -> Option<String> {
+        let id = state.selected_run_id.as_deref()?;
+        state
+            .runs
+            .as_ref()?
+            .iter()
+            .find(|r| r.run_id == id)
+            .map(|r| r.run_id.clone())
+    }
+
+    /// Issue one scripts-surface read/mutation — the shared
+    /// `plugin_call` dispatch for `ensure_scripts`,
+    /// `scripts_action` and the mutation result's `loadRuns`.
+    fn scripts_issue(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        prefix: &str,
+        command: &str,
+        args: Vec<String>,
+        pending: PendingCall,
+    ) {
+        let id = self.call_id(prefix);
+        self.pending.insert(id.clone(), pending);
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: PROJECTS_PLUGIN_ID.to_string(),
+                command: command.to_string(),
+                args,
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `loadProjects` — the projects-picker fetch shared by the
+    /// support-gated effect, Refresh-projects and `refreshAll`.
+    fn scripts_load_projects(&mut self, bridge: &BridgeHost, machine: &str) {
+        if let Some(state) = self.scripts_ui.get_mut(machine) {
+            state.projects_loading = true;
+            state.projects_error = None;
+        }
+        self.scripts_issue(
+            bridge,
+            machine,
+            "scr-proj",
+            "list",
+            projects_list_args(false),
+            PendingCall::ScriptsProjectsList {
+                machine: machine.to_string(),
+            },
+        );
+    }
+
+    /// `loadRuns` — the runs-picker fetch shared by the
+    /// support+refreshKey-gated effect, `refreshAll`, `runScript`
+    /// success and `stopRun` success.
+    fn scripts_load_runs(&mut self, bridge: &BridgeHost, machine: &str) {
+        if let Some(state) = self.scripts_ui.get_mut(machine) {
+            state.runs_loading = true;
+            state.runs_error = None;
+        }
+        self.scripts_issue(
+            bridge,
+            machine,
+            "scr-runs",
+            "scripts",
+            project_scripts_results_args(None),
+            PendingCall::ScriptsRunsList {
+                machine: machine.to_string(),
+            },
+        );
+    }
+
+    /// Drive the open project-scripts surfaces — the
+    /// `ProjectScriptsSurface` mount + section `useEffect` port.
+    /// Called from the keep-mounted pump for every mounted
+    /// `"scripts"` surface.
+    pub fn ensure_scripts(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        self.scripts_ui
+            .entry(machine.to_string())
+            .or_insert_with(ScriptsUiState::new);
+
+        /// Reads to issue once the state pass finishes — `call_id`
+        /// needs `&mut self`, so they queue here.
+        enum Issue {
+            Capability,
+            ProjectsList,
+            RunsList,
+            ScriptsList { sig: ScriptsEffectSig },
+            Logs { run_id: String },
+        }
+        let mut issues = Vec::new();
+
+        {
+            let state = self.scripts_ui.get_mut(machine).unwrap();
+
+            // `useEffect(() => { projectScriptsCapability(machine)
+            // .then(setCap) }, [machine])` — the shared 30 s/10 s TTL
+            // cache + inflight dedup.
+            if matches!(state.cap, ProjectsCap::Probing) {
+                match self.projects_capability_cache.cached(machine, now_ms) {
+                    Some(Some(cap)) => state.cap = ProjectsCap::Ready(cap),
+                    Some(None) => state.cap = ProjectsCap::Unavailable,
+                    None => {
+                        if self.projects_capability_cache.begin_probe(machine) {
+                            issues.push(Issue::Capability);
+                        }
+                    }
+                }
+            }
+            let cap_state = Self::projects_cap_state(&state.cap);
+            let projects_supported =
+                projects_domain::projects_supports(&cap_state, "list");
+            let scripts_supported =
+                projects_domain::projects_supports(&cap_state, "scripts");
+
+            // Owned resolution snapshot — the `&ProjectSummary`
+            // cannot outlive the field mutations below.
+            let (resolved_id, first_repo_root, repo_count) = {
+                let resolved = Self::scripts_selected_project(state);
+                (
+                    resolved.map(|p| p.id.clone()),
+                    resolved
+                        .and_then(|p| p.repos.first())
+                        .map(|r| r.root.clone()),
+                    resolved.map(|p| p.repos.len()).unwrap_or(0),
+                )
+            };
+
+            // Project-reset effect — deps `[selectedProject?.id]`;
+            // runs before the scripts-list effect so `effectiveRepo`
+            // is already the new project's first root (the TS lets
+            // the stale-repo fetch fire then cancels it — same net
+            // result, one fewer wire call).
+            if state.reset_sig != Some(resolved_id.clone()) {
+                state.reset_sig = Some(resolved_id.clone());
+                state.repo_root = first_repo_root;
+                state.selected_run_id = None;
+                state.scripts = None;
+                state.scripts_error = None;
+                state.scripts_loading = false;
+                state.busy_name = None;
+                state.shell = "auto".to_string();
+            }
+
+            // Projects effect — deps `[projectsSupported]`; fires
+            // `loadProjects` when supported (no refreshKey dep).
+            if state.projects_sig != Some(projects_supported) {
+                state.projects_sig = Some(projects_supported);
+                if projects_supported == Some(true) {
+                    issues.push(Issue::ProjectsList);
+                }
+            }
+
+            // Runs effect — deps `[scriptsSupported, refreshKey]`;
+            // `loadRuns` clears the error + sets loading but keeps
+            // the previous runs visible while refetching.
+            let runs_sig = (scripts_supported, state.refresh_key);
+            if state.runs_sig != Some(runs_sig) {
+                state.runs_sig = Some(runs_sig);
+                if scripts_supported == Some(true) {
+                    issues.push(Issue::RunsList);
+                }
+            }
+
+            // Scripts-list effect — deps `[selectedProject?.id,
+            // effectiveRepo, scriptsSupported, refreshKey]`; clears
+            // the slot on every dep change like the TS.
+            let effective_repo =
+                Self::scripts_effective_repo(repo_count > 1, state.repo_root.as_deref());
+            let scripts_sig = ScriptsEffectSig {
+                project_id: resolved_id.clone(),
+                repo: effective_repo.clone(),
+                supported: scripts_supported,
+                refresh_key: state.refresh_key,
+            };
+            if state.scripts_sig.as_ref() != Some(&scripts_sig) {
+                state.scripts_sig = Some(scripts_sig.clone());
+                state.scripts = None;
+                state.scripts_error = None;
+                state.scripts_loading = false;
+                if resolved_id.is_some() && scripts_supported == Some(true) {
+                    state.scripts_loading = true;
+                    issues.push(Issue::ScriptsList { sig: scripts_sig });
+                }
+            }
+
+            // Logs effect — deps `[detailRunId]`; clears the slot on
+            // every change like the TS.
+            let detail_run_id = Self::scripts_detail_run_id(state);
+            if state.logs_sig.as_ref() != Some(&detail_run_id) {
+                state.logs_sig = Some(detail_run_id.clone());
+                state.logs = None;
+                state.logs_error = None;
+                state.logs_loading = false;
+                if let Some(run_id) = detail_run_id {
+                    state.logs_loading = true;
+                    issues.push(Issue::Logs { run_id });
+                }
+            }
+        }
+
+        for issue in issues {
+            match issue {
+                Issue::Capability => {
+                    self.scripts_issue(
+                        bridge,
+                        machine,
+                        "scr-cap",
+                        "capability",
+                        vec![],
+                        PendingCall::ScriptsSurfaceCapability {
+                            machine: machine.to_string(),
+                        },
+                    );
+                }
+                Issue::ProjectsList => self.scripts_load_projects(bridge, machine),
+                Issue::RunsList => self.scripts_load_runs(bridge, machine),
+                Issue::ScriptsList { sig } => {
+                    let Some(project_id) = sig.project_id.clone() else {
+                        continue;
+                    };
+                    let args =
+                        project_scripts_list_args(&project_id, sig.repo.as_deref());
+                    self.scripts_issue(
+                        bridge,
+                        machine,
+                        "scr-list",
+                        "scripts",
+                        args,
+                        PendingCall::ScriptsScriptsList {
+                            machine: machine.to_string(),
+                            sig,
+                        },
+                    );
+                }
+                Issue::Logs { run_id } => {
+                    self.scripts_issue(
+                        bridge,
+                        machine,
+                        "scr-logs",
+                        "scripts",
+                        project_scripts_logs_args(&run_id),
+                        PendingCall::ScriptsLogs {
+                            machine: machine.to_string(),
+                            run_id,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    /// Route one `click:*` event from the mounted scripts surface —
+    /// the `onClick`/`onRefresh` dispatch port
+    /// (`ProjectScriptsSurface.tsx`).
+    pub fn scripts_action(&mut self, bridge: &BridgeHost, machine: &str, event: &str) {
+        /// What to issue after the state mutation.
+        enum Dispatch {
+            ProjectsList,
+            RunsList,
+            Mutation(ScriptsMutationOp),
+        }
+        let mut dispatches: Vec<Dispatch> = Vec::new();
+        {
+            let Some(state) = self.scripts_ui.get_mut(machine) else {
+                return;
+            };
+            if let Some(id) = event.strip_prefix("click:project-select:") {
+                if !id.is_empty() {
+                    state.selected_project_id = Some(id.to_string());
+                }
+                return;
+            }
+            if let Some(run_id) = event.strip_prefix("click:run-select:") {
+                if run_id.is_empty() {
+                    return;
+                }
+                // `setSelectedRunId(prev => prev === run.run_id ?
+                // null : run.run_id)` — row click toggles.
+                state.selected_run_id = if state.selected_run_id.as_deref()
+                    == Some(run_id)
+                {
+                    None
+                } else {
+                    Some(run_id.to_string())
+                };
+                return;
+            }
+            match event {
+                "click:Refresh projects:refresh-projects" => {
+                    // `onRefreshProjects={loadProjects}`.
+                    state.projects_loading = true;
+                    state.projects_error = None;
+                    dispatches.push(Dispatch::ProjectsList);
+                }
+                "click:Refresh runs:refresh-runs" => {
+                    // `onRefreshRuns={refreshAll}` — refreshKey++ +
+                    // loadProjects + loadRuns; the key bump also
+                    // retriggers the scripts/runs effects next
+                    // ensure (the TS double-fetches runs the same
+                    // way).
+                    state.refresh_key += 1;
+                    state.projects_loading = true;
+                    state.projects_error = None;
+                    state.runs_loading = true;
+                    state.runs_error = None;
+                    dispatches.push(Dispatch::ProjectsList);
+                    dispatches.push(Dispatch::RunsList);
+                }
+                _ => {
+                    if let Some(name) = event.strip_prefix("click:Run:") {
+                        if name.is_empty() {
+                            return;
+                        }
+                        // `runScript` — needs the resolved project;
+                        // `busyName` is per-script so different
+                        // scripts may overlap like the TS.
+                        let Some(project) =
+                            Self::scripts_selected_project(state)
+                        else {
+                            return;
+                        };
+                        let project_id = project.id.clone();
+                        let repo = Self::scripts_effective_repo(
+                            project.repos.len() > 1,
+                            state.repo_root.as_deref(),
+                        );
+                        let shell = state.shell.clone();
+                        state.busy_name = Some(name.to_string());
+                        dispatches.push(Dispatch::Mutation(ScriptsMutationOp::Run {
+                            project_id,
+                            name: name.to_string(),
+                            repo,
+                            shell,
+                        }));
+                    } else if let Some(run_id) = event.strip_prefix("click:Stop:") {
+                        if run_id.is_empty() || state.stop_busy {
+                            return;
+                        }
+                        state.stop_busy = true;
+                        dispatches.push(Dispatch::Mutation(ScriptsMutationOp::Stop {
+                            run_id: run_id.to_string(),
+                        }));
+                    }
+                }
+            }
+        }
+        for dispatch in dispatches {
+            match dispatch {
+                Dispatch::ProjectsList => self.scripts_load_projects(bridge, machine),
+                Dispatch::RunsList => self.scripts_load_runs(bridge, machine),
+                Dispatch::Mutation(op) => {
+                    let (command, args) = match &op {
+                        ScriptsMutationOp::Run {
+                            project_id,
+                            name,
+                            repo,
+                            shell,
+                        } => (
+                            "scripts".to_string(),
+                            project_scripts_run_args(
+                                project_id,
+                                name,
+                                repo.as_deref(),
+                                Some(shell.as_str()),
+                            ),
+                        ),
+                        ScriptsMutationOp::Stop { run_id } => (
+                            "scripts".to_string(),
+                            project_scripts_stop_args(run_id),
+                        ),
+                    };
+                    self.scripts_issue(
+                        bridge,
+                        machine,
+                        "scr-mut",
+                        &command,
+                        args,
+                        PendingCall::ScriptsMutation {
+                            machine: machine.to_string(),
+                            op,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    /// Prune per-machine scripts state with the machine set —
+    /// mirrors `projects_sync_machines` (the shared capability cache
+    /// is pruned there).
+    pub fn scripts_sync_machines(&mut self, bridge: &BridgeHost, _now_ms: u64) {
+        let keep: HashSet<String> = bridge
+            .machines
+            .iter()
+            .filter_map(|m| m.id.clone())
+            .collect();
+        self.scripts_ui.retain(|m, _| keep.contains(m));
+    }
+
+    /// `pushNotice` queue — scripts run/stop outcomes.
+    pub fn take_scripts_notices(&mut self) -> Vec<AutomationsNotice> {
+        std::mem::take(&mut self.scripts_notices)
+    }
+
+    /// The `plugin_call` error → surface `*Error`/`pushNotice` text —
+    /// the `classifyProjectScriptsError` → `projectsErrorText`
+    /// chain (`ProjectScriptsSurface.tsx` tables, distinct wording
+    /// from the projects registry surface).
+    fn scripts_frame_error_text(frame: &RpcResultFrame) -> String {
+        let (code, detail) = rpc_error_parts(frame);
+        let fields = frame
+            .error
+            .as_ref()
+            .and_then(|e| e.get("fields"))
+            .filter(|f| f.is_object());
+        scripts_error_text(&classify_project_scripts_error(
+            &code, &detail, fields,
+        ))
+    }
+
+    /// `ok` + unparseable doc → the `plugin_bad_output` classification
+    /// (the TS `badOutput(command)` message shape).
+    fn scripts_bad_output_text(what: &str) -> String {
+        scripts_error_text(&classify_project_scripts_error(
+            projects_domain::PLUGIN_BAD_OUTPUT,
+            &format!("projects plugin returned an unrecognized {what} document"),
+            None,
+        ))
+    }
+
+    /// `capability` result — shared-cache write + `setCap` parity.
+    /// A failed or unparseable probe maps to `cap: null`
+    /// (`Unavailable`).
+    fn scripts_surface_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        now_ms: u64,
+    ) {
+        self.projects_capability_cache.end_probe(machine);
+        let parsed = if frame.ok {
+            frame
+                .result
+                .as_ref()
+                .and_then(projects_capability_from_doc)
+        } else {
+            None
+        };
+        self.projects_capability_cache
+            .cache(machine, parsed.clone(), now_ms);
+        if let Some(state) = self.scripts_ui.get_mut(machine) {
+            state.cap = match parsed {
+                Some(cap) => ProjectsCap::Ready(cap),
+                None => ProjectsCap::Unavailable,
+            };
+        }
+    }
+
+    /// `list` result — `setProjectsResult`/`setProjectsError`/
+    /// `setProjectsLoading` + the `setSelectedProjectId` validity
+    /// fallback parity; a failed or unparseable response clears the
+    /// result.
+    fn scripts_projects_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        let Some(state) = self.scripts_ui.get_mut(machine) else {
+            return;
+        };
+        state.projects_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(projects_list_from_doc)
+            {
+                Some(result) => {
+                    // `prev !== null && list.some(p => p.id ===
+                    // prev) ? prev : (first?.id ?? null)`.
+                    let keep = state
+                        .selected_project_id
+                        .as_deref()
+                        .map(|id| result.projects.iter().any(|p| p.id == id))
+                        .unwrap_or(false);
+                    if !keep {
+                        state.selected_project_id = result
+                            .projects
+                            .first()
+                            .map(|p| p.id.clone());
+                    }
+                    state.projects = Some(result);
+                    state.projects_error = None;
+                }
+                None => {
+                    state.projects = None;
+                    state.projects_error = Some(Self::scripts_bad_output_text("list"));
+                }
+            }
+        } else {
+            state.projects = None;
+            state.projects_error = Some(Self::scripts_frame_error_text(frame));
+        }
+    }
+
+    /// `scripts results` result — `setRuns(result.runs)` parity; a
+    /// failed or unparseable response clears the runs.
+    fn scripts_runs_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        let Some(state) = self.scripts_ui.get_mut(machine) else {
+            return;
+        };
+        state.runs_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(script_results_from_doc)
+            {
+                Some(result) => {
+                    state.runs = Some(result.runs);
+                    state.runs_error = None;
+                }
+                None => {
+                    state.runs = None;
+                    state.runs_error = Some(Self::scripts_bad_output_text("results"));
+                }
+            }
+        } else {
+            state.runs = None;
+            state.runs_error = Some(Self::scripts_frame_error_text(frame));
+        }
+    }
+
+    /// `scripts list` result — applies only while the issued effect
+    /// signature is still current (the TS `cancelled` cleanup
+    /// parity); a dropped response leaves the newer fetch's slots
+    /// untouched.
+    fn scripts_scripts_result(
+        &mut self,
+        machine: &str,
+        sig: &ScriptsEffectSig,
+        frame: &RpcResultFrame,
+    ) {
+        let Some(state) = self.scripts_ui.get_mut(machine) else {
+            return;
+        };
+        if state.scripts_sig.as_ref() != Some(sig) {
+            return;
+        }
+        state.scripts_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(project_scripts_list_from_doc)
+            {
+                Some(result) => {
+                    state.scripts = Some(result);
+                    state.scripts_error = None;
+                }
+                None => {
+                    state.scripts = None;
+                    state.scripts_error =
+                        Some(Self::scripts_bad_output_text("scripts list"));
+                }
+            }
+        } else {
+            state.scripts = None;
+            state.scripts_error = Some(Self::scripts_frame_error_text(frame));
+        }
+    }
+
+    /// `scripts logs` result — applies only while `run_id` is still
+    /// the selected run's id (the TS `cancelled` cleanup parity).
+    fn scripts_logs_result(
+        &mut self,
+        machine: &str,
+        run_id: &str,
+        frame: &RpcResultFrame,
+    ) {
+        let Some(state) = self.scripts_ui.get_mut(machine) else {
+            return;
+        };
+        if Self::scripts_detail_run_id(state).as_deref() != Some(run_id) {
+            return;
+        }
+        state.logs_loading = false;
+        if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(script_logs_from_doc)
+            {
+                Some(result) => {
+                    state.logs = Some(result);
+                    state.logs_error = None;
+                }
+                None => {
+                    state.logs = None;
+                    state.logs_error =
+                        Some(Self::scripts_bad_output_text("logs"));
+                }
+            }
+        } else {
+            state.logs = None;
+            state.logs_error = Some(Self::scripts_frame_error_text(frame));
+        }
+    }
+
+    /// `STOP_ACTION_LABELS` — the stop-outcome summary labels.
+    fn scripts_stop_action_label(action: &str) -> &str {
+        match action {
+            "stopped" => "stopped",
+            "already_finished" => "already finished",
+            "pane_gone" => "pane already gone",
+            "stale_pane" => "stale pane — not owned, untouched",
+            "stop_unconfirmed" => "stop unconfirmed",
+            _ => action,
+        }
+    }
+
+    /// Mutation result — the `runScript`/`stopRun` port. Success
+    /// pushes the info notice and refreshes runs (`run` additionally
+    /// bumps `refreshKey` for the scripts-list effect); failure
+    /// pushes the classified error notice (`repo_ambiguous` appends
+    /// the contract `fields.repos` candidates, falling back to the
+    /// project's registered roots — issue #257) and clears busy
+    /// without refreshing.
+    fn scripts_mutation_result(
+        &mut self,
+        machine: &str,
+        op: ScriptsMutationOp,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        /// What the parsed doc carries — the started run record or
+        /// the stop outcomes.
+        enum Parsed {
+            Run(Box<ScriptRun>),
+            Stop(Vec<crate::project_scripts::ScriptRunOutcome>),
+        }
+
+        let parsed: Option<Parsed> = if !frame.ok {
+            None
+        } else {
+            let doc = frame.result.clone().unwrap_or(Value::Null);
+            match &op {
+                ScriptsMutationOp::Run { .. } => script_run_result_from_doc(&doc)
+                    .and_then(|d| d.run)
+                    .map(|r| Parsed::Run(Box::new(r))),
+                ScriptsMutationOp::Stop { .. } => {
+                    script_stop_from_doc(&doc).map(|d| Parsed::Stop(d.outcomes))
+                }
+            }
+        };
+
+        let Some(state) = self.scripts_ui.get_mut(machine) else {
+            return;
+        };
+
+        match parsed {
+            Some(Parsed::Run(started)) => {
+                // `runScript` success — `Started "{name}"` notice
+                // with the returned `result` verbatim, refreshKey++
+                // (scripts-list effect) + loadRuns.
+                let ScriptsMutationOp::Run { name, .. } = &op else {
+                    return;
+                };
+                let shown = started
+                    .script
+                    .as_ref()
+                    .and_then(|s| s.name.clone())
+                    .unwrap_or_else(|| name.clone());
+                self.scripts_notices.push((
+                    "info",
+                    format!("Started \"{shown}\""),
+                    Some(started.result.clone()),
+                ));
+                state.busy_name = None;
+                state.refresh_key += 1;
+                self.scripts_load_runs(bridge, machine);
+            }
+            Some(Parsed::Stop(outcomes)) => {
+                // `stopRun` success — `Stop requested` notice with
+                // the per-outcome summary, then loadRuns (no
+                // refreshKey bump in the TS).
+                let summary = outcomes
+                    .iter()
+                    .map(|o| {
+                        format!(
+                            "{}: {}",
+                            o.run.run_id,
+                            Self::scripts_stop_action_label(&o.action)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                self.scripts_notices.push((
+                    "info",
+                    "Stop requested".to_string(),
+                    if summary.is_empty() {
+                        None
+                    } else {
+                        Some(summary)
+                    },
+                ));
+                state.stop_busy = false;
+                self.scripts_load_runs(bridge, machine);
+            }
+            None => {
+                // Failure — classified error notice, busy cleared,
+                // no refresh (`runScript`/`stopRun` catch parity).
+                let title = match &op {
+                    ScriptsMutationOp::Run { .. } => "Could not run script",
+                    ScriptsMutationOp::Stop { .. } => "Could not stop script run",
+                }
+                .to_string();
+                let body = if frame.ok {
+                    Some(match &op {
+                        ScriptsMutationOp::Run { .. } => {
+                            Self::scripts_bad_output_text("scripts run")
+                        }
+                        ScriptsMutationOp::Stop { .. } => {
+                            Self::scripts_bad_output_text("scripts stop")
+                        }
+                    })
+                } else {
+                    let (code, detail) = rpc_error_parts(frame);
+                    let fields = frame
+                        .error
+                        .as_ref()
+                        .and_then(|e| e.get("fields"))
+                        .filter(|f| f.is_object());
+                    let classified =
+                        classify_project_scripts_error(&code, &detail, fields);
+                    let mut text = scripts_error_text(&classified);
+                    if let crate::project_scripts::ProjectsError::Plugin {
+                        code, ..
+                    } = &classified
+                    {
+                        if code == "repo_ambiguous" {
+                            // Issue #257 — contract `fields.repos`
+                            // first, registered roots as the
+                            // pre-fields fallback.
+                            let candidates = repo_ambiguous_repo_roots(fields)
+                                .or_else(|| {
+                                    Self::scripts_selected_project(state).map(|p| {
+                                        p.repos
+                                            .iter()
+                                            .map(|r| r.root.clone())
+                                            .collect::<Vec<_>>()
+                                    })
+                                })
+                                .unwrap_or_default();
+                            if !candidates.is_empty() {
+                                text.push_str(&format!(
+                                    " — candidates: {}",
+                                    candidates.join(", ")
+                                ));
+                            }
+                        }
+                    }
+                    Some(text)
+                };
+                self.scripts_notices.push(("error", title, body));
+                match &op {
+                    ScriptsMutationOp::Run { .. } => state.busy_name = None,
+                    ScriptsMutationOp::Stop { .. } => state.stop_busy = false,
+                }
+            }
+        }
+    }
+
+    /// Serialize one picker `ProjectSummary` — the fixture's
+    /// snake_case shape (`remote` optional → `null`).
+    fn scripts_project_json(p: &ProjectSummary) -> Value {
+        json!({
+            "id": p.id.as_str(),
+            "title": p.title.as_str(),
+            "repos": p
+                .repos
+                .iter()
+                .map(|r| {
+                    json!({
+                        "root": r.root.as_str(),
+                        "remote": r.remote.as_deref(),
+                    })
+                })
+                .collect::<Vec<_>>(),
+            "pinned": p.pinned,
+            "archived": p.archived,
+        })
+    }
+
+    fn scripts_projects_json(list: &ProjectsListResult) -> Value {
+        json!({
+            "projects": list
+                .projects
+                .iter()
+                .map(Self::scripts_project_json)
+                .collect::<Vec<_>>(),
+            "generated_at": list.generated_at.as_deref(),
+        })
+    }
+
+    /// Serialize one resolved `ProjectScript` — the fixture's
+    /// camelCase TS shape (`runOnWorktreeCreate`, `asyncRun`, …).
+    fn scripts_script_json(s: &ProjectScript) -> Value {
+        json!({
+            "id": s.id.as_str(),
+            "name": s.name.as_str(),
+            "command": s.command.as_str(),
+            "icon": s.icon.as_deref(),
+            "runOnWorktreeCreate": s.run_on_worktree_create,
+            "runOnSettle": s.run_on_settle,
+            "stopOnSettle": s.stop_on_settle,
+            "asyncRun": s.async_run,
+            "previewUrl": s.preview_url.as_deref(),
+            "autoOpenPreview": s.auto_open_preview,
+            "source": s.source.as_str(),
+        })
+    }
+
+    fn scripts_list_json(result: &ProjectScriptsListResult) -> Value {
+        json!({
+            "project_id": result.project_id.as_deref(),
+            "repo_root": result.repo_root.as_deref(),
+            "scripts": result
+                .scripts
+                .iter()
+                .map(Self::scripts_script_json)
+                .collect::<Vec<_>>(),
+            "generated_at": result.generated_at.as_deref(),
+        })
+    }
+
+    /// Serialize one `ScriptRun` — the fixture's snake_case domain
+    /// shape (schema v2 + #67 shell fields).
+    fn scripts_run_json(r: &ScriptRun) -> Value {
+        json!({
+            "run_id": r.run_id.as_str(),
+            "project_id": r.project_id.as_deref(),
+            "script": r.script.as_ref().map(|s| json!({
+                "id": s.id.as_deref(),
+                "name": s.name.as_deref(),
+                "command": s.command.as_deref(),
+                "source": s.source.as_deref(),
+            })),
+            "repo": r.repo.as_ref().map(|s| json!({
+                "root": s.root.as_deref(),
+                "remote": s.remote.as_deref(),
+            })),
+            "pane_id": r.pane_id.as_deref(),
+            "workspace_id": r.workspace_id.as_deref(),
+            "tab_id": r.tab_id.as_deref(),
+            "cwd": r.cwd.as_deref(),
+            "command_line": r.command_line.as_deref(),
+            "script_path": r.script_path.as_deref(),
+            "started_at": r.started_at.as_deref(),
+            "finished_at": r.finished_at.as_deref(),
+            "exit_code": r.exit_code,
+            "result": r.result.as_str(),
+            "host": r.host.as_deref(),
+            "session_key": r.session_key.as_deref(),
+            "stop_requested_at": r.stop_requested_at.as_deref(),
+            "shell_family": r.shell_family.as_deref(),
+            "shell_source": r.shell_source.as_deref(),
+            "log_path": r.log_path.as_deref(),
+            "error": r.error.as_deref(),
+        })
+    }
+
+    fn scripts_logs_json(result: &ScriptLogsResult) -> Value {
+        json!({
+            "run_id": result.run_id.as_str(),
+            "run": result.run.as_ref().map(Self::scripts_run_json),
+            "log_path": result.log_path.as_deref(),
+            "log": result.log.as_deref(),
+            "generated_at": result.generated_at.as_deref(),
+        })
+    }
+
+    /// The `scripts` surface props — the `ProjectScriptsSurface`
+    /// prop envelope the fixture consumes. `cap` stays absent while
+    /// probing (the fixture's tri-state), `null` on boundary
+    /// failure, object when ready; `selectedProjectId` is always
+    /// present (`null` = none selected, matching the TS container).
+    pub fn scripts_props(&self, machine: &str) -> Value {
+        let Some(state) = self.scripts_ui.get(machine) else {
+            return json!({ "machine": machine });
+        };
+        let mut props = json!({
+            "machine": machine,
+            "selectedProjectId": state.selected_project_id.as_deref(),
+            "repoRoot": state.repo_root.as_deref(),
+            "shell": state.shell.as_str(),
+            "stopBusy": state.stop_busy,
+            "selectedRunId": state.selected_run_id.as_deref(),
+            "projects": {
+                "result": state.projects.as_ref().map(Self::scripts_projects_json),
+                "loading": state.projects_loading,
+                "error": state.projects_error.as_deref(),
+            },
+            "scripts": {
+                "result": state.scripts.as_ref().map(Self::scripts_list_json),
+                "loading": state.scripts_loading,
+                "error": state.scripts_error.as_deref(),
+                "busyName": state.busy_name.as_deref(),
+            },
+            "runs": {
+                "runs": state.runs.as_ref().map(|runs| {
+                    runs.iter()
+                        .map(Self::scripts_run_json)
+                        .collect::<Vec<_>>()
+                }),
+                "loading": state.runs_loading,
+                "error": state.runs_error.as_deref(),
+            },
+            "runLogs": {
+                "result": state.logs.as_ref().map(Self::scripts_logs_json),
+                "loading": state.logs_loading,
+                "error": state.logs_error.as_deref(),
+            },
+        });
+        match &state.cap {
+            ProjectsCap::Probing => {}
+            ProjectsCap::Unavailable => props["cap"] = Value::Null,
+            ProjectsCap::Ready(cap) => {
+                let mut commands: Vec<&str> =
+                    cap.commands.iter().map(String::as_str).collect();
+                let mut mutations: Vec<&str> = cap
+                    .mutation_commands
+                    .iter()
+                    .map(String::as_str)
+                    .collect();
+                commands.sort_unstable();
+                mutations.sort_unstable();
+                props["cap"] = json!({
+                    "contractOk": cap.contract_ok,
+                    "contract": cap.contract.as_str(),
+                    "commands": commands,
+                    "mutationCommands": mutations,
+                    "readOnly": cap.read_only,
+                });
+            }
+        }
+        props
+    }
+
     /* ----------------- context card slices (#390/#567) ----------------- */
 
     /// `useGitStatus` TTL — the hook's default `ttlMs` (15 s).
@@ -10535,5 +11685,313 @@ mod tests {
             .values()
             .any(|p| matches!(p, PendingCall::ProjectsMutation { op: ProjectsMutationOp::DiscoverRegister { root }, .. } if root == "/repo/x")));
         assert_eq!(host.projects_props("m1")["discover"]["busyRoot"], json!("/repo/x"));
+    }
+
+    /* ------------------- project scripts surface ------------------- */
+
+    fn scripts_cap_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "commands": ["capability", "list", "scripts"],
+            "mutation_commands": ["scripts run", "scripts stop"],
+            "read_only": false,
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn scripts_projects_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "list",
+            "projects": [{
+                "id": "hoxay",
+                "title": "hoxay",
+                "repos": [{"root": "/repo/hoxay", "remote": "github.com/rebuildup/hoxay"}],
+                "pinned": false,
+                "archived": false
+            }],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn scripts_list_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "scripts list",
+            "project_id": "hoxay",
+            "repo_root": "/repo/hoxay",
+            "scripts": [{
+                "id": "dev",
+                "name": "dev",
+                "command": "bun run dev",
+                "icon": null,
+                "run_on_worktree_create": false,
+                "run_on_settle": false,
+                "stop_on_settle": false,
+                "async_run": false,
+                "preview_url": null,
+                "auto_open_preview": false,
+                "source": "t3.json"
+            }],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn scripts_run_doc(run_id: &str, result: &str) -> Value {
+        json!({
+            "run_id": run_id,
+            "project_id": "hoxay",
+            "script": {"id": "dev", "name": "dev", "command": "bun run dev", "source": "t3.json"},
+            "repo": {"root": "/repo/hoxay", "remote": null},
+            "result": result,
+            "started_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn scripts_results_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.projects/v1",
+            "command": "scripts results",
+            "project_id": null,
+            "runs": [scripts_run_doc("run-1", "success")],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    /// Drive ensure → capability → projects+runs results so the
+    /// surface reaches ready+listed+auto-selected state.
+    fn scripts_ready_host() -> (SurfaceDataHost, BridgeHost) {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsSurfaceCapability { .. })));
+        host.scripts_surface_capability_result("m1", &frame(true, scripts_cap_doc()), 1000);
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsProjectsList { .. })));
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsRunsList { .. })));
+        host.scripts_projects_result("m1", &frame(true, scripts_projects_doc()));
+        host.scripts_runs_result("m1", &frame(true, scripts_results_doc()));
+        // Auto-select landed → next ensure issues the scripts list.
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsScriptsList { .. })));
+        host.scripts_scripts_result(
+            "m1",
+            &ScriptsEffectSig {
+                project_id: Some("hoxay".to_string()),
+                repo: None,
+                supported: Some(true),
+                refresh_key: 0,
+            },
+            &frame(true, scripts_list_doc()),
+        );
+        (host, bridge)
+    }
+
+    #[test]
+    fn scripts_props_probing_has_no_cap_key() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        host.ensure_scripts(&bridge, "m1", 1000);
+        let props = host.scripts_props("m1");
+        assert_eq!(props["machine"], json!("m1"));
+        // `cap` absent while probing — the fixture's tri-state.
+        assert!(props.get("cap").is_none());
+        assert_eq!(props["selectedProjectId"], Value::Null);
+    }
+
+    #[test]
+    fn scripts_capability_failure_maps_to_null_cap() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::for_test();
+        host.ensure_scripts(&bridge, "m1", 1000);
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_error", "message": "boom"}));
+        host.scripts_surface_capability_result("m1", &f, 1000);
+        let props = host.scripts_props("m1");
+        assert_eq!(props["cap"], Value::Null);
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(!host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsProjectsList { .. })));
+    }
+
+    #[test]
+    fn scripts_list_result_feeds_props_and_auto_selects() {
+        let (host, _bridge) = scripts_ready_host();
+        let props = host.scripts_props("m1");
+        assert_eq!(props["projects"]["result"]["projects"][0]["id"], json!("hoxay"));
+        // `loadProjects` fallback — first project auto-selected.
+        assert_eq!(props["selectedProjectId"], json!("hoxay"));
+        assert_eq!(props["scripts"]["result"]["scripts"][0]["name"], json!("dev"));
+        assert_eq!(props["scripts"]["result"]["scripts"][0]["runOnWorktreeCreate"], json!(false));
+        assert_eq!(props["cap"]["commands"], json!(["capability", "list", "scripts"]));
+        assert_eq!(props["cap"]["mutationCommands"], json!(["scripts run", "scripts stop"]));
+        assert_eq!(props["runs"]["runs"][0]["run_id"], json!("run-1"));
+    }
+
+    #[test]
+    fn scripts_run_select_fetches_logs() {
+        let (mut host, bridge) = scripts_ready_host();
+        // Toggle the run row on.
+        host.scripts_action(&bridge, "m1", "click:run-select:run-1");
+        assert_eq!(host.scripts_props("m1")["selectedRunId"], json!("run-1"));
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsLogs { run_id, .. } if run_id == "run-1")));
+        host.scripts_logs_result(
+            "m1",
+            "run-1",
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.projects/v1",
+                    "command": "scripts logs",
+                    "run_id": "run-1",
+                    "run": scripts_run_doc("run-1", "success"),
+                    "log_path": "/tmp/run-1.log",
+                    "log": "line one\nline two",
+                    "generated_at": "2026-01-03T00:00:00Z"
+                }),
+            ),
+        );
+        let props = host.scripts_props("m1");
+        assert_eq!(props["runLogs"]["result"]["log"], json!("line one\nline two"));
+        // Second click toggles the selection off → logs cleared.
+        host.scripts_action(&bridge, "m1", "click:run-select:run-1");
+        assert_eq!(host.scripts_props("m1")["selectedRunId"], Value::Null);
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert_eq!(host.scripts_props("m1")["runLogs"]["result"], Value::Null);
+    }
+
+    #[test]
+    fn scripts_run_mutation_notices_and_refreshes() {
+        let (mut host, bridge) = scripts_ready_host();
+        host.scripts_action(&bridge, "m1", "click:Run:dev");
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsMutation { op: ScriptsMutationOp::Run { name, project_id, .. }, .. } if name == "dev" && project_id == "hoxay")));
+        assert_eq!(host.scripts_props("m1")["scripts"]["busyName"], json!("dev"));
+        host.scripts_mutation_result(
+            "m1",
+            ScriptsMutationOp::Run {
+                project_id: "hoxay".to_string(),
+                name: "dev".to_string(),
+                repo: None,
+                shell: "auto".to_string(),
+            },
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.projects/v1",
+                    "command": "scripts run",
+                    "run": scripts_run_doc("run-2", "running"),
+                    "generated_at": "2026-01-03T00:00:00Z"
+                }),
+            ),
+            &bridge,
+        );
+        let notices = host.take_scripts_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "info");
+        assert_eq!(notices[0].1, "Started \"dev\"");
+        assert_eq!(notices[0].2.as_deref(), Some("running"));
+        assert_eq!(host.scripts_props("m1")["scripts"]["busyName"], Value::Null);
+        // refreshKey bump + loadRuns → ensure re-issues runs + scripts.
+        host.ensure_scripts(&bridge, "m1", 1000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsRunsList { .. })));
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsScriptsList { .. })));
+    }
+
+    #[test]
+    fn scripts_run_failure_repo_ambiguous_lists_candidates() {
+        let (mut host, bridge) = scripts_ready_host();
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({
+            "code": "repo_ambiguous",
+            "message": "multiple repos",
+            "fields": {"repos": ["/repo/a", "/repo/b"]}
+        }));
+        host.scripts_mutation_result(
+            "m1",
+            ScriptsMutationOp::Run {
+                project_id: "hoxay".to_string(),
+                name: "dev".to_string(),
+                repo: None,
+                shell: "auto".to_string(),
+            },
+            &f,
+            &bridge,
+        );
+        let notices = host.take_scripts_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "error");
+        assert_eq!(notices[0].1, "Could not run script");
+        let body = notices[0].2.clone().unwrap_or_default();
+        assert!(body.contains("repo required — pick one explicitly"));
+        assert!(body.contains("candidates: /repo/a, /repo/b"));
+    }
+
+    #[test]
+    fn scripts_stop_mutation_notices_and_loads_runs() {
+        let (mut host, bridge) = scripts_ready_host();
+        // Select an active run first so Stop is reachable.
+        host.scripts_action(&bridge, "m1", "click:run-select:run-1");
+        host.scripts_action(&bridge, "m1", "click:Stop:run-1");
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsMutation { op: ScriptsMutationOp::Stop { run_id }, .. } if run_id == "run-1")));
+        assert_eq!(host.scripts_props("m1")["stopBusy"], json!(true));
+        host.scripts_mutation_result(
+            "m1",
+            ScriptsMutationOp::Stop {
+                run_id: "run-1".to_string(),
+            },
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.projects/v1",
+                    "command": "scripts stop",
+                    "outcomes": [{"run": scripts_run_doc("run-1", "stopped"), "action": "stopped"}],
+                    "generated_at": "2026-01-03T00:00:00Z"
+                }),
+            ),
+            &bridge,
+        );
+        let notices = host.take_scripts_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].1, "Stop requested");
+        assert_eq!(
+            notices[0].2.as_deref(),
+            Some("run-1: stopped")
+        );
+        assert_eq!(host.scripts_props("m1")["stopBusy"], json!(false));
+        // loadRuns issued directly.
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::ScriptsRunsList { .. })));
     }
 }
