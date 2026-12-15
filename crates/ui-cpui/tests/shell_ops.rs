@@ -1049,6 +1049,91 @@ fn shelf_disclosure_draws_summary_only_when_collapsed() {
 }
 
 #[test]
+fn searching_hides_agents_dock_and_restores_it_on_clear() {
+    for (dark, scale) in [(true, 1.0), (true, 2.0), (false, 1.0), (false, 2.0)] {
+        let mut rig = ShellRig::with_fonts(scale, ui_cpui::tokens::product_fonts());
+        rig.ctx.set_theme(cpui_theme(dark));
+        rig.app.bridge.snapshots.get_mut("local").unwrap().agents = Some(vec![AgentInfo {
+            agent: Some("claude".into()), name: Some("blocked-agent".into()),
+            pane_id: Some("agent-pane".into()), workspace_id: Some("w1".into()),
+            tab_id: Some("t1".into()), agent_status: Some("blocked".into()),
+            ..Default::default()
+        }]);
+        rig.pump(6);
+        let shelf = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter()
+            .any(|(_, node)| node.label() == Some("Attention, 1"));
+        assert!(shelf(&rig), "the fixture starts with a visible agent shelf");
+        let header = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.bounds()).flatten()
+        }).expect("shelf header bounds");
+        if dark {
+            rig.click((header.x0 + 20.0) as f32, ((header.y0 + header.y1) / 2.0) as f32);
+        }
+        let expanded = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.is_expanded()).flatten()
+        });
+        let initial_expanded = expanded(&rig);
+        assert_eq!(initial_expanded, Some(!dark));
+        let header = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.label() == Some("Attention, 1")).then(|| node.bounds()).flatten()
+        }).expect("settled shelf header bounds");
+        let before = rig.off.snapshot().pixels.to_vec();
+        let save = |rig: &ShellRig, state: &str| {
+            if let Some(dir) = std::env::var_os("HOXAY_SEARCH_DOCK_EVIDENCE_DIR") {
+                let snapshot = rig.off.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(std::path::Path::new(&dir).join(format!("{}-{}x-{state}.png", if dark { "dark" } else { "light" }, scale as u8)))
+                    .expect("save search and dock evidence");
+            }
+        };
+        save(&rig, "before");
+        let search = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::TextInput && node.placeholder() == Some("Search"))
+                .then(|| node.bounds()).flatten()
+        }).expect("sidebar search");
+        rig.click((search.x0 + 12.0) as f32, ((search.y0 + search.y1) / 2.0) as f32);
+        rig.frame(Some(&|input| input.text.push_str("ui-a")));
+        rig.pump(3);
+        assert!(rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+            node.role() == cpui::accesskit::Role::TextInput && node.value() == Some("ui-a")
+        }), "the query must reach the real search input");
+        assert!(!shelf(&rig), "search must hide the entire agent dock");
+        let snapshot = rig.off.snapshot();
+        let mut changed = 0;
+        for y in (header.y0 * f64::from(scale)) as usize..(header.y1 * f64::from(scale)) as usize {
+            for x in (header.x0 * f64::from(scale)) as usize..(header.x1 * f64::from(scale)) as usize {
+                let index = y * snapshot.width as usize + x;
+                changed += usize::from(before[index] != snapshot.pixels[index]);
+            }
+        }
+        assert!(changed > (1000.0 * scale * scale) as usize,
+            "the old dock area must actually repaint (scale {scale}, changed {changed} pixels)");
+        save(&rig, "search");
+        assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
+            node.label().is_some_and(|label| label.starts_with("blocked-agent"))
+        }), "hidden dock rows must not remain accessible");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.pump(3);
+        assert!(shelf(&rig), "clearing search restores the dock");
+        assert_eq!(expanded(&rig), initial_expanded, "clearing search preserves disclosure state");
+        save(&rig, "restored");
+        rig.frame(Some(&|input| input.text.push_str("   ")));
+        rig.pump(2);
+        assert!(shelf(&rig), "a whitespace-only query does not hide the dock");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.frame(Some(&|input| input.text.push_str("no-such-workspace")));
+        rig.pump(2);
+        assert!(!shelf(&rig), "a query with no matches still hides the dock");
+        rig.frame(Some(&|input| input.keys.push(cpui::Key::Escape)));
+        rig.pump(2);
+        assert_eq!(expanded(&rig), initial_expanded, "no-match search preserves disclosure state");
+    }
+}
+
+#[test]
 fn light_sidebar_keeps_its_surface_color() {
     let mut rig = ShellRig::new();
     rig.ctx.set_theme(cpui_theme(false));

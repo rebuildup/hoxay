@@ -141,6 +141,12 @@ disclosure, Enter and Space toggle it, and focus remains on the header after
 each transition. `shelf_header_is_keyboard_operable` exercises these actions
 on the product shell with an isolated snapshot.
 
+While the sidebar query contains non-whitespace text, the workspace results occupy the body
+and the Agents Dock is hidden, matching the sidebar search state (`T3Fwca` / `Wf65n`) and
+`WorkspaceSidebar.tsx`. Clearing the query restores the dock and its prior
+disclosure state. `searching_hides_agents_dock_and_restores_it_on_clear`
+exercises the rendered body in both themes.
+
 ## 6. Window chrome — `Pages` window-mode frames + OS panels
 
 | Frame | State | Canonical nodes | Owner/layer | Acceptance |

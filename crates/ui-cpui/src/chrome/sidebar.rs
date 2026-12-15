@@ -755,7 +755,9 @@ fn body(
     let tokens = view.cx.tokens;
     let (_, win_h) = ui.window_size();
     let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
-    let shelves = dock_shelves(&model, view);
+    // The search result list owns the entire body; the pinned agent dock
+    // returns with its disclosure state intact when the query is cleared.
+    let shelves = if searching { Vec::new() } else { dock_shelves(&model, view) };
     let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
 
