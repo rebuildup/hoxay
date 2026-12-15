@@ -505,6 +505,13 @@ impl TerminalAttach {
         &mut self.channel
     }
 
+    /// Bytes held in the egress pending queue — surface output armed
+    /// for the next writable promotion (observe-role mounts buffer
+    /// every input op; issue #1016 diagnostics).
+    pub fn pending_egress_bytes(&self) -> usize {
+        self.egress.pending_bytes()
+    }
+
     /// Update the observe-mode scroll bookkeeping (`pane.scroll`
     /// replies, `pane.scroll_changed`, snapshot seed).
     pub fn set_scroll(&mut self, info: ScrollInfo) {

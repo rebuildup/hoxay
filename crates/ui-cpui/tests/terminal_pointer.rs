@@ -733,3 +733,67 @@ fn find_bar_open_edit_step_close_reopen() {
     rig.pump(1);
     assert_eq!(rig.app.host.find_matches(PANE_A), matches);
 }
+
+/// Issue #1016: DECSET 1004 focus reporting — the click-to-focus
+/// model's equivalent of the Electron `.ghostty-input` focus/blur
+/// listeners. The surface emits CSI I / CSI O (3 bytes each) only on
+/// keyboard-ownership transitions, and only while the pane's program
+/// enabled mode 1004. The isolated bridge never grants the writable
+/// role, so reports queue on the observe-role egress — the probe's
+/// `egress_pending_bytes` is the pre-promotion evidence.
+#[test]
+fn focus_reporting_follows_keyboard_ownership() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    // Pane A's program enables focus reporting; B stays in the
+    // mode-1004-off default.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[?1004h")
+        .expect("feed pane data");
+    rig.pump(2);
+    let base_a = rig.probe(PANE_A).egress_pending_bytes;
+    let base_b = rig.probe(PANE_B).egress_pending_bytes;
+
+    // Nothing owns the keyboard yet — steady frames emit nothing.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Click-focus A → one focus-in report (CSI I, 3 bytes) queued.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Steady state — no repeated reports.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+
+    // Focus moves to B → A reports blur (CSI O); B's surface never
+    // enabled 1004 so nothing queues on it.
+    rig.focus(PANE_B);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 6);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // An overlay owns the keyboard → blur; release → focus-in. B has
+    // 1004 off so its queue never moves.
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Same overlay cycle on the 1004 mount: +3 blur, +3 focus-in.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    let focused_a = rig.probe(PANE_A).egress_pending_bytes;
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 3);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 6);
+}
