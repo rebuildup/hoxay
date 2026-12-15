@@ -59052,6 +59052,56 @@
           "mergeBase": "8d25ca763e7580f2791380f7b36833705fbed715"
         }
       ]
+    },
+    {
+      "path": "crates/herdr-bridge/src/machines.rs",
+      "baseBlob": "6d7cb03e5679e2fe94b591ff944e3d0bd38a0a77",
+      "hunkSha256": "b688dc91c2cec7fa2bc1019094b9e92381103efa28eaea90f30994e53e180d9c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "ed5144da53193824678820c0c473faa29ec9eb96",
+        "head": "8f8aae497b54164af979673c74fd169b76f5cf9c",
+        "mergeBase": "ed5144da53193824678820c0c473faa29ec9eb96"
+      },
+      "uses": [
+        {
+          "base": "ed5144da53193824678820c0c473faa29ec9eb96",
+          "head": "8f8aae497b54164af979673c74fd169b76f5cf9c",
+          "mergeBase": "ed5144da53193824678820c0c473faa29ec9eb96"
+        }
+      ]
+    },
+    {
+      "path": "crates/herdr-bridge/tests/machines.rs",
+      "baseBlob": "1ed8c99ded873536ec6ddeec574e4844a94eb5db",
+      "hunkSha256": "cd0b2d904550ebe4825b814baebc740103574562e3021eb0a18191f87d30cabf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "44ed3d9127c69041b9ccaad2e07e86b6c23fe3b09cb401d70de26f701ddf7ec6"
+        }
+      ],
+      "reason": "Bridge foundation fixes required by the CPUI shell (#1015 L1b re-acceptance)",
+      "provenance": {
+        "base": "ed5144da53193824678820c0c473faa29ec9eb96",
+        "head": "8f8aae497b54164af979673c74fd169b76f5cf9c",
+        "mergeBase": "ed5144da53193824678820c0c473faa29ec9eb96"
+      },
+      "uses": [
+        {
+          "base": "ed5144da53193824678820c0c473faa29ec9eb96",
+          "head": "8f8aae497b54164af979673c74fd169b76f5cf9c",
+          "mergeBase": "ed5144da53193824678820c0c473faa29ec9eb96"
+        }
+      ]
     }
   ],
   "quarantine": {
