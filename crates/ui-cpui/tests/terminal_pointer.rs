@@ -132,6 +132,29 @@ impl Rig {
         self.ctx.frame(&mut self.off, &mut self.app);
     }
 
+    /// Click cell (0,0) of `pane_key` to claim host-side focus — the
+    /// product's click-to-focus route.
+    fn focus(&mut self, pane_key: &str) {
+        let (x, y) = self.cell_point(pane_key, 0, 0);
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.pressed = true;
+            i.down = true;
+        }));
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.released = true;
+            i.down = false;
+        }));
+        assert!(self.probe(pane_key).focused);
+    }
+
+    /// One `Shortcut::command(key)` frame + settle pumps.
+    fn shortcut(&mut self, key: char) {
+        self.frame(Some(&|i| i.shortcuts.push(cpui::Shortcut::command(key))));
+        self.pump(3);
+    }
+
     fn pump(&mut self, n: usize) {
         for _ in 0..n {
             self.frame(None);
@@ -527,4 +550,250 @@ fn tab_click_works_during_terminal_drag() {
         1,
         "tab strip click did not reach the widget"
     );
+}
+
+#[test]
+fn terminal_font_shortcuts_remeasure_resize_and_reset_without_pty_input() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+    rig.focus(PANE_A);
+    let baseline = rig.probe(PANE_A);
+    let initial = baseline.metrics.unwrap();
+    let wire_start = baseline.outbox.len();
+
+    rig.shortcut('=');
+    let larger = rig.probe(PANE_A);
+    let metrics = larger.metrics.unwrap();
+    assert!(metrics.cell_w > initial.cell_w);
+    assert!(metrics.cell_h > initial.cell_h);
+    assert!(metrics.cols < initial.cols);
+    assert!(metrics.rows < initial.rows);
+    assert_eq!(larger.rect, baseline.rect);
+    let content = |text: &str| {
+        text.lines()
+            .map(str::trim_end)
+            .filter(|line| !line.is_empty())
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert!(!content(&baseline.visible_text).is_empty());
+    assert_eq!(
+        content(&larger.visible_text),
+        content(&baseline.visible_text)
+    );
+    let frames = &larger.outbox[wire_start..];
+    assert!(frames.iter().any(|f| f["type"] == "terminal_resize"));
+    assert!(!frames.iter().any(|f| f["type"] == "terminal_input"));
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, initial.cell_w);
+
+    rig.shortcut('-');
+    let smaller = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(smaller.cell_w, initial.cell_w);
+    assert_eq!(smaller.cell_h, initial.cell_h);
+    rig.shortcut('+');
+    assert!(rig.probe(PANE_A).metrics.unwrap().cell_w > initial.cell_w);
+    rig.shortcut('0');
+    let reset = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(reset.cell_w, initial.cell_w);
+    assert_eq!(reset.cell_h, initial.cell_h);
+    assert_eq!((reset.cols, reset.rows), (initial.cols, initial.rows));
+}
+
+#[test]
+fn terminal_font_adjustment_is_pane_local_and_survives_hiding() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    rig.focus(PANE_A);
+    rig.shortcut('=');
+    let a_size = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.shown = vec![PANE_B.into()];
+    rig.pump(2);
+    rig.focus(PANE_B);
+    let b_size = rig.probe(PANE_B).metrics.unwrap().cell_w;
+    assert!(b_size < a_size);
+    rig.shortcut('=');
+    rig.app.shown = vec![PANE_A.into(), PANE_B.into()];
+    rig.pump(3);
+    rig.focus(PANE_A);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, a_size);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, b_size);
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, a_size);
+}
+
+#[test]
+fn terminal_font_shortcuts_do_not_run_through_overlays_or_ime() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.host.overlay_open = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.overlay_open = false;
+    rig.app.host.suppress_input = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.suppress_input = false;
+    rig.frame(Some(&|i| {
+        i.preedit = "composition".into();
+        i.shortcuts.push(cpui::Shortcut::command('='));
+    }));
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+}
+
+#[test]
+fn repeated_font_shortcuts_saturate_and_reset() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.frame(Some(&|i| {
+        i.shortcuts
+            .extend((0..300).map(|_| cpui::Shortcut::command('=')));
+    }));
+    rig.pump(3);
+    let maximum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(maximum > initial);
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, maximum);
+    rig.frame(Some(&|i| {
+        i.shortcuts
+            .extend((0..300).map(|_| cpui::Shortcut::command('-')));
+    }));
+    rig.pump(3);
+    let minimum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(minimum > 0.0 && minimum < initial);
+    rig.shortcut('-');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, minimum);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+}
+
+/// Issue #1243: the find bar's host lifecycle — open seeds the saved
+/// needle and runs the engine search, a needle edit re-queries and
+/// refreshes the counter on the next frame, close clears the engine
+/// highlights while keeping the query for the next open, and step
+/// walks matches without disturbing the count.
+#[test]
+fn find_bar_open_edit_step_close_reopen() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    seed_text(&mut rig, PANE_A);
+
+    // Fresh open: empty needle, zero matches, engine query live.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(rig.app.host.find_matches(PANE_A), 0);
+
+    // Edit through the same Rc cell the bar's `ui.text_input` writes;
+    // the next `host.frame` diffs it against `applied` and re-searches.
+    {
+        let needle = rig.app.host.find_needle(PANE_A).expect("needle cell");
+        *needle.borrow_mut() = "alpha".to_string();
+    }
+    rig.pump(2);
+    let matches = rig.app.host.find_matches(PANE_A);
+    assert!(matches > 0, "expected matches for 'alpha', got {matches}");
+
+    // Enter/Shift+Enter and the ↑/↓ buttons — stepping must not error
+    // or change the reported count.
+    rig.app.host.find_step(PANE_A, "newer");
+    rig.app.host.find_step(PANE_A, "older");
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+
+    // Close clears the engine highlights; the needle survives like
+    // the Electron `searchNeedle` state.
+    rig.app.host.close_find(PANE_A);
+    assert!(!rig.app.host.find_open(PANE_A));
+    rig.pump(1);
+    assert!(
+        rig.app.host.find_needle(PANE_A).is_none(),
+        "closed bar still exposes its needle cell"
+    );
+
+    // Reopen restores the needle AND re-runs the search, so the
+    // counter and highlights are live without waiting for an edit.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(
+        rig.app
+            .host
+            .find_needle(PANE_A)
+            .expect("needle cell")
+            .borrow()
+            .as_str(),
+        "alpha"
+    );
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+}
+
+/// Issue #1016: DECSET 1004 focus reporting — the click-to-focus
+/// model's equivalent of the Electron `.ghostty-input` focus/blur
+/// listeners. The surface emits CSI I / CSI O (3 bytes each) only on
+/// keyboard-ownership transitions, and only while the pane's program
+/// enabled mode 1004. The isolated bridge never grants the writable
+/// role, so reports queue on the observe-role egress — the probe's
+/// `egress_pending_bytes` is the pre-promotion evidence.
+#[test]
+fn focus_reporting_follows_keyboard_ownership() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    // Pane A's program enables focus reporting; B stays in the
+    // mode-1004-off default.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[?1004h")
+        .expect("feed pane data");
+    rig.pump(2);
+    let base_a = rig.probe(PANE_A).egress_pending_bytes;
+    let base_b = rig.probe(PANE_B).egress_pending_bytes;
+
+    // Nothing owns the keyboard yet — steady frames emit nothing.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Click-focus A → one focus-in report (CSI I, 3 bytes) queued.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Steady state — no repeated reports.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+
+    // Focus moves to B → A reports blur (CSI O); B's surface never
+    // enabled 1004 so nothing queues on it.
+    rig.focus(PANE_B);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 6);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // An overlay owns the keyboard → blur; release → focus-in. B has
+    // 1004 off so its queue never moves.
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Same overlay cycle on the 1004 mount: +3 blur, +3 focus-in.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    let focused_a = rig.probe(PANE_A).egress_pending_bytes;
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 3);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 6);
 }

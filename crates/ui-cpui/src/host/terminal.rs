@@ -386,6 +386,20 @@ fn open_url(url: &str) {
     let _ = cmd.spawn();
 }
 
+/// One mount's find-bar state — the Electron `PaneTerminal`
+/// `searchOpen`/`searchNeedle`/`matchCount` triple (issue #1243).
+/// `needle` is an `Rc<RefCell>` so the bar's `ui.text_input` edits it
+/// in place while the host diffs it against `applied` (the last query
+/// the engine ran) once per frame.
+struct FindBar {
+    /// Editable query text — owned by the bar's text input.
+    needle: Rc<RefCell<String>>,
+    /// Needle last sent to `surface.search` — change detection.
+    applied: String,
+    /// Match count reported by the last `search` — the bar's counter.
+    matches: usize,
+}
+
 /// One mounted pane's attach, plus the view-side bookkeeping the
 /// framework-free [`TerminalAttach`] deliberately leaves to the host.
 struct Mounted {
@@ -401,7 +415,10 @@ struct Mounted {
     rect: Option<Rect>,
     /// Painted size last fed to `measure_host` — re-measure only on
     /// change (the `measure_host_if_changed` role the GPUI leg has).
-    measured: Option<(f64, f64, f64)>,
+    /// The fourth element is the surface font size: a Ghostty
+    /// font-size chord changes it without a rect change and must
+    /// re-measure too (issue #1251).
+    measured: Option<(f64, f64, f64, f64)>,
     /// Pointer was inside `rect` last frame — drives leave synthesis.
     pointer_inside: bool,
     /// Last `mount_element` response — `ui.grab` needs it while the
@@ -473,6 +490,14 @@ struct Mounted {
     /// color/background sync). A stable value lets damage tracking
     /// skip the mount on frames where nothing changed (issue #1180).
     paint_rev: u64,
+    /// Find-bar state while open (`⌘F`, issue #1243) — `None` = closed.
+    find: Option<FindBar>,
+    /// Query text kept across close — the Electron `searchNeedle`
+    /// state survives `closeSearch`; the engine highlights do not.
+    find_saved: String,
+    /// DECSET 1004 last-reported state — `report_focus` fires only on
+    /// keyboard-ownership transitions (issue #1016).
+    focus_reported: bool,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -542,6 +567,11 @@ pub struct MountProbe {
     /// flight on the surface — distinguishes a live drag from a
     /// committed selection (issue #1181 diagnostics).
     pub drag_active: bool,
+    /// Bytes held in the attach egress pending queue — nonzero on an
+    /// observe-role mount means surface output (focus reports, engine
+    /// replies, held input) is armed for the next writable promotion
+    /// (issue #1016 diagnostics).
+    pub egress_pending_bytes: usize,
 }
 
 /// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
@@ -581,6 +611,12 @@ pub struct TerminalHost {
     /// shell writes the stored setting once per frame; commits gate
     /// on it (issue #440 contract, default OFF).
     copy_on_select: Rc<Cell<bool>>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent. One slot shared by every
+    /// mount's `session_options` OSC 52 `selection` routing and every
+    /// attach's `SelectionPaste` resolution; `paste_from_selection`
+    /// reads it cross-pane.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// An overlay (pane/tab/panel menu, rename/message/copy dialog)
     /// owned the pointer at the *start* of this frame — set by the
     /// shell before [`Self::frame`]. Pointer presses and keys stay
@@ -608,7 +644,7 @@ pub struct TerminalHost {
     /// Font metrics for `measure_host` advance/line-height probes —
     /// built lazily on first mount.
     metrics: Option<CpuiTextMetrics>,
-    advance_probe: Option<(f64, f64)>,
+    advance_probe: Option<(f64, f64, f64)>,
     /// HostRequests collected from the last pump round, for the
     /// diagnostics pass — IME/pointer-capture wiring lands with the
     /// input slice of #1006.
@@ -728,6 +764,7 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             copy_on_select: Rc::new(Cell::new(false)),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
             ctx_menu: None,
@@ -1042,6 +1079,115 @@ impl TerminalHost {
         }
     }
 
+    // ---- find bar (issue #1243) --------------------------------------
+
+    /// Whether the mount's find bar is open — the shell renders the
+    /// overlay while this holds (Electron `searchOpen` parity).
+    pub fn find_open(&self, pane_key: &str) -> bool {
+        self.mounts.get(pane_key).is_some_and(|m| m.find.is_some())
+    }
+
+    /// The editable needle cell for the bar's `ui.text_input`.
+    pub fn find_needle(&self, pane_key: &str) -> Option<Rc<RefCell<String>>> {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| Rc::clone(&f.needle))
+    }
+
+    /// Match count from the last engine `search` — the bar's counter.
+    pub fn find_matches(&self, pane_key: &str) -> usize {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| f.matches)
+            .unwrap_or(0)
+    }
+
+    /// `⌘F` — open the find bar on the mount. The saved needle is
+    /// restored like the Electron `searchNeedle` state; unlike the
+    /// Electron quirk (reopen shows the stale needle with cleared
+    /// highlights until the next edit), the engine search re-runs on
+    /// open so the counter and highlights are live immediately.
+    pub fn open_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_some() {
+            return;
+        }
+        let needle = m.find_saved.clone();
+        let mut matches = 0;
+        match m.attach.surface.search(&needle) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(needle.clone())),
+            applied: needle,
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
+    /// `search_selection` chord (issue #1414): open the find bar seeded
+    /// with `text` — Ghostty's `start_search{needle}` apprt action. An
+    /// already-open bar keeps its position and just swaps the needle;
+    /// the next frame's diff re-runs the engine search either way.
+    pub fn open_find_seeded(&mut self, pane_key: &str, text: &str) {
+        if self.find_open(pane_key) {
+            if let Some(cell) = self.find_needle(pane_key) {
+                *cell.borrow_mut() = text.to_string();
+            }
+            return;
+        }
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let mut matches = 0;
+        match m.attach.surface.search(text) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(text.to_string())),
+            applied: text.to_string(),
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
+    /// ×/Escape — run the Electron `closeSearch` sequence: clear the
+    /// engine highlights, then drop the bar state.
+    pub fn close_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let Some(f) = m.find.take() else {
+            return;
+        };
+        m.find_saved = f.needle.borrow().clone();
+        if let Err(e) = m.attach.surface.clear_search() {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
+    /// Enter (`"newer"`) / Shift+Enter (`"older"`) / the bar's ↑/↓
+    /// buttons — `surface.searchStep` parity.
+    pub fn find_step(&mut self, pane_key: &str, toward: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_none() {
+            return;
+        }
+        if let Err(e) = m.attach.surface.search_step(toward) {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
     /// The custom-element tag for a pane mount, assigning one on first
     /// use. Called while rendering the pane interior.
     pub fn tag_for(&mut self, pane_key: &str) -> u32 {
@@ -1099,20 +1245,31 @@ impl TerminalHost {
     /// Lazily build the standalone font system and derive the
     /// `measure_host` advance / line-height probes from the same
     /// `FontSet` the app registered (the `CpuiTextMetrics` contract).
-    fn font_probes(&mut self) -> (f64, f64) {
-        if self.advance_probe.is_none() {
+    /// Probes are per font size — a runtime font-size chord changes
+    /// the metrics (issue #1251).
+    fn font_probes(&mut self, font_size: f64) -> (f64, f64) {
+        if !self
+            .advance_probe
+            .is_some_and(|(size, _, _)| size == font_size)
+        {
             if self.metrics.is_none() {
                 self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
             }
-            let spec = "13px mono".to_string();
+            let spec = format!("{font_size}px mono");
+            let fallback_advance = font_size * 0.6;
+            let fallback_height = font_size * 15.0 / 13.0;
             let advance = self
                 .metrics
                 .as_ref()
                 .map(|m| {
                     let w = m.measure("0123456789abcdef", &spec);
-                    if w > 0.0 { w / 16.0 } else { 7.8 }
+                    if w > 0.0 {
+                        w / 16.0
+                    } else {
+                        fallback_advance
+                    }
                 })
-                .unwrap_or(7.8);
+                .unwrap_or(fallback_advance);
             let probe = self
                 .metrics
                 .as_ref()
@@ -1121,13 +1278,18 @@ impl TerminalHost {
                     // Chromium reports in whole pixels; flooring the
                     // font's line height reproduces it (Menlo 13px
                     // hhea 15.13 -> 15, #1015).
-                    let lh = m.line_height(13.0);
-                    if lh > 0.0 { lh.floor() } else { 15.0 }
+                    let lh = m.line_height(font_size);
+                    if lh > 0.0 {
+                        lh.floor().max(1.0)
+                    } else {
+                        fallback_height
+                    }
                 })
-                .unwrap_or(15.0);
-            self.advance_probe = Some((advance, probe));
+                .unwrap_or(fallback_height);
+            self.advance_probe = Some((font_size, advance, probe));
         }
-        self.advance_probe.unwrap()
+        let (_, advance, probe) = self.advance_probe.unwrap();
+        (advance, probe)
     }
 
     /// Create the attach for a pane that entered the visible set.
@@ -1168,7 +1330,8 @@ impl TerminalHost {
         };
         let channel = AttachChannel::new(m.clone(), p.clone(), send, probes);
 
-        let (options, parts) = session_options(10_000);
+        let (options, parts) =
+            session_options(10_000, Arc::clone(&self.selection_clipboard));
         let config = SurfaceConfig {
             // Same resolved inputs `sync_appearance` pushes on the
             // first `frame` — mounts created mid-frame paint correct
@@ -1215,6 +1378,7 @@ impl TerminalHost {
             parts.replies,
             write_clipboard,
             operator_intent,
+            Some(Arc::clone(&self.selection_clipboard)),
         );
         attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;
@@ -1249,6 +1413,9 @@ impl TerminalHost {
                 link_regions_active: false,
                 bg_applied: None,
                 paint_rev: 0,
+                find: None,
+                find_saved: String::new(),
+                focus_reported: false,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1569,8 +1736,13 @@ impl TerminalHost {
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text.
-            if !self.suppress_input && !self.overlay_open {
+            // pointer/scroll, just no keys/text. `focused_text` covers
+            // non-modal editors like the find bar (issue #1243): while
+            // its `ui.text_input` holds cpui focus, keystrokes belong
+            // to the widget, not the pty — the DOM leg's separate
+            // focused `<input>` never shares events with
+            // `.ghostty-input` either.
+            if !self.suppress_input && !self.overlay_open && !ui.focused_text() {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1673,12 +1845,64 @@ impl TerminalHost {
         self.pending_requests.clear();
         let mut repaint = false;
         let pending_clip = Arc::clone(&self.pending_clipboard);
+        // Find-bar chord requests (issue #1414) — collected per mount and
+        // applied after the loop: `open_find`/`close_find` need `&mut
+        // self` while the mounts are already borrowed here.
+        let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
+        // A focused text widget (find bar, palette input, rename field)
+        // owns the keyboard this frame — the DOM leg's separate focused
+        // `<input>` never shares events with `.ghostty-input` either
+        // (issue #1016 focus-report parity).
+        let focused_text = ui.focused_text();
         for (pane_key, m) in self.mounts.iter_mut() {
+            // Find-bar query sync (Electron `onChange → surface.search`,
+            // issue #1243): a needle edit re-runs the engine search and
+            // refreshes the match count; the effects ride the same pump
+            // as every other surface call.
+            if let Some(f) = m.find.as_mut() {
+                let needle = f.needle.borrow().clone();
+                if needle != f.applied {
+                    match m.attach.surface.search(&needle) {
+                        Ok(count) => {
+                            f.matches = count;
+                            f.applied = needle;
+                        }
+                        Err(e) => {
+                            f.applied = needle;
+                            m.last_surface_error = Some(e);
+                        }
+                    }
+                }
+            }
             m.attach.sync();
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
             }
+            // DECSET 1004 focus reporting (issue #1016): the
+            // click-to-focus model's equivalent of the Electron
+            // `.ghostty-input` focus/blur listeners — a mount reports
+            // focus-in only while it owns the keyboard (the focused
+            // pane with no overlay or focused text widget). App
+            // chords consume a keypress without moving keyboard
+            // ownership, so `suppress_input`'s `app_chord` arm does
+            // not blur (DOM parity). Transitions emit CSI I / CSI O
+            // through the surface's normal input path on the pump
+            // below.
+            let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
+                && !focused_text;
+            if focus_now != m.focus_reported {
+                m.focus_reported = focus_now;
+                if let Err(e) = m.attach.surface.report_focus(focus_now) {
+                    m.last_surface_error = Some(e);
+                }
+            }
             let pump = m.attach.pump();
+            find_requests.extend(
+                pump.find_requests
+                    .into_iter()
+                    .map(|req| (pane_key.clone(), req)),
+            );
             if pump.repaint {
                 m.paint_rev += 1;
             }
@@ -1768,6 +1992,20 @@ impl TerminalHost {
             {
                 if let Some(iv) = m.ime_view.as_mut() {
                     iv.text = input.preedit.clone();
+                }
+            }
+        }
+        // Find-bar chord requests (issue #1414): `search_selection`
+        // opens the bar seeded with the selection text (the Electron
+        // `onSearchSelection` → `setSearchNeedle`+`setSearchOpen`+
+        // `surface.search` sequence); `end_search` runs `close_find`.
+        for (pane_key, req) in find_requests {
+            match req {
+                crate::terminal::attach::FindRequest::SearchSelection { text } => {
+                    self.open_find_seeded(&pane_key, &text);
+                }
+                crate::terminal::attach::FindRequest::EndSearch => {
+                    self.close_find(&pane_key);
                 }
             }
         }
@@ -2053,6 +2291,7 @@ impl TerminalHost {
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
+            egress_pending_bytes: m.attach.pending_egress_bytes(),
         })
     }
 
@@ -2075,29 +2314,37 @@ impl TerminalHost {
         let Some(pane_key) = self.tags.get(&tag).cloned() else {
             return;
         };
-        // Probes before the mounts borrow — `font_probes` needs &mut self.
-        let probes = self.font_probes();
-        let Some(m) = self.mounts.get_mut(&pane_key) else {
+        let Some(m) = self.mounts.get(&pane_key) else {
             return;
         };
-        // The painted rect is the authoritative surface bounds — cache
-        // it for `feed_pointer`/`measure_host` (the documented
-        // one-frame lag) and re-measure on size/dpr change.
-        m.rect = Some(rect);
+        let font_size = m.attach.surface.font_size();
         let w = f64::from(rect.w);
         let h = f64::from(rect.h);
         let dpr = self.dpr;
-        if m.measured != Some((w, h, dpr)) {
-            m.measured = Some((w, h, dpr));
-            let (advance, probe) = probes;
-            if let Err(e) = m.attach.surface.measure_host(MeasureInput {
-                host_width: w,
-                host_height: h,
-                advance,
-                probe_line_height: probe,
-                dpr,
-            }) {
+        let measurement = (w, h, dpr, font_size);
+        let probes = (m.measured != Some(measurement)).then(|| self.font_probes(font_size));
+        let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+        let m = self.mounts.get_mut(&pane_key).unwrap();
+        // The painted rect is the authoritative surface bounds — cache
+        // it for `feed_pointer`/`measure_host` (the documented
+        // one-frame lag) and re-measure on size/dpr/font change.
+        m.rect = Some(rect);
+        if let Some((advance, probe)) = probes {
+            let result = m
+                .attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: w,
+                    host_height: h,
+                    advance,
+                    probe_line_height: probe,
+                    dpr,
+                })
+                .and_then(|()| m.attach.surface.tick_frame(now_ms));
+            if let Err(e) = result {
                 m.last_surface_error = Some(e);
+            } else {
+                m.measured = Some(measurement);
             }
         }
         let base = (rect.x, rect.y);

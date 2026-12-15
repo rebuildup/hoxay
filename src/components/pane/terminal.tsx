@@ -36,6 +36,7 @@ import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
 import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
+import { getSelectionClipboard, setSelectionClipboard } from "../../lib/clipboard/selectionPasteboard.ts";
 import { safeWebUrl } from "../../lib/pane/link/url.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
@@ -145,6 +146,16 @@ export function PaneTerminal({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<GhosttySurface | null>(null);
+  // #1423: cell pixel size for subscribe_terminal/terminal_resize — herdr
+  // gates kitty graphics and pixel mouse on `cell_size.is_known()`. 0
+  // until the surface has measured (same "unknown" the bridge used to
+  // hardcode).
+  const cellPx = () => {
+    const m = surfaceRef.current?.cellMetrics();
+    return m
+      ? { w: Math.max(1, Math.round(m.cellW)), h: Math.max(1, Math.round(m.cellH)) }
+      : { w: 0, h: 0 };
+  };
   const mouseCaptureRef = useRef<boolean | null>(null);
   const sizeRef = useRef({ cols: 80, rows: 24 });
   // ResizeObserver fires per frame during a window drag; the engine grid
@@ -411,9 +422,19 @@ export function PaneTerminal({
         bellTimer.current = setTimeout(() => setBell(false), 900);
       },
       onClipboardWrite: (effect) => {
+        // OSC 52 location routing (issue #1275, Ghostty
+        // `NSPasteboard.ghostty(_:)`): `standard` -> system clipboard,
+        // `selection` -> the app-global selection slot, `primary` ->
+        // dropped (macOS/Windows have no primary selection; the macOS
+        // apprt returns nil for it too).
         const text = effect.contents.find((c) => c.mime.startsWith("text/"));
         if (!text) return;
-        void navigator.clipboard?.writeText(new TextDecoder().decode(text.data)).catch(() => {});
+        const decoded = new TextDecoder().decode(text.data);
+        if (effect.location === "selection") {
+          setSelectionClipboard(decoded);
+        } else if (effect.location === "standard") {
+          void navigator.clipboard?.writeText(decoded).catch(() => {});
+        }
       },
     })
       .then((created) => {
@@ -459,6 +480,36 @@ export function PaneTerminal({
             // state, so the local engine could never bracket (issue #434,
             // herdr#6215). See deliverPanePaste for the full contract.
             deliverPanePaste(rpc, machine, paneId, text);
+          },
+          onSelectionPaste: () => {
+            // `paste_from_selection` / middle-click `primary-paste`
+            // (issue #1275): the selection clipboard is app-global and
+            // host-owned — an empty slot is a no-op like Ghostty's
+            // UNAVAILABLE clipboard read.
+            const text = getSelectionClipboard();
+            if (text === null || text.length === 0) return;
+            if (!writableRef.current) intentRef.current?.();
+            deliverPanePaste(rpc, machine, paneId, text);
+          },
+          onWriteFile: (text) => {
+            // `write_*_file` emit=copy (issue #1276): an explicit user
+            // copy — the same serialized ungated clipboard writer as
+            // copy-mode yank (`yankSelection` below).
+            yankSelection(text);
+          },
+          onSearchSelection: (text) => {
+            // `search_selection` chord (issue #1414): Ghostty's
+            // `start_search{needle}` — open the bar seeded with the
+            // selection text and run the engine search immediately
+            // (same shape as the input's onChange).
+            setSearchNeedle(text);
+            setSearchOpen(true);
+            setMatchCount(surfaceRef.current?.search(text).length ?? 0);
+          },
+          onEndSearch: () => {
+            // `end_search` chord (issue #1414): Ghostty's `end_search`
+            // apprt action — same teardown as the × button/Escape.
+            closeSearch();
           },
           onMouse: (event) =>
             egress.mouse(event.action, () => terminalMouse(machine, paneId, event)),
@@ -552,7 +603,10 @@ export function PaneTerminal({
                 resizeFrame.current = 0;
                 const size = pendingPtyResize.current;
                 pendingPtyResize.current = null;
-                if (size) terminalResize(machine, paneId, size.cols, size.rows);
+                if (size) {
+                  const px = cellPx();
+                  terminalResize(machine, paneId, size.cols, size.rows, px.w, px.h);
+                }
               });
             }
           },
@@ -1138,7 +1192,8 @@ export function PaneTerminal({
   // tearing the subscription down.
   useEffect(() => {
     if (!connected || !grid) return;
-    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current, px.w, px.h);
     lastSentWritable.current = writableRef.current;
     // Buffered input flushes only behind a writable subscribe — while the
     // slot still observes the ops would be dropped bridge-side anyway
@@ -1160,7 +1215,8 @@ export function PaneTerminal({
   // sent on an actual mode change, so no redundant reference is taken.
   useEffect(() => {
     if (!subscribedRef.current || lastSentWritable.current === writable) return;
-    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable, px.w, px.h);
     lastSentWritable.current = writable;
     // Promotion flush (issue #584): the writable subscribe frame precedes
     // every buffered op on the wire, so queued keystrokes/mouse reports

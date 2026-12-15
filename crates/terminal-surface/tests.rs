@@ -1427,3 +1427,290 @@ fn user_bind_rechords_and_unbind_releases_terminal_actions() {
     assert!(viewport_rows(&released.effects).is_empty());
     assert!(has_input(&released.effects));
 }
+
+/* ---------------- issue #1275: paste_from_selection ---------------- */
+
+#[test]
+fn paste_selection_chord_emits_selection_paste() {
+    // macOS super+shift+v and non-mac shift+Insert resolve through the
+    // registry to a host-side selection-clipboard request — the core
+    // carries no text and never falls through to the encoder.
+    let mut mac = core_platform(false, false, false, true);
+    mac.write(b"l0\r\nl1\r\nl2");
+    measure(&mut mac);
+    let r = mac.key_down(&key("KeyV", "v", true, false, true));
+    assert!(r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+    assert!(prevent_default(&r.effects));
+    assert!(input_hexes(&r.effects).is_empty());
+
+    let mut other = core(false, false, false);
+    other.write(b"l0\r\nl1\r\nl2");
+    measure(&mut other);
+    let r = other.key_down(&key("Insert", "Insert", true, false, false));
+    assert!(r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+    assert!(prevent_default(&r.effects));
+}
+
+#[test]
+fn paste_selection_respects_read_only() {
+    // read_only gates the pane write like every other pane op — the
+    // selection_paste request never reaches the host.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyV", "v", true, false, true));
+    assert!(!r
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::SelectionPaste)));
+}
+
+fn selection_pastes(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionPaste))
+        .count()
+}
+
+#[test]
+fn middle_click_requests_a_selection_paste() {
+    // Ghostty's `middle_click_action` primary-paste side effect: every
+    // middle press on the grid requests the selection paste, gated by
+    // `read_only` like other pane-writing gestures.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&r.effects), 1);
+    assert!(input_hexes(&r.effects).is_empty());
+
+    let mut ro = core_platform(true, false, false, true);
+    ro.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut ro);
+    let gated = ro.pointer_down(&pointer(1, 10.0, 25.0, 1000.0), rect());
+    assert_eq!(selection_pastes(&gated.effects), 0);
+}
+
+
+/* ------------- issue #1276: write_*_file emit=copy ------------- */
+
+fn write_file_texts(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::WriteFile { text } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn write_screen_file_chord_dumps_the_screen() {
+    // Ghostty `super+ctrl+shift+j` → `write_screen_file(copy,plain)`:
+    // the visible screen's canonical text reaches the host as a
+    // `WriteFile` effect — an explicit copy, never pane input.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l2"));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn write_screen_file_dumps_only_the_screen_not_the_scrollback() {
+    // 10 rows on a 6-row screen: l0..l3 scroll back, l4..l9 stay visible.
+    // The screen dump must exclude the kept scrollback rows.
+    let mut c = core_platform(false, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(!texts[0].contains("l0"));
+    assert!(texts[0].contains("l9"));
+}
+
+#[test]
+fn write_scrollback_file_dumps_only_the_scrollback() {
+    // No default binding in Ghostty — reachable through a user keybind
+    // override like every unbound `write_*_file` action.
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_scrollback_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l3"));
+    assert!(!texts[0].contains("l9"));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn write_selection_file_dumps_the_selection() {
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_selection_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    // select_all (non-macOS Ctrl+Shift+A — `core_with_registry` is
+    // `is_mac: false`) then dump the selection
+    let sel = c.key_down(&key("KeyA", "a", true, true, false));
+    assert!(prevent_default(&sel.effects));
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    let texts = write_file_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l2"));
+}
+
+#[test]
+fn write_selection_file_without_a_selection_emits_nothing() {
+    // Ghostty's UNAVAILABLE read: the chord stays consumed but no dump
+    // reaches the host.
+    let registry = patched_registry(
+        r#"{"version":1,"bindings":[
+            {"action":"terminal.write_selection_file","op":"bind",
+             "trigger":{"key":"F13"}}
+        ]}"#,
+    );
+    let mut c = core_with_registry(registry);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("F13", "F13", false, false, false));
+    assert!(prevent_default(&r.effects));
+    assert!(write_file_texts(&r.effects).is_empty());
+}
+
+#[test]
+fn write_file_dump_is_not_gated_by_read_only() {
+    // The dump is view state like pointer selection — read_only panes
+    // still copy their screen.
+    let mut c = core_platform(true, false, false, true);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyJ", "j", true, true, true));
+    assert_eq!(write_file_texts(&r.effects).len(), 1);
+}
+
+/* ------------- issue #1414: search_selection / navigate_search / end_search ------------- */
+
+fn search_selection_texts(effects: &[SurfaceEffect]) -> Vec<String> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::SearchSelection { text } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn end_search_count(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::EndSearch))
+        .count()
+}
+
+#[test]
+fn search_selection_chord_emits_the_selection_text() {
+    // Ghostty `super+e` → `search_selection` (Surface.zig:5070): the
+    // selection's canonical text reaches the host as a
+    // `SearchSelection` effect — the find bar's `start_search{needle}`.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    // select_all (non-macOS Ctrl+Shift+A — `core` is `is_mac: false`)
+    let sel = c.key_down(&key("KeyA", "a", true, true, false));
+    assert!(prevent_default(&sel.effects));
+    let r = c.key_down(&key("KeyE", "e", false, false, true));
+    assert!(prevent_default(&r.effects));
+    let texts = search_selection_texts(&r.effects);
+    assert_eq!(texts.len(), 1);
+    assert!(texts[0].contains("l0"));
+    assert!(texts[0].contains("l2"));
+    assert!(input_hexes(&r.effects).is_empty());
+}
+
+#[test]
+fn search_selection_without_a_selection_falls_through() {
+    // Ghostty `selectionString(...) orelse return false` — no selection
+    // means the chord does not consume the key.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let r = c.key_down(&key("KeyE", "e", false, false, true));
+    assert!(search_selection_texts(&r.effects).is_empty());
+    assert!(!prevent_default(&r.effects));
+}
+
+#[test]
+fn navigate_search_steps_only_while_a_search_is_active() {
+    // Ghostty `navigate_search` (Surface.zig:5148): `self.search ==
+    // null` → `return false` fall-through; active → step the match.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    let idle = c.key_down(&key("KeyG", "g", false, false, true));
+    assert!(!prevent_default(&idle.effects));
+
+    c.search("l5");
+    let next = c.key_down(&key("KeyG", "g", false, false, true));
+    assert!(prevent_default(&next.effects));
+    assert!(next
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+    let prev = c.key_down(&key("KeyG", "G", true, false, true));
+    assert!(prevent_default(&prev.effects));
+
+    // `search("")` stops the search — the gate disarms like Ghostty
+    c.search("");
+    let after = c.key_down(&key("KeyG", "g", false, false, true));
+    assert!(!prevent_default(&after.effects));
+}
+
+#[test]
+fn end_search_emits_only_while_a_search_is_active() {
+    // Ghostty `end_search` (Surface.zig:5083): `performed` is
+    // `self.search != null` — inactive searches fall through.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2");
+    measure(&mut c);
+    let idle = c.key_down(&key("KeyF", "F", true, false, true));
+    assert_eq!(end_search_count(&idle.effects), 0);
+    assert!(!prevent_default(&idle.effects));
+
+    c.search("l1");
+    let r = c.key_down(&key("KeyF", "F", true, false, true));
+    assert_eq!(end_search_count(&r.effects), 1);
+    assert!(prevent_default(&r.effects));
+
+    // consumed once — the search is gone, the next press falls through
+    let again = c.key_down(&key("KeyF", "F", true, false, true));
+    assert_eq!(end_search_count(&again.effects), 0);
+    assert!(!prevent_default(&again.effects));
+}
