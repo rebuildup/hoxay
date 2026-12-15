@@ -1723,12 +1723,20 @@ fn pane_actions_menu(
             *cx.pane_menu.borrow_mut() = None;
         }
     });
+    // Pen `dropdown-glass` elevation: the float carries the material so
+    // the scroll clip cannot cut the shadow (`floating_glass_style`).
     ui.overlay(cpui::Place::Anchored {
         anchor,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
         gap: cpui::FLOAT_GAP,
     })
+    .style(
+        cpui::Style::column()
+            .rounded(8.0)
+            .backdrop_blur(16.0)
+            .shadow(24.0, 8.0, t.overlay_shadow),
+    )
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
         // min-w-0`: shrink to the widest item, no floor.
@@ -2112,6 +2120,12 @@ fn pane_status_tooltip(ui: &mut Ui<'_>, anchor: cpui::Rect, pane: &PaneInfo) {
         align: cpui::Align::Start,
         gap: cpui::FLOAT_GAP,
     })
+    .style(
+        cpui::Style::column()
+            .rounded(6.0)
+            .backdrop_blur(16.0)
+            .shadow(24.0, 8.0, t.overlay_shadow),
+    )
     .children(|ui| {
         let tip_label = lines.first().map(|(t, _)| t.clone()).unwrap_or_default();
         ui.stack().children(|ui| {
@@ -5523,6 +5537,7 @@ fn panel_add_menu(
     let style = crate::components::overlay::centered_glass_surface(t, 8.0)
         .w(menu_width)
         .p(INSET)
+        .backdrop_blur(16.0)
         .shadow(32.0, 12.0, t.overlay_shadow);
 
     let item = |ui: &mut Ui<'_>, label, glyph, enabled| {
