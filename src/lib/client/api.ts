@@ -167,6 +167,7 @@ export type StatusListener = (state: "connecting" | "open" | "closed") => void;
 export type TerminalDataListener = (machine: string, paneId: string, dataBase64: string) => void;
 export type TerminalClosedListener = (machine: string, paneId: string, reason: string | undefined) => void;
 export type TerminalMouseCaptureListener = (machine: string, paneId: string, enabled: boolean) => void;
+export type TerminalKeyboardProtocolListener = (machine: string, paneId: string, flags: number, modifyOtherKeysLevel: number) => void;
 export type MachinesListener = (machines: MachineInfo[]) => void;
 export type MachineStatusListener = (machine: MachineInfo) => void;
 /** Raw herdr `events.subscribe` frame (`{event, data}`), already machine-tagged by the bridge. */
@@ -179,6 +180,7 @@ const statusListeners = new Set<StatusListener>();
 const terminalDataListeners = new Set<TerminalDataListener>();
 const terminalClosedListeners = new Set<TerminalClosedListener>();
 const terminalMouseCaptureListeners = new Set<TerminalMouseCaptureListener>();
+const terminalKeyboardProtocolListeners = new Set<TerminalKeyboardProtocolListener>();
 const machinesListeners = new Set<MachinesListener>();
 const machineStatusListeners = new Set<MachineStatusListener>();
 const herdrEventListeners = new Set<HerdrEventListener>();
@@ -276,6 +278,11 @@ function handleFrame(frame: ServerFrame): void {
       return;
     case "terminal_mouse_capture":
       for (const listener of terminalMouseCaptureListeners) listener(frame.machine, frame.paneId, frame.enabled);
+      return;
+    case "terminal_keyboard_protocol":
+      for (const listener of terminalKeyboardProtocolListeners) {
+        listener(frame.machine, frame.paneId, frame.flags, frame.modifyOtherKeysLevel);
+      }
       return;
     case "machines":
       for (const listener of machinesListeners) listener(frame.machines);
@@ -387,6 +394,11 @@ export function onTerminalMouseCapture(listener: TerminalMouseCaptureListener): 
   return () => terminalMouseCaptureListeners.delete(listener);
 }
 
+export function onTerminalKeyboardProtocol(listener: TerminalKeyboardProtocolListener): () => void {
+  terminalKeyboardProtocolListeners.add(listener);
+  return () => terminalKeyboardProtocolListeners.delete(listener);
+}
+
 export function onMachines(listener: MachinesListener): () => void {
   machinesListeners.add(listener);
   return () => machinesListeners.delete(listener);
@@ -427,8 +439,10 @@ export function subscribeTerminal(
   rows: number,
   takeover = false,
   writable = true,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
 ): void {
-  sendFrame({ type: "subscribe_terminal", machine, paneId, cols, rows, takeover, writable });
+  sendFrame({ type: "subscribe_terminal", machine, paneId, cols, rows, takeover, writable, cellWidthPx, cellHeightPx });
 }
 
 export function unsubscribeTerminal(machine: string, paneId: string): void {
@@ -444,8 +458,15 @@ export function terminalInput(machine: string, paneId: string, data: Uint8Array)
   sendFrame({ type: "terminal_input", machine, paneId, data: btoa(binary) });
 }
 
-export function terminalResize(machine: string, paneId: string, cols: number, rows: number): void {
-  sendFrame({ type: "terminal_resize", machine, paneId, cols, rows });
+export function terminalResize(
+  machine: string,
+  paneId: string,
+  cols: number,
+  rows: number,
+  cellWidthPx?: number,
+  cellHeightPx?: number,
+): void {
+  sendFrame({ type: "terminal_resize", machine, paneId, cols, rows, cellWidthPx, cellHeightPx });
 }
 
 /** Structured pointer event; the bridge forwards it as herdr AttachMouse (SGR reports only when the pane enabled mouse mode). */

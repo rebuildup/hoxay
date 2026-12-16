@@ -9,6 +9,14 @@ mechanisms, on the vendored cpui line merged via #984.
 
 ## 1. Font resolution
 
+**Authority note (ADR-0043, #1309):** the Pen `Variables` fix
+`font-ui` = Inter and `font-mono` = JetBrains Mono as the CPUI typeface
+canonical (`pen-canonical.md` §3). The Electron system-font stack below
+remains the semantic reference for the web leg; CPUI font *resolution*
+mechanics (fallback order, metrics, IME caret) are unchanged, but the
+resolved families for the product visual are the Pen values — a
+`visual-change` item owned by the L1c follow-up tickets.
+
 The web app resolves text through CSS custom properties
 (`src/index.css:79-83`):
 
@@ -47,6 +55,26 @@ Known defect this contract retires: crates.io cpui-render 0.1.2 fails to
 load the SF Pro variable font and falls back to Helvetica, making text
 ~4–8% narrower and producing the systematic geometry/pixel FAILs tracked
 in #936. The vendored stack resolves the family candidates correctly.
+
+### Runtime terminal font size
+
+Ghostty 1.4.0's default terminal font actions are a separate contract from
+pane zoom (#1250, #1251): Cmd+= / Cmd++ increase, Cmd+- decreases, and
+Cmd+0 resets on macOS; Ctrl replaces Cmd on Windows. Only the focused
+terminal consumes these chords. Overlays and IME composition retain input
+ownership; Alt and extra command/control modifiers do not trigger them.
+
+The adjustment belongs to the mounted pane, survives hiding/switching,
+and resets to its initial `SurfaceConfig.font_size`. It is transient:
+it does not rewrite preferences or the Ghostty configuration. Size bounds
+follow Ghostty's surface actions (1–255). This does not add arbitrary
+custom Ghostty keybinding execution or import its font-size configuration.
+
+Font changes invalidate both drawing and the font-dependent measurement.
+Glyphs, cell metrics, cursor/IME geometry and attach `terminal_resize`
+use the new size; the PTY/session identity and user input stay unchanged.
+An offscreen test establishes only that host/scene contract, not native
+OS chord delivery or managed-deployment acceptance.
 
 ## 2. IME
 

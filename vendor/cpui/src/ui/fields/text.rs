@@ -54,6 +54,7 @@ impl<'a> Ui<'a> {
             color: self.text_color.unwrap_or(theme.foreground),
             wrap: !self.single_line,
             shrink: true,
+            fade: None,
             align: Align::Start,
             width: Sizing::Fit,
             line_height: None,
@@ -391,7 +392,19 @@ impl Element<'_, '_, Text> {
     /// # });
     /// ```
     pub fn truncate(self) -> Self {
-        self.with(|t| t.spec.wrap = false)
+        self.with(|t| {
+            t.spec.wrap = false;
+            t.spec.fade = None;
+        })
+    }
+
+    /// Draws one line of text that fades between the given fractions of its natural width.
+    /// The line is clipped at its layout bounds and keeps its full accessible text.
+    pub fn fade_out(self, start: f32, end: f32) -> Self {
+        self.with(|t| {
+            t.spec.wrap = false;
+            t.spec.fade = (start >= 0.0 && start < end && end <= 1.0).then_some((start, end));
+        })
     }
 
     /// The width; a plain length is a fixed width.

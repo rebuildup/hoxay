@@ -42,6 +42,19 @@ describe("loadSavedMachines", () => {
     expect(endpointsPath(env)).toContain("endpoints.json");
   });
 
+  test("tolerates a UTF-8 BOM (PowerShell 5.1 Set-Content -Encoding utf8)", () => {
+    const env = fakeHome();
+    const dir = join(env["HOME"]!, ".local", "state", "herdr", "client");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "endpoints.json"),
+      "\uFEFF" + JSON.stringify({ version: 1, ssh: [{ id: "box", target: "dev@box" }] }),
+    );
+    const machines = loadSavedMachines(env);
+    expect(machines).toHaveLength(1);
+    expect(machines[0]).toMatchObject({ id: "box", target: "dev@box" });
+  });
+
   test("returns [] for missing or malformed registry", () => {
     expect(loadSavedMachines(fakeHome())).toEqual([]);
     const env = fakeHome();

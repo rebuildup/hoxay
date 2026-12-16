@@ -12,8 +12,9 @@
 use crate::engine::{
     EngineColors, EngineCursor, EngineEffect, EngineEvents, EngineHistory, EngineKey, EngineModes,
     EngineMouse, EngineOptions, GhosttyCursor, GhosttyEngine, GhosttyImage, GhosttyPixels,
-    GhosttyRun, ScreenPoint, ScreenRange, Widths,
+    GhosttyRun, ScreenPoint, ScreenRange, TextRow, Widths,
 };
+use crate::ffi::Handle;
 
 /// bytes of decoded Kitty pictures one pane keeps
 pub const IMAGE_STORAGE_BYTES: u64 = 64 * 1024 * 1024;
@@ -392,6 +393,35 @@ impl GhosttySession {
         self.call(|this| this.engine.row_continues(y))
     }
 
+    /// the cells of kept rows `[start_y, end_y)` for copy-mode text
+    /// buffers (issue #1265): per-column grapheme text + width class +
+    /// soft-wrap flags; `None` for rows pruned mid-read
+    pub fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.call(|this| this.engine.text_rows(start_y, end_y))
+    }
+
+    /// pin kept-row `y` — stable row identity across scrollback growth/prune
+    /// for copy mode (#1265); `None` when the row can't be resolved
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.call(|this| this.engine.track_row(y))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        self.call(|this| this.engine.tracked_row_y(handle))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        self.call(|this| this.engine.set_tracked_row(handle, y))
+    }
+
+    /// release a tracked ref
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        self.engine.free_tracked_row(handle);
+    }
+
     /// the word under a point, as a double click selects it
     pub fn word_at(&mut self, point: ScreenPoint) -> Result<Option<ScreenRange>, String> {
         self.call(|this| this.engine.word_at(point))
@@ -400,6 +430,11 @@ impl GhosttySession {
     /// the line under a point, as a triple click selects it
     pub fn line_at(&mut self, point: ScreenPoint) -> Result<Option<ScreenRange>, String> {
         self.call(|this| this.engine.line_at(point))
+    }
+
+    /// the OSC 8 hyperlink URI under a screen point; null on a plain cell
+    pub fn hyperlink_uri_at(&mut self, point: ScreenPoint) -> Result<Option<String>, String> {
+        self.call(|this| this.engine.hyperlink_uri_at(point))
     }
 
     /// every match of `needle` in the screen and the history, newest first

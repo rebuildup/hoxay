@@ -151,13 +151,15 @@ impl AttachChannel {
         }));
     }
 
-    fn resize(&self, cols: u32, rows: u32) {
+    fn resize(&self, cols: u32, rows: u32, cell_width_px: u32, cell_height_px: u32) {
         self.send_frame(json!({
             "type": "terminal_resize",
             "machine": self.machine,
             "paneId": self.pane_id,
             "cols": cols,
             "rows": rows,
+            "cellWidthPx": cell_width_px,
+            "cellHeightPx": cell_height_px,
         }));
     }
 
@@ -203,7 +205,14 @@ impl AttachChannel {
         self.send_frame(frame);
     }
 
-    fn subscribe(&self, cols: u32, rows: u32, writable: bool) {
+    fn subscribe(
+        &self,
+        cols: u32,
+        rows: u32,
+        writable: bool,
+        cell_width_px: u32,
+        cell_height_px: u32,
+    ) {
         self.send_frame(json!({
             "type": "subscribe_terminal",
             "machine": self.machine,
@@ -212,6 +221,8 @@ impl AttachChannel {
             "rows": rows,
             "takeover": self.takeover.load(Ordering::Relaxed),
             "writable": writable,
+            "cellWidthPx": cell_width_px,
+            "cellHeightPx": cell_height_px,
         }));
     }
 
@@ -223,23 +234,9 @@ impl AttachChannel {
         }));
     }
 
-    /// `pane.send_input` — mode-aware paste channel (issue #434):
-    /// ESC bytes are blanked so clipboard text cannot terminate a
-    /// server-side bracketed-paste early.
-    fn send_input_text(&self, text: &str) {
-        let sanitized = text.replace('\u{1b}', " ");
-        self.send_frame(json!({
-            "type": "rpc",
-            "id": Self::rpc_id("ui-paste"),
-            "method": "pane.send_input",
-            "params": { "pane_id": self.pane_id, "text": sanitized, "keys": [] },
-            "machine": self.machine,
-        }));
-    }
-
     /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
-    /// wheel gestures (issue #584/#641).
-    fn scroll_to(&self, offset_from_bottom: i64) {
+    /// wheel gestures and the pane scrollbar (issues #584/#641/#1398).
+    pub(crate) fn scroll_to(&self, offset_from_bottom: i64) {
         self.send_frame(json!({
             "type": "rpc",
             "id": Self::rpc_id("ui-scroll"),
@@ -309,13 +306,17 @@ pub struct AttachSessionParts {
 /// `pane_terminal.rs::session_options`: default grid (the surface
 /// re-measures on first paint and `terminal_resize` corrects the pty),
 /// `scrollback_lines` from terminal settings, reply/bell queues.
-pub fn session_options(scrollback_lines: u32) -> (SessionOptions, AttachSessionParts) {
+pub fn session_options(
+    scrollback_lines: u32,
+    selection_clipboard: Arc<Mutex<Option<String>>>,
+) -> (SessionOptions, AttachSessionParts) {
     let replies: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
     let bells = Arc::new(AtomicU64::new(0));
     let clip_writes: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let replies_cb = Arc::clone(&replies);
     let bells_cb = Arc::clone(&bells);
     let clip_cb = Arc::clone(&clip_writes);
+    let selection_cb = Arc::clone(&selection_clipboard);
     let mut options = SessionOptions {
         scrollback_lines: Some(scrollback_lines),
         ..SessionOptions::default()
@@ -328,19 +329,30 @@ pub fn session_options(scrollback_lines: u32) -> (SessionOptions, AttachSessionP
         bells_cb.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }));
-    // OSC 52 — `PaneTerminal`'s `onClipboardWrite`: first `text/*`
-    // mime wins, decoded and handed to the host clipboard. Writes
-    // with no text part are dropped like the TS `.find` miss.
+    // OSC 52 — `PaneTerminal`'s `onClipboardWrite` with Ghostty's
+    // location routing (issue #1275, `NSPasteboard.ghostty(_:)`):
+    // `standard` -> platform clipboard queue, `selection` -> the
+    // app-global selection slot, `primary` -> dropped (no primary
+    // selection on macOS/Windows; the macOS apprt returns nil too).
+    // First `text/*` mime wins per write; writes with no text part
+    // are dropped like the TS `.find` miss.
     options.callbacks.on_clipboard_write = Some(Box::new(move |effect| {
-        if let Some(content) = effect
+        let Some(content) = effect
             .contents
             .iter()
             .find(|c| c.mime.starts_with("text/"))
-        {
-            clip_cb
-                .lock()
-                .unwrap()
-                .push(String::from_utf8_lossy(&content.data).into_owned());
+        else {
+            return Ok(());
+        };
+        let text = String::from_utf8_lossy(&content.data).into_owned();
+        match effect.location {
+            terminal_core::engine::ClipboardLocation::Standard => {
+                clip_cb.lock().unwrap().push(text);
+            }
+            terminal_core::engine::ClipboardLocation::Selection => {
+                *selection_cb.lock().unwrap() = Some(text);
+            }
+            terminal_core::engine::ClipboardLocation::Primary => {}
         }
         Ok(())
     }));
@@ -367,6 +379,21 @@ pub struct AttachPump {
     /// view-side requests (IME anchor/view, focus, pointer capture,
     /// prevent-default) — acting on them is the host's job
     pub requests: Vec<HostRequest>,
+    /// find-bar requests (issue #1414) — the mount's `TerminalHost`
+    /// applies them to its per-pane `FindBar` state; the attach has no
+    /// find UI of its own
+    pub find_requests: Vec<FindRequest>,
+}
+
+/// A find-bar request the surface emitted for the host's per-pane
+/// find state (issue #1414) — mirrors the Electron `onSearchSelection`/
+/// `onEndSearch` surface options.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FindRequest {
+    /// `search_selection` chord — open the bar seeded with this text
+    SearchSelection { text: String },
+    /// `end_search` chord — close the bar and clear highlights
+    EndSearch,
 }
 
 /// One mounted pane terminal's attach binding: surface + channel +
@@ -391,7 +418,14 @@ pub struct TerminalAttach {
     /// transition discards the egress queue (demotion, issue #584).
     last_writable: bool,
     /// Engine/attach death reason, surfaced as an honest pane badge.
+    /// Wire `terminal_closed` marks are *revocable*: they mirror the
+    /// bridge's `closed_panes` entry and clear on the same revival
+    /// triggers (issue #644/#1215); only an engine-side `Dead` action
+    /// is permanent.
     pub dead: Option<String>,
+    /// `dead` was set by a wire `terminal_closed` — cleared by
+    /// [`Self::reconcile_dead`] once the bridge's closed mark is gone.
+    dead_wire: bool,
     /// Diagnostics: history-page fetches the data plane asked for that
     /// could not be delivered (no v22 wire form).
     pub history_fetches_dropped: u64,
@@ -409,6 +443,11 @@ pub struct TerminalAttach {
     /// Operating-intent promotion — production wires
     /// `SessionHub::operator_intent`.
     operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent, fed by OSC 52 `selection`
+    /// writes in [`session_options`]; `SelectionPaste` host actions
+    /// resolve it here. `None` drops requests like an unwired host.
+    selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
 }
 
 impl TerminalAttach {
@@ -423,6 +462,7 @@ impl TerminalAttach {
         replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
         write_clipboard: Option<Rc<dyn Fn(String)>>,
         operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
+        selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
     ) -> Self {
         let writable_probe = Arc::clone(&channel.probes.writable);
         let egress = AttachEgress::new(AttachEgressOptions {
@@ -440,11 +480,13 @@ impl TerminalAttach {
             subscribed: false,
             last_writable: false,
             dead: None,
+            dead_wire: false,
             history_fetches_dropped: 0,
             replies,
             write_clipboard,
             copy_on_select: Rc::new(Cell::new(false)),
             operator_intent,
+            selection_clipboard,
         }
     }
 
@@ -468,10 +510,42 @@ impl TerminalAttach {
         &mut self.channel
     }
 
+    /// Bytes held in the egress pending queue — surface output armed
+    /// for the next writable promotion (observe-role mounts buffer
+    /// every input op; issue #1016 diagnostics).
+    pub fn pending_egress_bytes(&self) -> usize {
+        self.egress.pending_bytes()
+    }
+
     /// Update the observe-mode scroll bookkeeping (`pane.scroll`
     /// replies, `pane.scroll_changed`, snapshot seed).
     pub fn set_scroll(&mut self, info: ScrollInfo) {
         self.scroll = info;
+    }
+
+    /// Scrollbar metrics for the pane scrollbar overlay (issue #1398)
+    /// — the `ScrollMetrics` triple from `scroll` plus the measured
+    /// grid rows, the same `viewport_rows` fallback the GPUI leg uses.
+    pub fn scrollbar_metrics(&self) -> state_projections::scrollbar::ScrollbarMetrics {
+        state_projections::scrollbar::ScrollbarMetrics {
+            offset_from_bottom: self.scroll.offset as f64,
+            max_offset_from_bottom: self.scroll.max as f64,
+            viewport_rows: self.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+        }
+    }
+
+    /// Cell pixel size announced to herdr (#1423): the engine's
+    /// measured cell metrics rounded to px. `(0, 0)` until the first
+    /// measure — herdr treats that as "unknown" and keeps its kitty
+    /// graphics / pixel-mouse gates off, the pre-#1423 behavior.
+    fn cell_px(&self) -> (u32, u32) {
+        match self.surface.metrics() {
+            Some(m) => (
+                (m.cell_w.round() as u32).max(1),
+                (m.cell_h.round() as u32).max(1),
+            ),
+            None => (0, 0),
+        }
     }
 
     /// Mirror of the GPUI subscribe pass: send `subscribe_terminal`
@@ -484,7 +558,8 @@ impl TerminalAttach {
         }
         let (cols, rows) = self.grid.unwrap_or((80, 24));
         let writable = self.channel.is_operator();
-        self.channel.subscribe(cols, rows, writable);
+        let (cell_w, cell_h) = self.cell_px();
+        self.channel.subscribe(cols, rows, writable, cell_w, cell_h);
         self.subscribed = true;
         self.last_writable = writable;
         self.egress.flush();
@@ -562,12 +637,8 @@ impl TerminalAttach {
 
     fn dispatch(&mut self, action: HostAction, out: &mut AttachPump) {
         match action {
-            HostAction::Input { bytes } => {
-                let data = bytes.clone();
-                let len = data.len();
-                let channel = self.channel.clone();
-                self.egress.input(move || channel.input(&data), len);
-            }
+            HostAction::Input { bytes } => self.send_input(bytes),
+            HostAction::Paste { text } => self.paste_text(&text),
             HostAction::MouseReport {
                 action: kind,
                 button,
@@ -622,8 +693,30 @@ impl TerminalAttach {
                 };
                 let _ = self.surface.scroll_by(delta);
             }
+            HostAction::ScrollViewportRequest { rows } => {
+                // Keyboard scroll chord (issue #1255): `pane.scroll` is
+                // the authoritative viewport op on both writable and
+                // observe panes — scrolling history is viewing, never
+                // operating intent, so no promotion (same contract as
+                // the Electron `scrollViewportTo` path).
+                self.channel.scroll_to(rows);
+            }
             HostAction::SelectionChange { .. } | HostAction::Scroll { .. } => {
                 // No host handler on the GPUI leg either — dropped.
+            }
+            HostAction::SelectionPaste => {
+                // `paste_from_selection` / middle-click `primary-paste`
+                // (issue #1275): resolve the app-global selection
+                // clipboard — an empty slot is a no-op like Ghostty's
+                // UNAVAILABLE clipboard read. Paste is operating
+                // intent, same as `paste_text`.
+                let text = self
+                    .selection_clipboard
+                    .as_ref()
+                    .and_then(|slot| slot.lock().unwrap().clone());
+                if let Some(text) = text.filter(|t| !t.is_empty()) {
+                    self.paste_text(&text);
+                }
             }
             HostAction::SelectionCommit { text } => {
                 // `copyOnSelect` default OFF (issue #440): the commit
@@ -641,11 +734,13 @@ impl TerminalAttach {
             HostAction::Resize { cols, rows } => {
                 self.grid = Some((cols, rows));
                 if self.subscribed {
-                    self.channel.resize(cols, rows);
+                    let (cell_w, cell_h) = self.cell_px();
+                    self.channel.resize(cols, rows, cell_w, cell_h);
                 }
             }
             HostAction::Dead { message } => {
                 self.dead = Some(message);
+                self.dead_wire = false;
             }
             HostAction::ScheduleFrame => out.repaint = true,
             HostAction::BlinkArm { delay_ms } => out.blink_arm_ms = Some(delay_ms),
@@ -660,6 +755,26 @@ impl TerminalAttach {
             }
             HostAction::LinkActivate { col, row } => {
                 self.channel.link_activate(col, row);
+            }
+            HostAction::CopyText { text } => {
+                // Scrollback copy-mode yank (issue #1265): an explicit
+                // user copy — bypasses `copy_on_select` like the TS
+                // `yankSelection` path.
+                if let Some(write) = &self.write_clipboard {
+                    write(text);
+                    self.surface.play_copy_fx();
+                }
+            }
+            HostAction::SearchSelection { text } => {
+                // `search_selection` chord (issue #1414): forwarded to
+                // the host's per-pane find state — the attach itself
+                // owns no bar.
+                out.find_requests
+                    .push(FindRequest::SearchSelection { text });
+            }
+            HostAction::EndSearch => {
+                // `end_search` chord (issue #1414): same forwarding.
+                out.find_requests.push(FindRequest::EndSearch);
             }
         }
     }
@@ -676,11 +791,47 @@ impl TerminalAttach {
         self.surface.set_mouse_capture(Some(enabled))
     }
 
-    /// `terminal_closed` → honest dead state; the view shows the
-    /// placeholder badge like the GPUI leg.
+    /// `terminal_keyboard_protocol` → engine keyboard encoding state.
+    pub fn feed_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        self.surface
+            .set_keyboard_protocol(flags, modify_other_keys_level)
+    }
+
+    /// `terminal_closed` → revocable dead state mirroring the bridge's
+    /// `closed_panes` mark; the view shows the placeholder badge like
+    /// the GPUI leg until the mark clears on a revival trigger
+    /// (issue #644/#1215 — a sticky dead badge would brick the pane
+    /// after `machine_idle` even though the attach revives).
     pub fn feed_closed(&mut self, reason: Option<String>) {
         self.dead = Some(reason.unwrap_or_else(|| "closed".to_string()));
+        self.dead_wire = true;
         self.subscribed = false;
+    }
+
+    /// Reconcile the dead state against the bridge's closed mark —
+    /// `wire_reason` is `closed_panes[machine].get(pane_id)`. The
+    /// badge mirrors the mark exactly like the GPUI leg's
+    /// `closed.contains_key(&pane_id)`: a cleared mark (ready / detail
+    /// upgrade / offline→online, the issue #644 revival triggers)
+    /// revives a wire-close dead, a mark appearing after the mount
+    /// was created marks it, and engine death (`dead_wire == false`
+    /// with `dead` set) is unaffected.
+    pub fn reconcile_dead(&mut self, wire_reason: Option<&str>) {
+        match (self.dead_wire, wire_reason) {
+            (true, None) => {
+                self.dead = None;
+                self.dead_wire = false;
+            }
+            (false, Some(reason)) if self.dead.is_none() => {
+                self.dead = Some(reason.to_string());
+                self.dead_wire = true;
+            }
+            _ => {}
+        }
     }
 
     /// `pane.scroll_changed` → engine viewport projection.
@@ -688,17 +839,26 @@ impl TerminalAttach {
         self.surface.host_scroll_changed(info)
     }
 
-    /// Paste text → `pane.send_input` RPC (bracketed-paste decision is
-    /// server-side; the attach stream carries no DECSET state). Paste is
-    /// explicit operating intent — an observing pane promotes first
-    /// (`PaneTerminal.onPasteText`, issue #584).
-    pub fn paste_text(&mut self, text: &str) {
-        if !self.channel.writable() {
-            if let Some(intent) = &self.operator_intent {
-                intent();
-            }
+    fn send_input(&mut self, bytes: Vec<u8>) {
+        let len = bytes.len();
+        let channel = self.channel.clone();
+        self.egress.input(move || channel.input(&bytes), len);
+    }
+
+    /// herdr v22 interprets a complete paste frame using the target's live
+    /// bracketed-paste mode. Use the same attach queue as keys.
+    fn paste_text(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
         }
-        self.channel.send_input_text(text);
+        let mut bytes = Vec::with_capacity(text.len() + 12);
+        bytes.extend_from_slice(b"\x1b[200~");
+        bytes.extend(
+            text.bytes()
+                .map(|byte| if byte == 0x1b { b' ' } else { byte }),
+        );
+        bytes.extend_from_slice(b"\x1b[201~");
+        self.send_input(bytes);
     }
 
     /// `pane.link.resolve` hover probe — returns the wire id the host
@@ -711,7 +871,7 @@ impl TerminalAttach {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpui::{FontKind, FontSet, Input};
+    use cpui::{FontKind, FontSet, Input, KeyCode, Mods, Shortcut};
     use terminal_surface::{MeasureInput, SurfaceRect};
 
     use crate::terminal::surface::SurfaceConfig;
@@ -751,7 +911,7 @@ mod tests {
         }
 
         fn attach(&self) -> TerminalAttach {
-            let (options, parts) = session_options(1000);
+            let (options, parts) = session_options(1000, Arc::new(Mutex::new(None)));
             let mut surface = TerminalSurface::new(
                 options,
                 SurfaceConfig {
@@ -782,6 +942,7 @@ mod tests {
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
+                None,
             )
         }
 
@@ -941,11 +1102,15 @@ mod tests {
             })
             .expect("remeasure");
         t.pump();
-        assert!(
-            f.types().contains(&"terminal_resize".to_string()),
-            "frames: {:?}",
-            f.types()
-        );
+        let resize = f
+            .frames()
+            .into_iter()
+            .find(|fr| fr["type"] == "terminal_resize")
+            .expect("terminal_resize frame");
+        // #1423: the measured cell metrics ride the resize as px so
+        // herdr's `cell_size.is_known()` gate opens for kitty graphics.
+        assert_eq!(resize["cellWidthPx"], 7);
+        assert_eq!(resize["cellHeightPx"], 14);
     }
 
     #[test]
@@ -965,29 +1130,73 @@ mod tests {
     }
 
     #[test]
-    fn paste_text_emits_mode_aware_rpc() {
+    fn wire_close_dead_revives_with_closed_mark() {
+        // Issue #1215: `terminal_closed` (e.g. `machine_idle`) marks the
+        // mount dead, but the mark mirrors the bridge's `closed_panes`
+        // — once a revival trigger clears it, the badge must clear too
+        // or the pane stays bricked after the attach resubscribes.
         let f = Fixture::new(true, true);
         let mut t = f.attach();
-        t.paste_text("a\u{1b}[200~b");
+        t.feed_closed(Some("machine_idle".into()));
+        assert_eq!(t.dead.as_deref(), Some("machine_idle"));
+        // Mark still present → dead persists.
+        t.reconcile_dead(Some("machine_idle"));
+        assert_eq!(t.dead.as_deref(), Some("machine_idle"));
+        // Revival trigger cleared the mark → dead clears.
+        t.reconcile_dead(None);
+        assert!(t.dead.is_none());
+        // A mark appearing for a never-closed mount marks it too —
+        // the badge mirrors `closed_panes` like the GPUI leg.
+        t.reconcile_dead(Some("pane gone"));
+        assert_eq!(t.dead.as_deref(), Some("pane gone"));
+    }
+
+    #[test]
+    fn engine_dead_is_not_revoked_by_closed_mark() {
+        // `HostAction::Dead` is surface death, not a wire close — the
+        // closed_panes reconcile must not revive it.
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.dispatch(
+            HostAction::Dead {
+                message: "engine".into(),
+            },
+            &mut AttachPump::default(),
+        );
+        assert_eq!(t.dead.as_deref(), Some("engine"));
+        t.reconcile_dead(None);
+        assert_eq!(t.dead.as_deref(), Some("engine"));
+        // A wire mark must not overwrite engine death either.
+        t.reconcile_dead(Some("machine_idle"));
+        assert_eq!(t.dead.as_deref(), Some("engine"));
+    }
+
+    #[test]
+    fn paste_text_emits_one_mode_aware_attach_frame() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.paste_text("日本語\n\u{1b}[201~b\r\n");
         let frames = f.frames();
-        let rpc = frames
+        let input = frames
             .iter()
-            .find(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
-            .expect("pane.send_input rpc");
-        // ESC is blanked — clipboard text cannot break the server-side
-        // bracketed-paste wrapper.
-        assert_eq!(rpc["params"]["text"], "a [200~b");
+            .find(|frame| frame["type"] == "terminal_input")
+            .expect("terminal input frame");
+        let bytes = herdr_bridge::base64_decode(input["data"].as_str().unwrap()).unwrap();
+        // An ESC from the clipboard cannot terminate the transport frame.
+        assert_eq!(bytes, "\x1b[200~日本語\n [201~b\r\n\x1b[201~".as_bytes());
     }
 
     #[test]
     fn paste_promotes_observing_pane_only() {
-        // Observe mode: paste is operating intent (issue #584) — the
-        // pane promotes even though `pane.send_input` bypasses the
-        // attach stream.
+        // Observe mode: paste promotes and waits for the writable link.
         let observing = Fixture::new(false, false);
         let mut t = observing.attach();
         t.paste_text("hi");
         assert_eq!(observing.intents.load(Ordering::Relaxed), 1);
+        assert!(observing.frames().is_empty());
+        observing.writable.store(true, Ordering::Relaxed);
+        t.sync();
+        assert_eq!(observing.frames()[0]["type"], "terminal_input");
 
         // Already writable: no promotion needed.
         let writable = Fixture::new(true, true);
@@ -1016,7 +1225,7 @@ mod tests {
             let clip = Rc::new(RefCell::new(Vec::<String>::new()));
             let sink = Rc::clone(&clip);
             let f = Fixture::new(true, true);
-            let (options, parts) = session_options(1000);
+            let (options, parts) = session_options(1000, Arc::new(Mutex::new(None)));
             let mut surface = TerminalSurface::new(
                 options,
                 SurfaceConfig {
@@ -1049,6 +1258,7 @@ mod tests {
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
+                None,
             );
             let flag = Rc::new(Cell::new(enabled));
             t.set_copy_on_select(Rc::clone(&flag));
@@ -1089,5 +1299,221 @@ mod tests {
                 );
             }
         }
+    }
+    /// Issue #1275: OSC 52 writes route by location — `standard` to
+    /// the platform clipboard queue, `selection` to the app-global
+    /// selection slot, `primary` dropped (no primary selection).
+    #[test]
+    fn osc52_writes_route_by_location() {
+        use terminal_core::engine::{ClipboardContent, ClipboardLocation};
+        use terminal_core::session::ClipboardWriteEffect;
+
+        let slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+        let (options, parts) = session_options(1000, Arc::clone(&slot));
+        let write = |location| ClipboardWriteEffect {
+            location,
+            contents: vec![ClipboardContent {
+                mime: "text/plain".into(),
+                data: b"sel-text".to_vec(),
+            }],
+        };
+        let mut cb = options.callbacks.on_clipboard_write.expect("clipboard cb");
+
+        cb(&write(ClipboardLocation::Selection)).expect("selection");
+        assert_eq!(slot.lock().unwrap().as_deref(), Some("sel-text"));
+        assert!(parts.clip_writes.lock().unwrap().is_empty());
+
+        cb(&write(ClipboardLocation::Standard)).expect("standard");
+        assert_eq!(parts.clip_writes.lock().unwrap().as_slice(), ["sel-text"]);
+        // standard writes do not touch the selection slot
+        assert_eq!(slot.lock().unwrap().as_deref(), Some("sel-text"));
+
+        cb(&write(ClipboardLocation::Primary)).expect("primary");
+        assert_eq!(parts.clip_writes.lock().unwrap().len(), 1);
+    }
+
+    /// Issue #1275: `SelectionPaste` resolves the app-global slot and
+    /// delivers through `paste_text` (the ordered `terminal_input`
+    /// attach frame, #938); an empty slot is a no-op like Ghostty's
+    /// UNAVAILABLE clipboard read.
+    #[test]
+    fn selection_paste_resolves_slot_through_send_input() {
+        let slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(Some("picked".into())));
+        let (options, parts) = session_options(1000, Arc::clone(&slot));
+        let f = Fixture::new(true, true);
+        let mut surface = TerminalSurface::new(
+            options,
+            SurfaceConfig {
+                has_on_mouse: true,
+                has_on_wheel: true,
+                ..SurfaceConfig::default()
+            },
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        surface
+            .measure_host(MeasureInput {
+                host_width: 144.0,
+                host_height: 57.6,
+                advance: 7.2,
+                probe_line_height: 14.4,
+                dpr: 1.0,
+            })
+            .expect("measure");
+        let intents = Arc::clone(&f.intents);
+        let mut t = TerminalAttach::new(
+            surface,
+            f.channel(),
+            ScrollInfo { offset: 0, max: 0 },
+            parts.replies,
+            None,
+            Some(Arc::new(move || {
+                intents.fetch_add(1, Ordering::Relaxed);
+            })),
+            Some(Arc::clone(&slot)),
+        );
+
+        t.dispatch(HostAction::SelectionPaste, &mut AttachPump::default());
+        let input = f
+            .frames()
+            .into_iter()
+            .find(|fr| fr["type"] == "terminal_input")
+            .expect("terminal_input frame");
+        let bytes = herdr_bridge::base64_decode(input["data"].as_str().unwrap()).unwrap();
+        assert_eq!(bytes, b"\x1b[200~picked\x1b[201~");
+
+        // empty slot: request resolves to nothing
+        *slot.lock().unwrap() = None;
+        t.dispatch(HostAction::SelectionPaste, &mut AttachPump::default());
+        assert_eq!(
+            f.frames()
+                .iter()
+                .filter(|fr| fr["type"] == "terminal_input")
+                .count(),
+            1
+        );
+    }
+
+    /// `search_selection`/`end_search` chords (issue #1414) surface as
+    /// find-bar requests the host applies to its per-pane `FindBar`.
+    #[test]
+    fn search_chords_dispatch_to_find_requests() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        let mut out = AttachPump::default();
+        t.dispatch(
+            HostAction::SearchSelection {
+                text: "alpha".into(),
+            },
+            &mut out,
+        );
+        t.dispatch(HostAction::EndSearch, &mut out);
+        assert_eq!(
+            out.find_requests,
+            vec![
+                FindRequest::SearchSelection {
+                    text: "alpha".into()
+                },
+                FindRequest::EndSearch,
+            ]
+        );
+    }
+
+    fn chord_input(key: char, mods: Mods) -> Input {
+        let mut input = Input::default();
+        input.shortcuts.push(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        });
+        input
+    }
+
+    #[test]
+    fn search_selection_chord_requests_seeded_find() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.feed_data(b"alpha one\r\nbeta two\r\n").expect("feed");
+        // select_all (platform chord) so `search_selection` has text —
+        // Cmd+A on macOS, Ctrl+Shift+A elsewhere (issue #1414).
+        let (key, mods) = if cfg!(target_os = "macos") {
+            (
+                KeyCode::Char('a'),
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                },
+            )
+        } else {
+            (
+                KeyCode::Char('a'),
+                Mods {
+                    cmd: false,
+                    ctrl: true,
+                    alt: false,
+                    shift: true,
+                },
+            )
+        };
+        let mut select = Input::default();
+        select.shortcuts.push(Shortcut { key, mods });
+        t.surface.feed_input(&select).expect("select all");
+        t.pump();
+
+        // super+e -> `SearchSelection` carrying the selection text.
+        t.surface
+            .feed_input(&chord_input(
+                'e',
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                },
+            ))
+            .expect("search_selection");
+        let pump = t.pump();
+        assert!(
+            pump.find_requests.iter().any(|r| matches!(
+                r,
+                FindRequest::SearchSelection { text } if text.contains("alpha")
+            )),
+            "expected seeded SearchSelection request: {:?}",
+            pump.find_requests
+        );
+    }
+
+    #[test]
+    fn end_search_chord_requests_close_only_while_active() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        t.subscribe();
+        t.feed_data(b"alpha one\r\nbeta two\r\n").expect("feed");
+        let end = || {
+            chord_input(
+                'f',
+                Mods {
+                    cmd: true,
+                    ctrl: false,
+                    alt: false,
+                    shift: true,
+                },
+            )
+        };
+
+        // No active search — Ghostty's `self.search == null` fall-through.
+        t.surface.feed_input(&end()).expect("feed");
+        assert!(t.pump().find_requests.is_empty());
+
+        // Arm the engine search, press again -> `EndSearch` once; the
+        // core clears `search_active` so a repeat falls through.
+        t.surface.search("alpha").expect("search");
+        t.surface.feed_input(&end()).expect("feed");
+        assert_eq!(t.pump().find_requests, vec![FindRequest::EndSearch]);
+        t.surface.feed_input(&end()).expect("feed");
+        assert!(t.pump().find_requests.is_empty());
     }
 }

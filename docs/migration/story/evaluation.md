@@ -23,19 +23,34 @@ Both runners now emit, per story × case × theme record:
 
 | axis | compares | verdict rule |
 |---|---|---|
-| asset | `assets` counts per key | equal → PASS, differ → FAIL, field absent → UNVERIFIED |
+| asset | `assets` counts per key | canonical keys `{icon, svg, img}` must be present on both legs with numeric values (`{}` = observed zero, absent or unmeasured keys → UNVERIFIED); equal → PASS, differ → FAIL |
 | token | `tokens` per key | per-channel Δ ≤ 3/255 (premultiplied for α<1), α Δ ≤ 0.01, `radius` ±0.5px; any diff → FAIL; unresolvable → UNVERIFIED |
-| geometry | bounds of nodes paired by (role,label) | |Δ| ≤ max(4px, 5%) position, max(2px, 5%) size; any violation → FAIL; no pairs → UNVERIFIED |
+| geometry | bounds of nodes paired by (role,label) | |Δ| ≤ max(4px, 5%) position, max(2px, 5%) size; any violation → FAIL; pairs exist but none carried bounds on both legs → UNVERIFIED |
 | structure | multiset of (role,label) over semantic roles | identical → PASS, any only-on-one-leg node → FAIL |
-| pixel | `captures.initial` PNGs | mean abs diff ≤ 8.0 and changed-pixel fraction ≤ 0.02 (the #802 `compare-evidence.py` recorded baseline); heatmap `.diff.png` written next to results |
+| pixel | `captures.initial` PNGs | capture size mismatch → FAIL (no cross-size crop); otherwise mean abs diff ≤ 8.0 and changed-pixel fraction ≤ 0.02 (the #802 `compare-evidence.py` recorded baseline); heatmap `.diff.png` written next to results |
 | semantic | every `ok`/`*_ok` leaf inside `expect` | all equal and true → PASS; mismatch or false → FAIL; no expect → UNVERIFIED |
-| interaction | `actions[]` signatures (action/delivered/matched/then_ok) | identical and all delivered → PASS; else FAIL; no actions → UNVERIFIED |
-| performance | `perf.frame_ms` + `perf.method` | both legs must emit; each leg gated on its own measured-baseline budget (Web 0.25ms, CPUI 2.0ms — re-derived 2026-12 on the --release baseline: web median 0.021 / max 0.186, cpui release median 0.013 / max 1.13 (debug-build raster was ~10x slower per damaged pixel and is not the shipping configuration); the original seed-14 derivation of web 0.1ms predated the surface stories, see `evaluate-story-axes.py`); cross-leg ratio recorded for information only because the metrics cover different pipeline stages; missing → UNVERIFIED, over budget → FAIL |
+| interaction | `actions[]` signatures (action/delivered/matched/then_ok) | legs must agree AND every action must have succeeded (`delivered`, non-zero `matched`, declared `then` ⇒ `then_ok: PASS`) — agreement on a failure is still FAIL; no actions → UNVERIFIED |
+| performance | `perf.frame_ms` + `perf.method` | `perf.method` must equal the contracted method for the leg directory it was scanned from (Web `forced-reflow-blockmedian-of-5x300`, CPUI `ctx.frame-median-of-7`; missing → UNVERIFIED, non-contract → UNVERIFIED — the record's self-declared `adapter` is recorded but never selects the contract); each leg gated on its own measured-baseline budget (Web 0.25ms, CPUI 2.0ms — re-derived 2026-12 on the --release baseline: web median 0.021 / max 0.186, cpui release median 0.013 / max 1.13 (debug-build raster was ~10x slower per damaged pixel and is not the shipping configuration); the original seed-14 derivation of web 0.1ms predated the surface stories, see `evaluate-axes.py`); cross-leg ratio recorded for information only because the metrics cover different pipeline stages; missing → UNVERIFIED, over budget → FAIL |
 
 Semantic roles exclude layout/text primitives (`div`, `span`, …) and
 AccessKit `Label` nodes (no DOM-role equivalent); text coverage stays with
 the Semantic axis. Label matching truncates at 120 chars on both legs
 (Web `labelOf` behavior).
+
+## Pairing and denominator
+
+Evidence trees may be flat (fault-injection dirs, legacy
+`story__case__theme` filenames) or nested by story path (the committed
+corpus). Pairing keys on the record's identity fields
+`(story, level, case, theme)` — the canonical case identity — so the
+on-disk naming scheme never matters. The evaluated set is the **union**
+of both legs' identities plus every file that cannot be paired at all:
+a missing leg, an unparseable file, a missing identity field, or a
+duplicate identity each produce an all-UNVERIFIED record in
+`summary.json` rather than silently dropping out of the denominator
+(#1454). Output tags strip path separators from identity fields and
+dedupe sanitized collisions, so corpus-controlled values cannot escape
+`--out` or overwrite another pair's record.
 
 ## Running
 
@@ -50,8 +65,10 @@ python3 scripts/story/evaluate-axes.py \
   --out harness/story/evidence/eval
 ```
 
-Output: `<out>/<tag>.axes.json` per pair + `<out>/summary.json`
-(`herdr-t3/story-eval` v1) + `.diff.png` heatmaps. Exit code is always 0 —
+Output: `<out>/<story>__<level>__<case>__<theme>.axes.json` per pair +
+`<out>/summary.json` (`herdr-t3/story-eval` v1) + `.diff.png` heatmaps;
+unpairable files land under `<out>/web/` / `<out>/cpui/`. Exit code is
+always 0 —
 verdicts are data; CI gating is a later decision (same posture as
 `check-port-ledger.ts` report mode).
 
@@ -93,7 +110,12 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   first-pass recorded values; widening them requires a `diffs[]`
   entry, not silent adjustment.
 - **Pixel is coarse**: whole-image mean/changed-fraction; per-region and
-  font-rasterization-aware diffing is future work. The current FAILs —
+  font-rasterization-aware diffing is future work. Capture PNGs are
+  gitignored (`harness/story/evidence/**/*.png`), so regenerating from
+  the committed corpus yields pixel UNVERIFIED for every pair — the
+  axis only judges when local captures exist (regenerated 2026-12-16,
+  #1451; the earlier PASS 544 / FAIL 108 totals came from uncommitted
+  captures at `41ccef52`). The historical FAILs —
   `surface.handoffs__mutation-{delegate,execute}` dark/light,
   `surface.mcp__ready` dark/light and `surfaces.textgen__ready-full__light`
   (changed_fraction 0.021–0.025 vs 0.02, mean_abs_diff well under the
@@ -112,9 +134,9 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   touches non-semantic `div` nodes; two distinct semantic labels sharing
   a 120-char prefix would collide — no such case exists in the seed
   corpus, revisit if longer labels appear.
-- **Interaction**: 152 pairs PASS / 2 FAIL / 244 UNVERIFIED (#939; the
-  2 FAILs are `surface.sessions__ready` dark/light — no CPUI port yet,
-  #981). The
+- **Interaction**: 136 pairs PASS / 0 FAIL / 516 UNVERIFIED in the
+  regenerated 652-pair corpus (#1451, 2026-12-16; supersedes the older
+  #939-era 152/2/244 count). The
   UNVERIFIED pairs are static display primitives (badges, skeletons,
   separators, icons, loading rows) with no interactive target on either
   leg; `scripts/story/plan-actions.py` picked `click`/`type`/`hover`
@@ -128,5 +150,5 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   replacement or native-side timing).
 - **Asset** currently only sees `svg.lucide`/`svg`/`img` counts; CPUI icon
   assets are counted per painted glyph (`MountCx::assets_icon`). Stories
-  without icons PASS trivially — icon coverage per `icon-ledger.json` is
+  without icons PASS trivially — icon coverage per `icon.json` is
   wired at the component level, not yet per-story.
