@@ -140,6 +140,10 @@ impl Context {
         self.resolve_theme();
     }
 
+    pub(crate) fn system_dark(&self) -> bool {
+        self.system_dark
+    }
+
     /// Sets whether the system currently uses a dark appearance.
     ///
     /// It applies when the appearance follows the system.

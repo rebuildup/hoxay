@@ -84,28 +84,27 @@ const ANSI_LIGHT: [&str; 16] = [
     "#888a85", "#ef2929", "#3e7c00", "#967000", "#4a7ab5", "#8a5a91", "#0a7d7d", "#555753",
 ];
 
-/// The non-synced token/ramp colours for one resolved dark/light
-/// scheme — `(foreground, background, cursor, ansi)`.
-fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static str, &'static [&'static str; 16]) {
-    // `--terminal-*` resolve to `--background`/`--foreground` plus the
-    // scheme cursor overrides (`src/index.css`): light cursor
-    // rgb(38 56 78), dark rgb(180 203 255); backgrounds/foregrounds
-    // match `tokens()` — dark #000/#f5f5f5, light #fcfcfc/#18181b.
+/// Foreground, cursor and ANSI ramps for the resolved appearance.
+fn fallback_colors(dark: bool) -> (&'static str, &'static str, &'static [&'static str; 16]) {
     if dark {
-        ("#f5f5f5", "#000000", "#b4cbff", &ANSI_DARK)
+        ("#f5f5f5", "#b4cbff", &ANSI_DARK)
     } else {
-        ("#18181b", "#fcfcfc", "#26384e", &ANSI_LIGHT)
+        ("#18181b", "#26384e", &ANSI_LIGHT)
     }
 }
 
-/// `getTerminalSurfaceColors` without Ghostty appearance sync:
-/// token-derived foreground/background/cursor plus the fallback
-/// ramps — the same non-synced colours the TS client draws.
+fn terminal_card_background(dark: bool) -> String {
+    let card = crate::tokens::tokens(dark).card;
+    let [r, g, b] = [card.r, card.g, card.b].map(|channel| (channel * 255.0).round() as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Default colors for the live terminal, including the Pen pane's card fill.
 fn surface_colors(dark: bool) -> SurfaceColors {
-    let (fg, bg, cursor, ansi) = fallback_colors(dark);
+    let (fg, cursor, ansi) = fallback_colors(dark);
     SurfaceColors {
         foreground: fg.into(),
-        background: bg.into(),
+        background: terminal_card_background(dark),
         cursor: cursor.into(),
         cursor_text: None,
         ansi: ansi.iter().map(|c| c.to_string()).collect(),
@@ -145,10 +144,13 @@ fn surface_colors_for(
     let Some(p) = ghostty else {
         return surface_colors(dark);
     };
-    let (fg_fb, bg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
+    let (fg_fb, cursor_fb, ansi_fb) = fallback_colors(dark);
     SurfaceColors {
         foreground: p.foreground.clone().unwrap_or_else(|| fg_fb.into()),
-        background: p.background.clone().unwrap_or_else(|| bg_fb.into()),
+        background: p
+            .background
+            .clone()
+            .unwrap_or_else(|| terminal_card_background(dark)),
         cursor: p.cursor_color.clone().unwrap_or_else(|| cursor_fb.into()),
         cursor_text: p.cursor_text.clone(),
         ansi: (0..16)
@@ -384,6 +386,20 @@ fn open_url(url: &str) {
     let _ = cmd.spawn();
 }
 
+/// One mount's find-bar state — the Electron `PaneTerminal`
+/// `searchOpen`/`searchNeedle`/`matchCount` triple (issue #1243).
+/// `needle` is an `Rc<RefCell>` so the bar's `ui.text_input` edits it
+/// in place while the host diffs it against `applied` (the last query
+/// the engine ran) once per frame.
+struct FindBar {
+    /// Editable query text — owned by the bar's text input.
+    needle: Rc<RefCell<String>>,
+    /// Needle last sent to `surface.search` — change detection.
+    applied: String,
+    /// Match count reported by the last `search` — the bar's counter.
+    matches: usize,
+}
+
 /// One mounted pane's attach, plus the view-side bookkeeping the
 /// framework-free [`TerminalAttach`] deliberately leaves to the host.
 struct Mounted {
@@ -399,7 +415,10 @@ struct Mounted {
     rect: Option<Rect>,
     /// Painted size last fed to `measure_host` — re-measure only on
     /// change (the `measure_host_if_changed` role the GPUI leg has).
-    measured: Option<(f64, f64, f64)>,
+    /// The fourth element is the surface font size: a Ghostty
+    /// font-size chord changes it without a rect change and must
+    /// re-measure too (issue #1251).
+    measured: Option<(f64, f64, f64, f64)>,
     /// Pointer was inside `rect` last frame — drives leave synthesis.
     pointer_inside: bool,
     /// Last `mount_element` response — `ui.grab` needs it while the
@@ -471,6 +490,14 @@ struct Mounted {
     /// color/background sync). A stable value lets damage tracking
     /// skip the mount on frames where nothing changed (issue #1180).
     paint_rev: u64,
+    /// Find-bar state while open (`⌘F`, issue #1243) — `None` = closed.
+    find: Option<FindBar>,
+    /// Query text kept across close — the Electron `searchNeedle`
+    /// state survives `closeSearch`; the engine highlights do not.
+    find_saved: String,
+    /// DECSET 1004 last-reported state — `report_focus` fires only on
+    /// keyboard-ownership transitions (issue #1016).
+    focus_reported: bool,
 }
 
 /// Diagnostics view of one mounted pane — see
@@ -502,6 +529,10 @@ pub struct MountProbe {
     /// Cumulative `FillText` ops handed to the cpui painter — nonzero
     /// proves the cell grid emitted glyphs at least once.
     pub text_ops_painted: u64,
+    /// Engine DECSET 1004 (`focus_event`) mode state — the live
+    /// focus-reporting check asserts the pane program actually
+    /// enabled reporting before expecting CSI I/O frames.
+    pub focus_reports: bool,
     /// Scene's rendered screen text (issue #705 accessor) — the
     /// engine-side truth a pixel check is judged against.
     pub visible_text: String,
@@ -540,6 +571,29 @@ pub struct MountProbe {
     /// flight on the surface — distinguishes a live drag from a
     /// committed selection (issue #1181 diagnostics).
     pub drag_active: bool,
+    /// Bytes held in the attach egress pending queue — nonzero on an
+    /// observe-role mount means surface output (focus reports, engine
+    /// replies, held input) is armed for the next writable promotion
+    /// (issue #1016 diagnostics).
+    pub egress_pending_bytes: usize,
+}
+
+/// Pane drag-swap state — canonical `WorkspaceCanvas` HTML5 drag
+/// (issue #111): `id` is the dragged pane, `start` the press point,
+/// `active` once the 4px threshold passes, `drop` the other pane
+/// currently under the pointer (drop-target ring target).
+pub struct PaneDragState {
+    pub id: String,
+    pub start: (f32, f32),
+    pub active: bool,
+    pub drop: Option<String>,
+}
+
+pub(crate) struct PaneMenu {
+    pub machine: String,
+    pub pane: String,
+    pub place: cpui::Place,
+    pub trigger: cpui::Response,
 }
 
 /// The product terminal registry. Single-owner state like the rest of
@@ -561,6 +615,12 @@ pub struct TerminalHost {
     /// shell writes the stored setting once per frame; commits gate
     /// on it (issue #440 contract, default OFF).
     copy_on_select: Rc<Cell<bool>>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent. One slot shared by every
+    /// mount's `session_options` OSC 52 `selection` routing and every
+    /// attach's `SelectionPaste` resolution; `paste_from_selection`
+    /// reads it cross-pane.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// An overlay (pane/tab/panel menu, rename/message/copy dialog)
     /// owned the pointer at the *start* of this frame — set by the
     /// shell before [`Self::frame`]. Pointer presses and keys stay
@@ -570,28 +630,38 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
-    /// Pane context-menu anchor + `pane_id` while open — the
-    /// `WorkspaceCanvas` `ContextMenu` port (issue #113 parity, #1015).
-    /// `Rc<RefCell>` so the cell trigger, dismiss overlay and item
-    /// closures share open-state without `&mut` borrow chains.
-    pub ctx_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    /// `(machine, pane_id)` a context-menu Focus item asked to activate —
-    /// drained by the shell each frame so `&mut TerminalHost` stays out
-    /// of the `FnOnce` item closures.
-    pub pending_activate: Rc<RefCell<Option<(String, String)>>>,
+    pub(crate) ctx_menu: Option<PaneMenu>,
+    /// Pane drag-swap state (issue #111 parity, #1015) — press on a
+    /// pane frame arms, 4px movement activates, the drop target is the
+    /// other pane under the pointer, release commits `pane.swap`.
+    pub pane_drag: Option<PaneDragState>,
+    pub hovered_pane_frame: Option<String>,
     /// Set by the app each frame: an overlay (command palette) or a
     /// matched app chord owns the keyboard, so terminal surfaces get
     /// no `feed_input` this frame. Every keystroke lands in
     /// `input.shortcuts`, so chord detection — not stream emptiness —
     /// is the correct gate (issue #1006 input slice).
     pub suppress_input: bool,
+    /// A modal owns IME independently of transient shortcut suppression.
+    pub modal_owns_input: bool,
+    /// Whether a text-editable widget (find bar, palette input, rename
+    /// field) held cpui focus at the end of the last input pass —
+    /// latched by the app from `Ui::focused_text` *before* render.
+    /// `Ui::focused_text` reads the per-pass `editables` registry,
+    /// which `Context::build` clears and widgets only refill during
+    /// paint — by the time [`Self::frame`] runs mid-render the find
+    /// bar's input has not re-registered yet, so the live call always
+    /// answers false there. The input-pass latch carries the previous
+    /// frame's (correct) classification instead; same one-frame
+    /// staleness the `focus_target` chord guard already accepts.
+    focused_text: bool,
     /// Device pixel ratio learned from `Frame::scale()` in paint —
     /// `Ui` does not expose it during layout.
     dpr: f64,
     /// Font metrics for `measure_host` advance/line-height probes —
     /// built lazily on first mount.
     metrics: Option<CpuiTextMetrics>,
-    advance_probe: Option<(f64, f64)>,
+    advance_probe: Option<(f64, f64, f64)>,
     /// HostRequests collected from the last pump round, for the
     /// diagnostics pass — IME/pointer-capture wiring lands with the
     /// input slice of #1006.
@@ -645,6 +715,9 @@ pub struct TerminalHost {
     /// Last frame's `input.preedit` non-empty state — IME lifecycle
     /// transitions feed `Forensics::note_ime` (#938 device check).
     ime_preedit_active: bool,
+    /// Previous completed shell pass: a mounted non-terminal control
+    /// owns the keyboard. Used by mounts painted before that control.
+    keyboard_owned_by_control: bool,
     /// URLs from `lnk-act-` results awaiting `open_url` — the poll
     /// caller owns the platform open like GPUI's `link_open_urls`.
     link_open_urls: Vec<String>,
@@ -711,11 +784,15 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             copy_on_select: Rc::new(Cell::new(false)),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
-            ctx_menu: Rc::new(RefCell::new(None)),
-            pending_activate: Rc::new(RefCell::new(None)),
+            ctx_menu: None,
+            pane_drag: None,
+            hovered_pane_frame: None,
             suppress_input: false,
+            modal_owns_input: false,
+            focused_text: false,
             dpr: 1.0,
             metrics: None,
             advance_probe: None,
@@ -736,6 +813,7 @@ impl TerminalHost {
             diag_last_push_ms: 0.0,
             link_resolve_pending: HashMap::new(),
             ime_preedit_active: false,
+            keyboard_owned_by_control: false,
             link_open_urls: Vec::new(),
             started: Instant::now(),
         }
@@ -771,6 +849,15 @@ impl TerminalHost {
         self.copy_on_select.set(on);
     }
 
+    /// Latch this frame's editable-focus classification — the app
+    /// reads `Ui::focused_text` during input handling (before render
+    /// clears the per-pass `editables` registry) and hands the value
+    /// here so [`Self::frame`] can gate pty input and DECSET 1004
+    /// reports on it (issue #1016).
+    pub fn set_focused_text(&mut self, focused: bool) {
+        self.focused_text = focused;
+    }
+
     /// The effective dark/light scheme the mounts currently resolve
     /// to — `resolveDark()` parity; used by `paint` for chrome tokens.
     fn resolved_dark(&self) -> bool {
@@ -779,6 +866,23 @@ impl TerminalHost {
             self.ghostty_palette.as_ref(),
             self.system_dark,
         )
+    }
+
+    /// Apply the persisted mode to the native window before building its chrome.
+    pub(crate) fn apply_window_appearance(&mut self, ui: &mut Ui<'_>, mode: AppearanceMode) {
+        self.set_appearance_mode(mode);
+        self.refresh_ghostty_palette(ui.system_dark());
+        let appearance = match mode {
+            AppearanceMode::Dark => cpui::Appearance::Dark,
+            AppearanceMode::Light => cpui::Appearance::Light,
+            AppearanceMode::System => cpui::Appearance::System,
+            AppearanceMode::Ghostty => match self.ghostty_palette.as_ref().map(|palette| palette.mode) {
+                Some(GhosttyMode::Dark) => cpui::Appearance::Dark,
+                Some(GhosttyMode::Light) => cpui::Appearance::Light,
+                None => cpui::Appearance::System,
+            },
+        };
+        ui.set_appearance(appearance);
     }
 
     /// Appearance + Ghostty sync pass — runs once per `frame` before
@@ -793,8 +897,11 @@ impl TerminalHost {
     /// 3. `background-opacity`/`background-image` push to every mount
     ///    whose [`GhosttyBgApplied`] record differs — decode failures
     ///    cache per path and fall back to the plain background.
-    fn sync_appearance(&mut self, system_dark: bool) {
-        self.system_dark = system_dark;
+    fn refresh_ghostty_palette(&mut self, system_dark: bool) {
+        if self.system_dark != system_dark {
+            self.ghostty_checked_at = None;
+            self.system_dark = system_dark;
+        }
 
         // 1. palette refresh — `effective_palette` parity. The OS
         //    hint selects `theme = dark:…,light:…` variants; outside
@@ -826,6 +933,10 @@ impl TerminalHost {
         } else {
             self.ghostty_palette = None;
         }
+    }
+
+    fn sync_appearance(&mut self, system_dark: bool) {
+        self.refresh_ghostty_palette(system_dark);
 
         // 2. colors — the `(mode, palette, resolved_dark)` compare
         //    covers every input `surface_colors_for` reads.
@@ -981,6 +1092,134 @@ impl TerminalHost {
         self.mounts.get(pane_key).and_then(|m| m.attach.dead.clone())
     }
 
+    /// Scrollbar metrics for the pane scrollbar overlay (issue #1398)
+    /// — `None` while the pane has no live mount.
+    pub fn scrollbar_metrics(
+        &self,
+        pane_key: &str,
+    ) -> Option<state_projections::scrollbar::ScrollbarMetrics> {
+        self.mounts
+            .get(pane_key)
+            .map(|m| m.attach.scrollbar_metrics())
+    }
+
+    /// Absolute `pane.scroll` send for the scrollbar press/drag paths
+    /// (issue #1398) — same RPC frame as observe-mode wheel targets.
+    pub fn scrollbar_scroll_to(&self, pane_key: &str, offset_from_bottom: i64) {
+        if let Some(m) = self.mounts.get(pane_key) {
+            m.attach.channel().scroll_to(offset_from_bottom);
+        }
+    }
+
+    // ---- find bar (issue #1243) --------------------------------------
+
+    /// Whether the mount's find bar is open — the shell renders the
+    /// overlay while this holds (Electron `searchOpen` parity).
+    pub fn find_open(&self, pane_key: &str) -> bool {
+        self.mounts.get(pane_key).is_some_and(|m| m.find.is_some())
+    }
+
+    /// The editable needle cell for the bar's `ui.text_input`.
+    pub fn find_needle(&self, pane_key: &str) -> Option<Rc<RefCell<String>>> {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| Rc::clone(&f.needle))
+    }
+
+    /// Match count from the last engine `search` — the bar's counter.
+    pub fn find_matches(&self, pane_key: &str) -> usize {
+        self.mounts
+            .get(pane_key)
+            .and_then(|m| m.find.as_ref())
+            .map(|f| f.matches)
+            .unwrap_or(0)
+    }
+
+    /// `⌘F` — open the find bar on the mount. The saved needle is
+    /// restored like the Electron `searchNeedle` state; unlike the
+    /// Electron quirk (reopen shows the stale needle with cleared
+    /// highlights until the next edit), the engine search re-runs on
+    /// open so the counter and highlights are live immediately.
+    pub fn open_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_some() {
+            return;
+        }
+        let needle = m.find_saved.clone();
+        let mut matches = 0;
+        match m.attach.surface.search(&needle) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(needle.clone())),
+            applied: needle,
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
+    /// `search_selection` chord (issue #1414): open the find bar seeded
+    /// with `text` — Ghostty's `start_search{needle}` apprt action. An
+    /// already-open bar keeps its position and just swaps the needle;
+    /// the next frame's diff re-runs the engine search either way.
+    pub fn open_find_seeded(&mut self, pane_key: &str, text: &str) {
+        if self.find_open(pane_key) {
+            if let Some(cell) = self.find_needle(pane_key) {
+                *cell.borrow_mut() = text.to_string();
+            }
+            return;
+        }
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let mut matches = 0;
+        match m.attach.surface.search(text) {
+            Ok(count) => matches = count,
+            Err(e) => m.last_surface_error = Some(e),
+        }
+        m.find = Some(FindBar {
+            needle: Rc::new(RefCell::new(text.to_string())),
+            applied: text.to_string(),
+            matches,
+        });
+        m.paint_rev += 1;
+    }
+
+    /// ×/Escape — run the Electron `closeSearch` sequence: clear the
+    /// engine highlights, then drop the bar state.
+    pub fn close_find(&mut self, pane_key: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        let Some(f) = m.find.take() else {
+            return;
+        };
+        m.find_saved = f.needle.borrow().clone();
+        if let Err(e) = m.attach.surface.clear_search() {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
+    /// Enter (`"newer"`) / Shift+Enter (`"older"`) / the bar's ↑/↓
+    /// buttons — `surface.searchStep` parity.
+    pub fn find_step(&mut self, pane_key: &str, toward: &str) {
+        let Some(m) = self.mounts.get_mut(pane_key) else {
+            return;
+        };
+        if m.find.is_none() {
+            return;
+        }
+        if let Err(e) = m.attach.surface.search_step(toward) {
+            m.last_surface_error = Some(e);
+        }
+        m.paint_rev += 1;
+    }
+
     /// The custom-element tag for a pane mount, assigning one on first
     /// use. Called while rendering the pane interior.
     pub fn tag_for(&mut self, pane_key: &str) -> u32 {
@@ -1008,12 +1247,17 @@ impl TerminalHost {
         // convention. The custom element has no padding or border, so
         // the surface-local anchor rect *is* the content-box-relative
         // `ImeTarget.caret` space.
-        let ime_caret = if self.focused.as_deref() == Some(pane_key) {
+        let owns_ime = self.focused.as_deref() == Some(pane_key)
+            && !self.keyboard_owned_by_control
+            && !self.modal_owns_input
+            && !self.focused_text
+            && !self.overlay_open;
+        let ime_caret = if owns_ime {
             self.mounts.get(pane_key).and_then(|m| m.ime_anchor)
         } else {
             None
         };
-        let mut options = if self.focused.as_deref() == Some(pane_key) {
+        let mut options = if owns_ime {
             cpui::CustomOptions::new().opaque().ime()
         } else {
             cpui::CustomOptions::new().opaque()
@@ -1038,20 +1282,31 @@ impl TerminalHost {
     /// Lazily build the standalone font system and derive the
     /// `measure_host` advance / line-height probes from the same
     /// `FontSet` the app registered (the `CpuiTextMetrics` contract).
-    fn font_probes(&mut self) -> (f64, f64) {
-        if self.advance_probe.is_none() {
+    /// Probes are per font size — a runtime font-size chord changes
+    /// the metrics (issue #1251).
+    fn font_probes(&mut self, font_size: f64) -> (f64, f64) {
+        if !self
+            .advance_probe
+            .is_some_and(|(size, _, _)| size == font_size)
+        {
             if self.metrics.is_none() {
                 self.metrics = CpuiTextMetrics::new(&self.fonts, FontKind::Mono).ok();
             }
-            let spec = "13px mono".to_string();
+            let spec = format!("{font_size}px mono");
+            let fallback_advance = font_size * 0.6;
+            let fallback_height = font_size * 15.0 / 13.0;
             let advance = self
                 .metrics
                 .as_ref()
                 .map(|m| {
                     let w = m.measure("0123456789abcdef", &spec);
-                    if w > 0.0 { w / 16.0 } else { 7.8 }
+                    if w > 0.0 {
+                        w / 16.0
+                    } else {
+                        fallback_advance
+                    }
                 })
-                .unwrap_or(7.8);
+                .unwrap_or(fallback_advance);
             let probe = self
                 .metrics
                 .as_ref()
@@ -1060,13 +1315,18 @@ impl TerminalHost {
                     // Chromium reports in whole pixels; flooring the
                     // font's line height reproduces it (Menlo 13px
                     // hhea 15.13 -> 15, #1015).
-                    let lh = m.line_height(13.0);
-                    if lh > 0.0 { lh.floor() } else { 15.0 }
+                    let lh = m.line_height(font_size);
+                    if lh > 0.0 {
+                        lh.floor().max(1.0)
+                    } else {
+                        fallback_height
+                    }
                 })
-                .unwrap_or(15.0);
-            self.advance_probe = Some((advance, probe));
+                .unwrap_or(fallback_height);
+            self.advance_probe = Some((font_size, advance, probe));
         }
-        self.advance_probe.unwrap()
+        let (_, advance, probe) = self.advance_probe.unwrap();
+        (advance, probe)
     }
 
     /// Create the attach for a pane that entered the visible set.
@@ -1107,7 +1367,8 @@ impl TerminalHost {
         };
         let channel = AttachChannel::new(m.clone(), p.clone(), send, probes);
 
-        let (options, parts) = session_options(10_000);
+        let (options, parts) =
+            session_options(10_000, Arc::clone(&self.selection_clipboard));
         let config = SurfaceConfig {
             // Same resolved inputs `sync_appearance` pushes on the
             // first `frame` — mounts created mid-frame paint correct
@@ -1154,6 +1415,7 @@ impl TerminalHost {
             parts.replies,
             write_clipboard,
             operator_intent,
+            Some(Arc::clone(&self.selection_clipboard)),
         );
         attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;
@@ -1188,6 +1450,9 @@ impl TerminalHost {
                 link_regions_active: false,
                 bg_applied: None,
                 paint_rev: 0,
+                find: None,
+                find_saved: String::new(),
+                focus_reported: false,
             },
         );
         self.tags.insert(tag, pane_key);
@@ -1243,7 +1508,7 @@ impl TerminalHost {
         // `sync_terminal_colors`/`sync_terminal_background` parity:
         // re-resolves the palette on its TTL, re-applies colors on
         // change, and pushes window background to every mount.
-        self.sync_appearance(ui.theme().is_dark());
+        self.sync_appearance(ui.system_dark());
 
         // 1. inbound server frames — forensics resolves the attach
         // ledger on data/close (the GPUI `AppView` inbound pass).
@@ -1253,6 +1518,7 @@ impl TerminalHost {
             let (machine, pane_id) = match &inbound {
                 TerminalInbound::Data { machine, pane_id, .. }
                 | TerminalInbound::MouseCapture { machine, pane_id, .. }
+                | TerminalInbound::KeyboardProtocol { machine, pane_id, .. }
                 | TerminalInbound::ScrollChanged { machine, pane_id, .. }
                 | TerminalInbound::Closed { machine, pane_id, .. }
                 | TerminalInbound::LinkStage { machine, pane_id, .. } => (machine, pane_id),
@@ -1299,6 +1565,18 @@ impl TerminalHost {
                 }
                 TerminalInbound::MouseCapture { enabled, .. } => {
                     let _ = m.attach.feed_mouse_capture(enabled);
+                }
+                TerminalInbound::KeyboardProtocol {
+                    flags,
+                    modify_other_keys_level,
+                    ..
+                } => {
+                    if let Err(e) =
+                        m.attach
+                            .feed_keyboard_protocol(flags, modify_other_keys_level)
+                    {
+                        m.last_surface_error = Some(e);
+                    }
                 }
                 TerminalInbound::ScrollChanged {
                     offset,
@@ -1405,6 +1683,13 @@ impl TerminalHost {
         // `Input::release_edges` so a drag never loses its pointer-up
         // (issue #1181 — DOM pointer capture retargets the release to
         // the surface the same way).
+        let control_owns_input = ui.focused_control();
+        if self.keyboard_owned_by_control != control_owns_input {
+            // Mounts can precede the focused control in the tree. Rebuild
+            // so their platform IME target reflects the completed pass.
+            ui.request_rebuild();
+        }
+        self.keyboard_owned_by_control = control_owns_input;
         let input = ui.input();
         let edge_buf;
         let feed_input: &cpui::Input = if self.suppress_input || self.overlay_open {
@@ -1508,8 +1793,20 @@ impl TerminalHost {
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text.
-            if !self.suppress_input && !self.overlay_open {
+            // pointer/scroll, just no keys/text. A currently mounted
+            // focused control owns its keyboard input, whether it is an
+            // editor, button, or menu item; host-side pane selection can
+            // remain set after focus moves to one of those controls.
+            // `focused_text` covers non-modal editors like the find bar
+            // (issue #1243): while its `ui.text_input` holds cpui focus,
+            // keystrokes belong to the widget, not the pty — the DOM
+            // leg's separate focused `<input>` never shares events with
+            // `.ghostty-input` either.
+            if !self.suppress_input
+                && !self.overlay_open
+                && !control_owns_input
+                && !self.focused_text
+            {
                 // `ui.input()` holds an immutable `Ui` borrow for the
                 // whole pass, so the explicit copy queues through the
                 // same serialized clipboard drain as commits/OSC 52
@@ -1572,6 +1869,15 @@ impl TerminalHost {
                         let _ = m.attach.surface.feed_input(input);
                     }
                 }
+            } else if control_owns_input
+                || self.overlay_open
+                || self.modal_owns_input
+                || self.focused_text
+            {
+                if let Some(m) = self.mounts.get_mut(&focused) {
+                    // The core can be composing before an IME view exists.
+                    let _ = m.attach.surface.cancel_composition();
+                }
             }
         }
 
@@ -1612,12 +1918,68 @@ impl TerminalHost {
         self.pending_requests.clear();
         let mut repaint = false;
         let pending_clip = Arc::clone(&self.pending_clipboard);
+        // Find-bar chord requests (issue #1414) — collected per mount and
+        // applied after the loop: `open_find`/`close_find` need `&mut
+        // self` while the mounts are already borrowed here.
+        let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
+        // Focus reports follow the same keyboard ownership as input
+        // routing, including buttons, modal overlays, and focused text
+        // widgets (find bar, palette input, rename field). The text
+        // case is latched during input handling: the live `editables`
+        // registry is not yet repopulated this far into the render
+        // pass (issue #1016 focus-report parity).
+        let focused_text = self.focused_text;
         for (pane_key, m) in self.mounts.iter_mut() {
+            // Find-bar query sync (Electron `onChange → surface.search`,
+            // issue #1243): a needle edit re-runs the engine search and
+            // refreshes the match count; the effects ride the same pump
+            // as every other surface call.
+            if let Some(f) = m.find.as_mut() {
+                let needle = f.needle.borrow().clone();
+                if needle != f.applied {
+                    match m.attach.surface.search(&needle) {
+                        Ok(count) => {
+                            f.matches = count;
+                            f.applied = needle;
+                        }
+                        Err(e) => {
+                            f.applied = needle;
+                            m.last_surface_error = Some(e);
+                        }
+                    }
+                }
+            }
             m.attach.sync();
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
             }
+            // DECSET 1004 focus reporting (issue #1016): the
+            // click-to-focus model's equivalent of the Electron
+            // `.ghostty-input` focus/blur listeners — a mount reports
+            // focus-in only while it owns the keyboard (the focused
+            // pane with no overlay or focused text widget). App
+            // chords consume a keypress without moving keyboard
+            // ownership, so `suppress_input`'s `app_chord` arm does
+            // not blur (DOM parity). Transitions emit CSI I / CSI O
+            // through the surface's normal input path on the pump
+            // below.
+            let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
+                && !self.overlay_open
+                && !self.modal_owns_input
+                && !control_owns_input
+                && !focused_text;
+            if focus_now != m.focus_reported {
+                m.focus_reported = focus_now;
+                if let Err(e) = m.attach.surface.report_focus(focus_now) {
+                    m.last_surface_error = Some(e);
+                }
+            }
             let pump = m.attach.pump();
+            find_requests.extend(
+                pump.find_requests
+                    .into_iter()
+                    .map(|req| (pane_key.clone(), req)),
+            );
             if pump.repaint {
                 m.paint_rev += 1;
             }
@@ -1703,10 +2065,27 @@ impl TerminalHost {
             // onto the latched payload.
             if self.focused.as_deref() == Some(pane_key.as_str())
                 && !self.overlay_open
+                && !self.modal_owns_input
+                && !control_owns_input
+                && !focused_text
                 && !input.preedit.is_empty()
             {
                 if let Some(iv) = m.ime_view.as_mut() {
                     iv.text = input.preedit.clone();
+                }
+            }
+        }
+        // Find-bar chord requests (issue #1414): `search_selection`
+        // opens the bar seeded with the selection text (the Electron
+        // `onSearchSelection` → `setSearchNeedle`+`setSearchOpen`+
+        // `surface.search` sequence); `end_search` runs `close_find`.
+        for (pane_key, req) in find_requests {
+            match req {
+                crate::terminal::attach::FindRequest::SearchSelection { text } => {
+                    self.open_find_seeded(&pane_key, &text);
+                }
+                crate::terminal::attach::FindRequest::EndSearch => {
+                    self.close_find(&pane_key);
                 }
             }
         }
@@ -1979,6 +2358,10 @@ impl TerminalHost {
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),
+            focus_reports: m
+                .attach
+                .surface
+                .with_session(|s| s.modes().map(|m| m.focus_reports).unwrap_or(false)),
             visible_text: m.attach.surface.visible_text(),
             visible_rows: m.attach.surface.visible_rows(),
             surface_error: m.last_surface_error.clone(),
@@ -1992,6 +2375,7 @@ impl TerminalHost {
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
+            egress_pending_bytes: m.attach.pending_egress_bytes(),
         })
     }
 
@@ -2014,29 +2398,37 @@ impl TerminalHost {
         let Some(pane_key) = self.tags.get(&tag).cloned() else {
             return;
         };
-        // Probes before the mounts borrow — `font_probes` needs &mut self.
-        let probes = self.font_probes();
-        let Some(m) = self.mounts.get_mut(&pane_key) else {
+        let Some(m) = self.mounts.get(&pane_key) else {
             return;
         };
-        // The painted rect is the authoritative surface bounds — cache
-        // it for `feed_pointer`/`measure_host` (the documented
-        // one-frame lag) and re-measure on size/dpr change.
-        m.rect = Some(rect);
+        let font_size = m.attach.surface.font_size();
         let w = f64::from(rect.w);
         let h = f64::from(rect.h);
         let dpr = self.dpr;
-        if m.measured != Some((w, h, dpr)) {
-            m.measured = Some((w, h, dpr));
-            let (advance, probe) = probes;
-            if let Err(e) = m.attach.surface.measure_host(MeasureInput {
-                host_width: w,
-                host_height: h,
-                advance,
-                probe_line_height: probe,
-                dpr,
-            }) {
+        let measurement = (w, h, dpr, font_size);
+        let probes = (m.measured != Some(measurement)).then(|| self.font_probes(font_size));
+        let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+        let m = self.mounts.get_mut(&pane_key).unwrap();
+        // The painted rect is the authoritative surface bounds — cache
+        // it for `feed_pointer`/`measure_host` (the documented
+        // one-frame lag) and re-measure on size/dpr/font change.
+        m.rect = Some(rect);
+        if let Some((advance, probe)) = probes {
+            let result = m
+                .attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: w,
+                    host_height: h,
+                    advance,
+                    probe_line_height: probe,
+                    dpr,
+                })
+                .and_then(|()| m.attach.surface.tick_frame(now_ms));
+            if let Err(e) = result {
                 m.last_surface_error = Some(e);
+            } else {
+                m.measured = Some(measurement);
             }
         }
         let base = (rect.x, rect.y);
@@ -2100,15 +2492,47 @@ mod tests {
     use super::*;
 
     #[test]
+    fn window_and_terminal_resolve_the_same_manual_appearance() {
+        struct AppearanceTest {
+            host: TerminalHost,
+            mode: AppearanceMode,
+        }
+        impl cpui::App for AppearanceTest {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                self.host.apply_window_appearance(ui, self.mode);
+            }
+        }
+
+        let fonts = cpui::FontSet::default();
+        let mut offscreen = cpui::Offscreen::with_fonts(80.0, 60.0, 1.0, &fonts).unwrap();
+        let mut light = crate::story_app::cpui_theme(false);
+        let mut dark = crate::story_app::cpui_theme(true);
+        light.motion = 0.0;
+        dark.motion = 0.0;
+        let mut ctx = cpui::Context::new(light);
+        ctx.set_themes(light, dark);
+        ctx.set_system_dark(true);
+        let mut app = AppearanceTest { host: TerminalHost::new(fonts), mode: AppearanceMode::Light };
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(!ctx.theme().is_dark());
+        assert!(!app.host.resolved_dark());
+
+        app.mode = AppearanceMode::System;
+        ctx.frame(&mut offscreen, &mut app);
+        assert!(ctx.theme().is_dark());
+        assert!(app.host.resolved_dark());
+    }
+
+    #[test]
     fn surface_colors_follow_theme_fallback_ramps() {
         let dark = surface_colors(true);
         let light = surface_colors(false);
         assert_eq!(dark.ansi.len(), 16);
         assert_eq!(light.ansi.len(), 16);
-        // Token-derived chrome matches `tokens()` backgrounds.
-        assert_eq!(dark.background, "#000000");
+        // The terminal blends with the pane card in both schemes.
+        assert_eq!(dark.background, "#0d0d0d");
         assert_eq!(dark.foreground, "#f5f5f5");
-        assert_eq!(light.background, "#fcfcfc");
+        assert_eq!(light.background, "#ffffff");
         assert_eq!(light.foreground, "#18181b");
         // Scheme cursor overrides (`src/index.css`).
         assert_eq!(dark.cursor, "#b4cbff");
@@ -2288,7 +2712,7 @@ mod tests {
         // The palette's light mode resolves light regardless of the
         // OS hint — the fallback ramp is the light one.
         assert_eq!(colors.foreground, "#18181b");
-        assert_eq!(colors.background, "#fcfcfc");
+        assert_eq!(colors.background, "#ffffff");
         assert_eq!(colors.cursor, "#26384e");
         assert_eq!(colors.cursor_text, None);
         assert_eq!(colors.ansi, ANSI_LIGHT.iter().map(|c| c.to_string()).collect::<Vec<_>>());

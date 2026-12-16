@@ -463,6 +463,13 @@ export type ClientFrame =
        * moves the scroll viewport. Gated on `terminal.history_paging`.
        */
       history?: TerminalHistoryOptions;
+      /**
+       * #1423: cell pixel size forwarded into herdr's `TerminalHello` /
+       * `Resize` — the server's `cell_size.is_known()` gate for kitty
+       * graphics forwarding and pixel mouse. Absent/0 = unknown.
+       */
+      cellWidthPx?: number | undefined;
+      cellHeightPx?: number | undefined;
     }
   | { type: "unsubscribe_terminal"; paneId: string; machine?: string }
   /**
@@ -484,7 +491,16 @@ export type ClientFrame =
     }
   /** `data` is base64 bytes: encoded keys/mouse/paste and engine replies are arbitrary bytes, not necessarily UTF-8. */
   | { type: "terminal_input"; paneId: string; data: string; machine?: string }
-  | { type: "terminal_resize"; paneId: string; cols: number; rows: number; machine?: string }
+  | {
+      type: "terminal_resize";
+      paneId: string;
+      cols: number;
+      rows: number;
+      machine?: string;
+      /** #1423: cell pixel size — see `subscribe_terminal`. */
+      cellWidthPx?: number | undefined;
+      cellHeightPx?: number | undefined;
+    }
   /** Structured pointer event forwarded as herdr AttachMouse; the server emits SGR reports only when the pane enabled mouse mode. */
   | {
       type: "terminal_mouse";
@@ -618,6 +634,21 @@ export type ServerFrame =
    * report against the pane's modes. Absent on herdr < 0.9.0.
    */
   | { type: "terminal_mouse_capture"; paneId: string; enabled: boolean; machine: string }
+  /**
+   * herdr `ServerMessage::DirectTerminalKeyboardProtocol` (issue #1429):
+   * the attached pane's keyboard encoding state — kitty keyboard `flags`
+   * bitmask (0 = legacy) and `modifyOtherKeys` level. The rendered attach
+   * stream cannot carry these private-mode sequences, so herdr pushes the
+   * authoritative state out-of-band; the surface applies it to its key
+   * encoder. Absent on herdr versions that predate the message.
+   */
+  | {
+      type: "terminal_keyboard_protocol";
+      paneId: string;
+      flags: number;
+      modifyOtherKeysLevel: number;
+      machine: string;
+    }
   | { type: "terminal_closed"; paneId: string; reason?: string; machine: string }
   /**
    * C3 (issue #597, herdr `TerminalHistoryPage`): answer to a
@@ -674,6 +705,7 @@ export const RPC_METHODS = [
   "pane.scroll",
   "pane.clear",
   "pane.edit_scrollback",
+  "layout.export",
   "layout.set_split_ratio",
   "pane.send_text",
   "pane.send_input",
@@ -715,6 +747,7 @@ export const READ_ONLY_RPC_METHODS = [
   "agent.explain",
   "pane.process_info",
   "pane.link.resolve",
+  "layout.export",
   "worktree.list",
   "integration.list",
 ] as const;

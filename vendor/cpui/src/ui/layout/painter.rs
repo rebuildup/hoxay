@@ -301,6 +301,18 @@ impl<'p> Painter<'p> {
         });
     }
 
+    /// Strokes a circular arc clockwise from `angles.0` to `angles.1` in radians.
+    pub fn arc(
+        &mut self,
+        center: (f32, f32),
+        radius: f32,
+        angles: (f32, f32),
+        width: f32,
+        color: Color,
+    ) {
+        self.cmds.push(Cmd::Arc { center, radius, angles, width, color });
+    }
+
     /// Draws the icon `name` in a square at `rect` with the side `rect.w`.
     ///
     /// # Examples

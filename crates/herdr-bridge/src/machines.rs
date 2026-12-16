@@ -123,7 +123,11 @@ pub fn load_saved_machines(get: &EnvGet) -> Vec<SavedMachine> {
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Vec::new();
     };
-    let Ok(raw) = serde_json::from_str::<Value>(&text) else {
+    // PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM that
+    // serde_json rejects; tolerate it so edited registries stay visible
+    // (issue #1268).
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let Ok(raw) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
     if !is_record(&raw) {

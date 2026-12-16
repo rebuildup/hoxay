@@ -137,6 +137,36 @@
     {
       "op": "decode_server_message",
       "input": {
+        "hex": "100f02"
+      },
+      "note": "DirectTerminalKeyboardProtocol flags=15 modifyOtherKeys=2",
+      "expect": {
+        "ok": true,
+        "value": {
+          "type": "keyboard_protocol",
+          "flags": 15,
+          "modifyOtherKeysLevel": 2
+        }
+      }
+    },
+    {
+      "op": "decode_server_message",
+      "input": {
+        "hex": "10fb2c0100"
+      },
+      "note": "DirectTerminalKeyboardProtocol flags=300 (u16 varint tag) level=0",
+      "expect": {
+        "ok": true,
+        "value": {
+          "type": "keyboard_protocol",
+          "flags": 300,
+          "modifyOtherKeysLevel": 0
+        }
+      }
+    },
+    {
+      "op": "decode_server_message",
+      "input": {
         "hex": "63"
       },
       "note": "unknown variant 99 -> other",

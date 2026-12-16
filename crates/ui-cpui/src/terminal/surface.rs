@@ -140,6 +140,10 @@ pub enum HostAction {
     SelectionChange { text: Option<String> },
     /// `onSelectionCommit`
     SelectionCommit { text: String },
+    /// `paste_from_selection` chord / middle-click `primary-paste`
+    /// (issue #1275): the host resolves its app-global selection
+    /// clipboard — the slot is host-owned, the surface only requests
+    SelectionPaste,
     /// `onScroll` — rows above the bottom
     Scroll { rows: i64 },
     /// `onResize` — the cell grid changed
@@ -160,6 +164,13 @@ pub enum HostAction {
     /// text for the OS clipboard; bypasses `copy_on_select` like the
     /// TS `yankSelection` path
     CopyText { text: String },
+    /// `search_selection` chord (issue #1414): the resolved selection
+    /// text — the host opens its find bar seeded with it (Ghostty's
+    /// `start_search{needle}` apprt action)
+    SearchSelection { text: String },
+    /// `end_search` chord (issue #1414): the host closes its find bar
+    /// (Ghostty's `end_search` apprt action)
+    EndSearch,
 }
 
 /// Effects the view must act on directly (focus, pointer capture, IME
@@ -354,6 +365,9 @@ pub struct TerminalSurface {
     pointer_over: bool,
     images: Option<Box<dyn ImageSource>>,
     font_kind: FontKind,
+    /// Font size the surface mounted with — Ghostty's `0` chord resets
+    /// to it (issue #1251).
+    initial_font_size: f64,
     /// Cumulative `FillText` ops handed to the painter — live-evidence
     /// runs (#938) distinguish "scene emitted text" from "pixels
     /// landed" across repaints.
@@ -391,7 +405,7 @@ impl TerminalSurface {
             scene: Rc::clone(&scene),
         };
         let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
-        Ok(Self {
+        let mut surface = Self {
             scene,
             core,
             frame: SceneFrame::default(),
@@ -404,8 +418,16 @@ impl TerminalSurface {
             pointer_over: false,
             images: None,
             font_kind,
+            initial_font_size: config.font_size,
             text_ops_painted: 0,
-        })
+        };
+        // Every surface resolves `DrawImage` ops — the GPUI leg's
+        // `GpuiImageResolver` is likewise constructed unconditionally.
+        // Without a source the painter counts and skips every image op,
+        // which silently dropped both kitty-protocol images and the
+        // host-decoded `background-image` pixels (issue #1419).
+        surface.attach_kitty_images();
+        Ok(surface)
     }
 
     /// Plug in the kitty/background decode source for `DrawImage` ops.
@@ -552,6 +574,9 @@ impl TerminalSurface {
             SurfaceEffect::SelectionCommit { text } => self
                 .pending_actions
                 .push(HostAction::SelectionCommit { text: text.clone() }),
+            SurfaceEffect::SelectionPaste => self
+                .pending_actions
+                .push(HostAction::SelectionPaste),
             SurfaceEffect::Scroll { rows } => self
                 .pending_actions
                 .push(HostAction::Scroll { rows: *rows }),
@@ -605,6 +630,23 @@ impl TerminalSurface {
             SurfaceEffect::ScrollbackYank { text } => {
                 self.pending_actions
                     .push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::WriteFile { text } => {
+                // `write_*_file` emit=copy (issue #1276) — same ungated
+                // clipboard write as a scrollback yank
+                self.pending_actions
+                    .push(HostAction::CopyText { text: text.clone() });
+            }
+            SurfaceEffect::SearchSelection { text } => {
+                // `search_selection` (issue #1414): the host opens its
+                // find bar seeded with the selection text
+                self.pending_actions.push(HostAction::SearchSelection {
+                    text: text.clone(),
+                });
+            }
+            SurfaceEffect::EndSearch => {
+                // `end_search` (issue #1414): the host closes its find bar
+                self.pending_actions.push(HostAction::EndSearch);
             }
             SurfaceEffect::RenderInvalidate => scene.invalidate(),
             SurfaceEffect::RenderSetMetrics { metrics } => {
@@ -785,6 +827,16 @@ impl TerminalSurface {
 
     // ---- input ------------------------------------------------------------
 
+    /// Cancel a terminal composition when another control takes keyboard
+    /// ownership, without committing that control's text to the PTY.
+    pub fn cancel_composition(&mut self) -> Result<(), String> {
+        if self.core.composition_active() {
+            let result = self.core.composition_end("");
+            self.apply(result)?;
+        }
+        Ok(())
+    }
+
     /// Feed one frame of cpui input: every shortcut becomes a `key_down`
     /// (press only — cpui has no key-up/repeat channel), committed text
     /// goes through `before_input_insert_text` so composition echo
@@ -821,6 +873,23 @@ impl TerminalSurface {
             let Some(key) = input::key_input(shortcut, committed) else {
                 continue;
             };
+            // Ghostty font-size chords (issue #1251) — a view concern,
+            // not pane bytes: adjust the surface font and re-measure
+            // instead of reaching the encoder. Committed text from the
+            // chord is suppressed like a `PreventDefault` key.
+            if !composing && !self.core.composition_active() && !self.core.scrollback_active() {
+                if let Some(size) =
+                    input::font_size_for_key(&key, self.core.font_size(), self.initial_font_size)
+                {
+                    if size != self.core.font_size() {
+                        self.set_font(None, Some(size))?;
+                    }
+                    if !committed.is_empty() {
+                        consumed.push(committed);
+                    }
+                    continue;
+                }
+            }
             let result = self.core.key_down(&key);
             if !committed.is_empty()
                 && result
@@ -875,12 +944,28 @@ impl TerminalSurface {
         if self.core.scrollback_active() {
             return self.feed_scrollback_keys(input, Some(skip));
         }
+        let composing = !input.preedit.is_empty();
         for (i, shortcut) in input.shortcuts.iter().enumerate() {
             if shortcut == skip {
                 continue;
             }
             let committed = input.key_text.get(i).map(String::as_str).unwrap_or("");
             if let Some(key) = input::key_input(shortcut, committed) {
+                // Font-size chords stay view-side on this path too —
+                // committed text is never fed here, so no suppression
+                // bookkeeping is needed (issue #1251).
+                if !composing && !self.core.composition_active() && !self.core.scrollback_active() {
+                    if let Some(size) = input::font_size_for_key(
+                        &key,
+                        self.core.font_size(),
+                        self.initial_font_size,
+                    ) {
+                        if size != self.core.font_size() {
+                            self.set_font(None, Some(size))?;
+                        }
+                        continue;
+                    }
+                }
                 let result = self.core.key_down(&key);
                 self.apply(result)?;
             }
@@ -939,6 +1024,67 @@ impl TerminalSurface {
             -1
         };
 
+        if !input.pointer_edges.is_empty() {
+            // Edge-accurate path (hoxay #1181): the adapter records
+            // each button edge with the pointer position it happened
+            // at, so a batched "press at A, drag to B, release at C"
+            // keeps its true anchor and commit points instead of
+            // collapsing onto the frame's latest pointer. The
+            // aggregated move still lands once — after the edges,
+            // where the latest cursor position belongs — so a press
+            // frame's coalesced motion continues the new drag and a
+            // release frame's motion stays a post-commit hover.
+            for edge in &input.pointer_edges {
+                let button = match edge.button {
+                    cpui::PointerButton::Primary => 0,
+                    cpui::PointerButton::Secondary => 2,
+                    cpui::PointerButton::Middle => 1,
+                };
+                let edge_pos = edge
+                    .pos
+                    .map(|(x, y)| (f64::from(x), f64::from(y)))
+                    .or(pos)
+                    .or(self.last_pos);
+                if let Some((x, y)) = edge_pos {
+                    // The core derives the drag's moving end from
+                    // `pointer_move`, not from the up edge's own
+                    // coordinates — step the tracked position to the
+                    // edge point first so a release commits at the
+                    // release position (and a press anchors motion
+                    // from the press position).
+                    let p = (x as f32, y as f32);
+                    if self.last_pointer != Some(p) {
+                        let pi = input::pointer_input(
+                            drag_button, x, y, input.shift, input.ctrl, input.alt, at,
+                        );
+                        self.pointer_move(pi, rect)?;
+                        self.last_pointer = Some(p);
+                    }
+                    let pi = input::pointer_input(
+                        button, x, y, input.shift, input.ctrl, input.alt, at,
+                    );
+                    if edge.down {
+                        self.pointer_down(pi, rect)?;
+                    } else {
+                        self.pointer_up(pi, rect)?;
+                    }
+                }
+            }
+            if let Some((x, y)) = pos {
+                let p = (x as f32, y as f32);
+                if self.last_pointer != Some(p) {
+                    let pi = input::pointer_input(
+                        drag_button, x, y, input.shift, input.ctrl, input.alt, at,
+                    );
+                    self.pointer_move(pi, rect)?;
+                    self.last_pointer = Some(p);
+                }
+            } else if self.pointer_over {
+                self.pointer_leave()?;
+                self.pointer_over = false;
+                self.last_pointer = None;
+            }
+        } else {
         if let Some((x, y)) = pos {
             let p = (x as f32, y as f32);
             if self.last_pointer != Some(p) {
@@ -991,6 +1137,7 @@ impl TerminalSurface {
                     }
                 }
             }
+        }
         }
 
         if input.cancel {
@@ -1114,6 +1261,30 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    /// Find-bar query (Electron `surface.search` parity, issue #1243):
+    /// highlights every match of `needle` and returns the match count
+    /// for the bar's counter. An empty needle clears the highlights.
+    pub fn search(&mut self, needle: &str) -> Result<usize, String> {
+        let r = self.core.search(needle);
+        let count = r.value.as_array().map(Vec::len).unwrap_or(0);
+        self.apply(r)?;
+        Ok(count)
+    }
+
+    /// Step the match selection toward `"older"`/`"newer"` rows —
+    /// Enter/Shift+Enter and the bar's ↑/↓ buttons (Electron
+    /// `surface.searchStep` parity).
+    pub fn search_step(&mut self, toward: &str) -> Result<(), String> {
+        let r = self.core.search_step(toward);
+        self.apply(r)
+    }
+
+    /// Drop every match highlight — the Electron `closeSearch` path
+    /// (`surface.search("")` before the bar closes).
+    pub fn clear_search(&mut self) -> Result<(), String> {
+        self.search("").map(|_| ())
+    }
+
     pub fn set_colors(&mut self, colors: SurfaceColors) -> Result<(), String> {
         let r = self.core.set_colors(colors);
         self.apply(r)
@@ -1170,9 +1341,24 @@ impl TerminalSurface {
         self.apply(r)
     }
 
+    /// Pane keyboard encoding state from `terminal_keyboard_protocol`
+    /// server frames (herdr `DirectTerminalKeyboardProtocol`).
+    pub fn set_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        let r = self.core.set_keyboard_protocol(flags, modify_other_keys_level);
+        self.apply(r)
+    }
+
     pub fn set_read_only(&mut self, read_only: bool) -> Result<(), String> {
         let r = self.core.set_read_only(read_only);
         self.apply(r)
+    }
+
+    pub fn font_size(&self) -> f64 {
+        self.core.font_size()
     }
 
     pub fn set_font(
@@ -1183,7 +1369,11 @@ impl TerminalSurface {
         let r = self
             .core
             .set_font(font_family.map(str::to_string), font_size, None);
-        self.apply(r)
+        self.apply(r)?;
+        // A font change reflows the grid — the host must re-run
+        // `measure_host` and repaint (issue #1251).
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
     }
 
     pub fn report_focus(&mut self, focused: bool) -> Result<(), String> {
@@ -1389,6 +1579,16 @@ mod tests {
 
     fn shortcut(key: KeyCode, mods: Mods) -> Shortcut {
         Shortcut { key, mods }
+    }
+
+    #[test]
+    fn new_surface_resolves_draw_image_ops() {
+        // Regression guard for issue #1419: surfaces constructed through
+        // `new` must carry a kitty/background `ImageSource`, otherwise
+        // every `DrawImage` op (kitty graphics, tiled `background-image`)
+        // is silently skipped by the painter.
+        let s = surface();
+        assert!(s.images.is_some(), "new() must attach the image source");
     }
 
     #[test]
@@ -1620,5 +1820,74 @@ mod tests {
                 .any(|a| matches!(a, HostAction::SelectionChange { .. })),
             "drag produced no selection actions: {actions:?}"
         );
+    }
+
+    #[test]
+    fn font_reset_uses_initial_surface_size_and_preserves_committed_text() {
+        let mut s = TerminalSurface::new(
+            SessionOptions {
+                cols: 20,
+                rows: 4,
+                cell_w: Some(7.2),
+                cell_h: Some(14.4),
+                ..SessionOptions::default()
+            },
+            SurfaceConfig {
+                font_size: 17.5,
+                ..SurfaceConfig::default()
+            },
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        let mut input = Input::default();
+        input.shortcuts.push(Shortcut::command('='));
+        input.text = "typed once".into();
+        s.feed_input(&input).expect("font and text");
+        assert_eq!(s.font_size(), 18.5);
+        let (actions, _) = s.take_host_output();
+        let bytes: Vec<u8> = actions
+            .iter()
+            .filter_map(|a| match a {
+                HostAction::Input { bytes } => Some(bytes.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(bytes, b"typed once");
+        input.text.clear();
+        input.shortcuts = vec![Shortcut::command('0')];
+        s.feed_input(&input).expect("reset");
+        assert_eq!(s.font_size(), 17.5);
+    }
+
+    #[test]
+    fn font_shortcuts_share_copy_paste_skip_path() {
+        let mut s = measured();
+        let paste = Shortcut::command('v');
+        let mut input = Input::default();
+        input.shortcuts = vec![paste, Shortcut::command('=')];
+        input.text = "paste is owned by attach".into();
+        s.feed_keys(&input, &paste).expect("skip paste chord");
+        assert_eq!(s.font_size(), 14.0);
+        let (actions, _) = s.take_host_output();
+        assert!(!actions
+            .iter()
+            .any(|a| matches!(a, HostAction::Input { .. })));
+    }
+
+    #[test]
+    fn search_counts_matches_and_clear_resets() {
+        let mut s = measured();
+        s.write(b"alpha beta alpha\n").expect("write");
+        s.tick_frame(0.0).expect("tick");
+        // Find-bar contract (issue #1243): count comes back for the
+        // bar's counter; step selects a match; "" clears highlights.
+        assert_eq!(s.search("alpha").expect("search"), 2);
+        s.search_step("newer").expect("step newer");
+        s.search_step("older").expect("step older");
+        s.clear_search().expect("clear");
+        assert_eq!(s.search("").expect("empty query"), 0);
+        assert_eq!(s.search("alpha").expect("re-search"), 2);
     }
 }

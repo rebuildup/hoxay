@@ -10,11 +10,14 @@
 //!
 //! Driven by `BridgeHost` live state only. Recorded gaps (interaction
 //! layer, `docs/design/cpui/shell-inventory.md` §3): context menus,
-//! rename/close dialogs, drag-reorder, hover cards/tooltips, inbox
-//! organize mutations (plugin boundary), search Escape-clear.
+//! rename/close dialogs, drag-reorder, hover cards/tooltips,
+//! search Escape-clear.
 
 use std::collections::{HashMap, HashSet};
 
+use crate::components::menu::{
+    context_action, context_menu_place, context_menu_separator, context_menu_style, floating_glass_style,
+};
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, Key, Ui};
 use protocol_codec::{MachineInfo, WorkspaceInfo};
@@ -26,50 +29,38 @@ use state_projections::{
     short_pane_id, workspace_title, AgentListEntry, AgentSection, AgentSections, AGENT_SECTIONS,
 };
 
-use crate::bridge_host::BridgeHost;
+use crate::bridge_host::{BridgeHost, RenameTarget};
 use crate::components::agent_status;
-use crate::components::overlay::{aria_row as aria_el, surface};
+use crate::components::overlay::{aria_row as aria_el, glass_surface, surface};
 use crate::components::shell_rows;
+
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
 use crate::router::{HistoryDirection, Router};
-use crate::tokens::tokens;
+use crate::startup::{
+    CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, CaptureWorkspaceMenuItem,
+    DeviceMenuAction, WorkspaceMenuAction,
+};
+use crate::tokens::{tokens, Raised};
 use crate::worktrees::WorktreeIndex;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// Agent context-menu anchor payload — `(anchor rect, machine_id,
-/// workspace_id, pane_id)`.
-type AgentMenuTarget = (cpui::Rect, String, String, String);
-
-/// `(machine_id, workspace_id)` pair identifying a workspace row —
-/// carried as one unit into the workspace context-menu helper.
-struct WsTarget<'a> {
-    machine_id: &'a str,
-    ws_id: &'a str,
+struct AgentMenuTarget {
+    machine: String,
+    workspace: String,
+    pane: String,
+    place: cpui::Place,
+    row: cpui::Id,
+    /// Cleared before layout and refreshed by the row if it is still visible.
+    trigger: Option<cpui::Response>,
 }
 
-/// Workspace-menu transient state — nav drain, open menu and confirm
-/// dialog handles plus the confirm-close gate carried as one unit.
-struct WsMenuCx {
-    pending_nav: Rc<RefCell<Option<String>>>,
-    ws_menu: Rc<RefCell<Option<(cpui::Rect, String, String)>>>,
-    confirm_close: Rc<RefCell<Option<(String, String)>>>,
-    confirm_close_ws: bool,
-}
-
-/// `(machine_id, workspace_id, pane_id)` triple identifying an agent
-/// row — carried as one unit into the agent context-menu helper.
-struct AgentRowRef<'a> {
-    machine_id: &'a str,
-    workspace_id: &'a str,
-    pane_id: &'a str,
-}
-
-/// Agent-menu transient state — nav drain and open-menu handle.
-struct AgentMenuCx {
-    pending_nav: Rc<RefCell<Option<String>>>,
-    agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
+struct WorkspaceMenu {
+    machine: String,
+    workspace: String,
+    place: cpui::Place,
+    trigger: cpui::Response,
 }
 
 /// `ListItem` wrapper for interactive rows — canonical
@@ -85,30 +76,20 @@ fn aria_row(ui: &mut Ui<'_>, label: &str, build: impl FnOnce(&mut Ui<'_>)) {
 
 const CONTENT_INSET: f32 = 8.0;
 const ROW_INSET: f32 = 10.0;
-const ROW_GAP: f32 = 10.0;
 const CONTROL_RADIUS: f32 = 8.0;
-const TOPBAR_H: f32 = 52.0;
-const TITLEBAR_CONTROL_SIZE: f32 = 28.0;
-const TITLEBAR_CONTROL_GAP: f32 = 12.0;
-const AGENT_ROW_H: f32 = 45.75;
+const TOPBAR_H: f32 = crate::window_state::PRODUCT_TOPBAR_HEIGHT;
+// Pen WSxli: 16px content and 6px of padding on each side.
+const AGENT_ROW_H: f32 = 28.0;
 const SHELF_HEADER_H: f32 = 32.0;
+const DOCK_SHELF_GAP: f32 = 2.0;
 const SHOW_MORE_H: f32 = 36.0;
 const SEARCH_BLOCK_H: f32 = 50.0; // p-2 group (32+16) + hairline
-const FOOTER_H: f32 = 46.0;
+const FOOTER_H: f32 = 40.0;
 const DOCK_MAX_FRAC: f32 = 0.45;
 const SHELF_KEY_PREFIX: &str = "herdr-t3:sidebar:agents:";
 
-/// `--workspace-titlebar-content-left` = controls-left + control-size +
-/// gap. macOS Electron reserves the traffic-light inset (90px fallback)
-/// for the floating trigger; CPUI WindowChrome host geometry is not yet
-/// wired into the shell — recorded approximation.
-fn titlebar_content_left() -> f32 {
-    let controls_left = if cfg!(target_os = "macos") {
-        90.0
-    } else {
-        12.0
-    };
-    controls_left + TITLEBAR_CONTROL_SIZE + TITLEBAR_CONTROL_GAP
+pub(crate) fn header_control_size() -> f32 {
+    if cfg!(windows) { 24.0 } else { 28.0 }
 }
 
 fn section_key(section: AgentSection) -> &'static str {
@@ -156,7 +137,7 @@ fn mlab(m: &MachineInfo) -> String {
 }
 
 /// `machineListOf` — local first, then label order.
-fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
+pub(crate) fn machine_list(bridge: &BridgeHost) -> Vec<MachineInfo> {
     let mut machines = bridge.machines.clone();
     machines.sort_by(|a, b| {
         let ak = a.kind.as_deref() == Some("local") || a.id.as_deref() == Some("local");
@@ -189,20 +170,48 @@ fn opt_count(n: &Option<serde_json::Number>) -> String {
 
 /* ------------------------------- view state ---------------------------- */
 
+/// Workspace drag state — see [`SidebarView::ws_drag`].
+#[derive(Debug, Clone)]
+pub struct WsDragState {
+    /// Drag machine id — cross-machine drops never fire (canonical
+    /// `drag.machine !== machineId` guard).
+    pub machine: String,
+    /// Dragged workspace id (`workspace.move` payload on commit).
+    pub id: String,
+    /// Pointer y at press — the 4px activation threshold anchor.
+    pub start_y: f32,
+    /// The drag passed its threshold; click-select is suppressed.
+    pub active: bool,
+    /// Live canonical insert index within the drag machine's ordered
+    /// workspace list (pre-removal; `len` appends).
+    pub drop: Option<usize>,
+}
+
+struct DeviceMenu {
+    machine: String,
+    place: cpui::Place,
+    trigger: cpui::Response,
+}
+
 pub struct SidebarView {
     query: String,
+    search_focus_requested: bool,
     collapsed: HashMap<String, bool>,
     shelves: HashMap<String, bool>,
     shelf_limits: HashMap<String, usize>,
     /// Machine folder id under the pointer (hover-reveal "+" affordance).
     hovered_folder: Option<String>,
+    keyboard_focused_folder: Option<String>,
+    /// In-flight workspace drag-reorder (canonical `WorkspaceSidebar`
+    /// HTML5 drag, issue #111/#1015): press origin + machine + ws id,
+    /// active past a 4px vertical threshold; `drop` is the live
+    /// pre-removal insert index within the drag machine's ordered
+    /// workspace list. Disabled while searching.
+    ws_drag: Option<WsDragState>,
     /// Shelf flags changed this frame → persisted at end of `render`.
     shelves_dirty: bool,
-    /// Workspace context-menu anchor + `(machine_id, workspace_id)`
-    /// while open — the `WorkspaceRow` `ContextMenu` port (#1015).
-    /// `Rc<RefCell>` so the trigger, the dismiss overlay and the item
-    /// closures all share one open-state without `&mut` borrow chains.
-    ws_menu: Rc<RefCell<Option<(cpui::Rect, String, String)>>>,
+    /// Workspace row context menu and its focus-restoration target.
+    ws_menu: Option<WorkspaceMenu>,
     /// Pending workspace close confirmation — `(machine_id,
     /// workspace_id)` while the `confirmCloseWorkspace` dialog is open
     /// (#1015; canonical `WorkspaceSidebar.tsx` `confirmClose` /
@@ -210,17 +219,13 @@ pub struct SidebarView {
     confirm_close: Rc<RefCell<Option<(String, String)>>>,
     /// Machine-folder context-menu anchor + machine id while open —
     /// the `MachineFolderHeader` `ContextMenu` port (#1015).
-    folder_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-    /// Agent context-menu anchor + `(machine_id, workspace_id,
-    /// pane_id)` while open — the `AgentRow` `ContextMenu` port
-    /// (#1015). The organize section stays unported (inbox plugin
-    /// boundary is not wired into the view — recorded gap).
-    agent_menu: Rc<RefCell<Option<AgentMenuTarget>>>,
+    folder_menu: Option<DeviceMenu>,
+    agent_menu: Option<AgentMenuTarget>,
     /// Hovered agent row's `(anchor rect, AgentHoverCard props)` —
     /// reset each frame before the shelves render and re-set by the
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
     /// #1015; shows immediately, no canonical open delay).
-    hover_card: Option<(cpui::Rect, Value)>,
+    hover_card: Option<(cpui::Rect, Value, String, String)>,
     /// Hash a context-menu item asked to navigate to — drained by
     /// `render` after the menu so the `&mut Router` stays out of the
     /// `FnOnce` item closures. `Rc<RefCell>` lets the item closures
@@ -245,20 +250,38 @@ impl SidebarView {
         }
         SidebarView {
             query: String::new(),
+            search_focus_requested: false,
             collapsed: HashMap::new(),
             shelves,
             shelf_limits,
             hovered_folder: None,
+            keyboard_focused_folder: None,
+            ws_drag: None,
             shelves_dirty: false,
-            ws_menu: Rc::new(RefCell::new(None)),
+            ws_menu: None,
             confirm_close: Rc::new(RefCell::new(None)),
-            folder_menu: Rc::new(RefCell::new(None)),
-            agent_menu: Rc::new(RefCell::new(None)),
+            folder_menu: None,
+            agent_menu: None,
             hover_card: None,
             pending_nav: Rc::new(RefCell::new(None)),
             cx: MountCx::new(tokens(true), true),
             cx_dark: true,
         }
+    }
+
+    pub(crate) fn owns_menu_input(&self) -> bool {
+        self.folder_menu.is_some() || self.ws_menu.is_some() || self.agent_menu.is_some()
+            || self.confirm_close.borrow().is_some()
+    }
+
+    pub(crate) fn request_search_focus(&mut self) {
+        self.search_focus_requested = true;
+    }
+
+    pub(crate) fn close_context_menus(&mut self) {
+        self.folder_menu = None;
+        self.ws_menu = None;
+        self.agent_menu = None;
     }
 
     fn ensure_cx(&mut self, dark: bool) {
@@ -277,7 +300,7 @@ impl SidebarView {
     /// shell drains [`Self::take_shelf_writes`] through the single store
     /// owner (`PanelState.store`) after the frame.
     #[allow(clippy::too_many_arguments)]
-    pub fn render(
+    pub(crate) fn render(
         &mut self,
         ui: &mut Ui<'_>,
         bridge: &BridgeHost,
@@ -285,91 +308,91 @@ impl SidebarView {
         machine: &str,
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
+        sidebar_width: f32,
         confirm_close_ws: bool,
+        header_visible: bool,
+        toggle_requested: &mut bool,
+        mut rendered: Option<&mut CaptureShell>,
     ) {
-        self.ensure_cx(ui.theme().is_dark());
+        let dark = ui.theme().is_dark();
+        self.ensure_cx(dark);
+        if let Some(menu) = &mut self.agent_menu {
+            menu.trigger = None;
+        }
         let bg = self.cx.tokens.sidebar;
         // `surface-grain` parity: the canonical sidebar layers the SVG
         // turbulence tile over `bg-sidebar`; paint it as the stack's
         // first child so content rows composite above it.
         ui.stack().w_fill().h_fill().bg(bg).children(|ui| {
-            ui.custom(
-                crate::grain::SIDEBAR_TAG,
-                cpui::Sizing::FILL,
-                cpui::Sizing::FILL,
-                // Static tile — see the CONTENT_TAG revision note
-                // (issue #1180).
-                cpui::CustomOptions::new().revision(0),
-            );
+            if dark {
+                ui.custom(
+                    crate::grain::SIDEBAR_TAG,
+                    cpui::Sizing::FILL,
+                    cpui::Sizing::FILL,
+                    cpui::CustomOptions::new().revision(0),
+                );
+            }
             ui.column().w_fill().h_fill().children(|ui| {
-                chrome_header(ui, self, bridge, router, active);
+                if header_visible {
+                    *toggle_requested = chrome_header(ui, router, self.cx.tokens);
+                }
                 search_block(ui, self, bridge);
-                body(ui, self, bridge, router, machine, active, worktrees);
+                body(
+                    ui,
+                    self,
+                    bridge,
+                    router,
+                    machine,
+                    active,
+                    worktrees,
+                    if header_visible { TOPBAR_H } else { 0.0 },
+                    rendered.as_deref_mut(),
+                );
                 footer(ui, self, bridge, router);
             });
         });
-        // Workspace context menu — transient state set by a row's
-        // secondary click; rendered after the column so `router` is
-        // free for the Focus item's navigate. The `borrow().clone()` is
-        // hoisted into a `let` so the shared `Ref` drops before the
-        // menu body runs — an `if let` scrutinee temporary would live
-        // for the whole body and `borrow_mut` inside the menu's click
-        // handlers would panic (#1199).
-        let ws_menu_open = self.ws_menu.borrow().clone();
-        if let Some((anchor, mid, wsid)) = ws_menu_open {
-            workspace_context_menu(
+        if let Some(menu) = self.ws_menu.take() {
+            if self.workspace_context_menu(
                 ui,
                 bridge,
                 machine,
-                anchor,
-                WsTarget {
-                    machine_id: &mid,
-                    ws_id: &wsid,
-                },
-                &mut self.cx,
-                WsMenuCx {
-                    pending_nav: self.pending_nav.clone(),
-                    ws_menu: self.ws_menu.clone(),
-                    confirm_close: self.confirm_close.clone(),
-                    confirm_close_ws,
-                },
-            );
+                &menu,
+                confirm_close_ws,
+                rendered.as_deref_mut(),
+            ) {
+                self.ws_menu = Some(menu);
+            }
         }
-        let folder_menu_open = self.folder_menu.borrow().clone();
-        if let Some((anchor, mid)) = folder_menu_open {
-            folder_context_menu(
-                ui,
-                bridge,
-                anchor,
-                &mid,
-                &mut self.cx,
-                self.folder_menu.clone(),
-            );
+        if let Some(menu) = self.folder_menu.take() {
+            if self.query.trim().is_empty() && bridge.machines.len() > 1
+                && folder_context_menu(
+                    ui, bridge, &menu, self.cx.tokens, &self.pending_nav, rendered.as_deref_mut(),
+                )
+            {
+                self.folder_menu = Some(menu);
+            }
         }
-        let agent_menu_open = self.agent_menu.borrow().clone();
-        if let Some((anchor, m, wsid, pid)) = agent_menu_open {
-            agent_context_menu(
-                ui,
-                bridge,
-                machine,
-                anchor,
-                AgentRowRef {
-                    machine_id: &m,
-                    workspace_id: &wsid,
-                    pane_id: &pid,
-                },
-                &mut self.cx,
-                AgentMenuCx {
-                    pending_nav: self.pending_nav.clone(),
-                    agent_menu: self.agent_menu.clone(),
-                },
-            );
+        if let Some(menu) = self.agent_menu.take() {
+            if agent_context_menu(ui, bridge, machine, &menu, self.cx.tokens, &self.pending_nav) {
+                if let Some(shell) = rendered.as_deref_mut() {
+                    shell.overlay(CaptureOverlayKind::AgentMenu, Some(&menu.machine), Some(&menu.pane));
+                }
+                self.agent_menu = Some(menu);
+            }
         }
-        if let Some((anchor, props)) = self.hover_card.clone() {
-            agent_hover_card(ui, anchor, &props, &mut self.cx);
+        if let Some((anchor, props, machine, pane)) =
+            self.hover_card.as_ref().filter(|_| self.agent_menu.is_none()).cloned()
+        {
+            if let Some(shell) = rendered.as_deref_mut() {
+                shell.overlay(CaptureOverlayKind::AgentHoverCard, Some(&machine), Some(&pane));
+            }
+            agent_hover_card(ui, anchor, sidebar_width, &props, &mut self.cx);
         }
         let confirm_close_open = self.confirm_close.borrow().clone();
         if let Some((m, wsid)) = confirm_close_open {
+            if let Some(shell) = rendered {
+                shell.overlay(CaptureOverlayKind::CloseWorkspace, Some(&m), Some(&wsid));
+            }
             confirm_close_dialog(
                 ui,
                 bridge,
@@ -414,40 +437,56 @@ impl Default for SidebarView {
 
 /// Glyph painter — canonical lucide `Icon` at `size` px in `color`.
 fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
-    ui.canvas(size, size).paint(move |p| {
-        let (data, width) = icon.strokes();
-        p.icon_strokes(data, width, cpui::Rect::new(0.0, 0.0, size, size), color);
-    });
+    let (data, width) = icon.strokes();
+    ui.stroke_icon(data, width, size, color);
 }
 
 /* ---------------------------- chrome header ----------------------------- */
 
-/// `SidebarChromeHeader` — 52px drag row: brand wordmark (→ `#/`),
-/// Electron history back/forward, machine pill (multi-machine workspace
-/// route only).
+/// Pen `ESIWs`: the window controls, wordmark and raised sidebar controls.
 fn chrome_header(
     ui: &mut Ui<'_>,
-    view: &SidebarView,
-    bridge: &BridgeHost,
     router: &mut Router,
-    active: Option<(&str, &str)>,
-) {
-    let t = view.cx.tokens;
-    let machines = machine_list(bridge);
-    let pill = if machines.len() > 1 {
-        active.and_then(|(m, _)| machines.iter().find(|mi| mid(mi) == m).map(mlab))
-    } else {
-        None
-    };
+    tokens: crate::tokens::Tokens,
+) -> bool {
+    let mut toggle_requested = false;
+    let fullscreen = ui.is_fullscreen();
+    #[cfg(target_os = "macos")]
+    if fullscreen {
+        ui.show_fullscreen_window_buttons(16.0, 19.0, 20.0);
+    }
     ui.row()
         .w_fill()
         .h(TOPBAR_H)
-        .pl(titlebar_content_left())
-        .pr(12.0)
+        .px(8.0)
         .items_center()
-        .gap(8.0)
-        .window_drag()
+        .gap(6.0)
+        .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
+            header_capsule(ui, router, tokens);
+            toggle_requested = sidebar_trigger(ui, true);
+            history_button(ui, router, true);
+            history_button(ui, router, false);
+        });
+    toggle_requested
+}
+
+fn header_capsule(ui: &mut Ui<'_>, router: &mut Router, t: crate::tokens::Tokens) {
+    let macos = cfg!(target_os = "macos");
+    let height = if macos { 32.0 } else { 28.0 };
+    ui.row()
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .h(height)
+        .pl(if macos { 8.0 } else { 12.0 })
+        .pr(12.0)
+        .gap(10.0)
+        .items_center()
+        .rounded(height / 2.0)
+        .children(|ui| {
+            if macos {
+                // AppKit owns the three native buttons over this slot.
+                ui.column().w(52.0).h(12.0).children(|_| {});
+            }
             let (_, brand) = aria_el(ui, Role::Button, "hoxay home")
                 .h(28.0)
                 .items_center()
@@ -455,7 +494,7 @@ fn chrome_header(
                     ui.text("hoxay")
                         .text_size(14.0)
                         .font_semibold()
-                        .text_color(t.foreground);
+                        .text_color(t.sidebar_foreground);
                 });
             if brand.hovered() {
                 ui.set_cursor(CursorIcon::Pointer);
@@ -463,23 +502,33 @@ fn chrome_header(
             if brand.clicked() {
                 router.navigate("#/");
             }
-            history_button(ui, router, true);
-            history_button(ui, router, false);
-            if let Some(label) = pill {
-                // `Badge variant="outline"` environment pill.
-                ui.row()
-                    .h(28.0)
-                    .px(8.0)
-                    .items_center()
-                    .rounded(6.0)
-                    .border(1.0, t.border)
-                    .children(|ui| {
-                        ui.text(label)
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                    });
-            }
         });
+}
+
+pub(crate) fn sidebar_trigger(ui: &mut Ui<'_>, open: bool) -> bool {
+    let t = tokens(ui.theme().is_dark());
+    let size = header_control_size();
+    let (_, response) = aria_el(ui, Role::Button, "Toggle sidebar")
+        .aria_expanded(open)
+        .style(Raised::Surface.surface(cpui::Style::row(), t))
+        .w(size)
+        .h(size)
+        .items_center()
+        .justify_center()
+        .rounded(size / 2.0)
+        .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        .children_with_response(|ui| {
+            icon(ui, Icon::PanelLeft, if cfg!(windows) { 14.0 } else { 16.0 }, t.muted_foreground);
+        });
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let label = match crate::shortcuts::sidebar_hint() {
+        Some(hint) => format!("Toggle main sidebar ({hint})"),
+        None => "Toggle main sidebar".to_string(),
+    };
+    ui.tooltip(&response, label);
+    response.clicked()
 }
 
 fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
@@ -488,24 +537,25 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     } else {
         "Navigate forward"
     };
-    let t = ui.theme();
+    let t = tokens(ui.theme().is_dark());
     let enabled = router.can_navigate_history(if back {
         HistoryDirection::Back
     } else {
         HistoryDirection::Forward
     });
-    let color = if enabled {
-        t.foreground
-    } else {
-        t.muted_foreground.alpha(0.5)
-    };
+    let color = if enabled { t.muted_foreground } else { t.muted_foreground.alpha(0.4) };
+    let size = header_control_size();
+    let opacity = if enabled { 1.0 } else { 0.64 };
     let (_, response) = aria_el(ui, Role::Button, label)
-        .w(28.0)
-        .h(28.0)
+        .style(Raised::Surface.surface(cpui::Style::row(), t).opacity(opacity))
+        .w(size)
+        .h(size)
         .items_center()
         .justify_center()
-        .rounded(6.0)
-        .when(enabled, |r| r.hover(|s| s.bg(t.muted)))
+        .rounded(size / 2.0)
+        .when(enabled, |row| {
+            row.hover(|style| style.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+        })
         .disabled(!enabled)
         .children_with_response(|ui| {
             icon(
@@ -515,7 +565,7 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
                 } else {
                     Icon::ArrowRight
                 },
-                14.0,
+                if cfg!(windows) { 14.0 } else { 16.0 },
                 color,
             );
         });
@@ -533,8 +583,6 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
 
 /* ------------------------------- search row ---------------------------- */
 
-/// `fixedHeader`: search `SidebarInput` + "New workspace" icon button +
-/// hairline. Search text lives in `view.query` (live `text_input`).
 fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
     let t = view.cx.tokens;
     ui.column().w_fill().p(CONTENT_INSET).children(|ui| {
@@ -542,27 +590,41 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
             .w_fill()
             .h(32.0)
             .items_center()
-            .gap(4.0)
+            .gap(6.0)
             .children(|ui| {
                 ui.row()
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w_fill()
                     .h(32.0)
                     .items_center()
                     .gap(8.0)
                     .px(8.0)
                     .py(6.0)
-                    .rounded(6.0)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(16.0)
+                    .focus_within(|s| s.border(1.0, t.focus_ring).halo(6.0, t.focus_halo))
                     .children(|ui| {
                         icon(ui, Icon::Search, 16.0, t.sidebar_muted_foreground);
-                        let _ = ui
+                        let search = ui
                             .text_input(&mut view.query)
                             .unstyled()
                             .placeholder("Search")
-                            .clearable()
+                            .text_style(
+                                cpui::Font::ui(13.0).weight(cpui::FontWeight::MEDIUM),
+                                t.sidebar_foreground,
+                                t.sidebar_muted_foreground,
+                            )
+                            .clear_button_size(20.0, 12.0)
                             // Canonical `onSearchKeyDown`: Escape clears
                             // the query and keeps focus.
-                            .escape_clears();
+                            .escape_clears()
+                            .response();
+                        if std::mem::take(&mut view.search_focus_requested) {
+                            ui.focus(&search);
+                        } else if view.query.is_empty() && !search.focused() {
+                            if let Some(hint) = crate::shortcuts::sidebar_search_hint() {
+                                search_keycap(ui, t, &hint);
+                            }
+                        }
                     });
                 // `SidebarHeaderIconButton` "New workspace" — target =
                 // first online machine, else local, else first.
@@ -574,26 +636,41 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                     .or_else(|| machines.first())
                     .map(|m| mid(m).to_string());
                 let (_, btn) = aria_el(ui, Role::Button, "New workspace")
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w(28.0)
                     .h(28.0)
                     .items_center()
                     .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(14.0)
+                    .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::SquarePen, 16.0, t.sidebar_foreground);
                     });
                 if btn.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
                 }
                 if btn.clicked() {
-                    if let Some(m) = target.as_deref() {
-                        let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
+                    if let Some(m) = target {
+                        bridge.create_workspace(&m);
+                        *view.pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
             });
     });
     ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
+}
+
+fn search_keycap(ui: &mut Ui<'_>, t: crate::tokens::Tokens, hint: &str) {
+    ui.row()
+        .style(cpui::Style::row().bg(t.kbd_bg).border(1.0, t.raised_border).border_bottom(2.0))
+        .min_w(18.0)
+        .h(18.0)
+        .rounded(5.0)
+        .items_center()
+        .justify_center()
+        .children(|ui| {
+            ui.text(hint).text_size(11.0).text_color(t.sidebar_muted_foreground);
+        });
 }
 
 /* --------------------------------- body -------------------------------- */
@@ -607,10 +684,19 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    header_height: f32,
+    mut rendered: Option<&mut CaptureShell>,
 ) {
     let machines = machine_list(bridge);
     let searching = !view.query.trim().is_empty();
     let q = view.query.trim().to_lowercase();
+
+    // Folder-header hover reveal, one frame late (same pattern as
+    // `tab_hover`): `take` reads last frame's hovered machine and
+    // clears the slot, so a non-hovered row never clobbers a sibling
+    // and a stale Some never survives the pointer leaving.
+    let folder_hover_frame = view.hovered_folder.take();
+    let folder_focus_frame = view.keyboard_focused_folder.take();
 
     // `workspacesByMachine` — stale machines show no rows.
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
@@ -653,20 +739,26 @@ fn body(
 
     let model = agent_model(&machines, bridge, worktrees, active);
     let tokens = view.cx.tokens;
-    let (win_w, win_h) = ui.window_size();
-    let _ = win_w;
-    let body_h = (win_h - TOPBAR_H - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
-    let dock_h = agents_dock_height(&model, view, body_h);
+    let (_, win_h) = ui.window_size();
+    let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
+    // The search result list owns the entire body; the pinned agent dock
+    // returns with its disclosure state intact when the query is cleared.
+    let shelves = if searching { Vec::new() } else { dock_shelves(&model, view) };
+    let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
 
     ui.column().w_fill().h_fill().children(|ui| {
         ui.column().w_fill().h(list_h).children(|ui| {
+            // Visible workspace rows this frame — `(machine, ws_id,
+            // index-in-machine, rect)` feeding the drag state machine
+            // below (canonical `orderedIds` + row hit-testing).
+            let mut row_entries: Vec<(String, String, usize, cpui::Rect)> = Vec::new();
             ui.scroll().w_fill().h_fill().children(|ui| {
                 if searching && filtered.is_empty() {
                     center_note(ui, "No workspaces found", tokens);
                 }
                 if !searching && total_workspaces == 0 && !snapshots_pending {
-                    empty_state(ui, bridge, &machines, tokens);
+                    empty_state(ui, bridge, &machines, tokens, view.pending_nav.clone());
                 }
                 // Connection note — canonical `WorkspaceSidebar` status
                 // line (`px-2 py-2 text-center text-2xs
@@ -701,16 +793,46 @@ fn body(
                         .px(CONTENT_INSET)
                         .gap(1.0)
                         .children(|ui| {
+                            // Drag-reorder render state (canonical
+                            // `WorkspaceSidebar` HTML5 drag, issue #111):
+                            // dragged row `opacity-60`, full-width 2px
+                            // primary insert bar at the row gap.
+                            let ws_drag_render = view.ws_drag.as_ref().and_then(|d| {
+                                if d.active {
+                                    Some((d.machine.clone(), d.id.clone(), d.drop))
+                                } else {
+                                    None
+                                }
+                            });
+                            let ws_dragging = view
+                                .ws_drag
+                                .as_ref()
+                                .map(|d| d.active)
+                                .unwrap_or(false);
+                            let primary = tokens.primary;
                             if grouped {
                                 for m in &machines {
                                     let id = mid(m).to_string();
                                     let wss =
                                         workspaces_by_machine.get(&id).cloned().unwrap_or_default();
-                                    let collapsed =
-                                        view.collapsed.get(&id).copied().unwrap_or(false);
-                                    folder_header(ui, view, bridge, m, wss.len(), collapsed);
+                                    let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
+                                    let revealed = [folder_hover_frame.as_deref(), folder_focus_frame.as_deref()]
+                                        .contains(&Some(mid(m)));
+                                    if let (true, Some(shell)) = (
+                                        folder_header(
+                                            ui, view, bridge, m, wss.len(), collapsed, revealed,
+                                        ),
+                                        rendered.as_deref_mut(),
+                                    ) {
+                                        shell.overlay(
+                                            CaptureOverlayKind::DeviceAddTooltip,
+                                            Some(&id),
+                                            None,
+                                        );
+                                    }
                                     if !collapsed {
-                                        for ws in wss {
+                                        let ws_len = wss.len();
+                                        for (ws_index, ws) in wss.iter().enumerate() {
                                             let branch = worktrees.branch(
                                                 mid(m),
                                                 ws.workspace_id.as_deref().unwrap_or(""),
@@ -720,33 +842,201 @@ fn body(
                                                     mid(m),
                                                     ws.workspace_id.as_deref().unwrap_or(""),
                                                 ));
-                                            workspace_row(
+                                            let wsid =
+                                                ws.workspace_id.clone().unwrap_or_default();
+                                            let row_machine = id.clone();
+                                            let is_dragged = ws_drag_render
+                                                .as_ref()
+                                                .map(|(dm, did, _)| {
+                                                    dm == &row_machine && did == &wsid
+                                                })
+                                                .unwrap_or(false);
+                                            let insert_here = ws_drag_render
+                                                .as_ref()
+                                                .and_then(|(dm, _, d)| {
+                                                    if dm == &row_machine { *d } else { None }
+                                                })
+                                                .map(|d| d == ws_index)
+                                                .unwrap_or(false);
+                                            if insert_here {
+                                                ws_insert_bar(ui, primary);
+                                            }
+                                            let (rect, pressed) = workspace_row(
                                                 ui, view, bridge, router, machine, m, ws, branch,
-                                                true, is_active,
+                                                model.workspace_marks(mid(m), &wsid), true,
+                                                is_active, is_dragged, ws_dragging,
                                             );
+                                            row_entries.push((
+                                                row_machine.clone(),
+                                                wsid.clone(),
+                                                ws_index,
+                                                rect,
+                                            ));
+                                            if pressed && !searching {
+                                                if let Some((_, y)) = ui.input().pointer {
+                                                    view.ws_drag = Some(WsDragState {
+                                                        machine: row_machine.clone(),
+                                                        id: wsid.clone(),
+                                                        start_y: y,
+                                                        active: false,
+                                                        drop: None,
+                                                    });
+                                                }
+                                            }
+                                        }
+                                        // End-of-machine insert bar.
+                                        let end_insert = ws_drag_render
+                                            .as_ref()
+                                            .and_then(|(dm, _, d)| {
+                                                if dm == &id { *d } else { None }
+                                            })
+                                            .map(|d| d == ws_len)
+                                            .unwrap_or(false);
+                                        if end_insert {
+                                            ws_insert_bar(ui, primary);
                                         }
                                     }
                                 }
                             } else {
+                                let mut per_machine_index: HashMap<String, usize> = HashMap::new();
                                 for (m, ws) in &filtered {
                                     let branch = worktrees
                                         .branch(mid(m), ws.workspace_id.as_deref().unwrap_or(""));
                                     let is_active = active
                                         == Some((mid(m), ws.workspace_id.as_deref().unwrap_or("")));
-                                    workspace_row(
-                                        ui, view, bridge, router, machine, m, ws, branch, false,
-                                        is_active,
+                                    let row_machine = mid(m).to_string();
+                                    let ws_index = {
+                                        let c = per_machine_index
+                                            .entry(row_machine.clone())
+                                            .or_insert(0);
+                                        let i = *c;
+                                        *c += 1;
+                                        i
+                                    };
+                                    let wsid = ws.workspace_id.clone().unwrap_or_default();
+                                    let is_dragged = ws_drag_render
+                                        .as_ref()
+                                        .map(|(dm, did, _)| dm == &row_machine && did == &wsid)
+                                        .unwrap_or(false);
+                                    let insert_here = ws_drag_render
+                                        .as_ref()
+                                        .and_then(|(dm, _, d)| {
+                                            if dm == &row_machine { *d } else { None }
+                                        })
+                                        .map(|d| d == ws_index)
+                                        .unwrap_or(false);
+                                    if insert_here {
+                                        ws_insert_bar(ui, primary);
+                                    }
+                                    let (rect, pressed) = workspace_row(
+                                        ui, view, bridge, router, machine, m, ws, branch,
+                                        model.workspace_marks(mid(m), &wsid), false,
+                                        is_active, is_dragged, ws_dragging,
                                     );
+                                    row_entries.push((
+                                        row_machine.clone(),
+                                        wsid.clone(),
+                                        ws_index,
+                                        rect,
+                                    ));
+                                    if pressed && !searching {
+                                        if let Some((_, y)) = ui.input().pointer {
+                                            view.ws_drag = Some(WsDragState {
+                                                machine: row_machine.clone(),
+                                                id: wsid.clone(),
+                                                start_y: y,
+                                                active: false,
+                                                drop: None,
+                                            });
+                                        }
+                                    }
+                                }
+                                // End-of-list insert bar (flat mode — the
+                                // single drag machine's tail).
+                                if let Some((dm, _, Some(d))) = ws_drag_render.as_ref() {
+                                    let tail = per_machine_index.get(dm).copied().unwrap_or(0);
+                                    if *d == tail {
+                                        ws_insert_bar(ui, primary);
+                                    }
                                 }
                             }
                         });
                 });
             });
+            // Workspace drag state machine — vertical variant of the
+            // tab/chip drags: 4px threshold, y-midpoint insert index
+            // within the drag machine's rows (cross-machine and
+            // dragged-row hovers never update, canonical dragover
+            // guards), release commit `workspace.move` — herdr
+            // `insert_index` is pre-removal, adjacent drops no-op
+            // (`moveInsertIndex`, herdr 0.9.5). Releasing outside
+            // the machine's rows or back on the dragged row cancels.
+            let mut held_ws_drag = view.ws_drag.take();
+            if let Some(drag) = held_ws_drag.as_mut() {
+                if ui.input().down {
+                    if let Some((_, y)) = ui.input().pointer {
+                        if !drag.active && (y - drag.start_y).abs() > 4.0 {
+                            drag.active = true;
+                        }
+                        if drag.active {
+                            for (m, id, idx, r) in &row_entries {
+                                if *m != drag.machine || *id == drag.id {
+                                    continue;
+                                }
+                                if y >= r.y && y < r.y + r.h {
+                                    drag.drop = Some(
+                                        if y < r.y + r.h / 2.0 { *idx } else { *idx + 1 },
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    let commit = drag
+                        .active
+                        .then(|| (drag.machine.clone(), drag.id.clone(), drag.drop));
+                    held_ws_drag = None;
+                    if let Some((dmach, did, drop)) = commit {
+                        let over_target = ui
+                            .input()
+                            .pointer
+                            .map(|(_, y)| {
+                                row_entries.iter().any(|(m, id, _, r)| {
+                                    *m == dmach && *id != did && y >= r.y && y < r.y + r.h
+                                })
+                            })
+                            .unwrap_or(false);
+                        if let (Some(to), true) = (drop, over_target) {
+                            let ordered: Vec<String> = workspaces_by_machine
+                                .get(&dmach)
+                                .map(|wss| {
+                                    wss.iter()
+                                        .filter_map(|w| w.workspace_id.clone())
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            if let Some(from) = ordered.iter().position(|id| *id == did) {
+                                if to != from && to != from + 1 {
+                                    let _ = bridge.rpc(
+                                        &dmach,
+                                        "workspace.move",
+                                        json!({
+                                            "workspace_id": did,
+                                            "insert_index": to,
+                                        }),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            view.ws_drag = held_ws_drag;
         });
-        // Hover-card state is per-frame: the hovered `agent_row`
-        // re-sets it below; no row hovered → card hides.
+        // The hovered or keyboard-focused agent supplies this frame's card.
         view.hover_card = None;
-        agents_dock(ui, view, bridge, router, machine, &model, dock_h);
+        agents_dock(ui, view, bridge, router, machine, &model, &shelves, dock_h);
     });
 }
 
@@ -773,6 +1063,7 @@ fn empty_state(
     bridge: &BridgeHost,
     machines: &[MachineInfo],
     t: crate::tokens::Tokens,
+    pending_nav: Rc<RefCell<Option<String>>>,
 ) {
     let target = machines.first().map(|m| mid(m).to_string());
     ui.row()
@@ -805,8 +1096,9 @@ fn empty_state(
                     ui.set_cursor(CursorIcon::Pointer);
                 }
                 if btn.clicked() {
-                    if let Some(m) = target.as_deref() {
-                        let _ = bridge.rpc(m, "workspace.create", json!({ "focus": true }));
+                    if let Some(m) = target {
+                        bridge.create_workspace(&m);
+                        *pending_nav.borrow_mut() = Some("#/".to_string());
                     }
                 }
             });
@@ -825,17 +1117,20 @@ fn folder_header(
     machine: &MachineInfo,
     count: usize,
     collapsed: bool,
-) {
+    show_plus: bool,
+) -> bool {
     let t = view.cx.tokens;
     let id = mid(machine).to_string();
     let offline = !matches!(
         machine.status.as_deref(),
         Some("online") | Some("connecting")
     );
-    let show_plus = view.hovered_folder.as_deref() == Some(id.as_str());
     let aria_label = mlab(machine);
+    let has_chevron = collapsed || count > 0;
+    let mut tooltip_shown = false;
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .keyboard_button()
             .w_fill()
             .h(32.0)
             .px(ROW_INSET)
@@ -863,154 +1158,179 @@ fn folder_header(
                         t.sidebar_foreground.alpha(0.9)
                     });
                 ui.spacer();
+                // Canonical hides the count on group-hover
+                // (`group-hover/project-folder:invisible`) — invisible,
+                // not removed: transparent ink keeps the width so the
+                // chevron never shifts.
                 if collapsed {
                     ui.text(count.to_string())
                         .text_size(12.0)
-                        .text_color(t.sidebar_muted_foreground);
+                        .text_color(if show_plus {
+                            t.sidebar_muted_foreground.alpha(0.0)
+                        } else {
+                            t.sidebar_muted_foreground
+                        });
                 }
-                if show_plus {
-                    icon(ui, Icon::Plus, 14.0, t.sidebar_muted_foreground);
-                }
-                if collapsed || count > 0 {
+                if has_chevron {
                     icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
                 }
             });
-        view.hovered_folder = response.hovered().then_some(id.clone());
-        if response.hovered() {
+        let mut plus_hovered = false;
+        let mut keyboard_focus = ui.has_keyboard_focus(&response);
+        let mut plus_clicked = false;
+        if show_plus {
+            // Stack the add control above the disclosure button as its sibling,
+            // preserving independent pointer and accessibility targets.
+            let right_inset = ROW_INSET + if has_chevron { 32.0 } else { 6.0 };
+            ui.row()
+                .w_fill()
+                .h(32.0)
+                .pr(right_inset)
+                .items_center()
+                .justify_end()
+                .children(|ui| {
+                    let plus_label = format!("New workspace on {aria_label}");
+                    let ink_key = ("device-add-highlight", id.as_str());
+                    let highlighted = ui.local(ink_key, || false);
+                    let color = if highlighted {
+                        t.sidebar_foreground
+                    } else {
+                        t.sidebar_muted_foreground
+                    };
+                    let (_, plus) = aria_el(ui, Role::Button, &plus_label)
+                        .keyboard_button()
+                        .w(24.0)
+                        .h(24.0)
+                        .items_center()
+                        .justify_center()
+                        .rounded(4.0)
+                        .hover(|r| r.bg(t.sidebar_row_hover))
+                        .children_with_response(|ui| {
+                            icon(ui, Icon::Plus, 16.0, color);
+                        });
+                    plus_hovered = plus.hovered();
+                    let plus_focused = ui.has_keyboard_focus(&plus);
+                    keyboard_focus |= plus_focused;
+                    let next_highlighted = plus_hovered || plus_focused;
+                    if highlighted != next_highlighted {
+                        ui.local_mut(ink_key, || false, |value| *value = next_highlighted);
+                        ui.request_repaint();
+                    }
+                    plus_clicked = plus.clicked();
+                    let place = cpui::Place::Anchored {
+                        anchor: plus.rect(),
+                        side: cpui::Side::Bottom,
+                        align: cpui::Align::Center,
+                        gap: 0.0,
+                    };
+                    // CPUI includes the 1 px stroke in the text inset.
+                    let max_width = (ui.window_size().0 - 2.0 * cpui::FLOAT_GAP).max(0.0);
+                    let tooltip = glass_surface(t, 6.0)
+                        .max_w(max_width)
+                        .padding(cpui::Edges::xy(7.0, 3.0));
+                    tooltip_shown = ui.tooltip_content(&plus, place, tooltip, |ui| {
+                        ui.text(plus_label)
+                            .text_size(12.0)
+                            .line_height(15.0)
+                            .text_color(t.foreground);
+                    });
+                });
+        }
+        // Only the hovered row writes — non-hovered rows must not clobber
+        // a later/earlier sibling's Some (multi-machine ordering); the
+        // per-frame reset in `body` clears stale state instead.
+        let hovered = response.hovered() || plus_hovered;
+        if show_plus != (hovered || keyboard_focus) {
+            ui.request_repaint();
+        }
+        if hovered {
+            view.hovered_folder = Some(id.clone());
             ui.set_cursor(CursorIcon::Pointer);
         }
-        if response.clicked() {
+        if keyboard_focus {
+            view.keyboard_focused_folder = Some(id.clone());
+        }
+        if plus_clicked {
+            bridge.create_workspace(&id);
+            *view.pending_nav.borrow_mut() = Some("#/".to_string());
+        } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
         }
-        // `ContextMenuTrigger` — right-click opens the folder context menu
-        // anchored at the header row (#1015 parity with
-        // `MachineFolderHeader`).
-        if response.secondary_clicked() {
-            *view.folder_menu.borrow_mut() = Some((response.rect(), id.clone()));
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.folder_menu = Some(DeviceMenu { machine: id, place, trigger: response });
         }
     });
-    // "+" affordance hit target is folded into the row — canonical opens
-    // `newWorkspace` on that machine; approximated by row click on the
-    // plus region is not separable in this pass (recorded diff).
-    let _ = bridge;
+    tooltip_shown
 }
 
-/// Machine-folder `ContextMenu` — right-click on a `MachineFolderHeader`
-/// (#1015 parity with `WorkspaceSidebar.tsx`): Connect when the machine
-/// is offline (`machine_connect` client frame), Disconnect otherwise
-/// (`machine_disconnect`), plus "New workspace here"
-/// (`workspace.create` + `focus` — canonical `newWorkspaceOn`;
-/// `ensureMachine`+`navigate("#/")` approximated by the existing folder
-/// "+" path). Anchored below the header, `align=Start`, light-dismiss.
+/// Pen HC7QF device menu. Returns whether the panel stays open.
 fn folder_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    anchor: cpui::Rect,
-    machine_id: &str,
-    cx: &mut MountCx,
-    folder_menu: Rc<RefCell<Option<(cpui::Rect, String)>>>,
-) {
-    let t = cx.tokens;
-    let machine = machine_id.to_string();
-    let offline = bridge
-        .machines
-        .iter()
-        .find(|m| mid(m) == machine)
-        .map(|m| !matches!(m.status.as_deref(), Some("online") | Some("connecting")))
-        .unwrap_or(false);
-
-    let fm = folder_menu.clone();
+    menu: &DeviceMenu,
+    tokens: crate::tokens::Tokens,
+    pending_nav: &RefCell<Option<String>>,
+    rendered: Option<&mut CaptureShell>,
+) -> bool {
+    let Some(machine) = bridge.machines.iter().find(|machine| mid(machine) == menu.machine) else {
+        return false;
+    };
+    let device = mid(machine);
+    let connected = bridge.has_session(device) || machine.status.as_deref() == Some("connecting");
+    let connection_enabled = device != crate::bridge_host::LOCAL_MACHINE && machine.enabled != Some(false);
+    let (action, label, glyph) = if connected {
+        (DeviceMenuAction::Disconnect, "Disconnect", Icon::Unplug)
+    } else {
+        (DeviceMenuAction::Connect, "Connect", Icon::Plug)
+    };
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *fm.borrow_mut() = None;
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
+    });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), &menu.trigger, |ui| {
+        let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, connection_enabled, false);
+        let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
+        let items = [
+            CaptureDeviceMenuItem { action, highlighted: connection_highlighted },
+            CaptureDeviceMenuItem { action: DeviceMenuAction::NewWorkspace, highlighted: new_highlighted },
+        ];
+        (connection.clicked(), new.clicked(), items)
+    });
+    let Some(((connection, new, items), closed)) = popup else {
+        return false;
+    };
+    if let Some(shell) = rendered {
+        shell.device_menu(device, items);
+    }
+    if connection {
+        if connected {
+            bridge.machine_disconnect(device);
+        } else {
+            bridge.machine_connect(device);
         }
-    });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .aria_role(Role::Menu)
-            .aria_label("Folder menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            on_click: Box<dyn FnOnce()>| {
-                    let has_icon = icon_name.is_some();
-                    let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(t.foreground);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        on_click();
-                        *folder_menu.borrow_mut() = None;
-                    }
-                };
-
-                if offline {
-                    let m = machine.clone();
-                    item(
-                        ui,
-                        Some(Icon::Wifi),
-                        "Connect",
-                        Box::new(move || {
-                            bridge.machine_connect(&m);
-                        }),
-                    );
-                } else {
-                    let m = machine.clone();
-                    item(
-                        ui,
-                        Some(Icon::WifiOff),
-                        "Disconnect",
-                        Box::new(move || {
-                            bridge.machine_disconnect(&m);
-                        }),
-                    );
-                }
-                let m = machine.clone();
-                item(
-                    ui,
-                    Some(Icon::SquarePen),
-                    "New workspace here",
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, "workspace.create", json!({ "focus": true }));
-                    }),
-                );
-            });
-    });
+    } else if new {
+        bridge.create_workspace(device);
+        *pending_nav.borrow_mut() = Some("#/".to_string());
+    }
+    !closed
 }
 
 /* ---------------------------- workspace row ---------------------------- */
 
-/// `WorkspaceRow` — two-line row: identity glyph sm + title + meta
-/// (branch · `Nt · Np` · machine label on flat rows).
+/// Drop-insert bar for workspace drag-reorder — canonical `absolute
+/// h-0.5 w-full bg-primary` at the target row's edge. Rendered as a
+/// zero-height column child whose 2px bar floats up over the 1px row
+/// gap (zero-height slot + negative offset — the same overlay trick
+/// as the horizontal tab/chip insert bars).
+fn ws_insert_bar(ui: &mut Ui<'_>, primary: cpui::Color) {
+    ui.row().w_fill().h(0.0).children(|ui| {
+        ui.container(cpui::Style::default().w(cpui::Sizing::FILL).h(2.0))
+            .offset(0.0, -1.0)
+            .bg(primary)
+            .children(|_| {});
+    });
+}
+
+/// Pen workspace row KGigE: title and status above branch and agent marks.
 #[allow(clippy::too_many_arguments)]
 fn workspace_row(
     ui: &mut Ui<'_>,
@@ -1021,12 +1341,15 @@ fn workspace_row(
     machine: &MachineInfo,
     ws: &WorkspaceInfo,
     branch: Option<&str>,
+    agent_marks: &[&str],
     in_folder: bool,
     is_active: bool,
-) {
+    is_dragged: bool,
+    suppress_click: bool,
+) -> (cpui::Rect, bool) {
     let ws_id = ws.workspace_id.clone().unwrap_or_default();
     if ws_id.is_empty() {
-        return;
+        return (cpui::Rect::default(), false);
     }
     let title = workspace_title(ws, branch);
     let mut meta: Vec<String> = Vec::new();
@@ -1043,269 +1366,225 @@ fn workspace_row(
     if !in_folder {
         meta.push(mlab(machine));
     }
-    let status = ws.agent_status.clone().unwrap_or_else(|| "idle".into());
     let m = mid(machine).to_string();
     let wsid = ws_id.clone();
     let cur = current_machine.to_string();
     let t = view.cx.tokens;
-    let mut aria_label = title.clone();
-    aria_label.push_str(&format!(" — {}", meta.join(" · ")));
-    if !in_folder {
-        aria_label.push_str(&format!(", {}", mlab(machine)));
-    }
+    let status = ws.agent_status.as_deref().unwrap_or("idle");
+    let (status_label, status_color) = match status {
+        "working" => ("Working", t.primary),
+        "blocked" => ("Blocked", t.warning_foreground),
+        "done" => ("Done", t.success_foreground),
+        "idle" => ("Idle", t.muted_foreground),
+        _ => ("Unknown", t.muted_foreground),
+    };
+    let aria_label = format!("{title} — {}, {status_label}", meta.join(" · "));
+    let mut row_out = (cpui::Rect::default(), false);
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if is_active {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
             .w_fill()
-            .py(6.0)
-            .when(in_folder, |r| r.pl(28.0).pr(ROW_INSET))
-            .when(!in_folder, |r| r.px(ROW_INSET))
-            .items_center()
-            .gap(10.0)
-            .rounded(CONTROL_RADIUS)
-            .when(is_active, |r| r.bg(t.sidebar_row_selected))
+            .py(5.0)
+            .pr(ROW_INSET - 1.0)
+            .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
+            .rounded(12.0)
             .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
-                agent_status::render_identity(
-                    ui,
-                    &json!({"agent": "", "status": status.clone(), "size": "sm"}),
-                    &[],
-                    &mut view.cx,
-                );
-                ui.column().w_fill().gap(1.0).children(|ui| {
-                    ui.text(title.clone())
-                        .text_size(14.0)
-                        .text_color(t.sidebar_foreground.alpha(0.9))
-                        .when(is_active, |x| x.font_medium());
-                    ui.text(meta.join(" · "))
-                        .text_size(11.0)
-                        .text_color(t.sidebar_muted_foreground);
+                ui.column().w_fill().gap(2.0).children(|ui| {
+                    ui.row().w_fill().gap(8.0).items_center().children(|ui| {
+                        ui.text(&title)
+                            .w_fill()
+                            .truncate()
+                            .text_size(13.0)
+                            .line_height(16.25)
+                            .text_color(t.sidebar_foreground)
+                            .when(is_active, |x| x.font_medium());
+                        ui.text(status_label)
+                            .text_size(11.0)
+                            .line_height(13.75)
+                            .text_color(status_color)
+                            .when(status == "working", |x| x.font_medium())
+                            .when(status == "blocked", |x| x.font_semibold());
+                    });
+                    ui.row().w_fill().min_h(14.0).gap(8.0).items_center().children(|ui| {
+                        ui.row().w_fill().min_w(0.0).gap(3.0).items_center().children(|ui| {
+                            if let Some(branch) = branch {
+                                icon(ui, Icon::GitBranch, 12.0, t.sidebar_muted_foreground);
+                                ui.text(branch)
+                                    .text_size(11.0)
+                                    .text_color(t.sidebar_muted_foreground)
+                                    .truncate();
+                            }
+                        });
+                        ui.row().gap(2.0).items_center().children(|ui| {
+                            for kind in agent_marks {
+                                agent_status::shell_agent_mark(ui, kind, 16.0);
+                            }
+                        });
+                    });
                 });
             });
         if response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
         }
-        if response.clicked() {
+        let pressed = response.pressed();
+        if response.clicked() && !suppress_click {
             bridge.select_workspace(&m, &wsid, &cur);
             router.navigate(&Router::workspace_hash(&m, &wsid));
         }
-        // `ContextMenuTrigger` — right-click opens the workspace context
-        // menu anchored at the row (#1015 parity with `WorkspaceRow`).
-        if response.secondary_clicked() {
-            *view.ws_menu.borrow_mut() = Some((response.rect(), m.clone(), wsid.clone()));
+        row_out = (response.rect(), pressed);
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.ws_menu = Some(WorkspaceMenu {
+                machine: m.clone(),
+                workspace: wsid.clone(),
+                place,
+                trigger: response,
+            });
         }
     });
+    row_out
 }
 
-/// Workspace `ContextMenu` — right-click on a `WorkspaceRow` (#1015
-/// parity with `WorkspaceRow.tsx`). Canonical order: Focus, Rename…,
-/// New workspace here, Copy workspace ID, separator, Close
-/// (destructive). Anchored below the row, `align=Start`,
-/// light-dismiss overlay.
-fn workspace_context_menu(
-    ui: &mut Ui<'_>,
-    bridge: &BridgeHost,
-    current_machine: &str,
-    anchor: cpui::Rect,
-    target: WsTarget<'_>,
-    cx: &mut MountCx,
-    menu: WsMenuCx,
-) {
-    let WsTarget { machine_id, ws_id } = target;
-    let WsMenuCx {
-        pending_nav,
-        ws_menu,
-        confirm_close,
-        confirm_close_ws,
-    } = menu;
-    let t = cx.tokens;
-    let mid = machine_id.to_string();
-    let wsid = ws_id.to_string();
-    let cur = current_machine.to_string();
+impl SidebarView {
+    /// Pen nhwoS workspace menu.
+    fn workspace_context_menu(
+        &mut self,
+        ui: &mut Ui<'_>,
+        bridge: &BridgeHost,
+        current_machine: &str,
+        menu: &WorkspaceMenu,
+        confirm_close_ws: bool,
+        rendered: Option<&mut CaptureShell>,
+    ) -> bool {
+        use WorkspaceMenuAction as Action;
 
-    let wm = ws_menu.clone();
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *wm.borrow_mut() = None;
+        let machine = menu.machine.as_str();
+        let workspace = menu.workspace.as_str();
+        let Some(info) = bridge
+            .snapshots
+            .get(machine)
+            .and_then(|snapshot| snapshot.workspaces.as_deref())
+            .and_then(|items| {
+                items
+                    .iter()
+                    .find(|item| item.workspace_id.as_deref() == Some(workspace))
+            })
+        else {
+            return false;
+        };
+        let tokens = self.cx.tokens;
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+        let popup = ui.context_menu_content(
+            menu.place,
+            context_menu_style(tokens),
+            &menu.trigger,
+            |ui| {
+                let mut selected = None;
+                let items = [
+                    (Action::Focus, "Focus", Icon::MousePointerClick),
+                    (Action::Rename, "Rename…", Icon::Pencil),
+                    (Action::NewWorkspace, "New workspace here", Icon::SquarePen),
+                    (Action::CopyId, "Copy workspace ID", Icon::Copy),
+                    (Action::Close, "Close", Icon::X),
+                ]
+                .map(|(action, label, glyph)| {
+                    let destructive = action == Action::Close;
+                    if destructive {
+                        context_menu_separator(ui, tokens);
+                    }
+                    let (response, highlighted) =
+                        context_action(ui, tokens, label, glyph, true, destructive);
+                    if response.clicked() {
+                        selected = Some(action);
+                    }
+                    CaptureWorkspaceMenuItem {
+                        action,
+                        highlighted,
+                    }
+                });
+                (selected, items)
+            },
+        );
+        let Some(((selected, items), closed)) = popup else {
+            return false;
+        };
+        if let Some(shell) = rendered {
+            shell.workspace_menu(machine, workspace, items);
         }
-    });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .aria_role(Role::Menu)
-            .aria_label("Workspace menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            destructive: bool,
-                            copy: Option<String>,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let fg = if destructive {
-                        t.destructive
-                    } else {
-                        t.foreground
-                    };
-                    let has_icon = icon_name.is_some();
-                    let icon_color = (if destructive {
-                        t.destructive
-                    } else {
-                        t.muted_foreground
-                    })
-                    .alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string()).text_size(14.0).text_color(fg);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        if let Some(text) = copy {
-                            ui.copy_text(text);
-                        }
-                        *ws_menu.borrow_mut() = None;
-                    }
-                };
-                let rpc = |method: &str, params: serde_json::Value| {
-                    let (m, method, params) = (mid.clone(), method.to_string(), params);
-                    Box::new(move || {
-                        let _ = bridge.rpc(&m, &method, params);
-                    }) as Box<dyn FnOnce()>
-                };
-
-                // Focus — same path as the row click: select + navigate.
-                // Navigation is deferred through `pending_nav` (drained
-                // by `render`) so `&mut Router` stays out of the closure.
-                item(ui, Some(Icon::MousePointerClick), "Focus", false, None, {
-                    let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
-                    let nav = Router::workspace_hash(&m2, &w2);
-                    let pn = pending_nav.clone();
-                    Some(Box::new(move || {
-                        bridge.select_workspace(&m2, &w2, &c2);
-                        *pn.borrow_mut() = Some(nav);
-                    }))
+        match selected {
+            Some(Action::Focus) => {
+                bridge.select_workspace(machine, workspace, current_machine);
+                *self.pending_nav.borrow_mut() = Some(Router::workspace_hash(machine, workspace));
+            }
+            Some(Action::Rename) => {
+                *bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind: "workspace",
+                    id: workspace.to_owned(),
+                    label: info.label.clone().unwrap_or_default(),
+                    machine: machine.to_owned(),
+                    return_focus: Some(menu.trigger),
                 });
-                // Rename… — opens the shared `RenameDialog`; label from
-                // the workspace's own snapshot info.
-                item(ui, Some(Icon::Pencil), "Rename…", false, None, {
-                    let ws_label = bridge
-                        .snapshots
-                        .get(&mid)
-                        .and_then(|s| s.workspaces.as_deref())
-                        .and_then(|ws| {
-                            ws.iter()
-                                .find(|w| w.workspace_id.as_deref() == Some(wsid.as_str()))
-                        })
-                        .map(|w| w.label.clone().unwrap_or_default())
-                        .unwrap_or_default();
-                    let rn = bridge.rename.clone();
-                    let (m3, w3, l3) = (mid.clone(), wsid.clone(), ws_label);
-                    Some(Box::new(move || {
-                        *rn.borrow_mut() = Some(("workspace".to_string(), w3, l3, m3));
-                    }))
-                });
-                item(
-                    ui,
-                    Some(Icon::SquarePen),
-                    "New workspace here",
-                    false,
-                    None,
-                    {
-                        let p = serde_json::json!({"focus": true});
-                        Some(rpc("workspace.create", p))
-                    },
-                );
-                // Copy workspace ID — canonical `navigator.clipboard`
-                // write; `ui.copy_text` is the cpui clipboard path.
-                item(
-                    ui,
-                    Some(Icon::Copy),
-                    "Copy workspace ID",
-                    false,
-                    Some(wsid.clone()),
-                    None,
-                );
-                ui.column()
-                    .h(9.0)
-                    .w_fill()
-                    .px(8.0)
-                    .justify_center()
-                    .children(|ui| {
-                        ui.column().h(1.0).w_fill().bg(t.border);
-                    });
-                // Close — canonical `requestClose`: with
-                // `confirmCloseWorkspace` on and `pane_count > 0` the
-                // workspace-close dialog opens instead of sending
-                // `workspace.close` immediately (issue #85).
-                let pane_count = bridge
-                    .snapshots
-                    .get(&mid)
-                    .and_then(|s| s.workspaces.as_deref())
-                    .and_then(|ws| {
-                        ws.iter()
-                            .find(|w| w.workspace_id.as_deref() == Some(wsid.as_str()))
-                    })
-                    .and_then(|w| w.pane_count.as_ref())
-                    .and_then(|n| n.as_f64())
+            }
+            Some(Action::NewWorkspace) => {
+                bridge.create_workspace(machine);
+                *self.pending_nav.borrow_mut() = Some("#/".to_owned());
+            }
+            Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),
+            Some(Action::Close) => {
+                let pane_count = info
+                    .pane_count
+                    .as_ref()
+                    .and_then(serde_json::Number::as_f64)
                     .unwrap_or(0.0);
-                item(ui, Some(Icon::X), "Close", true, None, {
-                    let p = serde_json::json!({"workspace_id": wsid.clone()});
-                    if confirm_close_ws && pane_count > 0.0 {
-                        let (m4, w4, cc) = (mid.clone(), wsid.clone(), confirm_close.clone());
-                        Some(Box::new(move || {
-                            *cc.borrow_mut() = Some((m4, w4));
-                        }))
-                    } else {
-                        Some(rpc("workspace.close", p))
-                    }
-                });
-            });
-    });
+                if confirm_close_ws && pane_count > 0.0 {
+                    *self.confirm_close.borrow_mut() =
+                        Some((machine.to_owned(), workspace.to_owned()));
+                } else {
+                    let _ = bridge.rpc(
+                        machine,
+                        "workspace.close",
+                        json!({"workspace_id": workspace}),
+                    );
+                }
+            }
+            None => {}
+        }
+        !closed
+    }
 }
 
 /* ------------------------------ agent shelves --------------------------- */
 
 struct AgentModel<'a> {
     sections: AgentSections<'a>,
+    workspace_marks: HashMap<&'a str, HashMap<&'a str, Vec<&'a str>>>,
     signature_counts: HashMap<String, usize>,
     route_agent_key: Option<String>,
+    /// Surviving organize records (`partitionAgents`' `organize`
+    /// overlay) — snoozed rows read `until` for their meta line.
+    organize: Map<String, Value>,
 }
 
-impl AgentModel<'_> {
-    fn is_empty(&self) -> bool {
-        AGENT_SECTIONS
-            .iter()
-            .all(|s| section_list(&self.sections, *s).is_empty())
+impl<'a> AgentModel<'a> {
+    fn workspace_marks(&self, machine: &str, workspace: &str) -> &[&'a str] {
+        self.workspace_marks
+            .get(machine)
+            .and_then(|workspaces| workspaces.get(workspace))
+            .map_or(&[], Vec::as_slice)
     }
 }
 
 /// `collectAgentEntries` + `partitionAgents` + signature counts +
-/// `routeAgentKey`, mirroring `WorkspaceSidebarBody`. The organize map is
-/// empty until the inbox plugin projection lands (recorded gap).
+/// `routeAgentKey`, mirroring `WorkspaceSidebarBody`. The organize map
+/// stays empty while the inbox plugin boundary is frozen — shelves
+/// render their default grouping.
 fn agent_model<'a>(
     machines: &'a [MachineInfo],
     bridge: &'a BridgeHost,
@@ -1319,6 +1598,20 @@ fn agent_model<'a>(
         .collect();
     let branches = worktrees.index();
     let entries = collect_agent_entries(machines, &bridge.snapshots, &stale, branches);
+
+    let mut workspace_marks: HashMap<&str, HashMap<&str, Vec<&str>>> = HashMap::new();
+    for entry in &entries {
+        if let Some(workspace) = entry.agent.workspace_id.as_deref() {
+            let marks = workspace_marks
+                .entry(mid(entry.machine))
+                .or_default()
+                .entry(workspace)
+                .or_default();
+            if marks.len() < 3 {
+                marks.push(entry.agent.agent.as_deref().unwrap_or(""));
+            }
+        }
+    }
 
     let route_agent_key = active.and_then(|(am, _)| {
         let snap = bridge.snapshots.get(am)?;
@@ -1339,10 +1632,10 @@ fn agent_model<'a>(
     } else {
         Some(unresolved)
     };
-    let organize: Map<String, Value> = Map::new();
-    let sections = partition_agents(entries, &organize, unresolved_opt.as_ref())
-        .map(|p| p.sections)
-        .unwrap_or_else(|_| AgentSections::default());
+    let organize = Map::new();
+    let (sections, organize_out) = partition_agents(entries, &organize, unresolved_opt.as_ref())
+        .map(|p| (p.sections, p.organize))
+        .unwrap_or_else(|_| (AgentSections::default(), Map::new()));
 
     let mut counts: HashMap<String, usize> = HashMap::new();
     for section in AGENT_SECTIONS {
@@ -1354,50 +1647,79 @@ fn agent_model<'a>(
     }
     AgentModel {
         sections,
+        workspace_marks,
         signature_counts: counts,
         route_agent_key,
+        organize: organize_out,
     }
 }
 
-/// Dock height: natural shelf heights capped at 45% of the body region
-/// (`max-h-[45%]` on the md+ dock).
-fn agents_dock_height(model: &AgentModel<'_>, view: &SidebarView, body_h: f32) -> f32 {
-    if model.is_empty() {
-        return 0.0;
+const DOCK_CHROME_H: f32 = 2.0 + 4.0 + 2.0 * CONTENT_INSET;
+
+struct DockShelf<'a> {
+    section: AgentSection,
+    count: usize,
+    expanded: bool,
+    marks: Vec<&'a str>,
+    visible: Vec<&'a AgentListEntry<'a>>,
+    hidden: usize,
+}
+
+impl DockShelf<'_> {
+    fn rows_height(&self) -> f32 {
+        self.visible.len() as f32 * AGENT_ROW_H + if self.hidden > 0 { SHOW_MORE_H } else { 0.0 }
     }
-    let mut natural = 0.0f32;
-    for section in AGENT_SECTIONS {
-        let list = section_list(&model.sections, section);
-        if list.is_empty() {
-            continue;
-        }
-        let key = section_key(section);
-        let expanded = view.shelves.get(key).copied().unwrap_or(true);
-        let capped = !agent_shelf_uncapped(section);
-        let limit = if capped {
-            Some(
+}
+
+fn dock_shelves<'a>(model: &'a AgentModel<'a>, view: &SidebarView) -> Vec<DockShelf<'a>> {
+    AGENT_SECTIONS
+        .into_iter()
+        .filter_map(|section| {
+            let list = section_list(&model.sections, section);
+            if list.is_empty() {
+                return None;
+            }
+            let key = section_key(section);
+            let expanded = view.shelves.get(key).copied().unwrap_or(true);
+            let limit = (!agent_shelf_uncapped(section)).then(|| {
                 view.shelf_limits
                     .get(key)
                     .copied()
-                    .unwrap_or_else(|| agent_shelf_initial_limit(section)),
-            )
-        } else {
-            None
-        };
-        let (visible, hidden) = shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
-        natural += SHELF_HEADER_H
-            + visible.len() as f32 * AGENT_ROW_H
-            + if expanded && hidden > 0 {
-                SHOW_MORE_H
-            } else {
-                0.0
-            };
+                    .unwrap_or_else(|| agent_shelf_initial_limit(section))
+            });
+            let (visible, hidden) =
+                shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
+            Some(DockShelf {
+                section,
+                count: list.len(),
+                expanded,
+                marks: list
+                    .iter()
+                    .take(3)
+                    .map(|entry| entry.agent.agent.as_deref().unwrap_or(""))
+                    .collect(),
+                visible,
+                hidden,
+            })
+        })
+        .collect()
+}
+
+/// The dock retains every header and divides the capped space among lists.
+fn agents_dock_height(shelves: &[DockShelf<'_>], body_h: f32) -> f32 {
+    if shelves.is_empty() {
+        return 0.0;
     }
+    let natural = dock_chrome_height(shelves.len())
+        + shelves.iter().map(DockShelf::rows_height).sum::<f32>();
     natural.min(body_h * DOCK_MAX_FRAC)
 }
 
-/// Bottom agents dock — border-t, collapsible shelves, per-section
-/// persisted expansion, progressive disclosure.
+fn dock_chrome_height(count: usize) -> f32 {
+    DOCK_CHROME_H + SHELF_HEADER_H * count as f32 + DOCK_SHELF_GAP * count.saturating_sub(1) as f32
+}
+
+/// Pen Agents Dock l82vJ1 with independently scrollable expanded shelves.
 #[allow(clippy::too_many_arguments)]
 fn agents_dock(
     ui: &mut Ui<'_>,
@@ -1406,33 +1728,44 @@ fn agents_dock(
     router: &mut Router,
     machine: &str,
     model: &AgentModel<'_>,
+    shelves: &[DockShelf<'_>],
     dock_h: f32,
 ) {
-    if dock_h <= 0.0 || model.is_empty() {
+    if dock_h <= 0.0 || shelves.is_empty() {
         return;
     }
     let t = view.cx.tokens;
-    // Sections with at least one member, in canonical shelf order.
-    let present: Vec<AgentSection> = AGENT_SECTIONS
-        .iter()
-        .copied()
-        .filter(|s| !section_list(&model.sections, *s).is_empty())
-        .collect();
-    let n = present.len() as f32;
-    let header_total = n * SHELF_HEADER_H;
-    let shelf_h = ((dock_h - header_total) / n).max(0.0);
+    let natural_rows = shelves.iter().map(DockShelf::rows_height).sum::<f32>();
+    let row_budget = (dock_h - dock_chrome_height(shelves.len())).max(0.0);
+    let scale = if natural_rows > 0.0 {
+        (row_budget / natural_rows).min(1.0)
+    } else {
+        0.0
+    };
 
-    ui.column().w_fill().h(dock_h).children(|ui| {
-        ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
+    ui.column().w_fill().h(dock_h).px(CONTENT_INSET).pb(CONTENT_INSET).children(|ui| {
         ui.column()
+            .style(Raised::Surface.surface(cpui::Style::column(), t))
             .w_fill()
-            .h(dock_h - 1.0)
+            .h_fill()
             .px(CONTENT_INSET)
             .pt(4.0)
             .pb(CONTENT_INSET)
+            .gap(DOCK_SHELF_GAP)
+            .rounded(12.0)
+            .overflow_hidden()
             .children(|ui| {
-                for section in &present {
-                    shelf(ui, view, bridge, router, machine, model, *section, shelf_h);
+                for item in shelves {
+                    shelf(
+                        ui,
+                        view,
+                        bridge,
+                        router,
+                        machine,
+                        model,
+                        item,
+                        item.rows_height() * scale,
+                    );
                 }
             });
     });
@@ -1447,57 +1780,66 @@ fn shelf(
     router: &mut Router,
     machine: &str,
     model: &AgentModel<'_>,
-    section: AgentSection,
-    shelf_h: f32,
+    item: &DockShelf<'_>,
+    rows_h: f32,
 ) {
     let t = view.cx.tokens;
+    let DockShelf {
+        section,
+        count,
+        expanded,
+        marks,
+        visible,
+        hidden,
+    } = item;
+    let (section, expanded, hidden) = (*section, *expanded, *hidden);
     let key = section_key(section).to_string();
-    let list = section_list(&model.sections, section);
-    let count = list.len();
-    let expanded = view.shelves.get(&key).copied().unwrap_or(true);
-    let capped = !agent_shelf_uncapped(section);
-    let limit = if capped {
-        Some(
-            view.shelf_limits
-                .get(&key)
-                .copied()
-                .unwrap_or_else(|| agent_shelf_initial_limit(section)),
-        )
-    } else {
-        None
-    };
-    let (visible, hidden) = shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
 
-    ui.column().w_fill().h(shelf_h).children(|ui| {
+    ui.column().w_fill().h(SHELF_HEADER_H + rows_h).children(|ui| {
         let header_label = format!("{}, {}", section_label(section), count);
         let (_, header) = aria_el(ui, Role::Button, &header_label)
+            .keyboard_button()
+            .aria_expanded(expanded)
             .w_fill()
             .h(SHELF_HEADER_H)
+            .rounded(6.0)
             .items_center()
+            .pl(10.0)
+            .pr(8.0)
             .gap(6.0)
             .children_with_response(|ui| {
-                icon(
-                    ui,
-                    if expanded {
-                        Icon::ChevronDown
-                    } else {
-                        Icon::ChevronRight
-                    },
-                    12.0,
-                    t.sidebar_muted_foreground,
-                );
-                ui.text(section_label(section))
-                    .text_size(12.0)
-                    .font_medium()
-                    .text_color(if section == AgentSection::Attention {
-                        t.warning
-                    } else {
-                        t.sidebar_muted_foreground
-                    });
+                ui.row().gap(4.0).items_center().children(|ui| {
+                    ui.text(section_label(section))
+                        .text_size(12.0)
+                        .font_weight(if section == AgentSection::Attention {
+                            cpui::FontWeight::SEMIBOLD
+                        } else {
+                            cpui::FontWeight::MEDIUM
+                        })
+                        .text_color(if section == AgentSection::Attention {
+                            t.sidebar_foreground
+                        } else {
+                            t.sidebar_muted_foreground
+                        });
+                    icon(
+                        ui,
+                        if expanded { Icon::ChevronDown } else { Icon::ChevronRight },
+                        12.0,
+                        t.sidebar_muted_foreground,
+                    );
+                });
                 ui.spacer();
-                ui.text(count.to_string())
-                    .text_size(12.0)
-                    .text_color(t.sidebar_muted_foreground);
+                if !expanded {
+                    ui.row().gap(4.0).items_center().children(|ui| {
+                        for kind in marks {
+                            agent_status::shell_agent_mark(ui, kind, 16.0);
+                        }
+                    });
+                    ui.text(count.to_string())
+                        .text_size(11.0)
+                        .line_height(13.75)
+                        .text_color(t.sidebar_muted_foreground);
+                }
             });
         if header.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
@@ -1507,12 +1849,12 @@ fn shelf(
             view.shelves.insert(key.clone(), next);
             view.shelves_dirty = true;
         }
-        if expanded && !visible.is_empty() {
+        if rows_h > 0.0 && !visible.is_empty() {
             let list_label = format!("{} agents", section_label(section));
             surface(ui, Role::List, &list_label, true, false, |ui| {
                 ui.scroll()
                     .w_fill()
-                    .h((shelf_h - SHELF_HEADER_H).max(0.0))
+                    .h(rows_h)
                     .children(|ui| {
                         for &entry in visible.iter() {
                             agent_row(ui, view, bridge, router, machine, model, entry, section);
@@ -1552,7 +1894,7 @@ fn shelf(
     });
 }
 
-/// `AgentRow` — identity glyph + context line + work-target line + meta.
+/// Pen WSxli: workspace, available prompt or work text, and an agent mark.
 #[allow(clippy::too_many_arguments)]
 fn agent_row(
     ui: &mut Ui<'_>,
@@ -1562,14 +1904,13 @@ fn agent_row(
     current_machine: &str,
     model: &AgentModel<'_>,
     entry: &AgentListEntry<'_>,
-    _section: AgentSection,
+    section: AgentSection,
 ) {
     let agent = entry.agent;
     let m = mid(entry.machine).to_string();
     let pane_id = agent.pane_id.clone().unwrap_or_default();
     let ws_id = agent.workspace_id.clone().unwrap_or_default();
     let focused = agent.focused.unwrap_or(false);
-    let status = agent.agent_status.clone().unwrap_or_else(|| "idle".into());
     let display = agent_display_name(agent);
     let work = agent_work_target(agent, entry.pane);
     let title = work.clone().unwrap_or_else(|| display.clone());
@@ -1586,6 +1927,21 @@ fn agent_row(
     }
     if show_pane {
         meta.push(short_pane_id(&pane_id));
+    }
+    // `snoozedUntil` meta — canonical `AgentRow` appends
+    // `until {formatted}` on snoozed rows only; `format_snooze_until`
+    // keeps the codebase's verbatim ISO-slice convention.
+    if section == AgentSection::Snoozed {
+        let key = state_projections::agent_organize_key(mid(entry.machine), &pane_id);
+        if let Some(until) = model
+            .organize
+            .get(&key)
+            .and_then(|v| v.get("until"))
+            .and_then(Value::as_str)
+            .and_then(crate::inbox::format_snooze_until)
+        {
+            meta.push(format!("until {until}"));
+        }
     }
     let aux = agent_aux_state_labels(agent);
     let multi = bridge.machines.len() > 1;
@@ -1608,45 +1964,53 @@ fn agent_row(
     if !context.is_empty() {
         aria_label.push_str(&format!(" — {context}"));
     }
+    let workspace = entry.workspace_title.as_deref().filter(|name| !name.is_empty());
+    let workspace_text = workspace.unwrap_or(&title);
+    let prompt = agent.agent_status.as_deref().and_then(|status| {
+        agent.state_labels.as_ref()?.get(status)?.as_str().filter(|prompt| !prompt.trim().is_empty())
+    });
+    let detail = prompt
+        .or_else(|| aux.first().map(String::as_str))
+        .or_else(|| work.as_deref().filter(|work| !work.is_empty() && *work != workspace_text))
+        .or_else(|| meta.first().map(String::as_str))
+        .or_else(|| (workspace.is_some() && !name_is_kind && display != workspace_text).then_some(display.as_str()));
+    if let Some(detail) = detail.filter(|detail| *detail != title) {
+        aria_label.push_str(&format!(" — {detail}"));
+    }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
+            .style(if focused {
+                Raised::ListRow.surface(cpui::Style::row(), t)
+            } else {
+                cpui::Style::row().border(1.0, t.bg_clear)
+            })
+            .keyboard_button()
             .w_fill()
-            .py(6.0)
-            .px(ROW_INSET)
+            .h(AGENT_ROW_H)
+            .px(ROW_INSET - 1.0)
             .items_center()
-            .gap(ROW_GAP)
-            .rounded(CONTROL_RADIUS)
-            .when(focused, |r| r.bg(t.sidebar_row_selected))
+            .gap(6.0)
+            .rounded(12.0)
             .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .children_with_response(|ui| {
-                agent_status::render_identity(
-                    ui,
-                    &json!({
-                        "agent": agent.agent.clone().unwrap_or_default(),
-                        "status": status.clone(),
-                        "size": "md",
-                    }),
-                    &[],
-                    &mut view.cx,
-                );
-                ui.column().w_fill().gap(1.0).children(|ui| {
-                    ui.text(context.clone())
-                        .text_size(11.0)
-                        .text_color(t.sidebar_muted_foreground);
-                    ui.row().w_fill().items_center().gap(8.0).children(|ui| {
-                        ui.text(title.clone())
-                            .text_size(14.0)
-                            .text_color(t.sidebar_foreground.alpha(0.9))
-                            .when(focused, |x| x.font_medium());
-                        if !meta.is_empty() || !aux.is_empty() {
-                            let mut parts = meta.clone();
-                            parts.extend(aux.iter().cloned());
-                            ui.text(parts.join(" · "))
-                                .text_size(12.0)
-                                .text_color(t.muted_foreground);
-                        }
-                    });
+                ui.row().max_w(88.0).overflow_hidden().children(|ui| {
+                    ui.text(workspace_text)
+                        .truncate()
+                        .text_size(13.0)
+                        .font_medium()
+                        .text_color(t.sidebar_foreground);
                 });
+                if let Some(detail) = detail {
+                    ui.text(detail)
+                        .w_fill()
+                        .fade_out(0.58, 0.77)
+                        .text_size(12.0)
+                        .line_height(16.0)
+                        .text_color(t.sidebar_muted_foreground);
+                } else {
+                    ui.spacer();
+                }
+                agent_status::shell_agent_mark(ui, agent.agent.as_deref().unwrap_or(""), 14.0);
             });
         if response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
@@ -1659,17 +2023,28 @@ fn agent_row(
                 bridge.focus_pane(&m, &pane_id);
             }
         }
-        // `ContextMenuTrigger` — right-click opens the agent context menu
-        // (#1015 parity with `AgentRow`).
-        if response.secondary_clicked() {
-            *view.agent_menu.borrow_mut() =
-                Some((response.rect(), m.clone(), ws_id.clone(), pane_id.clone()));
+        if let Some(place) = context_menu_place(ui, &response) {
+            view.agent_menu = Some(AgentMenuTarget {
+                machine: m.clone(),
+                workspace: ws_id.clone(),
+                pane: pane_id.clone(),
+                place,
+                row: response.id(),
+                trigger: Some(response),
+            });
+        } else if let Some(menu) = view.agent_menu.as_mut().filter(|menu| {
+            menu.machine == m && menu.workspace == ws_id && menu.pane == pane_id
+                && (!pane_id.is_empty() || menu.row == response.id())
+                && response.rect().w > 0.0
+        }) {
+            menu.trigger = Some(response);
+            if matches!(menu.place, cpui::Place::Below(_)) {
+                menu.place = cpui::Place::Below(response.rect());
+            }
         }
-        // `Tooltip`/`AgentHoverCard` — while the row is hovered, publish
-        // the card props + anchor for `render`'s overlay pass. Props are
-        // the JSON shape `render_agent_hover_card` consumes (same as the
-        // component-harness stories).
-        if response.hovered() {
+        // Hover takes precedence if a different row still has keyboard focus.
+        let tooltip_active = ui.tooltip_target_active(&response);
+        if tooltip_active && (response.hovered() || view.hover_card.is_none()) {
             view.hover_card = Some((
                 response.rect(),
                 json!({
@@ -1682,187 +2057,107 @@ fn agent_row(
                     "pane": entry.pane,
                     "multiMachine": multi,
                 }),
+                m.clone(),
+                pane_id.clone(),
             ));
         }
     });
 }
 
-/// `AgentHoverCard` overlay — canonical `TooltipPopup side="right"
-/// align="start" sideOffset=16`; surface is `dropdown-glass`
-/// (popover @83.6% + fg 10% border — backdrop blur unported).
-/// Content reuses the component-harness renderer.
-fn agent_hover_card(ui: &mut Ui<'_>, anchor: cpui::Rect, props: &Value, cx: &mut MountCx) {
-    let t = cx.tokens;
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Right,
-        align: cpui::Align::Start,
-        gap: 16.0,
-    })
-    .children(|ui| {
-        ui.column()
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .children(|ui| {
-                shell_rows::render_agent_hover_card(ui, props, &[], cx);
-            });
-    });
+/// Pen `sokjy`: glass hover details at the trailing edge of the sidebar.
+fn agent_hover_card(
+    ui: &mut Ui<'_>,
+    anchor: cpui::Rect,
+    sidebar_width: f32,
+    props: &Value,
+    cx: &mut MountCx,
+) {
+    let window_width = ui.window_size().0;
+    let width = 238.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let place = if sidebar_width + width + cpui::FLOAT_GAP <= window_width {
+        cpui::Place::Anchored {
+            anchor,
+            side: cpui::Side::Right,
+            align: cpui::Align::Start,
+            gap: (sidebar_width - anchor.right()).max(0.0),
+        }
+    } else {
+        cpui::Place::Below(anchor)
+    };
+    ui.tooltip_at(
+        place,
+        // The shared glass's inner stroke contributes 1 px to Pen's 12 px inset.
+        floating_glass_style(cx.tokens).avoid_shadow_clip().w(width).p(11.0),
+        |ui| {
+            shell_rows::render_agent_hover_card(ui, props, &[], cx);
+        },
+    );
 }
 
-/// Agent `ContextMenu` — right-click on an `AgentRow` (#1015 parity
-/// with `AgentRow.tsx`). Canonical items: Focus, Details… (only when
-/// the entry resolves a pane), separator, the plugin-backed organize
-/// section (Restore/Settle/Snooze or the unavailable-reason row),
-/// separator, Copy pane ID, Copy workspace ID. The organize section
-/// stays unported — the inbox plugin boundary is not wired into the
-/// view (recorded gap), so it is omitted rather than faked.
-/// Anchored below the row, `align=Start`, light-dismiss overlay.
+/// Real agent actions share the shell context-menu material and interaction path.
 fn agent_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
     current_machine: &str,
-    anchor: cpui::Rect,
-    row: AgentRowRef<'_>,
-    cx: &mut MountCx,
-    menu: AgentMenuCx,
-) {
-    let AgentRowRef {
-        machine_id,
-        workspace_id,
-        pane_id,
-    } = row;
-    let AgentMenuCx {
-        pending_nav,
-        agent_menu,
-    } = menu;
-    let t = cx.tokens;
-    let mid = machine_id.to_string();
-    let wsid = workspace_id.to_string();
-    let pid = pane_id.to_string();
-    let cur = current_machine.to_string();
-    let has_pane = !pid.is_empty();
+    menu: &AgentMenuTarget,
+    tokens: crate::tokens::Tokens,
+    pending_nav: &RefCell<Option<String>>,
+) -> bool {
+    #[derive(Clone, Copy)]
+    enum Action {
+        Focus,
+        Details,
+        CopyPane,
+        CopyWorkspace,
+    }
 
-    let am = agent_menu.clone();
+    let Some(trigger) = &menu.trigger else { return false };
+    let has_pane = !menu.pane.is_empty();
     ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            *am.borrow_mut() = None;
+        ui.column().w_fill().h_fill().children_with_response(|_| {});
+    });
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), trigger, |ui| {
+        let mut selected = None;
+        for (action, label, glyph) in [
+            (Action::Focus, "Focus", Icon::MousePointerClick),
+            (Action::Details, "Details…", Icon::Info),
+            (Action::CopyPane, "Copy pane ID", Icon::Copy),
+            (Action::CopyWorkspace, "Copy workspace ID", Icon::Copy),
+        ] {
+            if matches!(action, Action::Details | Action::CopyPane) && !has_pane {
+                continue;
+            }
+            if matches!(action, Action::CopyPane) || (!has_pane && matches!(action, Action::CopyWorkspace)) {
+                context_menu_separator(ui, tokens);
+            }
+            if context_action(ui, tokens, label, glyph, true, false).0.clicked() {
+                selected = Some(action);
+            }
         }
+        selected
     });
-    ui.overlay(cpui::Place::Anchored {
-        anchor,
-        side: cpui::Side::Bottom,
-        align: cpui::Align::Start,
-        gap: cpui::FLOAT_GAP,
-    })
-    .children(|ui| {
-        ui.column()
-            .min_w(160.0)
-            .rounded(8.0)
-            .border(1.0, t.dropdown_glass_border)
-            .bg(t.dropdown_glass)
-            .p(4.0)
-            .aria_role(Role::Menu)
-            .aria_label("Agent menu")
-            .children(|ui| {
-                let item = |ui: &mut Ui<'_>,
-                            icon_name: Option<Icon>,
-                            label: &str,
-                            copy: Option<String>,
-                            on_click: Option<Box<dyn FnOnce()>>| {
-                    let has_icon = icon_name.is_some();
-                    let icon_color = t.muted_foreground.alpha(0.8);
-                    let (_, r) = aria_el(ui, Role::MenuItem, label)
-                        .min_h(28.0)
-                        .w_fill()
-                        .items_center()
-                        .rounded(4.0)
-                        .when(has_icon, |x| x.pl(6.0).pr(8.0).gap(6.0))
-                        .when(!has_icon, |x| x.px(8.0))
-                        .hover(|s| s.bg(t.accent))
-                        .children_with_response(|ui| {
-                            if let Some(name) = icon_name {
-                                icon(ui, name, 16.0, icon_color);
-                            }
-                            ui.text(label.to_string())
-                                .text_size(14.0)
-                                .text_color(t.foreground);
-                        });
-                    if r.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if r.clicked() {
-                        if let Some(f) = on_click {
-                            f();
-                        }
-                        if let Some(text) = copy {
-                            ui.copy_text(text);
-                        }
-                        *agent_menu.borrow_mut() = None;
-                    }
-                };
-
-                // Focus — `focusAgent`: selectWorkspace → navigate →
-                // pane.focus; navigation deferred via `pending_nav`.
-                item(ui, Some(Icon::MousePointerClick), "Focus", None, {
-                    let (m2, w2, c2) = (mid.clone(), wsid.clone(), cur.clone());
-                    let nav = Router::workspace_hash(&m2, &w2);
-                    let pn = pending_nav.clone();
-                    let (m3, p3) = (mid.clone(), pid.clone());
-                    Some(Box::new(move || {
-                        bridge.select_workspace(&m2, &w2, &c2);
-                        if !p3.is_empty() {
-                            bridge.focus_pane(&m3, &p3);
-                        }
-                        *pn.borrow_mut() = Some(nav);
-                    }))
-                });
-                // Details… — docks `agent-details:{pane}` (issue #922);
-                // canonical hides the item when no pane resolved.
-                if has_pane {
-                    item(ui, Some(Icon::Info), "Details…", None, {
-                        let surf = bridge.open_surface.clone();
-                        let p2 = pid.clone();
-                        Some(Box::new(move || {
-                            *surf.borrow_mut() =
-                                Some(crate::right_panel::RightPanelSurface::agent_details(&p2));
-                        }))
-                    });
-                }
-                ui.column()
-                    .h(9.0)
-                    .w_fill()
-                    .px(8.0)
-                    .justify_center()
-                    .children(|ui| {
-                        ui.column().h(1.0).w_fill().bg(t.border);
-                    });
-                if has_pane {
-                    item(
-                        ui,
-                        Some(Icon::Copy),
-                        "Copy pane ID",
-                        Some(pid.clone()),
-                        None,
-                    );
-                }
-                item(
-                    ui,
-                    Some(Icon::Copy),
-                    "Copy workspace ID",
-                    Some(wsid.clone()),
-                    None,
-                );
-            });
-    });
+    let Some((selected, closed)) = popup else { return false };
+    match selected {
+        Some(Action::Focus) => {
+            bridge.select_workspace(&menu.machine, &menu.workspace, current_machine);
+            *pending_nav.borrow_mut() = Some(Router::workspace_hash(&menu.machine, &menu.workspace));
+            if has_pane {
+                bridge.focus_pane(&menu.machine, &menu.pane);
+            }
+        }
+        Some(Action::Details) => {
+            *bridge.open_surface.borrow_mut() = Some(crate::right_panel::RightPanelSurface::agent_details(&menu.pane));
+        }
+        Some(Action::CopyPane) => ui.copy_text(menu.pane.clone()),
+        Some(Action::CopyWorkspace) => ui.copy_text(menu.workspace.clone()),
+        None => {}
+    }
+    !closed
 }
 
 /* -------------------------------- footer ------------------------------- */
 
-/// `SidebarChromeFooter` — attention aggregate (blocked count → first
-/// blocked workspace) + Settings utility.
+/// Pen r7BCX settings control and the existing blocked-workspace shortcut.
 fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut Router) {
     let t = view.cx.tokens;
     // Attention aggregate — workspaces with agent_status "blocked" on
@@ -1883,49 +2178,39 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
             }
         }
     }
-    ui.column().w_fill().children(|ui| {
-        ui.column().w_fill().h(1.0).bg(t.sidebar_border.alpha(0.6));
-        ui.row()
-            .w_fill()
-            .h(FOOTER_H - 1.0)
-            .px(CONTENT_INSET)
-            .items_center()
-            .gap(4.0)
-            .children(|ui| {
-                if let Some((bm, bw)) = blocked.first() {
-                    let (bm, bw) = (bm.clone(), bw.clone());
-                    let count = blocked.len();
-                    let attention_label = format!("Blocked workspaces, {count}");
-                    let (_, attention) = aria_el(ui, Role::Button, &attention_label)
-                        .w(28.0)
-                        .h(28.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(CONTROL_RADIUS)
-                        .hover(|s| s.bg(t.sidebar_row_hover))
-                        .children_with_response(|ui| {
-                            icon(ui, Icon::CircleX, 16.0, t.warning);
-                            if count > 1 {
-                                ui.text(count.to_string())
-                                    .text_size(10.0)
-                                    .text_color(t.warning_foreground);
-                            }
-                        });
-                    if attention.hovered() {
-                        ui.set_cursor(CursorIcon::Pointer);
-                    }
-                    if attention.clicked() {
-                        let cur = bridge
-                            .machines
-                            .first()
-                            .map(mid)
-                            .unwrap_or("local")
-                            .to_string();
-                        bridge.select_workspace(&bm, &bw, &cur);
-                        router.navigate(&Router::workspace_hash(&bm, &bw));
-                    }
-                }
-                let (_, settings) = aria_el(ui, Role::Button, "Settings")
+    ui.row()
+        .w_fill()
+        .h(FOOTER_H)
+        .px(CONTENT_INSET)
+        .pt(4.0)
+        .pb(CONTENT_INSET)
+        .items_center()
+        .gap(4.0)
+        .children(|ui| {
+            let (_, settings) = aria_el(ui, Role::Button, "Settings")
+                .style(Raised::Surface.surface(cpui::Style::row(), t))
+                .w(28.0)
+                .h(28.0)
+                .items_center()
+                .justify_center()
+                .rounded(14.0)
+                .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
+                .children_with_response(|ui| {
+                    icon(ui, Icon::Settings, 14.0, t.sidebar_foreground);
+                });
+            if settings.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            ui.tooltip(&settings, "Settings");
+            if settings.clicked() {
+                router.navigate(&Router::settings_hash(None));
+            }
+            ui.spacer();
+            if let Some((bm, bw)) = blocked.first() {
+                let (bm, bw) = (bm.clone(), bw.clone());
+                let count = blocked.len();
+                let attention_label = format!("Blocked workspaces, {count}");
+                let (_, attention) = aria_el(ui, Role::Button, &attention_label)
                     .w(28.0)
                     .h(28.0)
                     .items_center()
@@ -1933,16 +2218,29 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                     .rounded(CONTROL_RADIUS)
                     .hover(|s| s.bg(t.sidebar_row_hover))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::Settings, 16.0, t.sidebar_muted_foreground);
+                        icon(ui, Icon::CircleX, 16.0, t.warning);
+                        if count > 1 {
+                            ui.text(count.to_string())
+                                .text_size(10.0)
+                                .text_color(t.warning_foreground);
+                        }
                     });
-                if settings.hovered() {
+                if attention.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
                 }
-                if settings.clicked() {
-                    router.navigate(&Router::settings_hash(None));
+                ui.tooltip(&attention, &attention_label);
+                if attention.clicked() {
+                    let cur = bridge
+                        .machines
+                        .first()
+                        .map(mid)
+                        .unwrap_or("local")
+                        .to_string();
+                    bridge.select_workspace(&bm, &bw, &cur);
+                    router.navigate(&Router::workspace_hash(&bm, &bw));
                 }
-            });
-    });
+            }
+        });
 }
 
 /// Workspace close confirmation — `WorkspaceSidebar.tsx` `confirmClose`

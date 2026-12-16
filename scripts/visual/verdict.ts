@@ -26,10 +26,10 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { CaptureObservation } from "./capture-observation";
+import { canonicalJson, capturePixelSize, isCaptureShell, type CaptureObservation, type CaptureShell } from "./capture-observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
-export type Axis = "geometry" | "token" | "structure" | "image" | "review";
+export type Axis = "geometry" | "token" | "structure" | "image" | "review" | "material" | "component-state";
 export type RegionBasis = "pen-node" | "contract";
 export type EvidenceBasis = "pen" | "electron";
 export type EvidenceResult = "match" | "mismatch" | "unmeasured";
@@ -93,6 +93,8 @@ export interface ExpectedContract {
   /** Digest of the independently reviewed herdr session snapshot. */
   fixtureSha256?: string;
   state: string;
+  /** Shell state independently agreed for this scenario. */
+  shell?: CaptureShell;
   /** Accepted Pen revision this evidence must bind to. */
   penCommit: string;
   penBlob: string;
@@ -119,7 +121,7 @@ export type Verdict =
   | "blocked-not-present"
   | "blocked-review";
 
-const AXES: ReadonlySet<string> = new Set(["geometry", "token", "structure", "image", "review"]);
+const AXES: ReadonlySet<string> = new Set(["geometry", "token", "structure", "image", "review", "material", "component-state"]);
 const BASES: ReadonlySet<string> = new Set(["pen-node", "contract"]);
 const RESULTS: ReadonlySet<string> = new Set(["match", "mismatch", "unmeasured"]);
 
@@ -272,15 +274,45 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
   return { verdict: "accept", reasons };
 }
 
+type LocalProof = { node: string; axes: readonly ("material" | "component-state")[] };
+const frameProof = new Map<string, readonly LocalProof[]>([
+  ["rQn7x", [
+    { node: "O5yrr", axes: ["material"] },
+    { node: "ZbYJS", axes: ["material"] },
+    { node: "WBFFh", axes: ["component-state"] },
+    { node: "n1Q3Sq", axes: ["component-state"] },
+    { node: "Z5bWCc", axes: ["component-state"] },
+    { node: "s6LXYW", axes: ["component-state"] },
+    { node: "n5elvD", axes: ["component-state"] },
+  ]],
+  ["nuoTs", [{ node: "NnxDT", axes: ["material", "component-state"] }]],
+  ["aP21x", [{ node: "Y8VsG", axes: ["material", "component-state"] }]],
+  ["FO9PY", [{ node: "sokjy", axes: ["material", "component-state"] }]],
+  ["hg349", [{ node: "L6HLa", axes: ["material", "component-state"] }]],
+  ["hNwFL", [{ node: "HC7QF", axes: ["material", "component-state"] }]],
+  ["nhwoS", [{ node: "Sno6l", axes: ["material", "component-state"] }]],
+  ["d8olD", [{ node: "mN2PG", axes: ["material", "component-state"] }]],
+  ["CyyNH", [{ node: "ijNkL", axes: ["material", "component-state"] }]],
+]);
+
+function missingLocalProof(frame: string, regions: RegionSpec[]): string[] {
+  return (frameProof.get(frame) ?? []).flatMap(({ node, axes }) =>
+    axes.filter((axis) => !regions.some((region) =>
+      region.basis === "pen-node" && region.penNode === node && region.mask === undefined &&
+      region.requiresReview === true && region.axes.includes(axis),
+    )).map((axis) => `Pen ${frame}/${node} requires an unmasked ${axis} comparison and independent review`),
+  );
+}
+
 type VerdictResult = ReturnType<typeof classifyVerdict>;
 
-export function verifyExportCapture(
+export async function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
   capture: Buffer,
   candidateSha: string,
   observed: CaptureObservation | null,
-): VerdictResult {
+): Promise<VerdictResult> {
   const result = classifyVerdict(input);
   if (result.verdict !== "accept") return result;
 
@@ -291,12 +323,22 @@ export function verifyExportCapture(
       frame.width !== exported.width || frame.height !== exported.height) {
     return { verdict: "invalid-stale-reference", reasons: ["binding does not match the verified Pen export"] };
   }
+  const missingProof = missingLocalProof(frame.nodeId, input.regions);
+  if (missingProof.length) return { verdict: "invalid-spec", reasons: missingProof };
   if (!/^[a-f0-9]{40}$/.test(candidateSha) || input.candidate.sha !== candidateSha) {
     return { verdict: "invalid-state", reasons: ["capture SHA does not identify the candidate under review"] };
   }
   const digest = createHash("sha256").update(capture).digest("hex");
   if (!capture.length || input.candidate.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["capture bytes do not match the recorded image digest"] };
+  }
+  const pixels = capturePixelSize(capture);
+  if (!pixels) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture is not a complete PNG with valid chunk checksums"] };
+  }
+  const { width, height } = input.expected.viewport;
+  if (pixels.width !== width * input.expected.dpr || pixels.height !== height * input.expected.dpr) {
+    return { verdict: "invalid-state", reasons: ["capture pixel dimensions differ from the reviewed viewport and scale"] };
   }
   if (!observed || observed.captureSha256 !== digest) {
     return { verdict: "invalid-missing-evidence", reasons: ["missing observation for these capture bytes"] };
@@ -318,10 +360,31 @@ export function verifyExportCapture(
   if (observed.fixture.session !== input.expected.fixture || observed.fixture.sha256 !== input.expected.fixtureSha256) {
     return { verdict: "invalid-state", reasons: ["observed herdr fixture differs from the reviewed scenario"] };
   }
+  if (observed.theme !== "dark" && observed.theme !== "light") {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable theme observation from the running CPUI process"] };
+  }
+  if (observed.theme !== input.expected.theme) {
+    return { verdict: "invalid-state", reasons: ["observed CPUI theme differs from the reviewed scenario"] };
+  }
+  if (!isCaptureShell(input.expected.shell)) {
+    return { verdict: "invalid-spec", reasons: ["reviewed scenario has no valid CPUI shell state"] };
+  }
+  if (!isCaptureShell(observed.shell)) {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture has no stable shell observation from the running CPUI process"] };
+  }
+  if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
+    return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
+  }
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
         region.name === item.region && region.axes.includes(item.axis)))) {
     return { verdict: "blocked-review", reasons: ["no matching independent review for a declared Pen comparison axis"] };
+  }
+  try {
+    // Decode the pixels to reject broken image data even when all chunk checksums match.
+    await new Bun.Image(capture).resize(1, 1).png().bytes();
+  } catch {
+    return { verdict: "invalid-missing-evidence", reasons: ["capture PNG pixel data could not be decoded"] };
   }
   return result;
 }
@@ -339,7 +402,7 @@ if (import.meta.main) {
     const capture = readFileSync(capturePath);
     const observationPath = `${capturePath}.json`;
     const observed = existsSync(observationPath) ? JSON.parse(readFileSync(observationPath, "utf8")) : null;
-    result = verifyExportCapture(
+    result = await verifyExportCapture(
       { binding, candidate, evidence, expected, regions },
       loadVerifiedReference(),
       capture,

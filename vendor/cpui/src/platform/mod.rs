@@ -6,6 +6,8 @@ pub(crate) mod android;
 #[cfg(target_vendor = "apple")]
 #[path = "apple.rs"]
 mod apple;
+#[cfg(target_os = "macos")]
+pub(crate) use apple::FullscreenWindowButtons;
 #[cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #[path = "linux.rs"]
 mod linux;
