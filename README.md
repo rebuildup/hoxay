@@ -63,7 +63,7 @@ bundle は未整備 — Issue #744)。
 | --- | --- | --- |
 | macOS (arm64) | native (GPUI) | 既定 |
 | macOS (arm64) | Electron | 明示 opt-in |
-| macOS (arm64) | CPUI | 候補 — 未公開 (層ゲート未成立) |
+| macOS (arm64) | CPUI | 明示 opt-in — v0.10.0 の機能単位 (Core workflow)。層ゲート・RC 検証は freeze SHA で実施 (#1081/#1474) |
 | Windows 11 | Electron | 既定 |
 
 macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態からの
