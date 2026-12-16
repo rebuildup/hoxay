@@ -374,14 +374,12 @@ fn paint_glyph(ui: &mut Ui<'_>, cx: &mut MountCx, name: IconName, size: f32, col
 
 /// Semantic button surface for composite picker rows — full-size
 /// canvas carries `Role::Button` + the DOM `textContent` label and
-/// records `click:{event}` (the caller's correlation event carries
-/// the row id; the fixture toggle is a noop). Mirrors
-/// `controls_surface::row_button`.
+/// records `click:{label}` (evidence-only; the fixture toggle is a
+/// noop). Mirrors `controls_surface::row_button`.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
-    event: &str,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -396,7 +394,7 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{event}"));
+            cx.events.push(format!("click:{label}"));
         }
     });
 }
@@ -636,9 +634,7 @@ fn capability_message(
 }
 
 /// Refresh `icon-xs` ghost button node — `RefreshIcon` child.
-/// `event_id` rides the Button component's `click:{label}:{id}`
-/// record so the host distinguishes the projects/runs refreshes.
-fn refresh_button_node(aria_label: &str, event_id: &str, refreshing: bool) -> Node {
+fn refresh_button_node(aria_label: &str, refreshing: bool) -> Node {
     component(
         UI_BUTTON,
         "Button",
@@ -647,7 +643,6 @@ fn refresh_button_node(aria_label: &str, event_id: &str, refreshing: bool) -> No
             "variant": "ghost",
             "disabled": refreshing,
             "aria-label": aria_label,
-            "eventId": event_id,
         }),
         vec![component(
             UI_REFRESH_ICON,
@@ -700,8 +695,7 @@ fn project_row_label(project: &ProjectSummaryProps) -> String {
 fn project_row(ui: &mut Ui<'_>, project: &ProjectSummaryProps, selected: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let label = project_row_label(project);
-    let event = format!("project-select:{}", project.id);
-    row_button(ui, cx, &label, &event, |ui, cx| {
+    row_button(ui, cx, &label, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
         if selected {
             row = row.bg(t.accent);
@@ -753,8 +747,7 @@ fn run_row_label(run: &ScriptRunProps) -> String {
 fn run_row(ui: &mut Ui<'_>, run: &ScriptRunProps, selected: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let label = run_row_label(run);
-    let event = format!("run-select:{}", run.run_id);
-    row_button(ui, cx, &label, &event, |ui, cx| {
+    row_button(ui, cx, &label, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
         if selected {
             row = row.bg(t.accent);
@@ -1034,7 +1027,6 @@ fn script_row(
                             "size": "xs",
                             "variant": "secondary",
                             "disabled": disabled,
-                            "eventId": script.name,
                         }),
                         vec![text_node(if busy { "Running…" } else { "Run" })],
                     ),
@@ -1146,7 +1138,6 @@ fn run_detail(
                                 "size": "xs",
                                 "variant": "secondary",
                                 "disabled": busy,
-                                "eventId": run.run_id,
                             }),
                             vec![text_node("Stop")],
                         ),
@@ -1341,7 +1332,7 @@ fn runs_pane(
             &layout_node(
                 "SurfacePanelHeader",
                 json!({ "title": "Runs" }),
-                vec![refresh_button_node("Refresh runs", "refresh-runs", runs.loading)],
+                vec![refresh_button_node("Refresh runs", runs.loading)],
             ),
             cx,
             false,
@@ -1459,7 +1450,6 @@ fn render_view(
                                         json!({ "title": "Projects" }),
                                         vec![refresh_button_node(
                                             "Refresh projects",
-                                            "refresh-projects",
                                             props.projects.loading,
                                         )],
                                     ),

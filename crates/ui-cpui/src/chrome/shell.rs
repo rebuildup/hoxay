@@ -5723,9 +5723,6 @@ fn right_panel(
                                         ui, panel, bridge, machine, snapshot, &pane_id,
                                     );
                                 }
-                                Some("worktrees") => {
-                                    worktrees_surface(ui, panel, scope, workspace);
-                                }
                                 Some("mcp") => mcp_surface(ui, panel, machine),
                                 Some("usage") => usage_surface(ui, panel, machine),
                                 Some("automations") => automations_surface(ui, panel, machine),
@@ -6006,20 +6003,6 @@ fn machines_surface(ui: &mut Ui<'_>, panel: &mut PanelState, bridge: &BridgeHost
     panel.data.ensure_machines(bridge, machine, now);
     let props = panel.data.machines_props(machine);
     crate::components::machines_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
-
-/// `worktrees.surface` — build the live prop bag and render the
-/// ported `WorktreesSurface` component (canonical #114/#333). Data
-/// ensure already ran in the keep-mounted pump; `worktrees_props`
-/// derives `current`/`loading`/`createDisabled`/confirm gating.
-fn worktrees_surface(
-    ui: &mut Ui<'_>,
-    panel: &mut PanelState,
-    scope: &str,
-    workspace: Option<&WorkspaceInfo>,
-) {
-    let props = panel.data.worktrees_props(scope, workspace);
-    crate::components::worktrees_surface::render_fixture(ui, &props, &[], &mut panel.cx);
 }
 
 /// `mcp.surface` — build the live prop bag and render the ported

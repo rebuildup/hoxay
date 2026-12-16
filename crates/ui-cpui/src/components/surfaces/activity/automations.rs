@@ -650,12 +650,7 @@ fn pending_dialog_node(task: &TaskProps, kind: &str, busy: bool) -> Option<Node>
                         component(
                             UI_BUTTON,
                             "Button",
-                            json!({
-                                "size": "sm",
-                                "variant": "ghost",
-                                "disabled": busy,
-                                "eventId": "pending-cancel",
-                            }),
+                            json!({ "size": "sm", "variant": "ghost", "disabled": busy }),
                             vec![text_node("Cancel")],
                         ),
                         component(
@@ -665,7 +660,6 @@ fn pending_dialog_node(task: &TaskProps, kind: &str, busy: bool) -> Option<Node>
                                 "size": "sm",
                                 "variant": if destructive { "destructive" } else { "default" },
                                 "disabled": busy,
-                                "eventId": "pending-confirm",
                             }),
                             vec![text_node(confirm_label)],
                         ),
@@ -716,7 +710,6 @@ fn task_actions(
                                 "size": "xs",
                                 "variant": "ghost-muted",
                                 "disabled": busy,
-                                "eventId": task.task_id,
                             }),
                             vec![glyph_node(icon, 14.0), text_node(label)],
                         ),
@@ -734,7 +727,6 @@ fn task_actions(
                                 "size": "xs",
                                 "variant": "ghost-muted",
                                 "disabled": busy,
-                                "eventId": task.task_id,
                             }),
                             vec![glyph_node("play", 14.0), text_node("Run now")],
                         ),
@@ -752,7 +744,6 @@ fn task_actions(
                                 "size": "xs",
                                 "variant": "ghost-destructive",
                                 "disabled": busy,
-                                "eventId": task.task_id,
                             }),
                             vec![glyph_node("trash-2", 14.0), text_node("Delete")],
                         ),
@@ -783,13 +774,12 @@ fn task_actions(
 /* ------------------------------ task row ------------------------------- */
 
 /// Semantic button surface for the disclosure row — full-size canvas
-/// carries `Role::Button` + the DOM `textContent` label as its ARIA
-/// name and records `event` (the routed `click:task-toggle:{id}`).
+/// carries `Role::Button` + the DOM `textContent` label and records
+/// `click:{label}` (evidence-only; the fixture toggle is a noop here).
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
-    event: String,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -807,7 +797,7 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(event);
+            cx.events.push(format!("click:{label}"));
         }
     });
 }
@@ -880,7 +870,7 @@ fn task_row(
             // Disclosure `<button>` — `flex w-full min-w-0
             // items-center gap-2 rounded-md px-2 py-1.5 text-left
             // text-xs`.
-            row_button(ui, cx, &button_label, format!("click:task-toggle:{}", task.task_id), |ui, cx| {
+            row_button(ui, cx, &button_label, |ui, cx| {
                 let t = cx.tokens;
                 ui.row()
                     .w_fill()

@@ -40,7 +40,7 @@
 use std::collections::HashSet;
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Key, Sizing, Ui};
+use cpui::{IconName, Ui};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -61,9 +61,6 @@ const UI_DIALOG: &str = "src/components/ui/overlays/dialog.tsx";
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct FixtureProps {
-    /// The bound machine — keys the mutation inputs' `stateKey` named
-    /// slots (`secrets:{machine}:*`).
-    machine: String,
     status: StatusProps,
     capability_error: Option<String>,
     /// `cap` tri-state collapses: absent and explicit `null` both
@@ -80,7 +77,6 @@ struct FixtureProps {
 impl Default for FixtureProps {
     fn default() -> Self {
         FixtureProps {
-            machine: String::new(),
             // TS fixture default: ready on the pinned contract.
             status: StatusProps::Ready {
                 contract: "herdr-plugins.secrets/v1".to_string(),
@@ -433,46 +429,9 @@ fn select_node(value: &str, width: f32) -> Node {
     )
 }
 
-/// `Select` interactivity for the product path — the manifest Select
-/// is a static closed trigger (no popup channel), so an overlay
-/// canvas cycles `options` on activation and pushes
-/// `click:secrets-cycle:{field}:{next}` (recorded diff vs the Web
-/// dropdown; same shape as the binding-card toggle).
-fn render_cycle_select(
-    ui: &mut Ui<'_>,
-    field: &str,
-    value: &str,
-    options: &[&str],
-    width: f32,
-    cx: &mut MountCx,
-) {
-    let next = options
-        .iter()
-        .position(|o| *o == value)
-        .map(|i| options[(i + 1) % options.len()])
-        .unwrap_or(options[0]);
-    ui.stack().w(width).children(|ui| {
-        render_node(ui, &select_node(value, width), cx, false);
-        let canvas = ui
-            .canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(Role::Button)
-            .aria_label(format!("{field}: {value}"))
-            .keys(&[Key::Space, Key::Enter])
-            .paint(|_| {});
-        if canvas.clicked()
-            || ui.key_pressed_on(&canvas, Key::Space)
-            || ui.key_pressed_on(&canvas, Key::Enter)
-        {
-            cx.events.push(format!("click:secrets-cycle:{field}:{next}"));
-        }
-    });
-}
-
 /// `Input size="sm"` — Tailwind width classes have no manifest
-/// channel; callers wrap the node in a sized column. `state_key`
-/// opts the field into `MountCx.named_inputs` readback (the
-/// product-path `onChange` channel — issue #1015).
-fn input_node(value: &str, placeholder: &str, aria_label: &str, state_key: &str) -> Node {
+/// channel; callers wrap the node in a sized column.
+fn input_node(value: &str, placeholder: &str, aria_label: &str) -> Node {
     component(
         UI_INPUT,
         "Input",
@@ -481,7 +440,6 @@ fn input_node(value: &str, placeholder: &str, aria_label: &str, state_key: &str)
             "value": value,
             "placeholder": placeholder,
             "aria-label": aria_label,
-            "stateKey": state_key,
         }),
         vec![],
     )
@@ -677,10 +635,7 @@ fn binding_card(
         acc.push_str(&format!("project {pid}"));
     }
     acc.push_str(binding.refr.as_deref().unwrap_or("—"));
-    // `aria-pressed` toggle button — the stack + overlay canvas is the
-    // `surface()` shape plus click/key activation pushing the routed
-    // `binding-toggle` event the product host consumes.
-    ui.stack().w_fill().children(|ui| {
+    surface(ui, Role::Button, &acc, true, false, |ui| {
         ui.column()
             .w_fill()
             .min_w(0.0)
@@ -726,18 +681,6 @@ fn binding_card(
                     true,
                 );
             });
-        let canvas = ui
-            .canvas(Sizing::FILL, Sizing::FILL)
-            .aria_role(Role::Button)
-            .aria_label(acc.clone())
-            .keys(&[Key::Space, Key::Enter])
-            .paint(|_| {});
-        if canvas.clicked()
-            || ui.key_pressed_on(&canvas, Key::Space)
-            || ui.key_pressed_on(&canvas, Key::Enter)
-        {
-            cx.events.push(format!("click:binding-toggle:{}", binding.name));
-        }
     });
 }
 
@@ -1039,23 +982,11 @@ fn mutations_section(
                     // `flex flex-wrap items-center gap-1.5` inject row.
                     ui.row().w_fill().items_center().gap(6.0).children(|ui| {
                         txt(ui, "inject into", 11.0, t.muted_foreground);
-                        render_cycle_select(
-                            ui,
-                            "inject-surface",
-                            &inject_surface,
-                            &["workspace", "tab", "pane"],
-                            128.0,
-                            cx,
-                        );
+                        render_node(ui, &select_node(&inject_surface, 128.0), cx, false);
                         if inject_surface != "workspace" {
                             render_sized_input(
                                 ui,
-                                input_node(
-                                    &inject_workspace,
-                                    "workspace id",
-                                    "Target workspace",
-                                    &format!("secrets:{}:inject-workspace", props.machine),
-                                ),
+                                input_node(&inject_workspace, "workspace id", "Target workspace"),
                                 128.0,
                                 cx,
                             );
@@ -1063,43 +994,21 @@ fn mutations_section(
                         if inject_surface == "pane" {
                             render_sized_input(
                                 ui,
-                                input_node(
-                                    &inject_target_pane,
-                                    "target pane id",
-                                    "Target pane",
-                                    &format!("secrets:{}:inject-pane", props.machine),
-                                ),
+                                input_node(&inject_target_pane, "target pane id", "Target pane"),
                                 128.0,
                                 cx,
                             );
-                            render_cycle_select(
-                                ui,
-                                "inject-direction",
-                                &inject_direction,
-                                &["right", "down"],
-                                96.0,
-                                cx,
-                            );
+                            render_node(ui, &select_node(&inject_direction, 96.0), cx, false);
                         }
                         render_flex_input(
                             ui,
-                            input_node(
-                                &inject_cwd,
-                                "cwd (optional)",
-                                "Working directory",
-                                &format!("secrets:{}:inject-cwd", props.machine),
-                            ),
+                            input_node(&inject_cwd, "cwd (optional)", "Working directory"),
                             128.0,
                             cx,
                         );
                         render_flex_input(
                             ui,
-                            input_node(
-                                &inject_label,
-                                "label (optional)",
-                                "Surface label",
-                                &format!("secrets:{}:inject-label", props.machine),
-                            ),
+                            input_node(&inject_label, "label (optional)", "Surface label"),
                             128.0,
                             cx,
                         );
@@ -1124,19 +1033,13 @@ fn mutations_section(
                                 &run_command,
                                 "command (e.g. infisical run -- printenv)",
                                 "Command to run",
-                                &format!("secrets:{}:run-command", props.machine),
                             ),
                             192.0,
                             cx,
                         );
                         render_flex_input(
                             ui,
-                            input_node(
-                                &run_args,
-                                "args (space-separated)",
-                                "Command arguments",
-                                &format!("secrets:{}:run-args", props.machine),
-                            ),
+                            input_node(&run_args, "args (space-separated)", "Command arguments"),
                             128.0,
                             cx,
                         );

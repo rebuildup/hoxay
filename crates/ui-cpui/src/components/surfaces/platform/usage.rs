@@ -70,11 +70,6 @@ const UNAVAILABLE_LABELS: &[(&str, &str)] = &[
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct FixtureProps {
-    /// Product host injects the surface's machine so filter inputs can
-    /// key their editing state per machine (`stateKey` props); the
-    /// story fixture leaves it empty and the keys stay fixture-scoped.
-    #[serde(default)]
-    machine: String,
     state: StateProps,
     capability: Option<CapabilityProps>,
     refreshing: bool,
@@ -1002,12 +997,7 @@ pub fn render_hub_card(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &
 /// `w-36`, From/To `datetime-local` inputs with visible labels.
 /// Rendered imperatively inside the ready block (plain div, no
 /// semantic chrome); Inputs are the real `ui.input` port.
-fn render_filter_bar(
-    ui: &mut Ui<'_>,
-    machine: &str,
-    filters: &FilterProps,
-    cx: &mut MountCx,
-) {
+fn render_filter_bar(ui: &mut Ui<'_>, filters: &FilterProps, cx: &mut MountCx) {
     ui.row()
         .w_fill()
         .min_w(0.0)
@@ -1027,7 +1017,6 @@ fn render_filter_bar(
                                 "value": filters.provider,
                                 "placeholder": "Provider",
                                 "aria-label": "Provider filter",
-                                "stateKey": format!("usage:{machine}:provider"),
                             }),
                             vec![],
                         ),
@@ -1051,7 +1040,6 @@ fn render_filter_bar(
                                     "value": filters.from,
                                     "aria-label": "From",
                                     "title": "From (inclusive)",
-                                    "stateKey": format!("usage:{machine}:from"),
                                 }),
                                 vec![],
                             ),
@@ -1076,7 +1064,6 @@ fn render_filter_bar(
                                     "value": filters.to,
                                     "aria-label": "To",
                                     "title": "To (inclusive)",
-                                    "stateKey": format!("usage:{machine}:to"),
                                 }),
                                 vec![],
                             ),
@@ -2007,7 +1994,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                     cx,
                     false,
                 );
-                render_filter_bar(ui, &props.machine, &props.filters, cx);
+                render_filter_bar(ui, &props.filters, cx);
                 render_node(
                     ui,
                     &section_node(

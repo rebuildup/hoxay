@@ -342,15 +342,12 @@ fn glyph_node(icon: &str, size: f32) -> Node {
 
 /// Semantic button surface for composite picker rows — full-size
 /// canvas carries `Role::Button` + the DOM `textContent` label and
-/// records `click:{event}` (the fixture toggle is a noop; the product
-/// host routes the event). `event` is the surface-namespaced action
-/// id (`project-select:{id}`), distinct from the accessible label.
-/// Mirrors `project_scripts_surface::row_button`.
+/// records `click:{label}` (evidence-only; the fixture toggle is a
+/// noop). Mirrors `project_scripts_surface::row_button`.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
-    event: &str,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -365,7 +362,7 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{event}"));
+            cx.events.push(format!("click:{label}"));
         }
     });
 }
@@ -487,17 +484,13 @@ fn skeleton_rows_node(rows: u64) -> Node {
     layout_node("SurfaceSkeletonRows", json!({ "rows": rows }), vec![])
 }
 
-/// `Button` node — size/variant/disabled/aria-label/title/eventId
-/// props. `eventId` rides the Button component's `click:{label}:{id}`
-/// record so per-row actions (Unset key, discover Register root)
-/// correlate without changing the accessible name.
+/// `Button` node — size/variant/disabled/aria-label/title props.
 fn button_node(
     size: &str,
     variant: &str,
     disabled: bool,
     aria_label: Option<&str>,
     title: Option<&str>,
-    event_id: Option<&str>,
     children: Vec<Node>,
 ) -> Node {
     let mut props = json!({ "size": size, "variant": variant, "disabled": disabled });
@@ -507,25 +500,22 @@ fn button_node(
     if let Some(t) = title {
         props["title"] = json!(t);
     }
-    if let Some(e) = event_id {
-        props["eventId"] = json!(e);
-    }
     component(UI_BUTTON, "Button", props, children)
 }
 
-/// `Input` node — `value`/`placeholder`/`stateKey` props; the Web
-/// `<Input>`s carry no `aria-label`, so the accessible name falls back
-/// to the placeholder. `stateKey` opts the product mount's real
-/// `ui.text_input` into the named-slot editing state (issue #1015).
-fn input_node(value: &str, placeholder: &str, state_key: Option<&str>) -> Node {
-    let mut props = json!({
-        "value": value,
-        "placeholder": placeholder,
-    });
-    if let Some(k) = state_key {
-        props["stateKey"] = json!(k);
-    }
-    component(UI_INPUT, "Input", props, vec![])
+/// `Input` node — `value`/`placeholder` props; the Web `<Input>`s
+/// carry no `aria-label`, so the accessible name falls back to the
+/// placeholder.
+fn input_node(value: &str, placeholder: &str) -> Node {
+    component(
+        UI_INPUT,
+        "Input",
+        json!({
+            "value": value,
+            "placeholder": placeholder,
+        }),
+        vec![],
+    )
 }
 
 /// `label.flex.min-w-0.flex-1.flex-col.gap-1.text-xs.
@@ -576,8 +566,7 @@ fn project_row_label(project: &ProjectProps) -> String {
 fn project_row(ui: &mut Ui<'_>, project: &ProjectProps, selected: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let label = project_row_label(project);
-    let event = format!("project-select:{}", project.id);
-    row_button(ui, cx, &label, &event, |ui, cx| {
+    row_button(ui, cx, &label, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
         if selected {
             row = row.bg(t.accent);
@@ -621,7 +610,6 @@ fn detail_view(
     cap: &CapState,
     project: &ProjectProps,
     detail: &DetailSlotProps,
-    machine: &str,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -646,13 +634,6 @@ fn detail_view(
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-
-    // `stateKey`-named editing slots — the product host mirrors them
-    // into `MountCx.named_inputs` (`projects:{machine}:{field}`).
-    let title_key = format!("projects:{machine}:title-draft");
-    let repo_paths_key = format!("projects:{machine}:repo-paths");
-    let setting_key_key = format!("projects:{machine}:setting-key");
-    let setting_value_key = format!("projects:{machine}:setting-value");
 
     // `flex flex-col gap-6`.
     ui.column().w_fill().gap(24.0).children(|ui| {
@@ -696,7 +677,7 @@ fn detail_view(
                         if can_flag(flag) == Some(true) {
                             render_node(
                                 ui,
-                                &button_node("xs", "secondary", busy, None, None, None, vec![text_node(label)]),
+                                &button_node("xs", "secondary", busy, None, None, vec![text_node(label)]),
                                 cx,
                                 false,
                             );
@@ -725,7 +706,7 @@ fn detail_view(
                                     field_label(ui, "Title", None, cx, |ui, cx| {
                                         render_node(
                                             ui,
-                                            &input_node(&title_draft, &project.title, Some(&title_key)),
+                                            &input_node(&title_draft, &project.title),
                                             cx,
                                             false,
                                         );
@@ -737,7 +718,6 @@ fn detail_view(
                                             "sm",
                                             "secondary",
                                             busy || trimmed.is_empty() || trimmed == project.title,
-                                            None,
                                             None,
                                             None,
                                             vec![text_node("Rename")],
@@ -810,7 +790,6 @@ fn detail_view(
                                                     "value": repo_paths,
                                                     "placeholder": "path/to/repo\npath/to/other-checkout",
                                                     "rows": 2,
-                                                    "stateKey": repo_paths_key,
                                                 }),
                                                 vec![],
                                             ),
@@ -829,7 +808,6 @@ fn detail_view(
                                                 busy || parsed_repo_paths.is_empty(),
                                                 None,
                                                 None,
-                                                None,
                                                 vec![text_node("Add repos")],
                                             ),
                                             cx,
@@ -843,7 +821,6 @@ fn detail_view(
                                                 "xs",
                                                 "secondary",
                                                 busy || parsed_repo_paths.is_empty(),
-                                                None,
                                                 None,
                                                 None,
                                                 vec![text_node("Remove repos")],
@@ -928,7 +905,7 @@ fn detail_view(
                                     field_label(ui, "Key", Some(160.0), cx, |ui, cx| {
                                         render_node(
                                             ui,
-                                            &input_node(&setting_key, "display.title", Some(&setting_key_key)),
+                                            &input_node(&setting_key, "display.title"),
                                             cx,
                                             false,
                                         );
@@ -937,7 +914,7 @@ fn detail_view(
                                     field_label(ui, "Value", None, cx, |ui, cx| {
                                         render_node(
                                             ui,
-                                            &input_node(&setting_value, "", Some(&setting_value_key)),
+                                            &input_node(&setting_value, ""),
                                             cx,
                                             false,
                                         );
@@ -950,7 +927,6 @@ fn detail_view(
                                             busy
                                                 || setting_key.trim().is_empty()
                                                 || setting_value.trim().is_empty(),
-                                            None,
                                             None,
                                             None,
                                             vec![text_node("Set")],
@@ -1037,7 +1013,7 @@ fn settings_row(
         if can_unset {
             render_node(
                 ui,
-                &button_node("xs", "ghost", busy, None, None, Some(key), vec![text_node("Unset")]),
+                &button_node("xs", "ghost", busy, None, None, vec![text_node("Unset")]),
                 cx,
                 false,
             );
@@ -1116,7 +1092,6 @@ fn discover_view(
                     discover.loading,
                     Some(aria_label),
                     Some(title),
-                    None,
                     vec![glyph_node(icon, 16.0)],
                 ),
                 cx,
@@ -1193,7 +1168,6 @@ fn discover_repo_row(
                     discover.busy_root.is_some(),
                     None,
                     None,
-                    Some(repo.root.as_str()),
                     vec![text_node("Register")],
                 ),
                 cx,
@@ -1225,13 +1199,7 @@ fn discover_skipped_row(ui: &mut Ui<'_>, entry: &DiscoverSkippedProps, cx: &mut 
 /// `ProjectsRegisterView` — `SurfaceSection "Register project"` with
 /// the 4-column field grid + Register button; `null` unless the
 /// `register` mutation is advertised.
-fn register_view(
-    ui: &mut Ui<'_>,
-    cap: &CapState,
-    register: &RegisterSlotProps,
-    machine: &str,
-    cx: &mut MountCx,
-) {
+fn register_view(ui: &mut Ui<'_>, cap: &CapState, register: &RegisterSlotProps, cx: &mut MountCx) {
     let t = cx.tokens;
     if supports_mutation(cap, "register") != Some(true) {
         return;
@@ -1240,9 +1208,6 @@ fn register_view(
     let title = register.title.clone().unwrap_or_default();
     let id = register.id.clone().unwrap_or_default();
     let busy = register.busy;
-    let path_key = format!("projects:{machine}:register-path");
-    let title_key = format!("projects:{machine}:register-title");
-    let id_key = format!("projects:{machine}:register-id");
 
     surface_section(
         ui,
@@ -1261,7 +1226,7 @@ fn register_view(
                                 field_label(ui, "Repo path", None, cx, |ui, cx| {
                                     render_node(
                                         ui,
-                                        &input_node(&path, "path/to/repo", Some(&path_key)),
+                                        &input_node(&path, "path/to/repo"),
                                         cx,
                                         false,
                                     );
@@ -1271,7 +1236,7 @@ fn register_view(
                                 field_label(ui, "Title", None, cx, |ui, cx| {
                                     render_node(
                                         ui,
-                                        &input_node(&title, "optional", Some(&title_key)),
+                                        &input_node(&title, "optional"),
                                         cx,
                                         false,
                                     );
@@ -1281,7 +1246,7 @@ fn register_view(
                                 field_label(ui, "Id", None, cx, |ui, cx| {
                                     render_node(
                                         ui,
-                                        &input_node(&id, "optional", Some(&id_key)),
+                                        &input_node(&id, "optional"),
                                         cx,
                                         false,
                                     );
@@ -1296,7 +1261,6 @@ fn register_view(
                                     "sm",
                                     "secondary",
                                     busy || path.trim().is_empty(),
-                                    None,
                                     None,
                                     None,
                                     vec![text_node("Register")],
@@ -1402,7 +1366,6 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cap: &CapState, cx: &mut M
                                     false,
                                     Some("Refresh projects"),
                                     None,
-                                    None,
                                     vec![glyph_node("refresh-cw", 14.0)],
                                 ),
                                 cx,
@@ -1474,7 +1437,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cap: &CapState, cx: &mut M
                         &project.title.clone(),
                         None,
                         None::<fn(&mut Ui<'_>, &mut MountCx)>,
-                        |ui, cx| detail_view(ui, cap, project, detail, machine, cx),
+                        |ui, cx| detail_view(ui, cap, project, detail, cx),
                     );
                 }
 
@@ -1493,9 +1456,9 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cap: &CapState, cx: &mut M
                 }
 
                 if let Some(register) = props.register.as_ref() {
-                    register_view(ui, cap, register, machine, cx);
+                    register_view(ui, cap, register, cx);
                 } else {
-                    register_view(ui, cap, &RegisterSlotProps::default(), machine, cx);
+                    register_view(ui, cap, &RegisterSlotProps::default(), cx);
                 }
             });
         });

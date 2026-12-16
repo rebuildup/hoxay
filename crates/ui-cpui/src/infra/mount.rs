@@ -40,6 +40,31 @@ pub(crate) struct TabMenu {
 }
 
 
+/// Worktrees create-form field buffers (`branch`/`base`/`label`),
+/// persisted per right-panel scope in [`MountCx::worktrees`]. Moved
+/// here from the frozen worktrees surface component during the L1b
+/// strip: the host lifecycle keeps the field state shape while the
+/// surface content itself stays L4 scope.
+#[derive(Debug)]
+pub struct WorktreesFields {
+    pub branch: Rc<RefCell<String>>,
+    pub base: Rc<RefCell<String>>,
+    pub label: Rc<RefCell<String>>,
+}
+
+impl WorktreesFields {
+    pub fn new() -> Self {
+        fn field() -> Rc<RefCell<String>> {
+            Rc::new(RefCell::new(String::new()))
+        }
+        WorktreesFields {
+            branch: field(),
+            base: field(),
+            label: field(),
+        }
+    }
+}
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -189,8 +214,7 @@ pub struct MountCx {
     /// `stateKey` prop (the panel scope), NOT `component_index`:
     /// `node_counter` never resets on the product path, so index-keyed
     /// state would leak and never persist.
-    pub worktrees:
-        HashMap<String, Rc<RefCell<crate::components::worktrees_surface::WorktreesFields>>>,
+    pub worktrees: HashMap<String, Rc<RefCell<WorktreesFields>>>,
     /// Named editing-state slots for text widgets that carry a
     /// `stateKey` prop (issue #1015) — the product-path stand-in for
     /// component `useState` on surfaces whose inputs render through
