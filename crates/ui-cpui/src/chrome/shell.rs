@@ -799,18 +799,6 @@ impl ShellView {
         self.panel.data.usage_sync_machines(bridge, now);
         // `initAutomations` lifecycle — same shape (automations.ts, #362).
         self.panel.data.automations_sync_machines(bridge, now);
-        // `initConversations` lifecycle — same shape (conversations.ts, #422).
-        self.panel.data.conversations_sync_machines(bridge, now);
-        // `initSecrets` lifecycle — machine transitions plus the
-        // 800 ms post-snapshot revalidation debounce (secrets.ts, #939).
-        self.panel.data.secrets_sync_machines(bridge, now);
-        // Projects surface state prune — departed machines drop their
-        // UI state + capability cache entries (projects.ts has no
-        // init lifecycle; the port keeps the departed-machine prune).
-        self.panel.data.projects_sync_machines(bridge, now);
-        // Project-scripts surface state prune — same departed-machine
-        // shape (the capability cache is shared + pruned above).
-        self.panel.data.scripts_sync_machines(bridge, now);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -1317,32 +1305,8 @@ impl ShellView {
             };
             self.toasts.push_notice(kind, &title, body);
         }
-        // Conversations `Index now` `pushNotice` outcomes.
-        for (kind, title, body) in self.panel.data.take_conversations_notices() {
-            let kind = match kind {
-                "info" => state_projections::notices::NoticeKind::Info,
-                _ => state_projections::notices::NoticeKind::Error,
-            };
-            self.toasts.push_notice(kind, &title, body);
-        }
         // Context-card `runScript` `pushNotice` outcomes.
         for (kind, title, body) in self.panel.data.take_card_notices() {
-            let kind = match kind {
-                "info" => state_projections::notices::NoticeKind::Info,
-                _ => state_projections::notices::NoticeKind::Error,
-            };
-            self.toasts.push_notice(kind, &title, body);
-        }
-        // Projects mutation/discover `pushNotice` outcomes.
-        for (kind, title, body) in self.panel.data.take_projects_notices() {
-            let kind = match kind {
-                "info" => state_projections::notices::NoticeKind::Info,
-                _ => state_projections::notices::NoticeKind::Error,
-            };
-            self.toasts.push_notice(kind, &title, body);
-        }
-        // Project-scripts run/stop `pushNotice` outcomes.
-        for (kind, title, body) in self.panel.data.take_scripts_notices() {
             let kind = match kind {
                 "info" => state_projections::notices::NoticeKind::Info,
                 _ => state_projections::notices::NoticeKind::Error,
@@ -5656,44 +5620,12 @@ fn right_panel(
                                     bridge,
                                     machine,
                                     pump_now,
-                                    &panel.cx.named_inputs,
                                 ),
                                 // `AutomationsSurface` mount path — store refresh
                                 // heartbeat, capability probe, lazy runs.
                                 "automations" => {
                                     panel.data.ensure_automations(bridge, machine, pump_now)
                                 }
-                                // `ConversationsSurface` mount path — search
-                                // readback, store refresh heartbeat, capability
-                                // probe.
-                                "conversations" => panel.data.ensure_conversations(
-                                    bridge,
-                                    machine,
-                                    pump_now,
-                                    &panel.cx.named_inputs,
-                                ),
-                                // `SecretsSurface` mount path — input readbacks +
-                                // the loading-status refresh effect.
-                                "secrets" => panel.data.ensure_secrets(
-                                    bridge,
-                                    machine,
-                                    &panel.cx.named_inputs,
-                                ),
-                                // `ProjectsSurface` mount path — capability
-                                // probe, list/detail/discover effects, input
-                                // readbacks (projects.ts surface state).
-                                "projects" => panel.data.ensure_projects(
-                                    bridge,
-                                    machine,
-                                    pump_now,
-                                    &panel.cx.named_inputs,
-                                ),
-                                // `ProjectScriptsSurface` mount path —
-                                // capability probe + the projects/
-                                // scripts/runs/logs effects.
-                                "scripts" => panel.data.ensure_scripts(
-                                    bridge, machine, pump_now,
-                                ),
                                 _ => {}
                             }
                         }
@@ -5718,10 +5650,6 @@ fn right_panel(
                                 Some("mcp") => mcp_surface(ui, panel, machine),
                                 Some("usage") => usage_surface(ui, panel, machine),
                                 Some("automations") => automations_surface(ui, panel, machine),
-                                Some("conversations") => conversations_surface(ui, panel, machine),
-                                Some("secrets") => secrets_surface(ui, panel, machine),
-                                Some("projects") => projects_surface(ui, panel, machine),
-                                Some("scripts") => scripts_surface(ui, panel, machine),
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -5783,18 +5711,6 @@ fn right_panel(
             panel.data.usage_action(bridge, machine, &event, now);
         } else if active_kind == Some("automations") {
             panel.data.automations_action(bridge, machine, &event, now);
-        } else if active_kind == Some("conversations") {
-            panel
-                .data
-                .conversations_action(bridge, machine, &event, now);
-        } else if active_kind == Some("secrets") {
-            panel.data.secrets_action(bridge, machine, &event);
-        } else if active_kind == Some("projects") {
-            panel.data.projects_action(bridge, machine, &event);
-        } else if active_kind == Some("scripts") {
-            panel.data.scripts_action(bridge, machine, &event);
-        } else {
-            panel.data.machines_action(bridge, machine, &event, now);
         }
     }
 }
@@ -6012,38 +5928,9 @@ fn automations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
     crate::components::automations_surface::render_fixture(ui, &props, &[], &mut panel.cx);
 }
 
-/// `conversations.surface` — build the live prop bag and render the
-/// ported `ConversationsSurface` fixture component (canonical #422
-/// plugin surface; data ensure ran in the keep-mounted pump).
-fn conversations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.conversations_props(machine, panel.now_ms());
-    crate::components::conversations_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
-/// `secrets.surface` — build the live prop bag and render the ported
-/// `SecretsSurface` fixture component (canonical #939 plugin surface;
-/// data ensure ran in the keep-mounted pump).
-fn secrets_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.secrets_props(machine);
-    crate::components::secrets_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
-/// `projects.surface` — build the live prop bag and render the ported
-/// `ProjectsSurface` fixture component (canonical projects.registry
-/// surface; data ensure ran in the keep-mounted pump).
-fn projects_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.projects_props(machine);
-    crate::components::projects_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
-/// `scripts.surface` — build the live prop bag and render the ported
-/// `ProjectScriptsSurface` fixture component (canonical
-/// project-scripts surface; data ensure ran in the keep-mounted
-/// pump).
-fn scripts_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.scripts_props(machine);
-    crate::components::project_scripts_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
 /// `sessions.surface` — ensure data (the throttled visible-surface
 /// pump), build live props (which also runs the expanded row's lazy
