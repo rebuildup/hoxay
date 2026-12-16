@@ -32,7 +32,7 @@ inventoried and mapped to its canonical source(s). Inventory artifacts:
 
 - `docs/migration/cpui/product-coverage.md` — per-surface coverage table
   with layer attribution and evidence status.
-- `docs/migration/ledger/port.json` (schema v3) + `icon-ledger.json` —
+- `docs/migration/ledger/port.json` (schema v3) + `icon.json` —
   per-component provenance and icon parity, drift-checked in CI.
 - `docs/migration/capabilities.json` + `scripts/check2/` ledgers —
   capability-level conformance scenarios.
@@ -67,11 +67,15 @@ performance); no axis may pass silently — each emits
 PASS/FAIL/UNVERIFIED with its evidence, and UNVERIFIED is never
 collapsed into PASS. Mean image similarity alone never decides.
 
-Evidence: `scripts/story/evaluate-axes.py`,
+Evidence: `scripts/story/evaluate-axes.py` (pairs legs by
+story/case/theme identity across flat and nested layouts, #1451),
 `docs/migration/story/evaluation.md`, committed aggregate
-`harness/story/evidence/eval/summary.json` (652-pair corpus at the
-recorded SHA; per-axis totals committed, per-pair `.axes.json`
-regenerable via the documented commands).
+`harness/story/evidence/eval/summary.json` (652-pair corpus; the
+summary records the generation `git_sha` and repo-relative leg dirs,
+and per-axis totals are regenerable via the documented commands).
+Capture PNGs are gitignored, so the pixel axis reports UNVERIFIED
+from the committed corpus alone — evaluator validity does not depend
+on pixel PASS, and UNVERIFIED is never collapsed into PASS.
 
 ### C5 — Verdict distinction: N/A, UNVERIFIED, blocked, FAIL
 
