@@ -897,6 +897,14 @@ impl Renderer {
                     for &(area, color) in based {
                         canvas.rect(area, color, rect, None, tinted(color));
                     }
+                    // hoxay patch: expose the pass's damage rectangle so
+                    // paint callbacks can skip work that cannot show.
+                    let damage = Rect::new(
+                        rect.x0 as f32 / scale,
+                        rect.y0 as f32 / scale,
+                        (rect.x1 - rect.x0) as f32 / scale,
+                        (rect.y1 - rect.y0) as f32 / scale,
+                    );
                     let mut frame = Frame {
                         pending: (canvas.threads > 1).then_some(&mut *pending),
                         canvas,
@@ -908,6 +916,7 @@ impl Renderer {
                         scale,
                         bounds,
                         limit: bounds,
+                        damage: Some(damage),
                         opacity: 1.0,
                         background,
                         based,
@@ -952,6 +961,7 @@ impl Renderer {
                 scale,
                 bounds,
                 limit: bounds,
+                damage: None,
                 opacity: 1.0,
                 background,
                 based,
@@ -1041,6 +1051,7 @@ impl Renderer {
                 scale: self.scale,
                 bounds,
                 limit: bounds,
+                damage: None,
                 opacity: 1.0,
                 background,
                 based: &[],

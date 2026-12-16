@@ -44,7 +44,7 @@
 //! `getTerminalSurfaceColors` without sync.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -559,6 +559,35 @@ struct Mounted {
     /// color/background sync). A stable value lets damage tracking
     /// skip the mount on frames where nothing changed (issue #1180).
     paint_rev: u64,
+    /// Element-local repaint bands declared at the last `mount_element`
+    /// — fed to `CustomOptions::damage_rects` so a repaint covers only
+    /// rows that changed (issue #1236). Reused while
+    /// `damage_pending` is empty so the paint-entry hash stays stable.
+    damage_rects: Vec<Rect>,
+    /// Rows whose painted pixels may still differ from the screen —
+    /// scene dirty rows no declared band has covered yet. The render
+    /// that produces the frame being painted happens *after*
+    /// `mount_element` in the same pass, so bands always describe the
+    /// previous pass's render; rows dirtied since then stay pending
+    /// and repaint on the next pass (issue #1236).
+    damage_pending: BTreeSet<u16>,
+    /// Dirty rows of the most recent render — the predictor half of
+    /// the next declaration: the render producing the frame being
+    /// painted happens after `mount_element`, so last render's rows
+    /// are the best available guess at this one's (issue #1236).
+    damage_predict: BTreeSet<u16>,
+    /// Rows covered by `damage_rects` — subtracted from
+    /// `damage_pending` once that paint has run.
+    damage_declared: BTreeSet<u16>,
+    /// Last declaration was whole-element (`damage` empty) — clears
+    /// all pending rows.
+    damage_declared_all: bool,
+    /// `mount_element` ran this pass — `frame` only subtracts
+    /// `damage_declared` for mounts whose element was actually built.
+    damage_armed: bool,
+    /// Last `TerminalSurface::render_seq` seen — dirty rows merge
+    /// exactly once per render.
+    damage_seq: u64,
     /// Find-bar state while open (`⌘F`, issue #1243) — `None` = closed.
     find: Option<FindBar>,
     /// Query text kept across close — the Electron `searchNeedle`
@@ -600,6 +629,13 @@ pub struct MountProbe {
     /// Cumulative `FillText` ops handed to the cpui painter — nonzero
     /// proves the cell grid emitted glyphs at least once.
     pub text_ops_painted: u64,
+    /// Rows awaiting band repaint (issue #1236) — the next
+    /// `mount_element` declares sub-rect damage covering exactly these
+    /// rows; zero means the last declaration covered everything dirty.
+    pub damage_pending_rows: usize,
+    /// Band rectangles declared at the last `mount_element` — empty
+    /// means whole-element damage was declared.
+    pub damage_bands: usize,
     /// Engine DECSET 1004 (`focus_event`) mode state — the live
     /// focus-reporting check asserts the pane program actually
     /// enabled reporting before expecting CSI I/O frames.
@@ -1388,6 +1424,52 @@ impl TerminalHost {
         // only repaint what actually moved (issue #1180).
         let paint_rev = self.mounts.get(pane_key).map(|m| m.paint_rev).unwrap_or(0);
         options = options.revision(paint_rev);
+        // Row-band damage (issue #1236): bands cover the pending rows —
+        // scene dirty rows no earlier declaration painted. `mount_element`
+        // runs before this pass's `frame()` tick, so the newest render's
+        // rows are not knowable here; they stay pending and repaint on
+        // the next pass. An empty pending set reuses the last bands so
+        // the paint-entry hash stays stable and unchanged mounts keep
+        // skipping repaint (#1180); a virgin mount declares whole-element
+        // damage, the always-safe default.
+        let damage_rects = match self.mounts.get_mut(pane_key) {
+            Some(m) => {
+                // Bands cover pending rows (known stale) plus the last
+                // render's dirty rows (predictor for the render this
+                // pass's paint will actually draw). Both empty reuses
+                // the last bands so the paint-entry hash stays stable.
+                let rows: BTreeSet<u16> = m
+                    .damage_pending
+                    .iter()
+                    .chain(m.damage_predict.iter())
+                    .copied()
+                    .collect();
+                let (rects, declared, declared_all) = if rows.is_empty() {
+                    if m.damage_rects.is_empty() {
+                        (Vec::new(), BTreeSet::new(), true)
+                    } else {
+                        (m.damage_rects.clone(), BTreeSet::new(), false)
+                    }
+                } else {
+                    match m.attach.surface.metrics() {
+                        Some(metrics) => {
+                            let sorted: Vec<u16> = rows.iter().copied().collect();
+                            let rects =
+                                crate::terminal::surface::damage_rects_for(&sorted, metrics);
+                            (rects, rows, false)
+                        }
+                        None => (Vec::new(), BTreeSet::new(), true),
+                    }
+                };
+                m.damage_rects = rects.clone();
+                m.damage_declared = declared;
+                m.damage_declared_all = declared_all;
+                m.damage_armed = true;
+                rects
+            }
+            None => Vec::new(),
+        };
+        options = options.damage_rects(damage_rects);
         let response = ui.custom(tag, cpui::Sizing::FILL, cpui::Sizing::FILL, options);
         self.tags.insert(tag, pane_key.to_string());
         if let Some(m) = self.mounts.get_mut(pane_key) {
@@ -1569,6 +1651,13 @@ impl TerminalHost {
                 link_regions_active: false,
                 bg_applied: None,
                 paint_rev: 0,
+                damage_rects: Vec::new(),
+                damage_pending: BTreeSet::new(),
+                damage_predict: BTreeSet::new(),
+                damage_declared: BTreeSet::new(),
+                damage_declared_all: false,
+                damage_armed: false,
+                damage_seq: 0,
                 find: None,
                 find_saved: String::new(),
                 focus_reported: false,
@@ -2110,6 +2199,43 @@ impl TerminalHost {
             if let Err(e) = m.attach.surface.tick_frame(now_ms) {
                 m.last_surface_error = Some(e);
             }
+            // Row-band damage bookkeeping (issue #1236): merge the
+            // dirty rows of each fresh render into `damage_pending`,
+            // then drop the rows this pass's `mount_element`
+            // declaration covers — that paint runs later this pass.
+            // Rows dirtied by *this* tick's render stay pending and
+            // repaint on the next pass: bands cannot describe a render
+            // that has not happened yet at element-build time.
+            let seq = m.attach.surface.render_seq();
+            if seq != m.damage_seq {
+                m.damage_seq = seq;
+                let dirty = m.attach.surface.dirty_rows();
+                if !dirty.is_empty() {
+                    // `RenderFrame` fires every tick; an unchanged
+                    // render reports no dirty rows — keep the last
+                    // non-empty set as the predictor rather than
+                    // collapsing to whole-element damage.
+                    m.damage_predict.clear();
+                    for &y in dirty {
+                        m.damage_pending.insert(y);
+                        m.damage_predict.insert(y);
+                    }
+                }
+            }
+            if m.damage_armed {
+                m.damage_armed = false;
+                if m.damage_declared_all {
+                    // Whole-element repaint covered every row — but
+                    // `damage_predict` is forward-looking state (last
+                    // non-empty dirty set), not pending debt; clearing
+                    // it would collapse every later declaration back
+                    // to whole-element damage.
+                    m.damage_pending.clear();
+                } else {
+                    m.damage_pending
+                        .retain(|y| !m.damage_declared.contains(y));
+                }
+            }
             // DECSET 1004 focus reporting (issue #1016): the
             // click-to-focus model's equivalent of the Electron
             // `.ghostty-input` focus/blur listeners — a mount reports
@@ -2203,11 +2329,19 @@ impl TerminalHost {
                             color: color.clone(),
                         });
                         m.paint_rev += 1;
+                        // The composition overlay is painted by the host
+                        // outside the scene's dirty-row tracking — fall
+                        // back to whole-element damage so it cannot be
+                        // clipped out of the band rects (issue #1236).
+                        m.damage_rects.clear();
+                        m.damage_pending.clear();
                         repaint = true;
                     }
                     HostRequest::ImeViewHide => {
                         m.ime_view = None;
                         m.paint_rev += 1;
+                        m.damage_rects.clear();
+                        m.damage_pending.clear();
                         repaint = true;
                     }
                     HostRequest::ImeAnchor { rect } => {
@@ -2220,6 +2354,8 @@ impl TerminalHost {
                             )
                         });
                         m.paint_rev += 1;
+                        m.damage_rects.clear();
+                        m.damage_pending.clear();
                         repaint = true;
                     }
                     _ => {}
@@ -2540,6 +2676,8 @@ impl TerminalHost {
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),
+            damage_pending_rows: m.damage_pending.len(),
+            damage_bands: m.damage_rects.len(),
             focus_reports: m
                 .attach
                 .surface

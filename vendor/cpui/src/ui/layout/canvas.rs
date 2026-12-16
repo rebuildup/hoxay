@@ -120,6 +120,7 @@ impl<'a> Ui<'a> {
             Content::Custom {
                 key: tag,
                 revision: options.revision,
+                damage: options.damage,
             },
         );
         self.ctx.widgets.push((id, node));
