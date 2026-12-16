@@ -26,8 +26,7 @@ import Carbon
 //        [evidence-dir]
 
 let args = CommandLine.arguments
-// Default: the debug build of the checkout this script lives in — the
-// IME pipeline under test (#1034/#938) is not on release-0-9-0 yet.
+// Default: the debug build of the checkout this script lives in.
 let cwd = FileManager.default.currentDirectoryPath
 let defaultExe = cwd + "/target/debug/hoxay-cpui"
 var exe = args.count > 1 ? args[1] : defaultExe

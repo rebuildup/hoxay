@@ -300,6 +300,34 @@ fn subscribe_reports_malformed_event_and_closes() {
 }
 
 #[test]
+fn upstream_socket_and_session_resolution() {
+    use std::path::PathBuf;
+
+    let xdg = if cfg!(windows) { r"C:\fixture\config" } else { "/fixture/config" };
+    let expected_root = PathBuf::from(xdg).join("herdr");
+    let resolve = |session: &str| {
+        herdr_socket_path_from(&|key| match key {
+            "XDG_CONFIG_HOME" => Some(xdg.to_owned()),
+            "HERDR_SESSION" => Some(session.to_owned()),
+            _ => None,
+        })
+    };
+    assert_eq!(PathBuf::from(resolve("work.dev")), expected_root.join("sessions/work.dev/herdr.sock"));
+    assert_eq!(PathBuf::from(resolve("default")), expected_root.join("herdr.sock"));
+    assert_eq!(PathBuf::from(resolve("../outside")), expected_root.join("herdr.sock"));
+
+    for local_override in [None, Some("explicit.sock")] {
+        let resolved = herdr_socket_path_from(&|key| match key {
+            "HERDR_SOCKET" => local_override.map(str::to_owned),
+            "HERDR_SOCKET_PATH" => Some("upstream.sock".to_owned()),
+            "HERDR_SESSION" => Some("work.dev".to_owned()),
+            _ => None,
+        });
+        assert_eq!(resolved, local_override.unwrap_or("upstream.sock"));
+    }
+}
+
+#[test]
 fn socket_path_resolution() {
     let path = herdr_socket_path_from(&|k| match k {
         "HERDR_SOCKET" => Some("/tmp/custom.sock".to_string()),
