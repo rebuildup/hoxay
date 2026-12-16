@@ -200,9 +200,6 @@ pub struct SidebarView {
     collapsed: HashMap<String, bool>,
     shelves: HashMap<String, bool>,
     shelf_limits: HashMap<String, usize>,
-    /// Machine folder id under the pointer (hover-reveal "+" affordance).
-    hovered_folder: Option<String>,
-    keyboard_focused_folder: Option<String>,
     /// In-flight workspace drag-reorder (canonical `WorkspaceSidebar`
     /// HTML5 drag, issue #111/#1015): press origin + machine + ws id,
     /// active past a 4px vertical threshold; `drop` is the live
@@ -259,8 +256,6 @@ impl SidebarView {
             collapsed: HashMap::new(),
             shelves,
             shelf_limits,
-            hovered_folder: None,
-            keyboard_focused_folder: None,
             ws_drag: None,
             shelves_dirty: false,
             ws_menu: None,
@@ -730,13 +725,6 @@ fn body(
     let searching = !view.query.trim().is_empty();
     let q = view.query.trim().to_lowercase();
 
-    // Folder-header hover reveal, one frame late (same pattern as
-    // `tab_hover`): `take` reads last frame's hovered machine and
-    // clears the slot, so a non-hovered row never clobbers a sibling
-    // and a stale Some never survives the pointer leaving.
-    let folder_hover_frame = view.hovered_folder.take();
-    let folder_focus_frame = view.keyboard_focused_folder.take();
-
     // `workspacesByMachine` — stale machines show no rows.
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
     for m in &machines {
@@ -858,11 +846,9 @@ fn body(
                                     let wss =
                                         workspaces_by_machine.get(&id).cloned().unwrap_or_default();
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
-                                    let revealed = [folder_hover_frame.as_deref(), folder_focus_frame.as_deref()]
-                                        .contains(&Some(mid(m)));
                                     if let (true, Some(shell)) = (
                                         folder_header(
-                                            ui, view, bridge, m, wss.len(), collapsed, revealed,
+                                            ui, view, bridge, m, wss.len(), collapsed,
                                         ),
                                         rendered.as_deref_mut(),
                                     ) {
@@ -1151,9 +1137,9 @@ fn empty_state(
 
 /* --------------------------- machine folder ---------------------------- */
 
-/// `MachineFolderHeader` — disclosure row; hover "+" opens a new
-/// workspace on that machine; secondary click opens the folder
-/// `ContextMenu` (#1015).
+/// `MachineFolderHeader` — disclosure row; the add-workspace control
+/// and workspace count stay visible per Pen `upFke`; secondary click
+/// opens the folder `ContextMenu` (#1015).
 fn folder_header(
     ui: &mut Ui<'_>,
     view: &mut SidebarView,
@@ -1161,7 +1147,6 @@ fn folder_header(
     machine: &MachineInfo,
     count: usize,
     collapsed: bool,
-    show_plus: bool,
 ) -> bool {
     let t = view.cx.tokens;
     let id = mid(machine).to_string();
@@ -1170,7 +1155,6 @@ fn folder_header(
         Some("online") | Some("connecting")
     );
     let aria_label = mlab(machine);
-    let has_chevron = collapsed || count > 0;
     let mut tooltip_shown = false;
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
@@ -1201,37 +1185,34 @@ fn folder_header(
                     } else {
                         t.sidebar_foreground.alpha(0.9)
                     });
+                // Pen upFke: the disclosure chevron follows the label —
+                // right while collapsed, down while expanded.
+                icon(
+                    ui,
+                    if collapsed {
+                        Icon::ChevronRight
+                    } else {
+                        Icon::ChevronDown
+                    },
+                    12.0,
+                    t.sidebar_muted_foreground,
+                );
                 ui.spacer();
-                // Canonical hides the count on group-hover
-                // (`group-hover/project-folder:invisible`) — invisible,
-                // not removed: transparent ink keeps the width so the
-                // chevron never shifts.
-                if collapsed {
-                    ui.text(count.to_string())
-                        .text_size(12.0)
-                        .text_color(if show_plus {
-                            t.sidebar_muted_foreground.alpha(0.0)
-                        } else {
-                            t.sidebar_muted_foreground
-                        });
-                }
-                if has_chevron {
-                    icon(ui, Icon::ChevronDown, 12.0, t.sidebar_muted_foreground);
-                }
             });
         let mut plus_hovered = false;
-        let mut keyboard_focus = ui.has_keyboard_focus(&response);
         let mut plus_clicked = false;
-        if show_plus {
-            // Stack the add control above the disclosure button as its sibling,
-            // preserving independent pointer and accessibility targets.
-            let right_inset = ROW_INSET + if has_chevron { 32.0 } else { 6.0 };
+        // Pen upFke keeps the add-workspace control and the workspace
+        // count visible on every folder header. Stack the add control
+        // above the disclosure button as its sibling, preserving
+        // independent pointer and accessibility targets.
+        {
             ui.row()
                 .w_fill()
                 .h(32.0)
-                .pr(right_inset)
+                .pr(ROW_INSET)
                 .items_center()
                 .justify_end()
+                .gap(4.0)
                 .children(|ui| {
                     let plus_label = format!("New workspace on {aria_label}");
                     let ink_key = ("device-add-highlight", id.as_str());
@@ -1254,7 +1235,6 @@ fn folder_header(
                         });
                     plus_hovered = plus.hovered();
                     let plus_focused = ui.has_keyboard_focus(&plus);
-                    keyboard_focus |= plus_focused;
                     let next_highlighted = plus_hovered || plus_focused;
                     if highlighted != next_highlighted {
                         ui.local_mut(ink_key, || false, |value| *value = next_highlighted);
@@ -1278,21 +1258,13 @@ fn folder_header(
                             .line_height(15.0)
                             .text_color(t.foreground);
                     });
+                    ui.text(count.to_string())
+                        .text_size(11.0)
+                        .text_color(t.sidebar_muted_foreground);
                 });
         }
-        // Only the hovered row writes — non-hovered rows must not clobber
-        // a later/earlier sibling's Some (multi-machine ordering); the
-        // per-frame reset in `body` clears stale state instead.
-        let hovered = response.hovered() || plus_hovered;
-        if show_plus != (hovered || keyboard_focus) {
-            ui.request_repaint();
-        }
-        if hovered {
-            view.hovered_folder = Some(id.clone());
+        if response.hovered() || plus_hovered {
             ui.set_cursor(CursorIcon::Pointer);
-        }
-        if keyboard_focus {
-            view.keyboard_focused_folder = Some(id.clone());
         }
         if plus_clicked {
             bridge.create_workspace(&id);
