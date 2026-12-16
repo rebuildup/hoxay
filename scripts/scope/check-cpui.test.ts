@@ -40,6 +40,7 @@ const contract = (): LayerState => {
   // exercise partial->accepted transitions need the pre-transition
   // baseline restored explicitly (#1451).
   s.layers.L0 = { status: "partial", issue: 908, evidence: [] };
+  s.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
   return { ...s, scopeApprovals: [], contentApprovals: [], productInputs: [], acceptance: [] };
 };
 const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes, () => canonical);
@@ -154,6 +155,8 @@ describe("CPUI freeze scope", () => {
   test("ledger diffs, old PASS and fabricated acceptance do not unfreeze", () => {
     const base = contract();
     const head = state();
+    head.layers.L0 = { status: "partial", issue: 908, evidence: [] };
+    head.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     head.layers.L1b = { status: "accepted", issue: 1015, evidence: [{ path: "docs/migration/ledger/port.json", sha256: "b".repeat(64) }] };
     const errors = check(base, head, []);
     expect(errors.join()).toContain("SELF_ACCEPTANCE");
@@ -172,6 +175,7 @@ describe("CPUI freeze scope", () => {
     }];
     const head = state();
     head.acceptance = base.acceptance;
+    head.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: [evidence] };
     const contents: Record<string, string> = {
       "docs/migration/l0-contract.md": contractContent,
@@ -182,11 +186,13 @@ describe("CPUI freeze scope", () => {
     // The same record does not authorize a different target status.
     const other = state();
     other.acceptance = base.acceptance;
+    other.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     other.layers.L0 = { status: "frozen", issue: other.layers.L0!.issue, evidence: [] };
     expect(checkChanges(base, other, [], () => canonical, { readTrusted: read, readHead: read }).join()).toContain("SELF_ACCEPTANCE");
     // Nor a transition of a different layer.
     const otherLayer = state();
     otherLayer.acceptance = base.acceptance;
+    otherLayer.layers.L0 = { status: "partial", issue: 908, evidence: [] };
     otherLayer.layers.L1a = { status: "accepted", issue: otherLayer.layers.L1a!.issue, evidence: [evidence] };
     expect(checkChanges(base, otherLayer, [], () => canonical, { readTrusted: read, readHead: read }).join()).toContain("SELF_ACCEPTANCE");
   });
@@ -263,6 +269,7 @@ describe("CPUI freeze scope", () => {
     base.layers.L0 = { status: "accepted", issue: l0issue, evidence: [trustedEvidence] };
     const head = state();
     head.acceptance = [];
+    head.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     head.layers.L0 = { status: "accepted", issue: l0issue, evidence: [unrelated] };
     const readH = (p: string) => ({ "docs/migration/unrelated.md": "unrelated" } as Record<string, string>)[p] ?? (() => { throw new Error("absent"); })();
     expect(checkChanges(base, head, [], () => canonical, { readHead: readH }).join()).toContain("ACCEPTANCE_EVIDENCE");
@@ -270,6 +277,7 @@ describe("CPUI freeze scope", () => {
     // legitimate evidence update and passes.
     const extended = state();
     extended.acceptance = [];
+    extended.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     extended.layers.L0 = { status: "accepted", issue: l0issue, evidence: [trustedEvidence, unrelated] };
     const readH2 = (p: string) => ({ "docs/migration/evidence/l0.json": "reviewed evidence", "docs/migration/unrelated.md": "unrelated" } as Record<string, string>)[p] ?? (() => { throw new Error("absent"); })();
     expect(checkChanges(base, extended, [], () => canonical, { readHead: readH2 })).toEqual([]);
@@ -306,6 +314,7 @@ describe("CPUI freeze scope", () => {
     const head = state();
     head.acceptance = [];
     head.layers.L0 = { status: "partial", issue: 908, evidence: [] };
+    head.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     const evidence = { path: "docs/migration/evidence/l1c.json", sha256: digest("l1c evidence") };
     head.layers.L1c = { status: "partial", issue: head.layers.L1c!.issue, evidence: [evidence] };
     const readH = (p: string) => (p === evidence.path ? "l1c evidence" : (() => { throw new Error("absent"); })());
@@ -327,6 +336,7 @@ describe("CPUI freeze scope", () => {
     };
     head.acceptance = [rec];
     head.layers.L0 = { status: "partial", issue: 908, evidence: [] };
+    head.layers.L1a = { status: "partial", issue: 1014, evidence: [] };
     // Layers unchanged: the record is only a proposal, but its pinned
     // content must exist at the candidate head.
     const readH = (p: string) => ({ "docs/migration/l0-contract.md": "contract", "docs/migration/evidence/l0.json": "evidence" } as Record<string, string>)[p] ?? (() => { throw new Error("absent"); })();
