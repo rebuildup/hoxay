@@ -29,7 +29,6 @@ import argparse
 import json
 import os
 import re
-import sys
 from collections import Counter
 
 MEAN_EQUIV = 8.0   # mean abs diff per channel, 0-255 (#802 baseline)
@@ -141,10 +140,45 @@ def axis(status, detail=None):
     return out
 
 
+# Canonical measurement keys every leg must emit for the asset axis
+# (evaluation.md evidence schema). An empty dict {} means "observed
+# zero assets" only when the keys are present; absent keys mean the
+# measurement never ran (#1454).
+ASSET_KEYS = ("icon", "svg", "img")
+
+# Per-adapter perf.method contract strings (evaluation.md): the Web leg
+# times forced style+layout recalc, the CPUI leg times ctx.frame. A
+# missing method means the metric's provenance is unknown; a different
+# method means the number is not the contracted measurement (#1454).
+PERF_METHOD = {
+    "web": "forced-reflow-blockmedian-of-5x300",
+    "cpui": "ctx.frame-median-of-7",
+}
+
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def eval_asset(w, c):
     wa, ca = w.get("assets"), c.get("assets")
     if not isinstance(wa, dict) or not isinstance(ca, dict):
         return axis("UNVERIFIED", "assets field missing on one or both legs")
+    missing = {leg: [k for k in ASSET_KEYS if k not in assets]
+               for leg, assets in (("web", wa), ("cpui", ca))}
+    missing = {leg: keys for leg, keys in missing.items() if keys}
+    if missing:
+        return axis("UNVERIFIED",
+                    {"reason": "canonical asset keys not measured",
+                     "missing": missing, "web": wa, "cpui": ca})
+    unmeasured = {leg: [k for k in ASSET_KEYS
+                        if not _is_number(assets.get(k))]
+                  for leg, assets in (("web", wa), ("cpui", ca))}
+    unmeasured = {leg: keys for leg, keys in unmeasured.items() if keys}
+    if unmeasured:
+        return axis("UNVERIFIED",
+                    {"reason": "canonical asset keys present but unmeasured",
+                     "unmeasured": unmeasured, "web": wa, "cpui": ca})
     keys = sorted(set(wa) | set(ca))
     diffs = {k: {"web": wa.get(k, 0), "cpui": ca.get(k, 0)}
              for k in keys if wa.get(k, 0) != ca.get(k, 0)}
@@ -257,8 +291,10 @@ def eval_geometry(w, c):
         return axis("UNVERIFIED", {"reason": "no pairable semantic nodes",
                                    "web_semantic": len(wn), "cpui_semantic": len(cn)})
     bad, worst = [], 0.0
+    measured = 0
     for nw, nc in pairs:
         wb, cb = nw.get("bounds") or {}, nc.get("bounds") or {}
+        pair_measured = False
         for axis_name, tol_abs, tol_frac in (
             ("x", GEOM_POS_TOL, GEOM_POS_FRAC),
             ("y", GEOM_POS_TOL, GEOM_POS_FRAC),
@@ -268,6 +304,7 @@ def eval_geometry(w, c):
             wv, cv = wb.get(axis_name), cb.get(axis_name)
             if wv is None or cv is None:
                 continue
+            pair_measured = True
             d = abs(wv - cv)
             tol = max(tol_abs, abs(wv) * tol_frac)
             worst = max(worst, d / tol if tol else 0)
@@ -275,10 +312,15 @@ def eval_geometry(w, c):
                 bad.append({"role": nw.get("role"), "label": norm_label(nw.get("label", ""))[:40],
                             "field": axis_name, "web": wv, "cpui": cv,
                             "delta": round(d, 2), "tol": round(tol, 2)})
-    detail = {"pairs": len(pairs), "unmatched_web": unmatched_web,
+        measured += pair_measured
+    detail = {"pairs": len(pairs), "measured_pairs": measured,
+              "unmatched_web": unmatched_web,
               "violations": bad[:20], "violation_count": len(bad)}
     if bad:
         return axis("FAIL", detail)
+    if measured == 0:
+        return axis("UNVERIFIED",
+                    {**detail, "reason": "no pair carried bounds on both legs"})
     return axis("PASS", detail)
 
 
@@ -297,11 +339,10 @@ def eval_pixel(w, c, web_dir, cpui_dir, out_dir, tag):
     a = Image.open(wp).convert("RGB")
     b = Image.open(cp).convert("RGB")
     if a.size != b.size:
-        w, h = min(a.width, b.width), min(a.height, b.height)
-        a, b = a.crop((0, 0, w, h)), b.crop((0, 0, w, h))
-        size_note = f"cropped to {w}x{h}"
-    else:
-        size_note = f"{a.width}x{a.height}"
+        return axis("FAIL", {"reason": "capture size mismatch",
+                             "web_size": list(a.size), "cpui_size": list(b.size),
+                             "web_capture": wcap, "cpui_capture": ccap})
+    size_note = f"{a.width}x{a.height}"
     diff = ImageChops.difference(a, b)
     stat = diff.resize((max(1, a.width // 4), max(1, a.height // 4)))
     mean = sum(__import__("PIL.ImageStat", fromlist=["Stat"]).Stat(stat).mean) / 3.0
@@ -315,6 +356,7 @@ def eval_pixel(w, c, web_dir, cpui_dir, out_dir, tag):
                 changed += 1
     frac = changed / total if total else 0.0
     heat = os.path.join(out_dir, f"{tag}.diff.png")
+    os.makedirs(os.path.dirname(heat), exist_ok=True)
     diff.resize((a.width // 2, a.height // 2)).save(heat)
     detail = {"mean_abs_diff": round(mean, 3), "changed_fraction": round(frac, 4),
               "size": size_note, "heatmap": os.path.basename(heat),
@@ -359,6 +401,24 @@ def eval_semantic(w, c):
     return axis("PASS", detail)
 
 
+def action_succeeded(a):
+    """Absolute success gate for one action record: the legs agreeing on
+    a failure is still a failure (#1454). `delivered` must be true,
+    `matched` must be a non-zero hit count (or true), and a declared
+    `then` postcondition must have evaluated to PASS — `then_ok` FAIL,
+    or a declared `then` with no evaluated `then_ok`, both fail."""
+    if a.get("delivered") is not True:
+        return False
+    if not a.get("matched"):
+        return False
+    then_ok = a.get("then_ok")
+    if then_ok == "FAIL" or then_ok is False:
+        return False
+    if a.get("then") is not None and then_ok != "PASS":
+        return False
+    return True
+
+
 def eval_interaction(w, c):
     wa, ca = w.get("actions") or [], c.get("actions") or []
     if not wa and not ca:
@@ -373,8 +433,13 @@ def eval_interaction(w, c):
         }
 
     ws, cs = [sig(a) for a in wa], [sig(a) for a in ca]
+    failed = [i for i, a in enumerate(wa) if not action_succeeded(a)]
     detail = {"web": ws, "cpui": cs}
-    if ws == cs and all(a.get("delivered") for a in wa):
+    if failed:
+        detail["failed_actions"] = failed
+        detail["reason"] = ("legs agree but action(s) did not succeed: "
+                            + ", ".join(str(i) for i in failed))
+    if ws == cs and not failed:
         return axis("PASS", detail)
     return axis("FAIL", detail)
 
@@ -383,6 +448,29 @@ def eval_performance(w, c):
     wp, cp = w.get("perf") or {}, c.get("perf") or {}
     wf, cf = wp.get("frame_ms"), cp.get("frame_ms")
     detail = {"web": wp, "cpui": cp}
+    # frame_ms is only meaningful under the contracted measurement
+    # method for each adapter; a missing method leaves the metric's
+    # provenance unknown and a different method measures something
+    # else entirely (#1454).
+    methods = {}
+    for leg, perf, rec in (("web", wp, w), ("cpui", cp, c)):
+        method = perf.get("method")
+        # The contract binds the directory the record was scanned from,
+        # not the record's self-declared adapter: a record without a
+        # known adapter, or one misplaced into the other leg's tree,
+        # cannot pick its own measurement contract (#1454 review).
+        expected = PERF_METHOD[leg]
+        methods[leg] = {"method": method, "expected": expected,
+                        "adapter": rec.get("adapter")}
+        if not method:
+            return axis("UNVERIFIED",
+                        {**detail, "reason": f"{leg} perf.method missing"})
+        if method != expected:
+            return axis("UNVERIFIED",
+                        {**detail, "methods": methods,
+                         "reason": f"{leg} perf.method {method!r} is not "
+                                   f"the contracted {expected!r}"})
+    detail["methods"] = methods
     if wf is None or cf is None:
         return axis("UNVERIFIED",
                     {**detail, "reason": "frame_ms not emitted by both legs"})
@@ -434,65 +522,123 @@ def main():
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
 
-    pairs = []
-    # Evidence legs mix flat and nested layouts since the #1080
-    # reorganization (normal legs nested per story, web-fault legs
-    # still flat with legacy names), so file paths cannot pair the
-    # legs. Pair by record identity (story, case, theme) instead —
-    # the same key the summary tag derives from (#1451 C4).
-    def index_leg(root):
-        by_key = {}
-        for dirpath, dirnames, filenames in os.walk(root):
-            dirnames.sort()
-            for fn in sorted(filenames):
-                if not fn.endswith(".json"):
-                    continue
-                path = os.path.join(dirpath, fn)
-                try:
-                    rec = json.load(open(path))
-                except Exception:
-                    continue
-                key = (rec.get("story"), rec.get("case"), rec.get("theme"))
-                if None in key:
-                    continue
-                if key in by_key:
-                    print(f"warn: duplicate {key} in {root}: keeping {by_key[key]}, skipping {path}", file=sys.stderr)
-                    continue
-                by_key[key] = path
-        return by_key
+    # Evidence trees may be flat (fault-injection dirs, legacy
+    # story__case__theme filenames) or nested by story path (the
+    # committed corpus). Pairing keys on the record's identity fields —
+    # the canonical case identity — so the on-disk naming scheme never
+    # matters and same-named files in different subtrees cannot
+    # collide. The denominator is the union of both legs' identities:
+    # a missing leg, an unparseable file, a missing identity field, or
+    # a duplicate identity stays in the summary as UNVERIFIED instead
+    # of dropping out silently (#1454).
+    IDENT_FIELDS = ("story", "level", "case", "theme")
 
-    web_index = index_leg(args.web)
-    cpui_index = index_leg(args.cpui)
-    for key in sorted(set(web_index) & set(cpui_index)):
-        if args.story and key[0] != args.story:
-            continue
-        wp = web_index[key]
-        cp = cpui_index[key]
-        w = json.load(open(wp))
-        c = json.load(open(cp))
-        tag = "__".join(str(k) for k in key).replace("/", "__")
-        axes = {}
-        for ax in ORDER:
-            axes[ax] = AXES[ax](w, c, args.web, args.cpui, out_dir, tag)
-        worst = max(axes.values(), key=lambda a: RANK[a["status"]])["status"]
-        rec = {
-            "format": "herdr-t3/story-eval",
-            "version": 1,
-            "story": w.get("story"),
-            "level": w.get("level"),
-            "case": w.get("case"),
-            "theme": w.get("theme"),
-            "web_evidence": os.path.relpath(wp),
-            "cpui_evidence": os.path.relpath(cp),
-            "axes": axes,
-            "overall": worst,
-        }
-        with open(os.path.join(out_dir, f"{tag}.axes.json"), "w") as f:
+    def scan(root):
+        found, bad, bad_idents = {}, [], set()
+        for r, _dirs, files in os.walk(root):
+            for name in sorted(files):
+                if not name.endswith(".json"):
+                    continue
+                path = os.path.join(r, name)
+                rel = os.path.relpath(path, root).replace(os.sep, "/")
+                try:
+                    with open(path) as f:
+                        rec = json.load(f)
+                except (OSError, ValueError) as e:
+                    bad.append((rel, f"unparseable evidence: {e}"))
+                    continue
+                if not isinstance(rec, dict):
+                    bad.append((rel, "non-object evidence"))
+                    continue
+                ident = tuple(rec.get(k) for k in IDENT_FIELDS)
+                if any(v is None for v in ident):
+                    bad.append((rel, "missing identity fields"))
+                    continue
+                if not all(isinstance(v, (str, int, float, bool))
+                           for v in ident):
+                    bad.append((rel, "non-scalar identity fields"))
+                    continue
+                if ident in bad_idents:
+                    bad.append((rel, f"duplicate identity {ident}"))
+                    continue
+                if ident in found:
+                    bad.append((found[ident][0], f"duplicate identity {ident}"))
+                    bad.append((rel, f"duplicate identity {ident}"))
+                    bad_idents.add(ident)
+                    del found[ident]
+                    continue
+                found[ident] = (rel, rec)
+        return found, bad
+
+    legs = {leg: scan(d) for leg, d in (("web", args.web), ("cpui", args.cpui))}
+    pairs = []
+
+    def emit(tag, rec):
+        path = os.path.join(out_dir, tag + ".axes.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
             json.dump(rec, f, indent=2)
             f.write("\n")
         pairs.append(rec)
-        print(f"{worst:11} {tag}  " +
-              " ".join(f"{a}={axes[a]['status']}" for a in ORDER))
+        print(f"{rec['overall']:11} {tag}  " +
+              " ".join(f"{a}={rec['axes'][a]['status']}" for a in ORDER))
+
+    def all_unverified(reason):
+        return {a: axis("UNVERIFIED", reason) for a in ORDER}
+
+    # Files that cannot take part in pairing at all still count.
+    for leg, (_found, bad) in legs.items():
+        for rel, reason in bad:
+            emit(os.path.join(leg, rel[:-5]), {
+                "format": "herdr-t3/story-eval",
+                "version": 1,
+                "web_evidence": rel if leg == "web" else None,
+                "cpui_evidence": rel if leg == "cpui" else None,
+                "axes": all_unverified(reason),
+                "overall": "UNVERIFIED",
+            })
+
+    used_tags = {}
+    for ident in sorted(set(legs["web"][0]) | set(legs["cpui"][0]),
+                        key=repr):
+        story, level, case, theme = (str(v) for v in ident)
+        if args.story and story != args.story:
+            continue
+        # Identity fields are corpus-controlled: strip path separators so
+        # a crafted value cannot escape --out, and dedupe sanitized
+        # collisions instead of overwriting another pair's record.
+        tag = "__".join(re.sub(r"[\\/]+", "_", v)
+                        for v in (story, level, case, theme))
+        if tag in used_tags and used_tags[tag] != ident:
+            n = 2
+            while f"{tag}~{n}" in used_tags:
+                n += 1
+            tag = f"{tag}~{n}"
+        used_tags[tag] = ident
+        w_entry = legs["web"][0].get(ident)
+        c_entry = legs["cpui"][0].get(ident)
+        rec = {
+            "format": "herdr-t3/story-eval",
+            "version": 1,
+            "story": story, "level": level, "case": case, "theme": theme,
+            "web_evidence": w_entry[0] if w_entry else None,
+            "cpui_evidence": c_entry[0] if c_entry else None,
+        }
+        if w_entry is None or c_entry is None:
+            missing = "web" if w_entry is None else "cpui"
+            rec.update({
+                "axes": all_unverified(f"missing {missing} leg for {tag}"),
+                "overall": "UNVERIFIED",
+            })
+            emit(tag, rec)
+            continue
+        w, c = w_entry[1], c_entry[1]
+        axes = {}
+        for ax in ORDER:
+            axes[ax] = AXES[ax](w, c, args.web, args.cpui, out_dir, tag)
+        rec["axes"] = axes
+        rec["overall"] = max(axes.values(), key=lambda a: RANK[a["status"]])["status"]
+        emit(tag, rec)
 
     # Provenance (#1451 C4): bind the aggregate to the generating
     # commit and the as-passed (repo-relative) leg dirs — absolute
@@ -519,7 +665,9 @@ def main():
             for ax in ORDER
         },
         "results": [
-            {"tag": f"{p['story']}__{p['case']}__{p['theme']}",
+            {"tag": (f"{p.get('story')}__{p.get('case')}__{p.get('theme')}"
+                     if p.get("story") else
+                     (p["web_evidence"] or p["cpui_evidence"])[:-5]),
              "overall": p["overall"],
              "axes": {a: p["axes"][a]["status"] for a in ORDER}}
             for p in pairs
