@@ -4984,11 +4984,13 @@ fn right_panel(
     // Canonical surface tone differs by chrome: the docked column root
     // is `bg-background` (#000), while the narrow `SheetPopup` surface
     // is `bg-popover` (the frame is a transparent fragment, so the
-    // popover token shows through the whole sheet).
+    // popover token shows through the whole sheet). Both resolve to
+    // the `card` token for the painted interior (see below) — kept
+    // distinct so a future popover/card divergence stays correct.
     let panel_bg = if sheet_w.is_some() {
         crate::tokens::tokens(dark).popover
     } else {
-        theme.background
+        crate::tokens::tokens(dark).card
     };
     // `w(panel_w)` + `min_w(panel_w)`: the docked panel is a fixed-width
     // flex item — canonical `clampedWidth` — so taffy must not shrink it
@@ -5007,10 +5009,13 @@ fn right_panel(
                 ui.column()
                     .w(panel_w - 1.0)
                     .h_fill()
-                    // Canonical `RightPanel` root is `bg-background` (#000), not
-                    // the raised `surface`/`card` tone — the panel sits flush on
-                    // the inset canvas. Narrow sheet mode uses `bg-popover`
-                    // (see `panel_bg`).
+                    // Pen right-panel interior (`Panel Tab Bar` goOMN +
+                    // `Surface Host` cMhrY) fills `scm-bg` = `card`
+                    // (#0D0D0D dark / #FFF light); the docked panel's
+                    // `bg-background` only shows in the 8px window
+                    // gutter outside the panel. Narrow sheet mode uses
+                    // `bg-popover` — the same token value (see
+                    // `panel_bg`).
                     .bg(panel_bg)
                     .children(|ui| {
                         // Canonical narrow sheet title row — `narrow &&
@@ -5668,8 +5673,14 @@ fn right_panel(
                             }
                         }
 
-                        // Active surface content.
-                        ui.column().w_fill().h_fill().children(|ui| {
+                        // Active surface content — Pen `Surface Host`
+                        // (`cMhrY`) fills `scm-bg` = `card` (#0D0D0D),
+                        // distinct from the docked panel's `bg-background`.
+                        ui.column()
+                            .w_fill()
+                            .h_fill()
+                            .bg(crate::tokens::tokens(dark).card)
+                            .children(|ui| {
                             match active.as_ref().map(|s| s.kind()) {
                                 Some("machines") => machines_surface(ui, panel, bridge, machine),
                                 Some("sessions") => {
