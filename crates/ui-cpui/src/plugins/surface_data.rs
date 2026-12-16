@@ -26,11 +26,29 @@ use herdr_bridge::plugins::{plugin_herdr_skew, PluginListEntry};
 use serde_json::{json, Map, Value};
 
 use crate::bridge_host::{BridgeHost, PluginCallSpec, RpcResultFrame};
+use crate::git::{
+    classify_git_error, git_pr_status_args, git_pr_status_from_doc, git_status_from_doc,
+    GitClassified, GitPrStatusResult, GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID,
+    GIT_REMOTE_TIMEOUT_MS,
+};
+use crate::project_scripts::{
+    project_scripts_list_args, project_scripts_list_from_doc,
+    projects_list_args,
+    projects_list_from_doc, ProjectScript, ProjectSummary, PROJECTS_PLUGIN_ID,
+};
+use crate::checkpoints::{
+    checkpoints_list_args, checkpoints_list_from_doc, CheckpointEntry, CheckpointsListOpts,
+    CHECKPOINTS_PLUGIN_ID,
+};
 use crate::machines::{
     capability_ok, classify_machines_error, error_text, machines_capability_from_doc,
     machines_list_args, machines_list_from_doc, machines_probe_args, machines_probe_from_doc,
     MachinesMachineState, MachinesMachineStatus, MachinesStore, MachinesSurfaceState,
     MACHINES_PLUGIN_ID,
+};
+use crate::mcp::{
+    capability_ok as mcp_capability_ok, classify_mcp_error, mcp_capability_from_doc,
+    McpMachineStatus, McpStore, McpUnavailableReason, MCP_PLUGIN_ID,
 };
 use crate::router::Router;
 use crate::sessions::{
@@ -40,7 +58,22 @@ use crate::sessions::{
     SessionDetailState, SessionsDialog, SessionsMachineStatus, SessionsStore,
     SESSIONS_CONTRACT_PREFIX, SESSIONS_PLUGIN_ID,
 };
-use protocol_codec::SessionSnapshot;
+use crate::automations::{
+    bad_output as automations_bad_output, automations_list_args, automations_list_from_doc,
+    capability_ok as automations_capability_ok, classify_automations_error,
+    AutomationsMachineStatus, AutomationsStore,
+    AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID, };
+use crate::conversations::{
+    capability_ok as conversations_capability_ok, classify_conversations_error,
+    error_text as conversations_error_text,
+    sessions_args, sessions_from_doc, ConversationsMachineStatus, ConversationsStore, ConversationsUnavailableReason, CONVERSATIONS_PLUGIN_ID,
+    };
+use crate::usage::{
+    capability_ok as usage_capability_ok, classify_usage_error, describe_usage_error,
+    quota_args, quota_from_doc, QuotaArgs, UsageMachineStatus, UsageStore,
+    UsageUnavailableReason, USAGE_PLUGIN_ID,
+};
+use protocol_codec::{SessionSnapshot};
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
@@ -164,6 +197,89 @@ enum PendingCall {
     AgentDetailsExplain { key: String },
     /// `agent.read` (30 lines) for an `agent-details` surface.
     AgentDetailsRead { key: String },
+    /// `status` read for the context card's Version Control slice —
+    /// the `useGitStatus` 15 s TTL path, deduped per pane.
+    /// `plugin_list` step of the conversations refresh chain.
+    ConversationsPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    ConversationsCapability { machine: String },
+    /// `sessions` step — terminal read; contract/version ride the
+    /// frame for `apply_ready`.
+    ConversationsSessions {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    /// `plugin_list` step of the mcp refresh chain.
+    McpPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    McpCapability { machine: String },
+    /// `plugin_list` step of the usage refresh chain.
+    UsagePluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    UsageCapability { machine: String },
+    /// Terminal read of the usage refresh chain.
+    UsageQuota {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    /// `plugin_list` step of the automations refresh chain.
+    AutomationsPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    AutomationsCapability { machine: String },
+    /// Terminal read of the automations refresh chain.
+    AutomationsList {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    CardGitStatus { machine: String, pane_id: String },
+    /// One TTL-cached context-card slice read (`sliceCache` port,
+    /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
+    /// / `checkpoints:{root}`.
+    CardSlice {
+        machine: String,
+        kind: CardSliceKind,
+        key: String,
+    },
+}
+
+
+
+
+/// Which `sliceCache` entry a [`PendingCall::CardSlice`] settles —
+/// the parser each response routes through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CardSliceKind {
+    Pr,
+    Projects,
+    Scripts,
+    Checkpoints,
+}
+
+/// `SliceResult` — per-key card slice state; a missing map entry is
+/// the canonical `loading` kind. Ready variants carry the same inner
+/// payload the TS `useSlice` fetchers return (`result.projects` /
+/// `result.scripts` / `result.checkpoints` / the whole pr result).
+#[derive(Debug, Clone)]
+enum CardSliceState {
+    ReadyPr(Box<GitPrStatusResult>),
+    ReadyProjects(Vec<ProjectSummary>),
+    ReadyScripts(Vec<ProjectScript>),
+    ReadyCheckpoints(Vec<CheckpointEntry>),
+    /// `unavailable` — the detail string the TS `SliceResult` carries
+    /// (the card hides non-ready slices like the canonical `show`
+    /// gates; retained for parity with `SliceResult`).
+    #[allow(dead_code)]
+    Unavailable(String),
+}
+
+/// `SliceCacheEntry` — slice plus its `Date.now()` stamp.
+#[derive(Debug, Clone)]
+struct CardSliceEntry {
+    state: CardSliceState,
+    at: u64,
 }
 
 /// `usePaneDiagnostics` slot for one `agent-details:{pane}` surface
@@ -198,6 +314,14 @@ pub struct AgentDetailsDiag {
 pub fn agent_details_key(machine: &str, pane_id: &str) -> String {
     format!("{machine}\n{pane_id}")
 }
+
+
+
+
+
+
+
+
 
 /// Surface-local UI state for the sessions surface — the component's
 /// `useState` slots (`expandedId`, the pinned mutation dialog), keyed
@@ -328,11 +452,124 @@ pub struct SurfaceDataHost {
     /// `usePaneDiagnostics` slots for open `agent-details` surfaces,
     /// keyed by [`agent_details_key`].
     agent_details: HashMap<String, AgentDetailsDiag>,
+    /// `WorktreesSurface` UI state per right-panel scope.
+    /// MCP diagnostics store (`mcp.ts` port, issue #454) — plugin
+    /// discovery → `capability` document per machine.
+    mcp: McpStore,
+    /// Machines with a user-initiated refresh in flight — the
+    /// surface's `refreshing` prop (canonical local `useState`,
+    /// distinct from the store's own inflight dedup).
+    mcp_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the mcp
+    /// lifecycle wiring (`initMcp` online-transition arm).
+    mcp_status: HashMap<String, String>,
+    /// Usage store (`usage.ts` port) — plugin discovery → capability →
+    /// `quota` per machine, 15s snapshot-refresh throttle (#422).
+    usage: UsageStore,
+    /// Open `UsageSurface` dialogs per machine — filter text,
+    /// dimension, capability probe and the three lazy section slots
+    /// (`UsageDialog` port).
+    /// Machines with a user-initiated usage refresh in flight — the
+    /// surface's `refreshing` prop.
+    usage_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the usage
+    /// lifecycle wiring (`initUsage` online-transition arm).
+    usage_status: HashMap<String, String>,
+    /// Automations store (`automations.ts` port) — plugin discovery →
+    /// capability → `list` per machine, 15s snapshot-refresh throttle.
+    automations: AutomationsStore,
+    /// Open `AutomationsSurface` dialogs per machine — capability
+    /// probe, expansion + lazy runs, pending confirm, busy flags
+    /// (`AutomationsDialog` port).
+    /// Machines with a user-initiated automations refresh in flight —
+    /// the surface's `refreshing` prop.
+    automations_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the automations
+    /// lifecycle wiring (`initAutomations` online-transition arm).
+    automations_status: HashMap<String, String>,
+    /// `pushNotice` queue — mutation/reconcile outcomes drain into the
+    /// shell toast pipeline once per frame.
+    /// Conversations store (`conversations.ts` port) — plugin discovery
+    /// → capability → `sessions` per machine, 15 s snapshot throttle.
+    conversations: ConversationsStore,
+    /// Open `ConversationsSurface` dialogs per machine — expansion,
+    /// paged histories, search, `show` slots, index busy
+    /// (`ConversationsDialog` port).
+    /// Machines with a user-initiated conversations refresh in flight —
+    /// the surface's `refreshing` prop.
+    conversations_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the conversations
+    /// lifecycle wiring (`initConversations` online-transition arm).
+    conversations_status: HashMap<String, String>,
+    /// `pushNotice` queue — `Index now` outcomes.
+    /// Secrets store (`secrets.ts` port) — plugin discovery →
+    /// `capability` per machine; the capability document IS the read.
+    /// `secretsCapability`'s 30 s/10 s TTL cache — the probe path is
+    /// unused by the surface today (the refresh chain reads
+    /// capability inline) but the port keeps parity for future
+    /// consumers.
+    #[allow(dead_code)]
+    /// Open `SecretsSurface` dialogs per machine — selection,
+    /// provider probe, resolve report, mutation form + pending
+    /// confirm (`SecretsDialog` port of the four section
+    /// components' `useState` slots).
+    /// Last seen `MachineInfo.status` per machine for the secrets
+    /// lifecycle wiring (`initSecrets` online-transition arm).
+    /// `initSecrets`' `scheduleRefresh` debounce — last delivered
+    /// `snapshot_seq` and the 800 ms quiet deadline after which every
+    /// known machine revalidates (the TS `onSnapshot` timer port).
+    /// Projects surface state per machine (`ProjectsSurface` +
+    /// section `useState` port, issue #252 surface wiring).
+    /// `projectsCapability`'s 30 s/10 s TTL cache + inflight dedup —
+    /// the shared `ProjectsCapabilityCache` (`project_scripts.rs`).
+    /// `pushNotice` queue — projects mutation/discover outcomes.
+    /// Project-scripts surface state per machine
+    /// (`ProjectScriptsSurface` + section `useState` port).
+    /// `pushNotice` queue — scripts run/stop outcomes.
+    /// `useGitStatus` store (`git.ts` port) — the context card's
+    /// Version Control status slice; the git surface driver reuses it
+    /// when that surface lands.
+    git: GitStore,
+    /// Pane keys (`{machine}\n{pane}`) with a `status` read in flight —
+    /// the `refreshGitStatus` `inflight` dedupe.
+    card_git_inflight: HashSet<String>,
+    /// `sliceCache` entries for the card's plugin slices —
+    /// `sliceCacheKey(machine, key)` → slice + stamp.
+    card_slices: HashMap<String, CardSliceEntry>,
+    /// Slice keys with an rpc in flight — `sliceInflight` dedupe.
+    card_inflight: HashSet<String>,
+    /// `busyScript` — script names with a `scripts run` in flight,
+    /// keyed `{scope}\n{project_id}\n{name}`.
+    /// `pushNotice` queue — `runScript` outcomes.
+    card_notices: Vec<AutomationsNotice>,
 }
+
+/// One queued `pushNotice` — `(kind, title, body)`; the shell maps
+/// `kind` onto `NoticeKind` (`info`/`error` only — automations never
+/// pushes attention notices).
+pub type AutomationsNotice = (&'static str, String, Option<String>);
 
 impl SurfaceDataHost {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Read access to the automations store — the context card's
+    /// store-backed slice (`useAutomationsState`).
+    pub fn automations(&self) -> &AutomationsStore {
+        &self.automations
+    }
+
+    /// Read access to the conversations store — the context card's
+    /// past-sessions slice (`useConversationsState`).
+    pub fn conversations(&self) -> &ConversationsStore {
+        &self.conversations
+    }
+
+    /// Read access to the usage store — the context card's quota
+    /// slice (`useUsageState`).
+    pub fn usage(&self) -> &UsageStore {
+        &self.usage
     }
 
     fn call_id(&mut self, prefix: &str) -> String {
@@ -539,6 +776,61 @@ impl SurfaceDataHost {
             }
             PendingCall::AgentDetailsRead { key } => {
                 self.agent_details_read_result(&key, frame);
+            }
+            PendingCall::ConversationsPluginList { machine } => {
+                self.conversations_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::ConversationsCapability { machine } => {
+                self.conversations_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::ConversationsSessions {
+                machine,
+                contract,
+                version,
+            } => {
+                self.conversations_sessions_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::McpPluginList { machine } => {
+                self.mcp_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::McpCapability { machine } => {
+                self.mcp_capability_result(&machine, frame);
+            }
+            PendingCall::UsagePluginList { machine } => {
+                self.usage_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::UsageCapability { machine } => {
+                self.usage_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::UsageQuota {
+                machine,
+                contract,
+                version,
+            } => {
+                self.usage_quota_result(&machine, &contract, &version, frame, self.frame_now_ms);
+            }
+            PendingCall::AutomationsPluginList { machine } => {
+                self.automations_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::AutomationsCapability { machine } => {
+                self.automations_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::AutomationsList {
+                machine,
+                contract,
+                version,
+            } => {
+                self.automations_list_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::CardGitStatus { machine, pane_id } => {
+                self.card_git_status_result(&machine, &pane_id, frame);
+            }
+            PendingCall::CardSlice {
+                machine,
+                kind,
+                key,
+            } => {
+                self.card_slice_result(&machine, kind, &key, frame);
             }
         }
     }
@@ -1879,7 +2171,16 @@ impl SurfaceDataHost {
         }
     }
 
-    /* ------------------------- props building ------------------------ */
+    /* ---------------------- worktrees surface (#114) ------------------ */
+
+
+
+
+
+
+
+
+    /* ---------------------- mcp surface (#454) ---------------------- */
 
     /// `MachinesSurfaceFixture` props JSON built from the live store —
     /// the product leg of the fixture contract. Field names match the
@@ -2072,6 +2373,1365 @@ impl SurfaceDataHost {
             "dialog": dialog,
         })
     }
+
+    /// `useContextCardData` ensure — drives the card's plugin slices
+    /// while its Version Control / Project scripts / Checkpoints
+    /// sections are visible. `vis` carries the three item-toggle
+    /// flags; git status stays enabled while any of them is on
+    /// because it is the repo-root source for the scripts and
+    /// checkpoints slices (canonical `useContextCardData` gating).
+    const CARD_GIT_STATUS_TTL_MS: u64 = 15_000;
+    const CARD_SLICE_DATA_TTL_MS: u64 = 30_000;
+    const CARD_SLICE_ERROR_TTL_MS: u64 = 10_000;
+    const CARD_CHECKPOINT_PREVIEW_COUNT: i64 = 5;
+    /// `ConversationsSurface` mount path — search-query readback,
+    /// store refresh while loading (plus the mounted `refresh_due`
+    fn conversations_settle(&mut self, machine: &str) {
+        self.conversations.end_refresh(machine);
+        self.conversations_refreshing.remove(machine);
+    }
+
+    fn conversations_bad_output(what: &str) -> String {
+        format!("conversations plugin returned an unrecognized {what} document")
+    }
+
+    /// `errorText(e)` — classified reason + detail + `fields` hint.
+    fn conversations_frame_error_text(frame: &RpcResultFrame) -> String {
+        let (code, detail) = rpc_error_parts(frame);
+        let fields = frame
+            .error
+            .as_ref()
+            .and_then(|e| e.get("fields"))
+            .filter(|f| f.is_object());
+        conversations_error_text(&code, &detail, fields)
+    }
+
+    /// heartbeat), and the `conversationsCapability` TTL probe.
+    pub fn ensure_conversations(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+    ) {
+        let loading = matches!(
+            self.conversations.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(ConversationsMachineStatus::Loading)
+        );
+        if (loading || self.conversations.refresh_due(machine, now_ms))
+            && !self.conversations_refreshing.contains(machine)
+        {
+            self.start_conversations_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `initConversations` lifecycle — beside `automations_sync_machines`:
+    /// online → refresh, offline|disabled → drop state, first
+    /// sight/prune via `onMachines`.
+    pub fn conversations_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                self.conversations.remove_machine(&id);
+                self.conversations_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.conversations_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.conversations.prune(&keep);
+        self.conversations_status.retain(|m, _| keep.contains(m));
+        self.conversations_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_conversations_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshConversations` step 0 — inflight dedup + the
+    /// "reset to loading (sessions cleared) unless already ready"
+    /// transition (inside `begin_refresh`), then `plugin_list`.
+    fn start_conversations_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.conversations.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("conv-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `refreshConversations` step 1 — `plugin_list`; gate chain
+    /// mirrors the TS: not_installed → disabled → skew → capability.
+    fn conversations_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            // `apply_unavailable` keeps last-good sessions when the
+            // previous state was ready — nothing else to do.
+            self.conversations_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == CONVERSATIONS_PLUGIN_ID);
+        match entry {
+            None => {
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::NotInstalled,
+                    None,
+                );
+                self.conversations_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.conversations_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.conversations.apply_unavailable(
+                        machine,
+                        ConversationsUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.conversations_settle(machine);
+                    return;
+                }
+                let id = self.call_id("conv-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ConversationsCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshConversations` step 2 — `capabilityOk` gate →
+    /// `incompatible`, pass → the `sessions` read.
+    fn conversations_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            self.conversations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match conversations_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.conversations_settle(machine);
+            }
+            Some((contract, version)) => {
+                let id = self.call_id("conv-sessions");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ConversationsSessions {
+                        machine: machine.to_string(),
+                        contract: contract.clone(),
+                        version: version.clone(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                    command: ("sessions").to_string(),
+                    args: sessions_args(false),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshConversations` step 3 — `sessions`; a parse failure is
+    /// `badOutput("sessions")` → classified `plugin_bad_output` →
+    /// `unavailable` keeping last-good sessions when previously ready.
+    fn conversations_sessions_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            self.conversations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match sessions_from_doc(&doc) {
+            Some(sessions) => {
+                self.conversations.apply_ready(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    sessions,
+                );
+                self.conversations_settle(machine);
+            }
+            None => {
+                let classified = classify_conversations_error(
+                    "plugin_bad_output",
+                    &Self::conversations_bad_output("sessions"),
+                );
+                self.conversations.apply_unavailable(
+                    machine,
+                    classified.reason,
+                    Some(classified.detail.clone()),
+                );
+                self.conversations_settle(machine);
+            }
+        }
+    }
+
+
+    /// `McpSurface` mount effect — `state.status.kind === "loading"`
+    /// → `refreshMcp(machine)`. The store's inflight dedup makes
+    /// per-frame repeats no-ops; `ready`/`unavailable` verdicts hold
+    /// until a lifecycle event or manual refresh (canonical parity —
+    /// there is no poll).
+    pub fn ensure_mcp(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        let loading = match self.mcp.state(machine) {
+            None => true, // TS `EMPTY` — `{kind:"loading"}`.
+            Some(s) => matches!(s.status, None | Some(McpMachineStatus::Loading)),
+        };
+        if !loading || self.mcp.is_refreshing(machine) {
+            return;
+        }
+        self.start_mcp_refresh(bridge, machine, now_ms);
+    }
+
+    /// `refreshMcp` step 0 — the TS inflight dedup plus the "reset to
+    /// loading unless already ready" transition, then `plugin_list`.
+    fn start_mcp_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.mcp.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("mcp-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::McpPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initMcp` lifecycle — once per frame beside the sessions sync:
+    /// `onMachines` prune + first-sight refresh, `onMachineStatus`
+    /// online → refresh / offline|disabled → drop state.
+    pub fn mcp_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                // `states.delete(machine.id)` + emit.
+                self.mcp.remove(&id);
+                self.mcp_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.mcp_status.insert(id.clone(), status.clone());
+            // First sight counts as a transition — canonical
+            // `onMachines` refreshes every never-resolved machine.
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.mcp.prune(&keep);
+        self.mcp_status.retain(|m, _| keep.contains(m));
+        for machine in transitions {
+            // `refreshMcp` — dedup'd; covers both the online arm and
+            // the first-sight `onMachines` arm.
+            self.start_mcp_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// Step 1 — `plugin_list` entries; gate chain mirrors
+    /// `refreshMcp`: not_installed → disabled → skew → capability.
+    fn mcp_plugin_list_result(&mut self, machine: &str, frame: &RpcResultFrame, bridge: &BridgeHost) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_mcp_error(&code, &detail);
+            self.mcp.apply_refresh_failed(machine, &classified);
+            self.mcp_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == MCP_PLUGIN_ID);
+        match entry {
+            None => {
+                self.mcp
+                    .apply_unavailable(machine, McpUnavailableReason::NotInstalled, None);
+                self.mcp_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.mcp.apply_unavailable(
+                    machine,
+                    McpUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.mcp_settle(machine);
+            }
+            Some(e) => {
+                // ADR-0011 §10 skew — host herdr version from the
+                // machine registry, same source the TS reads.
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.mcp.apply_unavailable(
+                        machine,
+                        McpUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.mcp_settle(machine);
+                    return;
+                }
+                let id = self.call_id("mcp-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::McpCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (MCP_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// Step 2 — `capability` document; `capabilityOk` gate →
+    /// `incompatible`, tolerant parse feeds `apply_ready` (a `None`
+    /// parse keeps the previous capability, TS `parsed ?? previous`).
+    fn mcp_capability_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_mcp_error(&code, &detail);
+            self.mcp.apply_refresh_failed(machine, &classified);
+            self.mcp_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match mcp_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.mcp.apply_unavailable(
+                    machine,
+                    McpUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.mcp_settle(machine);
+            }
+            Some((contract, version)) => {
+                let parsed = mcp_capability_from_doc(&doc);
+                self.mcp.apply_ready(machine, contract, version, parsed);
+                self.mcp_settle(machine);
+            }
+        }
+    }
+
+    /// `UsageSurface` mount path — the canonical container splits this
+    /// across `UsageSurface` (store refresh + capability probe) and
+    /// `UsageSurfaceWithSections` (debounced filter fetches); the port
+    /// co-locates them because both drive the same `UsageDialog` slot.
+    /// Per frame: filter-input readback → capability probe → store
+    /// refresh → lazy section issues.
+    pub fn ensure_usage(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+    ) {
+        // Store refresh — canonical `state.status.kind === "loading"`
+        // → `refreshUsage`, plus the mounted-surface heartbeat arm of
+        // `scheduleRefresh` (`refresh_due` throttle while open).
+        let loading = matches!(
+            self.usage.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(UsageMachineStatus::Loading)
+        );
+        if (loading || self.usage.refresh_due(machine, now_ms))
+            && !self.usage.is_refreshing(machine)
+        {
+            self.start_usage_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `refreshUsage` step 0 — inflight dedup + the "reset to loading
+    /// unless already ready" transition (inside `begin_refresh`), then
+    /// `plugin_list`.
+    fn start_usage_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.usage.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("usage-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::UsagePluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initUsage` lifecycle — beside `mcp_sync_machines`: online →
+    /// refresh, offline|disabled → drop state, first sight / prune via
+    /// `onMachines`. Dialog slots are component state and survive like
+    /// the canonical `useState` while the surface stays mounted; they
+    /// are dropped only when the machine itself vanishes.
+    pub fn usage_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                self.usage.remove_machine(&id);
+                self.usage_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.usage_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.usage.prune(&keep);
+        self.usage_status.retain(|m, _| keep.contains(m));
+        self.usage_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_usage_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshUsage` step 1 — `plugin_list`; gate chain mirrors the
+    /// TS: not_installed → disabled → skew → capability.
+    fn usage_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_usage_error(&code, &detail);
+            self.usage.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail).filter(|d| !d.is_empty()),
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == USAGE_PLUGIN_ID);
+        match entry {
+            None => {
+                self.usage
+                    .apply_unavailable(machine, UsageUnavailableReason::NotInstalled, None);
+                self.usage_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.usage.apply_unavailable(
+                    machine,
+                    UsageUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.usage_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.usage.apply_unavailable(
+                        machine,
+                        UsageUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.usage_settle(machine);
+                    return;
+                }
+                let id = self.call_id("usage-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::UsageCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (USAGE_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshUsage` step 2 — `capabilityOk` gate → `incompatible`,
+    /// pass → `ready` (quota carried through) then the `quota` read.
+    fn usage_capability_result(&mut self, machine: &str, frame: &RpcResultFrame, bridge: &BridgeHost) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_usage_error(&code, &detail);
+            self.usage.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail).filter(|d| !d.is_empty()),
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match usage_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.usage.apply_unavailable(
+                    machine,
+                    UsageUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.usage_settle(machine);
+            }
+            Some((contract, version)) => {
+                self.usage.apply_ready_kept(machine, contract.clone(), version.clone());
+                let id = self.call_id("usage-quota");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::UsageQuota {
+                        machine: machine.to_string(),
+                        contract,
+                        version,
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (USAGE_PLUGIN_ID).to_string(),
+                    command: ("quota").to_string(),
+                    args: quota_args(&QuotaArgs::default()),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshUsage` step 3 — `quota` is index-independent and cheap;
+    /// a failure keeps the machine `ready` with `quotaError` set (the
+    /// index-dependent sections may still work).
+    fn usage_quota_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+        _now_ms: u64,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let fields = frame
+                .error
+                .as_ref()
+                .and_then(|e| e.get("fields"))
+                .cloned();
+            let info = describe_usage_error(&code, &detail, fields.as_ref());
+            self.usage.apply_quota_error(
+                machine,
+                contract.to_string(),
+                version.to_string(),
+                info,
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match quota_from_doc(&doc) {
+            Some(report) => {
+                self.usage.apply_quota(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    report,
+                );
+            }
+            None => {
+                let info = describe_usage_error(
+                    "plugin_bad_output",
+                    "usage plugin returned an unrecognized quota document",
+                    None,
+                );
+                self.usage.apply_quota_error(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    info,
+                );
+            }
+        }
+        self.usage_settle(machine);
+    }
+
+    /// `AutomationsSurface` mount path — store refresh while loading
+    /// (plus the mounted `refresh_due` heartbeat), the surface
+    /// capability probe, and lazy `runs` reads for expanded rows.
+    pub fn ensure_automations(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        let loading = matches!(
+            self.automations.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(AutomationsMachineStatus::Loading)
+        );
+        if (loading || self.automations.refresh_due(machine, now_ms))
+            && !self.automations_refreshing.contains(machine)
+        {
+            // `begin_refresh` dedups on the inflight slot — the extra
+            // `is_refreshing`-style guard keeps a manual refresh's
+            // flag from being re-stamped by heartbeat attempts.
+            self.start_automations_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `refreshAutomations` step 0 — inflight dedup + the "reset to
+    /// loading (tasks cleared) unless already ready" transition
+    /// (inside `begin_refresh`), then `plugin_list`.
+    fn start_automations_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.automations.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("auto-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::AutomationsPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initAutomations` lifecycle — beside `usage_sync_machines`:
+    /// online → refresh, offline|disabled → drop state, first
+    /// sight/prune via `onMachines`.
+    pub fn automations_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                // `states.delete(machine.id)` — the id stays out of
+                // `keep`, so the `prune` below drops its state,
+                // inflight slot, refresh stamp and capability cache.
+                self.automations_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.automations_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.automations.prune(&keep);
+        self.automations_status.retain(|m, _| keep.contains(m));
+        self.automations_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_automations_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshAutomations` step 1 — `plugin_list`; gate chain
+    /// mirrors the TS: not_installed → disabled → skew → capability.
+    fn automations_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_refresh_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == AUTOMATIONS_PLUGIN_ID);
+        match entry {
+            None => {
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::NotInstalled,
+                    None,
+                );
+                self.automations_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.automations_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.automations.apply_unavailable(
+                        machine,
+                        AutomationsUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.automations_settle(machine);
+                    return;
+                }
+                let id = self.call_id("auto-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::AutomationsCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshAutomations` step 2 — `capabilityOk` gate →
+    /// `incompatible`, pass → the `list` read.
+    fn automations_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_refresh_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match automations_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.automations_settle(machine);
+            }
+            Some((contract, version)) => {
+                let id = self.call_id("auto-tasks");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::AutomationsList {
+                        machine: machine.to_string(),
+                        contract: contract.clone(),
+                        version: version.clone(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
+                    command: ("list").to_string(),
+                    args: automations_list_args(None, None),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshAutomations` step 3 — `list`; a parse failure routes
+    /// through `apply_list_failed` (`plugin_bad_output` classified,
+    /// last-good tasks retained when ready).
+    fn automations_list_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_list_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match automations_list_from_doc(&doc) {
+            Some(tasks) => {
+                self.automations.apply_ready(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    tasks,
+                );
+                self.automations_settle(machine);
+            }
+            None => {
+                let classified = classify_automations_error(
+                    "plugin_bad_output",
+                    &automations_bad_output("list"),
+                );
+                self.automations.apply_list_failed(machine, &classified);
+                self.automations_settle(machine);
+            }
+        }
+    }
+
+    /// Chain settle — release the store inflight slot and the
+    /// surface's `refreshing` flag together (the TS `.finally`).
+    fn mcp_settle(&mut self, machine: &str) {
+        self.mcp.end_refresh(machine);
+        self.mcp_refreshing.remove(machine);
+    }
+
+    /// Refresh settle — the TS `.finally` releases the store inflight
+    /// slot and the surface `refreshing` flag together.
+    fn usage_settle(&mut self, machine: &str) {
+        self.usage.end_refresh(machine);
+        self.usage_refreshing.remove(machine);
+    }
+
+    /// Refresh settle — the TS `.finally` releases the store inflight
+    /// slot and the surface `refreshing` flag together.
+    fn automations_settle(&mut self, machine: &str) {
+        self.automations.end_refresh(machine);
+        self.automations_refreshing.remove(machine);
+    }
+
+
+    pub fn ensure_context_card_data(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        vis: (bool, bool, bool),
+        now_ms: u64,
+    ) {
+        // Git status — `refreshGitStatus` deduped per pane; a previous
+        // `ready` survives failures inside the store.
+        if (vis.0 || vis.1 || vis.2) && !pane_id.is_empty() {
+            let pane_key = format!("{machine}\n{pane_id}");
+            if self.git.status_stale(machine, pane_id, now_ms, Self::CARD_GIT_STATUS_TTL_MS)
+                && self.card_git_inflight.insert(pane_key)
+            {
+                let id = self.call_id("card-git-status");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::CardGitStatus {
+                        machine: machine.to_string(),
+                        pane_id: pane_id.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (GIT_PLUGIN_ID).to_string(),
+                    command: ("status").to_string(),
+                    args: vec![pane_id.to_string()],
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+
+        // `repoRoot` — only a ready status resolves it; the slices
+        // below stay unfetched while status is loading or failed
+        // (canonical `repoRoot === null` arm).
+        let repo_root = match self.git.status(machine, pane_id) {
+            GitStatusState::Ready { status } if !status.repo.root.is_empty() => {
+                Some(status.repo.root.clone())
+            }
+            _ => None,
+        };
+
+        // `pr:{paneId}` — `fetchGitPrStatus`, gated on the git item.
+        if vis.0 && !pane_id.is_empty() {
+            self.card_slice_issue(
+                bridge,
+                machine,
+                CardSliceKind::Pr,
+                format!("pr:{pane_id}"),
+                GIT_PLUGIN_ID,
+                "pr",
+                git_pr_status_args(pane_id, None),
+                Some(GIT_REMOTE_TIMEOUT_MS),
+                now_ms,
+            );
+        }
+
+        // `projects` — the registry read feeding repo → project
+        // resolution; gated on the scripts item.
+        if vis.1 {
+            self.card_slice_issue(
+                bridge,
+                machine,
+                CardSliceKind::Projects,
+                "projects".to_string(),
+                PROJECTS_PLUGIN_ID,
+                "list",
+                projects_list_args(false),
+                None,
+                now_ms,
+            );
+        }
+
+        // Project resolution — honest matching only: a registered repo
+        // root equal to the pane's git root (canonical `find`).
+        let project = repo_root.as_deref().and_then(|root| {
+            self.card_projects_fresh(machine, now_ms).and_then(|projects| {
+                projects
+                    .iter()
+                    .find(|p| p.repos.iter().any(|r| r.root == root))
+                    .cloned()
+            })
+        });
+        if vis.1 {
+            if let (Some(root), Some(project)) = (repo_root.clone(), project) {
+                // `--repo` rides only for multi-repo projects.
+                let repo = (project.repos.len() > 1).then_some(root.clone());
+                self.card_slice_issue(
+                    bridge,
+                    machine,
+                    CardSliceKind::Scripts,
+                    format!("scripts:{}:{root}", project.id),
+                    PROJECTS_PLUGIN_ID,
+                    "scripts",
+                    project_scripts_list_args(&project.id, repo.as_deref()),
+                    None,
+                    now_ms,
+                );
+            }
+        }
+
+        // `checkpoints:{repoRoot}` — gated on the checkpoints item.
+        if vis.2 {
+            if let Some(root) = repo_root {
+                self.card_slice_issue(
+                    bridge,
+                    machine,
+                    CardSliceKind::Checkpoints,
+                    format!("checkpoints:{root}"),
+                    CHECKPOINTS_PLUGIN_ID,
+                    "list",
+                    checkpoints_list_args(&CheckpointsListOpts {
+                        repo: Some(root),
+                        group: None,
+                        limit: Some(Self::CARD_CHECKPOINT_PREVIEW_COUNT),
+                    }),
+                    None,
+                    now_ms,
+                );
+            }
+        }
+    }
+
+    /// `fetchSlice` — fresh entries resolve without a fetch; in-flight
+    /// keys dedupe. `key` is the canonical slice suffix (`pr:{pane}`,
+    /// `projects`, `scripts:{project}:{root}`, `checkpoints:{root}`);
+    /// the cache key adds the machine like `sliceCacheKey`.
+    #[allow(clippy::too_many_arguments)]
+    fn card_slice_issue(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        kind: CardSliceKind,
+        key: String,
+        plugin: &'static str,
+        command: &'static str,
+        args: Vec<String>,
+        timeout_ms: Option<u64>,
+        now_ms: u64,
+    ) {
+        let cache_key = format!("{machine}\n{key}");
+        if let Some(entry) = self.card_slices.get(&cache_key) {
+            let ttl = if matches!(entry.state, CardSliceState::Unavailable(_)) {
+                Self::CARD_SLICE_ERROR_TTL_MS
+            } else {
+                Self::CARD_SLICE_DATA_TTL_MS
+            };
+            if now_ms.saturating_sub(entry.at) < ttl {
+                return;
+            }
+        }
+        if !self.card_inflight.insert(cache_key.clone()) {
+            return;
+        }
+        let id = self.call_id("card-slice");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::CardSlice {
+                machine: machine.to_string(),
+                kind,
+                key: cache_key,
+            },
+        );
+        let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (plugin).to_string(),
+                    command: (command).to_string(),
+                    args,
+                    stdin: None,
+                    timeout_ms,
+                },
+                &id,
+            );
+    }
+
+    /// `freshSlice` read — `None` while loading or stale (the TS hook
+    /// renders `LOADING` for both and refetches).
+    fn card_slice_fresh(&self, machine: &str, key: &str, now_ms: u64) -> Option<&CardSliceEntry> {
+        let entry = self.card_slices.get(&format!("{machine}\n{key}"))?;
+        let ttl = if matches!(entry.state, CardSliceState::Unavailable(_)) {
+            Self::CARD_SLICE_ERROR_TTL_MS
+        } else {
+            Self::CARD_SLICE_DATA_TTL_MS
+        };
+        (now_ms.saturating_sub(entry.at) < ttl).then_some(entry)
+    }
+
+    /// Ready `projects` slice — the fetcher's inner payload.
+    fn card_projects_fresh(&self, machine: &str, now_ms: u64) -> Option<&[ProjectSummary]> {
+        match self
+            .card_slice_fresh(machine, "projects", now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyProjects(projects)) => Some(projects),
+            _ => None,
+        }
+    }
+
+    /// `data.project` — the registry project whose repo list contains
+    /// `repo_root` (canonical honest `find`, no fuzzy matching).
+    pub fn card_project(
+        &self,
+        machine: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<ProjectSummary> {
+        self.card_projects_fresh(machine, now_ms).and_then(|projects| {
+            projects
+                .iter()
+                .find(|p| p.repos.iter().any(|r| r.root == repo_root))
+                .cloned()
+        })
+    }
+
+    /// `useGitStatus` read — cached state regardless of staleness
+    /// (the hook refetches but keeps rendering the last state).
+    pub fn card_git_status(&self, machine: &str, pane_id: &str) -> GitStatusState {
+        self.git.status(machine, pane_id)
+    }
+
+    /// `data.git` ready report — the Version Control rows' source.
+    pub fn card_git_report(&self, machine: &str, pane_id: &str) -> Option<GitStatusReport> {
+        match self.git.status(machine, pane_id) {
+            GitStatusState::Ready { status } => Some(status),
+            _ => None,
+        }
+    }
+
+    /// `data.git.kind !== "loading"` — the section's `gitReady` gate.
+    pub fn card_git_ready(&self, machine: &str, pane_id: &str) -> bool {
+        !matches!(self.git.status(machine, pane_id), GitStatusState::Loading)
+    }
+
+    /// `data.pr` — the ready `pr status` slice (`pr` may still be
+    /// `None` = no open PR).
+    pub fn card_pr(&self, machine: &str, pane_id: &str, now_ms: u64) -> Option<GitPrStatusResult> {
+        match self
+            .card_slice_fresh(machine, &format!("pr:{pane_id}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyPr(result)) => Some(result.as_ref().clone()),
+            _ => None,
+        }
+    }
+
+    /// `data.scripts` — the ready slice for the resolved key.
+    pub fn card_scripts(
+        &self,
+        machine: &str,
+        project_id: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<Vec<ProjectScript>> {
+        match self
+            .card_slice_fresh(machine, &format!("scripts:{project_id}:{repo_root}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyScripts(scripts)) => Some(scripts.clone()),
+            _ => None,
+        }
+    }
+
+    /// `data.checkpoints` — the ready slice for the repo root.
+    pub fn card_checkpoints(
+        &self,
+        machine: &str,
+        repo_root: &str,
+        now_ms: u64,
+    ) -> Option<Vec<CheckpointEntry>> {
+        match self
+            .card_slice_fresh(machine, &format!("checkpoints:{repo_root}"), now_ms)
+            .map(|e| &e.state)
+        {
+            Some(CardSliceState::ReadyCheckpoints(entries)) => Some(entries.clone()),
+            _ => None,
+        }
+    }
+
+
+    /// Drain queued `pushNotice` outcomes for the shell toast
+    /// pipeline.
+    pub fn take_card_notices(&mut self) -> Vec<AutomationsNotice> {
+        std::mem::take(&mut self.card_notices)
+    }
+
+    /* ------------------------- rpc_result routing -------------------- */
+
+    /// `refreshGitStatus` tail — record the outcome; the store keeps a
+    /// previous `ready` on failure like the TS entries map.
+    fn card_git_status_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
+        self.card_git_inflight.remove(&format!("{machine}\n{pane_id}"));
+        let state = if frame.ok {
+            match frame.result.as_ref().and_then(git_status_from_doc) {
+                Some(status) => GitStatusState::Ready { status },
+                None => GitStatusState::Unavailable {
+                    reason: "incompatible".to_string(),
+                    detail: "git plugin returned an unrecognized status document".to_string(),
+                },
+            }
+        } else {
+            let (code, detail) = rpc_error_parts(frame);
+            let fields = frame.error.as_ref().and_then(|e| e.get("fields")).cloned();
+            match classify_git_error(&code, &detail, fields) {
+                GitClassified::Unavailable { reason, detail } => GitStatusState::Unavailable {
+                    reason: reason.as_str().to_string(),
+                    detail,
+                },
+                GitClassified::RepoError {
+                    code,
+                    detail,
+                    fields,
+                } => GitStatusState::RepoError {
+                    code,
+                    detail,
+                    fields,
+                },
+            }
+        };
+        self.git.record_status(machine, pane_id, state, self.frame_now_ms);
+    }
+
+    /// `fetchSlice` settle — ready carries the fetcher's inner payload;
+    /// failures cache `unavailable` under the shorter error TTL.
+    fn card_slice_result(&mut self, machine: &str, kind: CardSliceKind, key: &str, frame: &RpcResultFrame) {
+        let _ = machine;
+        self.card_inflight.remove(key);
+        let state = if !frame.ok {
+            let (_code, detail) = rpc_error_parts(frame);
+            CardSliceState::Unavailable(detail)
+        } else {
+            let parsed = match (kind, frame.result.as_ref()) {
+                (CardSliceKind::Pr, Some(d)) => {
+                    git_pr_status_from_doc(d).map(|r| CardSliceState::ReadyPr(Box::new(r)))
+                }
+                (CardSliceKind::Projects, Some(d)) => projects_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyProjects(r.projects)),
+                (CardSliceKind::Scripts, Some(d)) => project_scripts_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyScripts(r.scripts)),
+                (CardSliceKind::Checkpoints, Some(d)) => checkpoints_list_from_doc(d)
+                    .map(|r| CardSliceState::ReadyCheckpoints(r.checkpoints)),
+                _ => None,
+            };
+            parsed.unwrap_or_else(|| {
+                CardSliceState::Unavailable(
+                    match kind {
+                        CardSliceKind::Pr => {
+                            "git plugin returned an unrecognized pr status document"
+                        }
+                        CardSliceKind::Projects => {
+                            "projects plugin returned an unrecognized list document"
+                        }
+                        CardSliceKind::Scripts => {
+                            "projects plugin returned an unrecognized scripts list document"
+                        }
+                        CardSliceKind::Checkpoints => {
+                            "checkpoints plugin returned an unrecognized list document"
+                        }
+                    }
+                    .to_string(),
+                )
+            })
+        };
+        self.card_slices.insert(
+            key.to_string(),
+            CardSliceEntry {
+                state,
+                at: self.frame_now_ms,
+            },
+        );
+    }
+
 }
 
 /* --------------------------- free helpers ---------------------------- */
@@ -2182,6 +3842,7 @@ fn session_dialog_json(dialog: &SessionsDialog) -> Value {
     }
 }
 
+
 /// `(code, detail)` from an rpc_result error payload — the
 /// `plugin_boundary_reason` vocabulary classifies on `code`.
 fn rpc_error_parts(frame: &RpcResultFrame) -> (String, String) {
@@ -2280,6 +3941,63 @@ fn probe_json(p: &crate::machines::MachinesProbe) -> Value {
     })
 }
 
+/* ------------------ usage props serializers (#417) -------------------- */
+//
+// Field names mirror `components/usage_surface.rs` `FixtureProps`
+// verbatim: everything snake_case except `StateProps.quotaError`
+// (`rename_all = "camelCase"`). Fields the fixture does not read
+// (`window`, `filters`, `generated_at`, coverage `providers`, quota
+// `generated_at`/`fetched_at`, cache `ttl_seconds`) are omitted —
+// serde `default` ignores nothing extra on the wire, but the fixture
+// contract is the rendered subset.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ------------------ automations props serializers (#362) ---------------- */
+//
+// Field names mirror `components/automations_surface.rs`
+// `FixtureProps`/`TaskProps`/`RunProps` verbatim — snake_case
+// throughout (`FixtureProps` itself is `rename_all = "camelCase"`,
+// handled at the `automations_props` top level).
+
+
+
+
+
+/* --------------------- conversations serializers ---------------------- */
+
+
+
+
+
+
+
+
+/* --------------------- secrets helpers + serializers ------------------ */
+
+
+
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2338,4 +4056,151 @@ mod tests {
             "{err}"
         );
     }
+
+    /* ---------------------- worktrees surface ---------------------- */
+
+
+
+
+
+
+    /* --------------------------- mcp surface ------------------------ */
+
+
+
+
+
+    /* ---------------------------- usage surface --------------------- */
+
+
+
+
+
+
+
+
+
+    /* -------------------------- automations surface ------------------ */
+
+
+
+
+
+
+    /* ------------------------- conversations (#422) -------------------- */
+
+    const CONV_CONTRACT: &str = "herdr-plugins.conversations/v1";
+
+
+
+
+
+
+
+
+    /* ---------------------------- secrets (#939) ---------------------- */
+
+
+
+
+
+
+
+
+
+
+    /* --------------------- context card slices ---------------------- */
+
+    fn git_status_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "pane_id": "p1",
+            "repo": {"root": "/repo", "git_dir": "/repo/.git", "git_common_dir": "/repo/.git", "bare": false},
+            "branch": {"name": "main", "detached": false, "upstream": "origin/main", "ahead": 1.0, "behind": 0.0},
+            "changes": {"staged": 1.0, "unstaged": 2.0, "untracked": 3.0, "conflicted": 0.0}
+        })
+    }
+
+    fn pr_status_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "command": "pr",
+            "action": "status",
+            "pane_id": "p1",
+            "branch": "main",
+            "detached": false,
+            "pr": {"number": 42.0, "title": "Add feature", "state": "OPEN", "isDraft": true, "url": "https://x/pr/42"}
+        })
+    }
+
+
+    #[test]
+    fn card_git_status_result_records_ready_and_repo_root() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        host.card_git_status_result("m1", "p1", &frame(true, git_status_doc()));
+        assert!(host.card_git_ready("m1", "p1"));
+        let report = host.card_git_report("m1", "p1").unwrap();
+        assert_eq!(report.repo.root, "/repo");
+        assert_eq!(report.branch.name, "main");
+        assert!(matches!(
+            host.card_git_status("m1", "p1"),
+            GitStatusState::Ready { .. }
+        ));
+    }
+
+    #[test]
+    fn card_git_status_error_classifies() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_disabled", "message": "off"}));
+        host.card_git_status_result("m1", "p1", &f);
+        match host.card_git_status("m1", "p1") {
+            GitStatusState::Unavailable { reason, .. } => assert_eq!(reason, "disabled"),
+            other => panic!("expected unavailable, got {other:?}"),
+        }
+    }
+
+
+    #[test]
+    fn card_slice_freshness_windows() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        host.card_slice_result(
+            "m1",
+            CardSliceKind::Checkpoints,
+            "m1\ncheckpoints:/repo",
+            &frame(
+                true,
+                json!({
+                    "contract": "herdr-plugins.checkpoints/v1",
+                    "command": "list",
+                    "checkpoints": [{"id": "c1", "repo_root": "/repo", "repo_key": "k", "ref": "refs/x", "commit": "abc", "head_sha": "abc", "created_at": "2026-12-01T10:00:00Z", "kind": "manual"}]
+                }),
+            ),
+        );
+        // Fresh inside the 30 s data window.
+        assert_eq!(host.card_checkpoints("m1", "/repo", 20_000).unwrap().len(), 1);
+        // Stale past it → reads as loading (canonical freshSlice).
+        assert!(host.card_checkpoints("m1", "/repo", 40_000).is_none());
+        // Error slices expire under the shorter 10 s window.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_error", "message": "boom"}));
+        host.card_slice_result("m1", CardSliceKind::Checkpoints, "m1\ncheckpoints:/repo", &f);
+        assert!(host.card_checkpoints("m1", "/repo", 11_000).is_none());
+    }
+
+
+    /* ---------------------- projects surface (#252) -------------------- */
+
+
+
+    /* ------------------- project scripts surface ------------------- */
+
+
+
+
+
+
 }

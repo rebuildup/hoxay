@@ -1091,6 +1091,18 @@
    ]
   },
   {
+   "electron": "ScalingIcon",
+   "lucide": "scaling",
+   "gpui": "crates/herdr-ui/src/icons/registry.rs",
+   "ui_icon": "UiIcon::Scaling",
+   "asset": "icons/scaling.svg",
+   "status": "mapped",
+   "import_sites": 1,
+   "files": [
+    "src/shell/overlays/CommandMenu.tsx"
+   ]
+  },
+  {
    "electron": "ServerIcon",
    "lucide": "server",
    "gpui": "crates/herdr-ui/src/icons/registry.rs",

@@ -48,6 +48,34 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// Draws into a fixed-size decoration without registering a pointer or focus target.
+    pub fn decorative_drawing(
+        &mut self,
+        width: f32,
+        height: f32,
+        draw: impl FnOnce(&mut Painter<'_>),
+    ) {
+        let id = self.next_id(Kind::Canvas);
+        let response = self.respond(id);
+        let size = (width, height);
+        let start = self.ctx.cmds.len() as u32;
+        let ctx = &mut *self.ctx;
+        let mut painter = Painter {
+            cmds: &mut ctx.cmds,
+            strings: &mut ctx.strings,
+            renderer: self.renderer,
+            theme: &ctx.theme,
+            size,
+            response,
+            opaque: false,
+            ime: None,
+            caret: None,
+        };
+        draw(&mut painter);
+        let cmds = start..self.ctx.cmds.len() as u32;
+        self.leaf(Style::default().w(width).h(height), size, Content::Drawing { cmds, size });
+    }
+
     /// An area that [`crate::App::paint`] draws directly with a [`cpui_render::Frame`]. Use it
     /// when an area needs the full drawing API or has a lot of content. `tag` is passed back
     /// when painting to tell the areas apart.

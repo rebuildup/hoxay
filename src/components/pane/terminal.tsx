@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   onHerdrEvent,
   onTerminalClosed,
   onTerminalData,
+  onTerminalKeyboardProtocol,
   onTerminalMouseCapture,
   rpc,
   subscribeTerminal,
@@ -36,6 +37,7 @@ import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
 import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
 import { deliverPanePaste } from "../../lib/clipboard/paste.ts";
+import { getSelectionClipboard, setSelectionClipboard } from "../../lib/clipboard/selectionPasteboard.ts";
 import { safeWebUrl } from "../../lib/pane/link/url.ts";
 import { GhosttySurface } from "../../lib/ghostty/canvas/surface.ts";
 import { registerMemoryProbe, registerMemoryShedder } from "../../lib/memory/budget.ts";
@@ -53,6 +55,13 @@ import {
   type CopySearchState,
   type CopySelection,
 } from "../../lib/model/scrollbackMode.ts";
+import {
+  scrollbarGrabOffset,
+  scrollbarOffsetAt,
+  scrollbarThumb,
+  scrollbarVisible,
+  type ScrollbarMetrics,
+} from "../../lib/model/scrollbar.ts";
 import type { ScreenRange, TextRow } from "../../../shared/ghostty/engine.ts";
 
 /** the configured font family, or the --font-mono stack when unset */
@@ -138,7 +147,21 @@ export function PaneTerminal({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<GhosttySurface | null>(null);
+  // #1423: cell pixel size for subscribe_terminal/terminal_resize — herdr
+  // gates kitty graphics and pixel mouse on `cell_size.is_known()`. 0
+  // until the surface has measured (same "unknown" the bridge used to
+  // hardcode).
+  const cellPx = () => {
+    const m = surfaceRef.current?.cellMetrics();
+    return m
+      ? { w: Math.max(1, Math.round(m.cellW)), h: Math.max(1, Math.round(m.cellH)) }
+      : { w: 0, h: 0 };
+  };
   const mouseCaptureRef = useRef<boolean | null>(null);
+  // Latest pane keyboard-protocol state (issue #1429) — events can arrive
+  // before the WASM surface exists, so the value is kept in a ref and
+  // applied on creation like mouseCaptureRef.
+  const keyboardProtocolRef = useRef<{ flags: number; level: number } | null>(null);
   const sizeRef = useRef({ cols: 80, rows: 24 });
   // ResizeObserver fires per frame during a window drag; the engine grid
   // follows immediately, the pty resize rides the live link on the next
@@ -172,6 +195,86 @@ export function PaneTerminal({
   // `offset_from_bottom` targets through it.
   const scrollInfo = useRef({ offset: 0, max: 0 });
   const gridRef = useRef({ cols: 0, rows: 0 });
+  // Scrollbar chrome (issue #1398): `scrollUi` mirrors scrollInfo for
+  // render; `scrollDragRef`/`scrollHover`/`scrollDragging` drive the
+  // thumb drag + reveal. `scrollViewportToRef` reaches the effect-scoped
+  // `pane.scroll` sender from the component-level drag listeners.
+  const [scrollUi, setScrollUi] = useState({ offset: 0, max: 0 });
+  const [scrollHover, setScrollHover] = useState(false);
+  const [scrollDragging, setScrollDragging] = useState(false);
+  const scrollDragRef = useRef<{
+    grab: number;
+    lastSentAt: number;
+    lastOffset: number | null;
+  } | null>(null);
+  const scrollbarRef = useRef<HTMLDivElement>(null);
+  const scrollViewportToRef = useRef<(target: number) => void>(() => {});
+  // Fresh metrics for handlers — `scrollInfo`/`gridRef` are the live
+  // refs (state lags a frame); identical shape to the render metrics.
+  const liveScrollMetrics = (): ScrollbarMetrics => ({
+    offsetFromBottom: scrollInfo.current.offset,
+    maxOffsetFromBottom: scrollInfo.current.max,
+    viewportRows: gridRef.current.rows,
+  });
+  // Scrollbar thumb drag (issue #1398) — herdr `PaneScrollbar`
+  // chrome drag (mouse.rs): pointer position maps through the track
+  // fraction to an absolute `offset_from_bottom`, sent via
+  // `pane.scroll` at herdr's 33ms cadence with offset dedupe.
+  useEffect(() => {
+    if (!scrollDragging) return;
+    const onMove = (event: PointerEvent) => {
+      const drag = scrollDragRef.current;
+      const el = scrollbarRef.current;
+      if (!drag || !el) return;
+      const rect = el.getBoundingClientRect();
+      if (!(rect.height > 0)) return;
+      const pos = (event.clientY - rect.top) / rect.height;
+      const m: ScrollbarMetrics = {
+        offsetFromBottom: scrollInfo.current.offset,
+        maxOffsetFromBottom: scrollInfo.current.max,
+        viewportRows: gridRef.current.rows,
+      };
+      const target = scrollbarOffsetAt(m, pos, drag.grab);
+      if (target === null || target === drag.lastOffset) return;
+      const now = Date.now();
+      if (now - drag.lastSentAt < 33) return;
+      drag.lastSentAt = now;
+      drag.lastOffset = target;
+      scrollViewportToRef.current(target);
+    };
+    const onUp = () => {
+      scrollDragRef.current = null;
+      setScrollDragging(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [scrollDragging]);
+  const onScrollbarPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (!(rect.height > 0)) return;
+    const pos = (event.clientY - rect.top) / rect.height;
+    const m = liveScrollMetrics();
+    const grab = scrollbarGrabOffset(m, pos);
+    if (grab === null) {
+      // Track press — herdr jumps so the thumb centers on the pointer
+      // (`scrollbar_offset_from_row`) and does not arm a drag.
+      const target = scrollbarOffsetAt(m, pos, null);
+      if (target !== null) scrollViewportToRef.current(target);
+    } else {
+      scrollDragRef.current = { grab, lastSentAt: 0, lastOffset: null };
+      setScrollDragging(true);
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
   // Mirrors `writable` for the surface callbacks (created once per pane);
   // the subscribe effect reads it so a focus flip never rebuilds the engine.
   const writableRef = useRef(writable);
@@ -286,9 +389,14 @@ export function PaneTerminal({
           if (typeof scroll.max_offset_from_bottom === "number") {
             scrollInfo.current.max = scroll.max_offset_from_bottom;
           }
+          setScrollUi({
+            offset: scrollInfo.current.offset,
+            max: scrollInfo.current.max,
+          });
         })
         .catch(() => {});
     };
+    scrollViewportToRef.current = scrollViewportTo;
     // Copy on select (issue #440): the surface reports selection *commits*
     // only; the setting is read live per commit so toggles apply to this
     // open pane without a rebuild, and writes are serialized so a delayed
@@ -319,9 +427,19 @@ export function PaneTerminal({
         bellTimer.current = setTimeout(() => setBell(false), 900);
       },
       onClipboardWrite: (effect) => {
+        // OSC 52 location routing (issue #1275, Ghostty
+        // `NSPasteboard.ghostty(_:)`): `standard` -> system clipboard,
+        // `selection` -> the app-global selection slot, `primary` ->
+        // dropped (macOS/Windows have no primary selection; the macOS
+        // apprt returns nil for it too).
         const text = effect.contents.find((c) => c.mime.startsWith("text/"));
         if (!text) return;
-        void navigator.clipboard?.writeText(new TextDecoder().decode(text.data)).catch(() => {});
+        const decoded = new TextDecoder().decode(text.data);
+        if (effect.location === "selection") {
+          setSelectionClipboard(decoded);
+        } else if (effect.location === "standard") {
+          void navigator.clipboard?.writeText(decoded).catch(() => {});
+        }
       },
     })
       .then((created) => {
@@ -367,6 +485,36 @@ export function PaneTerminal({
             // state, so the local engine could never bracket (issue #434,
             // herdr#6215). See deliverPanePaste for the full contract.
             deliverPanePaste(rpc, machine, paneId, text);
+          },
+          onSelectionPaste: () => {
+            // `paste_from_selection` / middle-click `primary-paste`
+            // (issue #1275): the selection clipboard is app-global and
+            // host-owned — an empty slot is a no-op like Ghostty's
+            // UNAVAILABLE clipboard read.
+            const text = getSelectionClipboard();
+            if (text === null || text.length === 0) return;
+            if (!writableRef.current) intentRef.current?.();
+            deliverPanePaste(rpc, machine, paneId, text);
+          },
+          onWriteFile: (text) => {
+            // `write_*_file` emit=copy (issue #1276): an explicit user
+            // copy — the same serialized ungated clipboard writer as
+            // copy-mode yank (`yankSelection` below).
+            yankSelection(text);
+          },
+          onSearchSelection: (text) => {
+            // `search_selection` chord (issue #1414): Ghostty's
+            // `start_search{needle}` — open the bar seeded with the
+            // selection text and run the engine search immediately
+            // (same shape as the input's onChange).
+            setSearchNeedle(text);
+            setSearchOpen(true);
+            setMatchCount(surfaceRef.current?.search(text).length ?? 0);
+          },
+          onEndSearch: () => {
+            // `end_search` chord (issue #1414): Ghostty's `end_search`
+            // apprt action — same teardown as the × button/Escape.
+            closeSearch();
           },
           onMouse: (event) =>
             egress.mouse(event.action, () => terminalMouse(machine, paneId, event)),
@@ -460,7 +608,10 @@ export function PaneTerminal({
                 resizeFrame.current = 0;
                 const size = pendingPtyResize.current;
                 pendingPtyResize.current = null;
-                if (size) terminalResize(machine, paneId, size.cols, size.rows);
+                if (size) {
+                  const px = cellPx();
+                  terminalResize(machine, paneId, size.cols, size.rows, px.w, px.h);
+                }
               });
             }
           },
@@ -473,6 +624,12 @@ export function PaneTerminal({
         offMemoryShedder = registerMemoryShedder(`surface:${machine}:${paneId}`, () => surface?.shedCaches());
         if (mouseCaptureRef.current !== null) {
           surface.setMouseCapture(mouseCaptureRef.current);
+        }
+        if (keyboardProtocolRef.current !== null) {
+          surface.setKeyboardProtocol(
+            keyboardProtocolRef.current.flags,
+            keyboardProtocolRef.current.level,
+          );
         }
         surface.attach();
         pendingBytes = 0;
@@ -513,6 +670,14 @@ export function PaneTerminal({
       mouseCaptureRef.current = enabled;
       surfaceRef.current?.setMouseCapture(enabled);
     });
+    // herdr DirectTerminalKeyboardProtocol (issue #1429): the pane's
+    // kitty keyboard flags + modifyOtherKeys level — pushed on attach and
+    // on every change; the rendered stream cannot carry these sequences.
+    const keyboardProtocolOff = onTerminalKeyboardProtocol((m, id, flags, level) => {
+      if (m !== machine || id !== paneId) return;
+      keyboardProtocolRef.current = { flags, level };
+      surfaceRef.current?.setKeyboardProtocol(flags, level);
+    });
     const closedOff = onTerminalClosed((m, id, reason) => {
       if (m !== machine || id !== paneId) return;
       setClosedReason(reason ?? "closed");
@@ -533,6 +698,10 @@ export function PaneTerminal({
       if (typeof scroll.max_offset_from_bottom === "number") {
         scrollInfo.current.max = scroll.max_offset_from_bottom;
       }
+      setScrollUi({
+        offset: scrollInfo.current.offset,
+        max: scrollInfo.current.max,
+      });
       const viewportRows =
         typeof scroll.viewport_rows === "number" ? scroll.viewport_rows : gridRef.current.rows;
       // viewportRows is part of the invalidation contract — never feed a
@@ -561,6 +730,10 @@ export function PaneTerminal({
         if (typeof scroll.max_offset_from_bottom === "number") {
           scrollInfo.current.max = scroll.max_offset_from_bottom;
         }
+        setScrollUi({
+          offset: scrollInfo.current.offset,
+          max: scrollInfo.current.max,
+        });
       })
       .catch(() => {});
     // Theme changes (appearance mode, Ghostty config edits, OS light/dark)
@@ -983,6 +1156,7 @@ export function PaneTerminal({
       disposed = true;
       dataOff();
       mouseCaptureOff();
+      keyboardProtocolOff();
       closedOff();
       scrollEventOff();
       themeOff();
@@ -1038,7 +1212,8 @@ export function PaneTerminal({
   // tearing the subscription down.
   useEffect(() => {
     if (!connected || !grid) return;
-    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, grid.cols, grid.rows, takeover, writableRef.current, px.w, px.h);
     lastSentWritable.current = writableRef.current;
     // Buffered input flushes only behind a writable subscribe — while the
     // slot still observes the ops would be dropped bridge-side anyway
@@ -1060,7 +1235,8 @@ export function PaneTerminal({
   // sent on an actual mode change, so no redundant reference is taken.
   useEffect(() => {
     if (!subscribedRef.current || lastSentWritable.current === writable) return;
-    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable);
+    const px = cellPx();
+    subscribeTerminal(machine, paneId, gridRef.current.cols, gridRef.current.rows, takeover, writable, px.w, px.h);
     lastSentWritable.current = writable;
     // Promotion flush (issue #584): the writable subscribe frame precedes
     // every buffered op on the wire, so queued keystrokes/mouse reports
@@ -1084,14 +1260,55 @@ export function PaneTerminal({
     setMatchCount(0);
   };
 
+  // Render-side scrollbar metrics — `scrollUi`/`grid` are the reactive
+  // mirrors of `scrollInfo`/`gridRef` (issue #1398). Reveal: pane hover,
+  // a non-live scroll position, or an active thumb drag.
+  const scrollRenderMetrics: ScrollbarMetrics = {
+    offsetFromBottom: scrollUi.offset,
+    maxOffsetFromBottom: scrollUi.max,
+    viewportRows: grid?.rows ?? gridRef.current.rows,
+  };
+  const scrollThumb = scrollbarThumb(scrollRenderMetrics);
+  const showScrollbar =
+    scrollbarVisible(scrollRenderMetrics) &&
+    (scrollHover || scrollUi.offset > 0 || scrollDragging);
+
   return (
-    <div className={cn("relative h-full w-full overflow-hidden", className)}>
+    <div
+      className={cn("relative h-full w-full overflow-hidden", className)}
+      onMouseEnter={() => setScrollHover(true)}
+      onMouseLeave={() => setScrollHover(false)}
+    >
       <div
         ref={hostRef}
         className="absolute inset-0"
         data-ui-terminal={`${machine}\n${paneId}`}
         data-pane-id={paneId}
       />
+      {showScrollbar && scrollThumb && (
+        // Pane scrollbar (issue #1398) — herdr's per-pane `▕`/`▐`
+        // track+thumb at the pane's right edge. Thumb drag and track
+        // click both resolve to absolute `offset_from_bottom` targets
+        // via `pane.scroll`, matching `mouse.rs` PaneScrollbar.
+        <div
+          ref={scrollbarRef}
+          className="absolute inset-y-0 right-0 z-[5] w-1.5 cursor-ns-resize touch-none"
+          data-pane-scrollbar={paneId}
+          onPointerDown={onScrollbarPointerDown}
+        >
+          <div
+            className={cn(
+              "absolute inset-x-0 rounded-full",
+              scrollDragging ? "bg-foreground/50" : "bg-foreground/25",
+            )}
+            style={{
+              top: `${scrollThumb[0] * 100}%`,
+              height: `${Math.max(scrollThumb[1] * 100, 1.5)}%`,
+              minHeight: "10px",
+            }}
+          />
+        </div>
+      )}
       {searchOpen && (
         <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-md border border-border bg-popover p-1 shadow-md">
           <Input

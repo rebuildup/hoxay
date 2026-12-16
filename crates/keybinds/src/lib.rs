@@ -568,6 +568,11 @@ pub fn help_rows_with(reg: &RegistryFile, leg: &str, query: &str) -> Vec<HelpRow
         if !action.legs.iter().any(|l| l == leg) {
             continue;
         }
+        // One row per action: an action may carry several bindings
+        // (e.g. `terminal.send_text` has one payload per
+        // Ghostty-default chord), and the help overlay lists actions,
+        // not bindings.
+        let mut chords: Vec<String> = Vec::new();
         for binding in &action.bindings {
             if binding.status != "active" {
                 continue;
@@ -575,23 +580,27 @@ pub fn help_rows_with(reg: &RegistryFile, leg: &str, query: &str) -> Vec<HelpRow
             // The chord is derived from the effective triggers — the
             // stored `hint` is compat metadata and never displayed.
             let chord = binding_chord(reg, action, binding, leg, os);
-            if chord.is_empty() {
-                continue;
+            if !chord.is_empty() && !chords.contains(&chord) {
+                chords.push(chord);
             }
-            let haystack = format!("{} {} {}", action.label, action.keywords, chord)
-                .to_lowercase();
-            if !q.is_empty() && !haystack.contains(&q) {
-                continue;
-            }
-            rows.push(HelpRow {
-                id: action.id.clone(),
-                group: action.group.clone(),
-                group_label: group_label(&action.group),
-                label: action.label.clone(),
-                chord,
-                keywords: action.keywords.clone(),
-            });
         }
+        if chords.is_empty() {
+            continue;
+        }
+        let chord = chords.join(" ");
+        let haystack = format!("{} {} {}", action.label, action.keywords, chord)
+            .to_lowercase();
+        if !q.is_empty() && !haystack.contains(&q) {
+            continue;
+        }
+        rows.push(HelpRow {
+            id: action.id.clone(),
+            group: action.group.clone(),
+            group_label: group_label(&action.group),
+            label: action.label.clone(),
+            chord,
+            keywords: action.keywords.clone(),
+        });
     }
     rows
 }

@@ -394,8 +394,42 @@ records the CPUI-specific boundary.
   candidates keep independent approvals; product-input registrations
   upsert by path and are never dropped implicitly. A candidate cannot promote its own
   acceptance state or use gate edits, old PASS or port-ledger diffs to
-  unfreeze itself. Layer acceptance needs a separate reviewed procedure
-  with the #908 evidence; no automatic acceptance issuer exists.
+  unfreeze itself. Layer acceptance is a separate reviewed procedure
+  against the #908 evidence; no automatic acceptance issuer exists.
+  The executable contract is the `acceptance` record list in
+  `layer-state.json` (#1071): an independent review installs one
+  record pinning a single `(layer, fromStatus -> toStatus)` transition
+  plus content-hashed `contract` and `evidence` references; a later
+  candidate PR may then move exactly that layer/status pair, keep the
+  owning issue, and declare the reviewed evidence in the layer entry.
+  The gate re-verifies the record's contract and evidence against
+  trusted-base content (post-review drift stales the record), the
+  contract additionally against candidate-head content so the
+  transition PR cannot swap the reviewed contract, and every declared
+  layer evidence artifact against candidate-head content. Records are
+  append-only audit: a candidate can propose new records but cannot
+  silently modify or remove a trusted one — the single permitted
+  mutation is a same-`(layer, fromStatus, toStatus)` replacement, the
+  documented re-review path, which is itself an independently reviewed
+  install PR. On an `accepted` layer the trusted
+  evidence set is part of the review basis — status-preserving updates
+  may append artifacts but cannot remove or replace a trusted one
+  without a new acceptance record; on non-accepted layers evidence
+  updates pass the same head-content verification. Issue ownership
+  never moves without a record. Records authorize only transitions
+  already trusted at the base — a candidate cannot mint a record that
+  authorizes its own diff.
+  Install judgment is a reviewed procedure, not a formality: the
+  record-install PR diff must be exactly the record under review, an
+  independent reviewing session (never the candidate implementer)
+  examines that exact record — its pinned contract/evidence content
+  and the claimed transition — and `review` records that session
+  honestly: `reviewer` names the actual reviewer (an agent session
+  identity is recorded as such and is never passed off as human),
+  `date` the review date, `pr` the install PR number (required — the
+  record must point at the artifact it claims), and `note` may carry
+  the review basis. A record installed without that independent
+  exact-record review is invalid even if its hashes verify.
 - **Verification precedes porting.** Product UI migration starts only
   after the shared story/fixture manifest (#911) runs on the Web
   runner (#912) and the CPUI native runner (#913), with the multi-axis

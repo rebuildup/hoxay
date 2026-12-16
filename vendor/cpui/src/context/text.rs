@@ -18,6 +18,7 @@ impl Context {
                 text,
                 font,
                 wrap,
+                fade,
                 line_height,
                 ..
             } = &self.elements[i]
@@ -30,7 +31,7 @@ impl Context {
             let s = &self.strings[range.start as usize..range.end as usize];
             let width_of = |t: &str| renderer.font_system().measure(face, t);
             if !wrap {
-                if node.content.0 <= width {
+                if fade.is_some() || node.content.0 <= width {
                     continue;
                 }
                 let cut = crate::wrap::truncate(
