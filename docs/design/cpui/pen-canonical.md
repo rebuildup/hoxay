@@ -348,6 +348,7 @@ evidence.
    and state; OS chrome regions are excluded/masked (they are
    references, not in-app pixels). Record candidate SHA, fixture
    identity, capture digest.
+
    The macOS capture reads the named fixture's `herdr api snapshot` from
    the same isolated socket before and after the image. The observation
    carries a fixture digest only when the snapshots match. The reviewed
@@ -373,6 +374,18 @@ evidence.
    Edit scrollback and Clear pane retain their product operations, which
    extend the states shown in the Pen menu. Other menus' item states and surface-specific
    state still require observation through the applicable review.
+
+   The Windows isolated verifier can export a client-area PNG with a
+   `-ProbeOnly -CaptureDirectory <path>` run using its own herdr fixture.
+   The capture worker joins the verification Job at process creation. If
+   capture exceeds 15 seconds, the controller terminates the Job and
+   checks for zero members before discarding the staged output.
+   The diagnostic sidecar binds the running app's startup commit, PNG
+   digest, client dimensions and DPI. It always records `present: false`
+   because `PrintWindow` on the private desktop is not a presentation
+   observation. The verdict CLI rejects this producer for Pen acceptance
+   even if a sidecar claims presentation. This output does not qualify the
+   Windows desktop route or the input/IME acceptance legs (#1233).
 3. **Evaluation axes, kept separate**:
    - *Visual/structural*: independent review of structure, dimensions,
      tokens, icons and local imagery against the Pen frame — mismatch

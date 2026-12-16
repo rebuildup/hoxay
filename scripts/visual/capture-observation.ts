@@ -8,8 +8,11 @@ interface WindowSample {
   onscreen: boolean;
 }
 
+export const PRESENTED_CAPTURE_TOOL = "scripts/capture22/cpui.sh";
+export const ISOLATED_WINDOWS_CAPTURE_TOOL = "scripts/verify/cpui-isolated.ps1";
+
 export interface CaptureObservation {
-  tool: "scripts/capture22/cpui.sh";
+  tool: typeof PRESENTED_CAPTURE_TOOL | typeof ISOLATED_WINDOWS_CAPTURE_TOOL;
   sha: string;
   viewport: { width: number; height: number };
   dpr: number | null;
@@ -251,7 +254,7 @@ export function observeCapture(
   const fixtureAfter = fixtureSamples && fixtureSnapshotSha256(fixtureSamples.after);
   const frame = frameSamples && observedFrame(frameSamples, identity.commit);
   return {
-    tool: "scripts/capture22/cpui.sh",
+    tool: PRESENTED_CAPTURE_TOOL,
     sha: identity.commit,
     viewport: { width, height },
     dpr,
