@@ -770,4 +770,111 @@ describe("CPUI freeze scope", () => {
       expect(fourth.state.scopeApprovals).toEqual(third.state.scopeApprovals);
     });
   });
+
+  /* -------- admission vs provenance (#1071 2026-12-16 P0) -------- */
+
+  describe("admission tags", () => {
+    const surfacePath = "crates/ui-cpui/src/components/surfaces/code/project_scripts_surface.rs";
+    const pluginPath = "crates/ui-cpui/src/plugins/code/project_scripts.rs";
+    const surfaceHunk = "@@\n+fn scripts_surface() {}\n";
+    const approveTagged = (base: LayerState, hunk: string, path: string, admission?: { layer: string; issue?: number }) => {
+      base.scopeApprovals.push({
+        path, baseBlob: "a".repeat(40), hunkSha256: digest(hunk),
+        category: "canonical-layout", reason: "generic canonical-layout reason",
+        canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        ...(admission !== undefined ? { admission } : {}),
+      });
+    };
+
+    test("exact-hunk approval cannot admit frozen surface/plugin content without an admission tag", () => {
+      // The #1449 counterexample: a reviewed exact hunk under a generic
+      // canonical-layout reason admitted L4 surface and plugin wiring
+      // while L4/L5 were frozen. Provenance is not admission.
+      for (const path of [surfacePath, pluginPath, "crates/ui-cpui/src/plugins/surface_data.rs", "crates/ui-cpui/src/components/worktrees_surface.rs"]) {
+        const base = contract();
+        approveTagged(base, surfaceHunk, path);
+        expect(check(base, base, [change(surfaceHunk, path)]).join()).toContain("ADMISSION_REQUIRED");
+      }
+    });
+    test("untagged legacy approval on a mixed file keeps pre-contract semantics", () => {
+      const base = contract();
+      approve(base, layoutHunk); // chrome/shell.rs — mixed file, untagged
+      expect(check(base, base, [change(layoutHunk)])).toEqual([]);
+    });
+    test("admission naming a frozen layer fails on any path", () => {
+      for (const layer of ["L2", "L3", "L4", "L5"]) {
+        const base = contract();
+        approveTagged(base, surfaceHunk, surfacePath, { layer });
+        expect(check(base, base, [change(surfaceHunk, surfacePath)]).join()).toContain("ADMISSION_FROZEN");
+        // The tag governs even on mixed files: frozen admission cannot
+        // hide inside shell.rs either.
+        const base2 = contract();
+        approveTagged(base2, layoutHunk, "crates/ui-cpui/src/chrome/shell.rs", { layer });
+        expect(check(base2, base2, [change(layoutHunk)]).join()).toContain("ADMISSION_FROZEN");
+      }
+    });
+    test("explicit non-frozen admission admits frozen-scope path hunks", () => {
+      for (const layer of ["L0", "L1a", "L1b", "L1c", "L1d", "foundation"]) {
+        const base = contract();
+        approveTagged(base, surfaceHunk, surfacePath, { layer });
+        expect(check(base, base, [change(surfaceHunk, surfacePath)])).toEqual([]);
+      }
+    });
+    test("content approvals on frozen-scope paths need an admission tag too", () => {
+      const base = contract();
+      approveContent(base, "crates/ui-cpui/src/plugins/code/project_scripts.rs", { baseBlob: null, headBlob: "c".repeat(40) });
+      const bin = binaryChange("crates/ui-cpui/src/plugins/code/project_scripts.rs", { headBlob: "c".repeat(40) });
+      expect(check(base, base, [bin]).join()).toContain("ADMISSION_REQUIRED");
+      const base2 = contract();
+      base2.contentApprovals = [{
+        path: "crates/ui-cpui/src/plugins/code/project_scripts.rs", baseBlob: null, headBlob: "c".repeat(40),
+        category: "canonical-layout", reason: "reviewed", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        admission: { layer: "L4" },
+      }];
+      expect(check(base2, base2, [bin]).join()).toContain("ADMISSION_FROZEN");
+    });
+    test("invalid admission shape is rejected by state validation", () => {
+      const s = state();
+      s.scopeApprovals = [{
+        path: "crates/ui-cpui/src/chrome/shell.rs", baseBlob: "a".repeat(40), hunkSha256: digest(layoutHunk),
+        category: "canonical-layout", reason: "r", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        admission: { layer: "L9" },
+      }];
+      expect(validateState(s).join()).toContain("STATE_SCOPE");
+      s.scopeApprovals[0]!.admission = { layer: "L1b", issue: "x" as never };
+      expect(validateState(s).join()).toContain("STATE_SCOPE");
+      s.scopeApprovals[0]!.admission = { layer: "L1b", issue: 1015 };
+      expect(validateState(s)).toEqual([]);
+      s.contentApprovals = [{
+        path: "assets_cpui_surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
+        category: "canonical-layout", reason: "r", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        admission: { layer: "bogus" },
+      }];
+      expect(validateState(s).join()).toContain("STATE_CONTENT");
+    });
+    test("re-install re-stamps admission on identical content without conflict", () => {
+      const provB: InstallProvenance = { base: "1".repeat(40), head: "b".repeat(40), mergeBase: "2".repeat(40) };
+      const mk = (admission?: { layer: string }): Approval => ({
+        path: surfacePath, baseBlob: "a".repeat(40), hunkSha256: digest(surfaceHunk),
+        category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
+        reason: "reviewed", ...(admission ? { admission } : {}),
+      });
+      // Untagged legacy record (the #1449 shape) upgraded by a tagged
+      // re-install of identical content: one record, admission set,
+      // still unowned so no candidate revoke can consume it.
+      const s = contract();
+      s.scopeApprovals = [mk()];
+      const r1 = mergeInstallations(s, { scopeApprovals: [mk({ layer: "L1b" })], contentApprovals: [], productInputs: [] }, provB);
+      expect(r1.errors).toEqual([]);
+      expect(r1.state.scopeApprovals).toHaveLength(1);
+      expect(r1.state.scopeApprovals[0]!.admission).toEqual({ layer: "L1b" });
+      expect(r1.state.scopeApprovals[0]!.provenance).toBeUndefined();
+      // A second re-install correcting the tag re-stamps again.
+      const r2 = mergeInstallations(r1.state, { scopeApprovals: [mk({ layer: "foundation" })], contentApprovals: [], productInputs: [] }, provB);
+      expect(r2.errors).toEqual([]);
+      expect(r2.state.scopeApprovals[0]!.admission).toEqual({ layer: "foundation" });
+      // And the corrected record now admits the frozen-scope hunk.
+      expect(check(r2.state, r2.state, [change(surfaceHunk, surfacePath)])).toEqual([]);
+    });
+  });
 });
