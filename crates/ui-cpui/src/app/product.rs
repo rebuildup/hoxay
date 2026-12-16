@@ -834,8 +834,7 @@ mod tests {
         let snapshot = serde_json::from_value(json!({
             "focused_workspace_id": "w1",
             "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
-            "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": "Fixture tab" }],
-            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1", "label": "Fixture tab" }]
         })).unwrap();
         bridge.snapshots.insert("local".into(), snapshot);
         let mut app = ProductApp::with_shell(
