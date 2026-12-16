@@ -104,8 +104,8 @@ Contract: `docs/design/cpui/window.md` (issue #1014). Smoke evidence:
 | Native frame / titlebar / client-area contract | **established — ADR-0042 both OS legs; Windows hidden-caption defect found on real hardware, fixed (#1045/#1046) and re-verified interactively** | cpui vendored + patched (`vendor/cpui`, ADR-0042): `TitleBarStyle` + `Container::window_drag()` + `Ui::{minimize_window,toggle_maximized,is_maximized}`. macOS `hiddenInset` at (16,19) + drag regions + chrome re-sync established. Windows `HiddenOverlay`: `WS_CAPTION` kept (DWM frame/shadow/snap survive) + `GWLP_WNDPROC` `WM_NCCALCSIZE` subclass returning the window rect as the client rect — zero caption inset; DWM glass + **theme-following** caption/text colors (`Option<Color>` → live `Theme` surface/foreground); app-drawn caption buttons on the header drag strip. **Runtime evidence**: `windows-native.yml` smoke PASSED on windows-latest (run 47073097005); real-hardware interactive probe on Windows 11 build 26320.10022 (DESKTOP-C61FV95) via `scripts/verify/cpui-windows.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json` — **13/13 PASS**: `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window ({156,156}→{276,236}) |
 | Window operations (min/max/zoom/fullscreen, resize) | **established — both OSes verified on real hardware** | Windows caption buttons verified firing minimize/restore/maximize on real hardware (evidence above); `Ui::close_window` wired; resize reaches `ui.window_size()` per frame; min-size enforced by `Options`. **macOS real-hardware probe** (`scripts/verify/cpui-macos.swift` → `docs/design/evidence/938_macos_verify_traffic_light_fix.txt`): synthetic CGEvent **click on the zoom traffic light toggles window zoom**, AXPress zoom/restore round-trips with traffic lights re-centering via `sync_title_bar` (positions `(269,202)`↔`(8,14)` track the frame), all 3 buttons present via AX. **Real defect found + fixed**: `position_traffic_lights` measured the titlebar container against full window height, leaving the buttons ~one window-height offscreen (invisible, unclickable; AXPress masked it) — corrected to GPUI's `titlebar_height = frame.h - contentLayoutRect.h` algorithm (PATCH.md Twentieth) |
 | Focus / lifecycle events | partial | `App::close_requested` default-allow = Electron parity (no app-quit confirm); focus/blur not exposed to `App` by cpui — open only if a contract needs it |
-| Reveal timing / menu bar | divergence (recorded) | no `show:false`-until-ready equivalent (no async page load); cpui has no app menu to auto-hide |
-| DPI / scale | partial | logical-px layout + `Ui::scale_factor()` established; smoke asserts real `scale_factor` — macOS 2.0 (Retina), Windows 1.0 (windows-latest, run 47073097005); **owned by #1014, not deferred to #1007** (the #1014↔#1007 verification cycle is broken; see `cpui-window.md` §7) |
+| Reveal timing / menu bar | divergence (recorded) → macOS menu established | no `show:false`-until-ready equivalent (no async page load); macOS standard App/Edit/View/Window menubar installed via `Options::menus` (vendor patch Thirty-third, PR #1224) — `autoHideMenuBar` parity is the standard menu set; Windows/Linux no-menu divergence recorded (chords are app-level keymap scope, L1c/L5) |
+| DPI / scale | established | logical-px layout + `Ui::scale_factor()`; per-OS scale contract evidence on both OSes (`cpui-window.md` §5): macOS smoke asserts `scale_factor` 2.0 (Retina), Windows `windows-native.yml` smoke asserts 1.0 (run 47073097005); **owned by #1014, not deferred to #1007** (the #1014↔#1007 verification cycle is broken; see `cpui-window.md` §7) |
 
 **Verdict: PARTIAL → effectively established pending ledger
 re-grading — window opens with ordered startup evidence on both
@@ -121,8 +121,10 @@ also caught and fixed a real defect: traffic lights were placed one
 window-height offscreen (`position_traffic_lights` measured
 `frame.h` instead of the titlebar strip; PATCH.md Twentieth). The
 only remaining rows are recorded divergences (focus/lifecycle
-events not exposed by cpui; no reveal-timing/menu equivalent) and
-the DPI row's contract-doc status, not unverified behavior.**
+events not exposed by cpui; no reveal-timing equivalent; Windows/Linux
+no-menu divergence) — the DPI row is established per `cpui-window.md`
+§5 and the macOS menubar landed via PR #1224, none an unverified
+behavior.**
 Child issue: #1014; caption defect: #1045 (fixed, verified); macOS
 traffic-light defect: found by #938 L1a probe, fixed in this branch.
 

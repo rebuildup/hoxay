@@ -75,12 +75,12 @@ window-mode states remains pending.
 
 | Requirement | Electron | CPUI | Status |
 | --- | --- | --- | --- |
-| Minimize / maximize / zoom / fullscreen | native controls + menu accelerators | decorated frames: native controls; `HiddenOverlay` (Windows): app-drawn caption buttons → `Ui::minimize_window`/`toggle_maximized`/`is_maximized` + `Ui::close_window` (`FrameOutput` → `set_minimized`/`set_maximized`); `HiddenInset` (macOS): native traffic lights | established — mechanism differs per §2; Windows buttons compile-verified only |
+| Minimize / maximize / zoom / fullscreen | native controls + menu accelerators | decorated frames: native controls; `HiddenOverlay` (Windows): app-drawn caption buttons → `Ui::minimize_window`/`toggle_maximized`/`is_maximized` + `Ui::close_window` (`FrameOutput` → `set_minimized`/`set_maximized`); `HiddenInset` (macOS): native traffic lights | established — mechanism differs per §2; both OS legs verified on real hardware (#1045/#1046, evidence §6) |
 | Close | `win.close()`; last window exits app | `App::close_requested` default `true`; runner quits after last window (`runner.rs`) | established — Electron performs no app-quit confirmation, so default-allow is parity |
 | Resize propagation | renderer relayout on resize | winit `Resized`/`ScaleFactorChanged` → `renderer.resize()` + redraw (framework) | established at framework level; product reads `ui.window_size()` per frame |
 | Min-size enforcement | `minWidth/minHeight` | `Options::min_size` enforced by platform | established |
 | Reveal timing | `show:false` until `ready-to-show`, 10 s fallback show | no equivalent API — window is visible from creation; first frame paints on create (`DRAW_ON_CREATE`) | divergence (recorded: no stuck-load invisible-app failure mode exists because there is no async page load) |
-| Menu bar | `autoHideMenuBar: true` (Windows/Linux menu hidden until Alt) | cpui creates no application menu | divergence (recorded: no menu exists to auto-hide; menu shortcuts are app-level keymap scope, L1c/L5) |
+| Menu bar | `autoHideMenuBar: true` (Windows/Linux menu hidden until Alt) | macOS: `Options::menus` installs the standard App/Edit/View/Window `NSMenu` set on `NSApp.mainMenu` (vendor patch Thirty-third, `src/menu.rs` + `platform/apple/menu.rs`); `MenuEntry::Command` chords re-enter the input pipeline as shortcuts, `Native` items use AppKit selectors, `Fullscreen`/`Quit` route through the window/quit paths. Windows/Linux: no application menu | established on macOS — the standard menu set is the `autoHideMenuBar` contract (menu-bar visibility itself is a system setting); Windows/Linux no-menu divergence recorded — menu chords are app-level keymap scope (L1c/L5) |
 
 ## 4 Focus / lifecycle / appearance
 
