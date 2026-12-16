@@ -33,7 +33,7 @@ const binaryChange = (path: string, opts: { baseBlob?: string; headBlob?: string
 // The committed state carries the reviewed #1074 approval set; unit
 // tests exercise the gate mechanics on a clean contract so synthetic
 // hunks don't collide with real canonical-evidence hashes.
-const contract = (): LayerState => ({ ...state(), scopeApprovals: [], contentApprovals: [], productInputs: [] });
+const contract = (): LayerState => ({ ...state(), scopeApprovals: [], contentApprovals: [], productInputs: [], acceptance: [] });
 const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes, () => canonical);
 
 describe("CPUI freeze scope", () => {
@@ -163,6 +163,7 @@ describe("CPUI freeze scope", () => {
       review: { reviewer: "independent-reviewer", date: "2026-12-20", pr: 1500 },
     }];
     const head = state();
+    head.acceptance = [];
     head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: [evidence] };
     const contents: Record<string, string> = {
       "docs/migration/l0-contract.md": contractContent,
@@ -203,6 +204,7 @@ describe("CPUI freeze scope", () => {
       review: { reviewer: "independent-reviewer", date: "2026-12-20" },
     }];
     const head = state();
+    head.acceptance = [];
     head.layers.L0 = { status: "accepted", issue: head.layers.L0!.issue, evidence: [evidence] };
     const trustedContents: Record<string, string> = { "docs/migration/l0-contract.md": "drifted contract", "docs/migration/evidence/l0.json": evidenceContent };
     const headContents: Record<string, string> = { "docs/migration/l0-contract.md": contractContent, "docs/migration/evidence/l0.json": evidenceContent };
