@@ -138,14 +138,13 @@ not transfer.
 
 ```bash
 # macOS — the native (GPUI) shell is the default
-rebuildup/pc-setup/components/hoxay/install.sh
+rebuildup/pc-setup/hoxay/lifecycle/install.sh
 
 # macOS — explicit Electron fallback
-rebuildup/pc-setup/components/hoxay/install.sh --flavor electron
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor electron
 
-# macOS — CPUI Core workflow candidate build (managed pc-setup
-# flavor lands with #1007/#1202; the product name is hoxay)
-bun scripts/build/native.ts --ui cpui   # → native-dist.noindex/hoxay-cpui.app
+# macOS — explicit CPUI Core workflow path (0.10.0 feature unit)
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor cpui
 ```
 
 ```powershell
