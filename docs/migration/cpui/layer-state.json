@@ -62322,21 +62322,18 @@
         },
         {
           "path": "harness/story/evidence/eval/summary.json",
-          "sha256": "7b415efb87b5d0d096f0983b883c8364c1a595360650c612938c9766ff3bda88"
-        },
-        {
-          "path": "docs/migration/layer-gates.md",
-          "sha256": "f40df4174094d82a314b4ef1c265bc6a63f0c516cd80804609f425c77e8738ce"
+          "sha256": "d4ec8f6e95d3f7a5bdd9b94baa5ac5fb4affcdfa7f9d41a9e65e34f779c197be"
         },
         {
           "path": "docs/migration/story/evaluation.md",
-          "sha256": "c0fae09ab710e62f89662a4b3e0fc13a61d35cc229f4a106d2bb7ce0c52e5354"
+          "sha256": "dbd65c6bbc42b824692699e035d844922be25b13463395ce4985e6e44816f5fc"
         }
       ],
       "review": {
         "reviewer": "independent reviewer (separate session ses_d83f800a4ffe2ifoYwYeY6bNqk, C1-C7 re-verification)",
         "date": "2026-12-16",
-        "note": "C1-C7 verified at 8ffb55b4 after #1451 evaluator reproducibility fix (recursive identity pairing, git_sha provenance, regenerated summaries); pixel UNVERIFIED from committed corpus (captures gitignored)."
+        "pr": 1462,
+        "note": "C1-C7 verified at 8ffb55b4 after #1451 evaluator reproducibility fix (recursive identity pairing, git_sha provenance, regenerated summaries); pixel UNVERIFIED from committed corpus (captures gitignored). Evidence narrowed 2026-12-16: layer-gates.md dropped (derived ledger checked by layer-gates.ts in CI; pinning it deadlocks the transition verdict update)."
       }
     }
   ]
