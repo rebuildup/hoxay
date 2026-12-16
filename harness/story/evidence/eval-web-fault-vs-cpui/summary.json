@@ -2,8 +2,9 @@
   "format": "herdr-t3/story-eval",
   "version": 1,
   "generated_by": "scripts/story/evaluate-axes.py",
-  "web_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/web-fault",
-  "cpui_dir": "/Users/rebui/work/hoxay-914/harness/story/evidence/cpui",
+  "git_sha": "8ffb55b4d1e4c1686edd0938df270a5af85689d7",
+  "web_dir": "harness/story/evidence/web-fault",
+  "cpui_dir": "harness/story/evidence/cpui",
   "labels": null,
   "pairs": 6,
   "axis_totals": {
@@ -21,14 +22,13 @@
       "FAIL": 6
     },
     "pixel": {
-      "PASS": 6
+      "UNVERIFIED": 6
     },
     "semantic": {
       "FAIL": 6
     },
     "interaction": {
-      "FAIL": 2,
-      "UNVERIFIED": 4
+      "FAIL": 6
     },
     "performance": {
       "UNVERIFIED": 6
@@ -43,7 +43,7 @@
         "token": "PASS",
         "geometry": "UNVERIFIED",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
         "interaction": "FAIL",
         "performance": "UNVERIFIED"
@@ -57,7 +57,7 @@
         "token": "PASS",
         "geometry": "UNVERIFIED",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
         "interaction": "FAIL",
         "performance": "UNVERIFIED"
@@ -71,9 +71,9 @@
         "token": "PASS",
         "geometry": "FAIL",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
-        "interaction": "UNVERIFIED",
+        "interaction": "FAIL",
         "performance": "UNVERIFIED"
       }
     },
@@ -85,9 +85,9 @@
         "token": "PASS",
         "geometry": "FAIL",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
-        "interaction": "UNVERIFIED",
+        "interaction": "FAIL",
         "performance": "UNVERIFIED"
       }
     },
@@ -99,9 +99,9 @@
         "token": "PASS",
         "geometry": "FAIL",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
-        "interaction": "UNVERIFIED",
+        "interaction": "FAIL",
         "performance": "UNVERIFIED"
       }
     },
@@ -113,9 +113,9 @@
         "token": "PASS",
         "geometry": "FAIL",
         "structure": "FAIL",
-        "pixel": "PASS",
+        "pixel": "UNVERIFIED",
         "semantic": "FAIL",
-        "interaction": "UNVERIFIED",
+        "interaction": "FAIL",
         "performance": "UNVERIFIED"
       }
     }

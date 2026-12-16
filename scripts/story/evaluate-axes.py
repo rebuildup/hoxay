@@ -435,18 +435,42 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     pairs = []
-    for name in sorted(os.listdir(args.web)):
-        if not name.endswith(".json"):
+    # Evidence legs mix flat and nested layouts since the #1080
+    # reorganization (normal legs nested per story, web-fault legs
+    # still flat with legacy names), so file paths cannot pair the
+    # legs. Pair by record identity (story, case, theme) instead —
+    # the same key the summary tag derives from (#1451 C4).
+    def index_leg(root):
+        by_key = {}
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort()
+            for fn in sorted(filenames):
+                if not fn.endswith(".json"):
+                    continue
+                path = os.path.join(dirpath, fn)
+                try:
+                    rec = json.load(open(path))
+                except Exception:
+                    continue
+                key = (rec.get("story"), rec.get("case"), rec.get("theme"))
+                if None in key:
+                    continue
+                if key in by_key:
+                    print(f"warn: duplicate {key} in {root}: keeping {by_key[key]}, skipping {path}", file=sys.stderr)
+                    continue
+                by_key[key] = path
+        return by_key
+
+    web_index = index_leg(args.web)
+    cpui_index = index_leg(args.cpui)
+    for key in sorted(set(web_index) & set(cpui_index)):
+        if args.story and key[0] != args.story:
             continue
-        wp = os.path.join(args.web, name)
-        cp = os.path.join(args.cpui, name)
-        if not os.path.exists(cp):
-            continue
+        wp = web_index[key]
+        cp = cpui_index[key]
         w = json.load(open(wp))
         c = json.load(open(cp))
-        if args.story and w.get("story") != args.story:
-            continue
-        tag = name[:-5]
+        tag = "__".join(str(k) for k in key).replace("/", "__")
         axes = {}
         for ax in ORDER:
             axes[ax] = AXES[ax](w, c, args.web, args.cpui, out_dir, tag)
@@ -470,12 +494,24 @@ def main():
         print(f"{worst:11} {tag}  " +
               " ".join(f"{a}={axes[a]['status']}" for a in ORDER))
 
+    # Provenance (#1451 C4): bind the aggregate to the generating
+    # commit and the as-passed (repo-relative) leg dirs — absolute
+    # machine paths in committed evidence are not reproducible.
+    git_sha = None
+    try:
+        import subprocess
+        r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True)
+        if r.returncode == 0:
+            git_sha = r.stdout.strip() or None
+    except Exception:
+        git_sha = None
     summary = {
         "format": "herdr-t3/story-eval",
         "version": 1,
         "generated_by": "scripts/story/evaluate-axes.py",
-        "web_dir": os.path.abspath(args.web),
-        "cpui_dir": os.path.abspath(args.cpui),
+        "git_sha": git_sha,
+        "web_dir": args.web,
+        "cpui_dir": args.cpui,
         "labels": args.labels,
         "pairs": len(pairs),
         "axis_totals": {

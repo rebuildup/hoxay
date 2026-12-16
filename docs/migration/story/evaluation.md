@@ -93,7 +93,12 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   first-pass recorded values; widening them requires a `diffs[]`
   entry, not silent adjustment.
 - **Pixel is coarse**: whole-image mean/changed-fraction; per-region and
-  font-rasterization-aware diffing is future work. The current FAILs —
+  font-rasterization-aware diffing is future work. Capture PNGs are
+  gitignored (`harness/story/evidence/**/*.png`), so regenerating from
+  the committed corpus yields pixel UNVERIFIED for every pair — the
+  axis only judges when local captures exist (regenerated 2026-12-16,
+  #1451; the earlier PASS 544 / FAIL 108 totals came from uncommitted
+  captures at `41ccef52`). The historical FAILs —
   `surface.handoffs__mutation-{delegate,execute}` dark/light,
   `surface.mcp__ready` dark/light and `surfaces.textgen__ready-full__light`
   (changed_fraction 0.021–0.025 vs 0.02, mean_abs_diff well under the
@@ -112,9 +117,9 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   touches non-semantic `div` nodes; two distinct semantic labels sharing
   a 120-char prefix would collide — no such case exists in the seed
   corpus, revisit if longer labels appear.
-- **Interaction**: 152 pairs PASS / 2 FAIL / 244 UNVERIFIED (#939; the
-  2 FAILs are `surface.sessions__ready` dark/light — no CPUI port yet,
-  #981). The
+- **Interaction**: 136 pairs PASS / 0 FAIL / 516 UNVERIFIED in the
+  regenerated 652-pair corpus (#1451, 2026-12-16; supersedes the older
+  #939-era 152/2/244 count). The
   UNVERIFIED pairs are static display primitives (badges, skeletons,
   separators, icons, loading rows) with no interactive target on either
   leg; `scripts/story/plan-actions.py` picked `click`/`type`/`hover`
@@ -128,5 +133,5 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   replacement or native-side timing).
 - **Asset** currently only sees `svg.lucide`/`svg`/`img` counts; CPUI icon
   assets are counted per painted glyph (`MountCx::assets_icon`). Stories
-  without icons PASS trivially — icon coverage per `icon-ledger.json` is
+  without icons PASS trivially — icon coverage per `icon.json` is
   wired at the component level, not yet per-story.
