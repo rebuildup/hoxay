@@ -892,7 +892,6 @@ fn card_body(
         let scripts_key = format!("cc-show-scripts:{}", input.scope);
         let show_all_scripts: bool = ui.local(&scripts_key, || false);
         let scripts_expand = std::cell::Cell::new(false);
-        let run_script = std::cell::Cell::new(None::<String>);
         let project_id = plugin.project.as_ref().map(|p| p.id.clone());
         let run_repo = if plugin.project.as_ref().is_some_and(|p| p.repos.len() > 1) {
             plugin.repo_root.clone()
@@ -942,18 +941,6 @@ fn card_body(
                                     .text_color(colors.meta)
                                     .truncate();
                             });
-                            // `disabled={busyScript !== null}` — any
-                            // in-flight run disables every row action.
-                            let any_busy = project_id.as_deref().is_some_and(|pid| {
-                                scripts.iter().any(|s| {
-                                    panel
-                                        .data
-                                        .card_script_busy(&machine, pid, &s.name)
-                                })
-                            });
-                            if icon_action(ui, colors, IconName::Play, any_busy) {
-                                run_script.set(Some(run_name.clone()));
-                            }
                         });
                 }
                 if scripts.len() > SCRIPT_PREVIEW_COUNT
@@ -971,17 +958,6 @@ fn card_body(
         if let Some(surface) = crate::right_panel::RightPanelSurface::for_kind("scripts") {
             if open_scripts_surface.get() {
                 panel.store.open_surface(&scope, surface);
-            }
-        }
-        if let Some(name) = run_script.take() {
-            if let Some(pid) = project_id.as_deref() {
-                panel.data.card_script_run(
-                    bridge,
-                    &machine,
-                    pid,
-                    &name,
-                    run_repo.clone(),
-                );
             }
         }
         if scripts_expand.get() {

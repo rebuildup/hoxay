@@ -246,79 +246,10 @@ enum PendingCall {
         kind: CardSliceKind,
         key: String,
     },
-    /// `scripts run` mutation from the card's Project scripts rows —
-    /// success/failure lands as a `pushNotice` like the TS
-    /// `runScript` catch/finally.
-    CardScriptRun {
-        machine: String,
-        project_id: String,
-        name: String,
-        repo: Option<String>,
-    },
 }
 
-/// The scripts-list effect signature — `(selected project id,
-/// effective repo, scripts supported, refresh key)`. Stored on the
-/// issued `PendingCall` so a stale response drops like the TS
-/// effect's `cancelled` flag.
-#[derive(Debug, Clone, PartialEq)]
-struct ScriptsEffectSig {
-    project_id: Option<String>,
-    repo: Option<String>,
-    supported: Option<bool>,
-    refresh_key: u64,
-}
 
-/// One issued project-scripts mutation — argv inputs captured at
-/// dispatch (`ProjectScriptsSurface.tsx` `runScript`/`stopRun`).
-#[derive(Debug)]
-enum ScriptsMutationOp {
-    /// `scripts run <project> <name> [--repo PATH] [--shell FAMILY]`.
-    Run {
-        project_id: String,
-        name: String,
-        repo: Option<String>,
-        shell: String,
-    },
-    /// `scripts stop <run-id>`.
-    Stop { run_id: String },
-}
 
-/// One issued projects mutation — argv inputs captured at dispatch
-/// plus the context the result handler needs for the `pushNotice`
-/// text and the post-mutation refresh (`ProjectsSurface.tsx`
-/// `useProjectsMutation`/`mutate`/`onRegistered`).
-#[derive(Debug)]
-enum ProjectsMutationOp {
-    /// Detail rename — `update <id> --title T`.
-    Rename { project_id: String, title: String },
-    /// `pin|unpin|archive|unarchive <id>` — `command` is the flag
-    /// word, `label` the notice verb ("Pin", "Unarchive", …).
-    Flag {
-        project_id: String,
-        command: &'static str,
-        label: String,
-    },
-    /// `repos add|remove <id> --path DIR…`.
-    Repos {
-        project_id: String,
-        action: &'static str,
-        paths: Vec<String>,
-    },
-    /// `settings set <id> <key> <value>` — `key` is already trimmed,
-    /// `value` verbatim (the TS passes `settingValue` untrimmed).
-    SettingsSet {
-        project_id: String,
-        key: String,
-        value: String,
-    },
-    /// `settings unset <id> <key>`.
-    SettingsUnset { project_id: String, key: String },
-    /// Register form submit — `register <path> [--title T] [--id ID]`.
-    Register { path: String, title: String, id: String },
-    /// Discover-row quick register — `register <root>`.
-    DiscoverRegister { root: String },
-}
 
 /// Which `sliceCache` entry a [`PendingCall::CardSlice`] settles —
 /// the parser each response routes through.
@@ -389,71 +320,7 @@ pub fn agent_details_key(machine: &str, pane_id: &str) -> String {
 
 
 
-/// `PendingMutation` — the secrets confirm dialog's payload
-/// (`SecretsSurface.tsx`): inject carries the built options, run
-/// carries the trimmed command + raw args string (split on
-/// whitespace at confirm like the TS `cmdArgs`).
-#[derive(Debug, Clone)]
-pub enum SecretsPending {
-    Inject { options: SecretsInjectOptions },
-    Run { command: String, args: String },
-}
 
-
-
-/// Projects `cap` tri-state — `undefined` probing, `null` boundary
-/// failure, doc ready (`ProjectsSurface.tsx` `cap` useState).
-#[derive(Debug)]
-enum ProjectsCap {
-    Probing,
-    Unavailable,
-    Ready(ProjectsCapability),
-}
-
-/// `DetailSection`'s `useState` slots — mounted iff a project is
-/// selected; the canonical unmount destroys all of it, so the port
-/// keeps it inside an `Option` on the surface state.
-#[derive(Debug)]
-struct ProjectsDetailState {
-    /// Last applied repos/settings effect signature
-    /// `(project_id, repos_supported, settings_supported, refresh_key)`
-    /// — the React effect dep stand-in.
-    effect_sig: Option<(String, Option<bool>, Option<bool>, u64)>,
-    /// Last `(project.id, project.title)` the title-draft effect saw.
-    title_synced: Option<(String, String)>,
-    title_draft: String,
-    repo_paths: String,
-    setting_key: String,
-    setting_value: String,
-    /// `mutations.busy` — one flag shared by every detail mutation.
-    busy: bool,
-    repos: Option<projects_domain::ProjectRepos>,
-    repos_error: Option<String>,
-    repos_loading: bool,
-    settings: Option<projects_domain::ProjectSettings>,
-    settings_error: Option<String>,
-    settings_loading: bool,
-}
-
-impl ProjectsDetailState {
-    fn new(project_id: &str, title: &str) -> Self {
-        Self {
-            effect_sig: None,
-            title_synced: Some((project_id.to_string(), title.to_string())),
-            title_draft: title.to_string(),
-            repo_paths: String::new(),
-            setting_key: String::new(),
-            setting_value: String::new(),
-            busy: false,
-            repos: None,
-            repos_error: None,
-            repos_loading: false,
-            settings: None,
-            settings_error: None,
-            settings_loading: false,
-        }
-    }
-}
 
 
 
@@ -923,14 +790,6 @@ impl SurfaceDataHost {
                 key,
             } => {
                 self.card_slice_result(&machine, kind, &key, frame);
-            }
-            PendingCall::CardScriptRun {
-                machine,
-                project_id,
-                name,
-                repo,
-            } => {
-                self.card_script_run_result(&machine, &project_id, &name, repo.as_deref(), frame);
             }
         }
     }
@@ -2774,43 +2633,6 @@ impl SurfaceDataHost {
             .contains(&format!("{machine}\n{project_id}\n{name}"))
     }
 
-    /// `runScript` — confirm-free `scripts run` mutation; the outcome
-    /// lands as a `pushNotice` (`Started "…"` / `Could not run "…"`).
-    pub fn card_script_run(
-        &mut self,
-        bridge: &BridgeHost,
-        machine: &str,
-        project_id: &str,
-        name: &str,
-        repo: Option<String>,
-    ) {
-        let busy_key = format!("{machine}\n{project_id}\n{name}");
-        if !self.card_script_busy.insert(busy_key) {
-            return;
-        }
-        let id = self.call_id("card-script-run");
-        self.pending.insert(
-            id.clone(),
-            PendingCall::CardScriptRun {
-                machine: machine.to_string(),
-                project_id: project_id.to_string(),
-                name: name.to_string(),
-                repo: repo.clone(),
-            },
-        );
-        let _ = bridge.plugin_call(
-                machine,
-                PluginCallSpec {
-                    plugin: (PROJECTS_PLUGIN_ID).to_string(),
-                    command: ("scripts").to_string(),
-                    args: project_scripts_run_args(project_id, name, repo.as_deref(), None),
-                    stdin: None,
-                    timeout_ms: None,
-                },
-                &id,
-            );
-    }
-
     /// Drain queued `pushNotice` outcomes for the shell toast
     /// pipeline.
     pub fn take_card_notices(&mut self) -> Vec<AutomationsNotice> {
@@ -2903,41 +2725,6 @@ impl SurfaceDataHost {
         );
     }
 
-    /// `runScript` settle — `Started "…"` on a parsed run document,
-    /// `Could not run "…"` + the error text otherwise; `busyScript`
-    /// clears either way (`finally`).
-    fn card_script_run_result(
-        &mut self,
-        machine: &str,
-        project_id: &str,
-        name: &str,
-        _repo: Option<&str>,
-        frame: &RpcResultFrame,
-    ) {
-        self.card_script_busy
-            .remove(&format!("{machine}\n{project_id}\n{name}"));
-        let ok = frame.ok
-            && frame
-                .result
-                .as_ref()
-                .and_then(script_run_result_from_doc)
-                .is_some();
-        if ok {
-            self.card_notices
-                .push(("info", format!("Started \"{name}\""), None));
-        } else {
-            let detail = if frame.ok {
-                "projects plugin returned an unrecognized scripts run document".to_string()
-            } else {
-                rpc_error_parts(frame).1
-            };
-            self.card_notices.push((
-                "error",
-                format!("Could not run \"{name}\""),
-                Some(detail),
-            ));
-        }
-    }
 }
 
 /* --------------------------- free helpers ---------------------------- */
@@ -3048,60 +2835,6 @@ fn session_dialog_json(dialog: &SessionsDialog) -> Value {
     }
 }
 
-/// `McpCapability` → the fixture's camelCase `CapabilityProps`.
-fn mcp_capability_json(cap: &crate::mcp::McpCapability) -> Value {
-    json!({
-        "contract": cap.contract,
-        "contractStatus": cap.contract_status,
-        "version": cap.version,
-        "plugin": cap.plugin,
-        "socket": cap.socket,
-        "sessionResolution": cap.session_resolution.as_ref().map(|r| json!({
-            "resolvedVia": r.resolved_via,
-            "sessionName": r.session_name,
-            "rule": r.rule,
-        })),
-        "session": cap.session.as_ref().map(|s| json!({
-            "reachable": s.reachable,
-            "sessionName": s.session_name,
-            "error": s.error,
-        })),
-        "accessLevels": cap.access_levels.as_ref().map(|a| json!({
-            "levels": a.levels,
-            "defaultLevel": a.default_level,
-            "semantics": a.semantics,
-            "t3Mapping": a.t3_mapping.iter()
-                .map(|(k, v)| (k.clone(), json!(v)))
-                .collect::<Map<String, Value>>(),
-        })),
-        "negotiatedAccessLevel": cap.negotiated_access_level,
-        "tools": cap.tools.iter().map(|t| json!({
-            "name": t.name,
-            "access": t.access,
-            "readOnly": t.read_only,
-            "status": t.status,
-            "backsOnto": t.backs_onto,
-        })).collect::<Vec<_>>(),
-        "plugins": cap.plugins.iter().map(|p| json!({
-            "plugin": p.plugin,
-            "contract": p.contract,
-            "available": p.available,
-            "resolvedVia": p.resolved_via,
-            "error": p.error,
-        })).collect::<Vec<_>>(),
-        "errorCodes": cap.error_codes,
-        "upstreamGaps": cap.upstream_gaps,
-        "surfaces": cap.surfaces.iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
-            .collect::<Map<String, Value>>(),
-        "remote": cap.remote.as_ref().map(|r| json!({
-            "status": r.status,
-            "tracking": r.tracking,
-            "note": r.note,
-        })),
-        "stateNote": cap.state_note,
-    })
-}
 
 /// `(code, detail)` from an rpc_result error payload — the
 /// `plugin_boundary_reason` vocabulary classifies on `code`.
@@ -3211,229 +2944,26 @@ fn probe_json(p: &crate::machines::MachinesProbe) -> Value {
 // serde `default` ignores nothing extra on the wire, but the fixture
 // contract is the rendered subset.
 
-fn usage_error_info_json(e: &UsageErrorInfo) -> Value {
-    json!({ "summary": e.summary, "detail": e.detail })
-}
 
-fn usage_cache_info_json(c: &UsageCacheInfo) -> Value {
-    json!({ "hit": c.hit, "age_seconds": c.age_seconds })
-}
 
-fn usage_quota_window_json(w: &UsageQuotaWindow) -> Value {
-    json!({
-        "id": w.id,
-        "label": w.label,
-        "kind": w.kind,
-        "used_percent": w.used_percent,
-        "resets_at": w.resets_at,
-        "window_duration_mins": w.window_duration_mins,
-    })
-}
 
-fn usage_quota_windows_json(windows: &[UsageQuotaWindow]) -> Value {
-    Value::Array(windows.iter().map(usage_quota_window_json).collect())
-}
 
-fn usage_quota_provider_json(p: &UsageQuotaProvider) -> Value {
-    json!({
-        "provider": p.provider,
-        "status": p.status,
-        "detail": p.detail,
-        "plan": p.plan,
-        "windows": usage_quota_windows_json(&p.windows),
-        "checked_at": p.checked_at,
-        "stale": p.stale,
-        "stale_reason": p.stale_reason,
-        "reset_credits_available": p.reset_credits_available,
-        "cache": p.cache.as_ref().map(usage_cache_info_json),
-    })
-}
 
-fn usage_quota_account_json(a: &UsageQuotaAccount) -> Value {
-    json!({
-        "account": a.account,
-        "provider": a.provider,
-        "status": a.status,
-        "detail": a.detail,
-        "plan": a.plan,
-        "windows": usage_quota_windows_json(&a.windows),
-    })
-}
 
-fn usage_quota_hub_json(h: &UsageQuotaHub) -> Value {
-    json!({
-        "id": h.id,
-        "status": h.status,
-        "detail": h.detail,
-        "stale": h.stale,
-        "stale_reason": h.stale_reason,
-        "endpoint": h.endpoint,
-        "accounts": h.accounts.iter().map(usage_quota_account_json).collect::<Vec<_>>(),
-    })
-}
 
-fn usage_quota_report_json(q: &UsageQuotaReport) -> Value {
-    json!({
-        "cache_ttl_seconds": q.cache_ttl_seconds,
-        "providers": q.providers.iter().map(usage_quota_provider_json).collect::<Vec<_>>(),
-        "hubs": q.hubs.iter().map(usage_quota_hub_json).collect::<Vec<_>>(),
-    })
-}
 
-fn usage_totals_json(t: &UsageTotals) -> Value {
-    json!({
-        "events": t.events,
-        "input_tokens": t.input_tokens,
-        "output_tokens": t.output_tokens,
-        "cache_read_input_tokens": t.cache_read_input_tokens,
-        "cache_creation_input_tokens": t.cache_creation_input_tokens,
-        "thinking_tokens": t.thinking_tokens,
-        "total_tokens": t.total_tokens,
-        "provider_reported_cost_usd": t.provider_reported_cost_usd,
-        "provider_reported_cost_events": t.provider_reported_cost_events,
-    })
-}
 
-fn usage_breakdown_entry_json(e: &UsageBreakdownEntry) -> Value {
-    json!({
-        "key": e.key,
-        "events": e.events,
-        "input_tokens": e.input_tokens,
-        "output_tokens": e.output_tokens,
-        "cache_read_input_tokens": e.cache_read_input_tokens,
-        "cache_creation_input_tokens": e.cache_creation_input_tokens,
-        "total_tokens": e.total_tokens,
-        "thinking_tokens": e.thinking_tokens,
-        "provider_reported_cost_usd": e.provider_reported_cost_usd,
-    })
-}
 
-fn usage_breakdowns_entries_json(entries: &[UsageBreakdownEntry]) -> Value {
-    Value::Array(entries.iter().map(usage_breakdown_entry_json).collect())
-}
 
-fn usage_breakdowns_json(b: &UsageBreakdowns) -> Value {
-    json!({
-        "by_provider": usage_breakdowns_entries_json(&b.by_provider),
-        "by_model": usage_breakdowns_entries_json(&b.by_model),
-        "by_host": usage_breakdowns_entries_json(&b.by_host),
-        "by_project": usage_breakdowns_entries_json(&b.by_project),
-        "by_session": usage_breakdowns_entries_json(&b.by_session),
-        "by_pane": usage_breakdowns_entries_json(&b.by_pane),
-    })
-}
 
-fn usage_coverage_json(c: &UsageCoverage) -> Value {
-    json!({
-        "sessions_total": c.sessions_total,
-        "sessions_ok": c.sessions_ok,
-        "sessions_with_issues": c.sessions_with_issues,
-        "sessions_stale": c.sessions_stale,
-        "sessions_events_missing": c.sessions_events_missing,
-    })
-}
 
-fn usage_source_json(s: &UsageSource) -> Value {
-    json!({ "complete": s.complete })
-}
 
-fn usage_report_json(r: &UsageReport) -> Value {
-    json!({
-        "totals": usage_totals_json(&r.totals),
-        "cache_tokens": {
-            "providers": r.cache_tokens.iter().map(|p: &UsageCacheTokenProvider| json!({
-                "provider": p.provider,
-                "status": p.status,
-                "events": p.events,
-                "cache_read_input_tokens": p.cache_read_input_tokens,
-                "cache_creation_input_tokens": p.cache_creation_input_tokens,
-                "detail": p.detail,
-            })).collect::<Vec<_>>(),
-        },
-        "breakdowns": usage_breakdowns_json(&r.breakdowns),
-        "coverage": usage_coverage_json(&r.coverage),
-        "source": r.source.as_ref().map(usage_source_json),
-        "warnings": r.warnings,
-        "hint": r.hint,
-    })
-}
 
-fn usage_cost_block_json(c: &UsageCostBlock) -> Value {
-    json!({
-        "disclaimer": c.disclaimer,
-        "estimated_cost_usd": c.estimated_cost_usd,
-        "estimate_complete": c.estimate_complete,
-        "priced_models": c.priced_models,
-        "unpriced_models": c.unpriced_models.iter().map(|u: &UsageUnpricedModel| json!({
-            "key": u.key,
-        })).collect::<Vec<_>>(),
-        "provider_reported_cost_usd": c.provider_reported_cost_usd,
-        "pricing": c.pricing.as_ref().map(|p: &UsagePricingInfo| json!({
-            "status": p.status,
-            "known_models": p.known_models,
-            "user_overrides": p.user_overrides,
-        })),
-        "by_model": c.by_model.iter().map(|m: &UsageCostModelRow| {
-            let mut row = usage_breakdown_entry_json(&m.entry);
-            row["estimated_cost_usd"] = json!(m.estimated_cost_usd);
-            row["cost_source"] = json!(m.cost_source);
-            row
-        }).collect::<Vec<_>>(),
-    })
-}
 
-fn usage_cost_report_json(c: &UsageCostReport) -> Value {
-    // `CostReportProps` flattens `ReportProps` — merge the report
-    // fields with the `cost` key at the top level.
-    let mut report = usage_report_json(&c.report);
-    if let Value::Object(map) = &mut report {
-        map.insert("cost".to_string(), c.cost.as_ref().map(usage_cost_block_json).unwrap_or(Value::Null));
-    }
-    report
-}
 
-fn usage_divergence_quota_json(q: &UsageDivergenceQuota) -> Value {
-    json!({
-        "status": q.status,
-        "plan": q.plan,
-        "stale": q.stale,
-        "windows": usage_quota_windows_json(&q.windows),
-    })
-}
 
-fn usage_divergence_comparison_json(c: &UsageDivergenceComparison) -> Value {
-    json!({
-        "provider": c.provider,
-        "verdict": c.verdict,
-        "detail": c.detail,
-        "quota": c.quota.as_ref().map(usage_divergence_quota_json),
-        "measured": c.measured.as_ref().map(|m: &UsageDivergenceMeasured| json!({
-            "events": m.events,
-            "total_tokens": m.total_tokens,
-        })),
-        "window_alignment": c.window_alignment,
-    })
-}
 
-fn usage_divergence_report_json(d: &UsageDivergenceReport) -> Value {
-    json!({
-        "comparisons": d.comparisons.iter().map(usage_divergence_comparison_json).collect::<Vec<_>>(),
-        "notes": d.notes,
-        "hint": d.hint,
-    })
-}
 
-fn usage_capability_json(c: &UsageCapability) -> Value {
-    json!({
-        "contract": c.contract,
-        "version": c.version,
-        "sources": c.sources.iter().map(|s| json!({
-            "id": s.id,
-            "status": s.status,
-            "detail": s.detail,
-        })).collect::<Vec<_>>(),
-    })
-}
 
 /* ------------------ automations props serializers (#362) ---------------- */
 //
@@ -3442,205 +2972,18 @@ fn usage_capability_json(c: &UsageCapability) -> Value {
 // throughout (`FixtureProps` itself is `rename_all = "camelCase"`,
 // handled at the `automations_props` top level).
 
-fn automations_schedule_json(s: &crate::automations::AutomationsSchedule) -> Value {
-    json!({
-        "type": s.kind,
-        "every_ms": s.every_ms,
-        "time_of_day": s.time_of_day,
-        "weekdays": s.weekdays.as_ref().map(|d| {
-            d.iter().map(|w| json!(w.round() as u64)).collect::<Vec<_>>()
-        }),
-        "time_zone": s.time_zone,
-        "run_at": s.run_at,
-        "on": s.on,
-        "filter": s.filter.as_ref().map(|f| {
-            f.iter()
-                .map(|(k, v)| (k.clone(), json!(v)))
-                .collect::<serde_json::Map<_, _>>()
-        }),
-    })
-}
 
-fn automations_destination_json(d: &crate::automations::AutomationsDestination) -> Value {
-    json!({
-        "kind": d.kind,
-        "pane_id": d.pane_id,
-        "agent": d.agent,
-        "surface": d.surface,
-    })
-}
 
-fn automations_task_json(t: &AutomationsTask) -> Value {
-    json!({
-        "task_id": t.task_id,
-        "name": t.name,
-        "schedule": automations_schedule_json(&t.schedule),
-        "enabled": t.enabled,
-        "destination": automations_destination_json(&t.destination),
-        "next_run_at": t.next_run_at,
-        "run_count": t.run_count as u64,
-        "missed_total": t.missed_total as u64,
-        "missed_truncated": t.missed_truncated,
-        "driver": {
-            "state": t.driver_state,
-            "detail": t.driver_detail,
-        },
-    })
-}
 
-fn automations_run_json(r: &AutomationsRun) -> Value {
-    json!({
-        "trigger": r.trigger,
-        "scheduled_for": r.scheduled_for,
-        "status": r.status,
-        "derived": r.derived,
-        "created_at": r.created_at,
-        "finished_at": r.finished_at,
-        "result_summary": r.result_summary,
-        "agent_status": r.agent_status,
-        "error_code": r.error_code,
-        "error_message": r.error_message,
-    })
-}
 
 /* --------------------- conversations serializers ---------------------- */
 
-/// `SessionProps` — snake_case keys the fixture deserializes.
-fn conversations_session_json(s: &ConversationsSession) -> Value {
-    json!({
-        "key": s.key,
-        "provider": s.provider,
-        "session_id": s.session_id,
-        "cwd": s.cwd,
-        "status": s.status,
-        "error": s.error,
-        "stale": s.stale,
-        "stale_reason": s.stale_reason,
-        "event_count": s.event_count.map(|n| n as u64),
-        "last_event_at": s.last_event_at,
-        "transcript_present": s.transcript_present,
-        "identity": s.identity.as_ref().map(|i| json!({ "pane_id": i.pane_id })),
-        "live": s.live.as_ref().map(|l| json!({ "pane_id": l.pane_id })),
-    })
-}
 
-/// `EventProps` — `type` is the wire name for `event_type`.
-fn conversations_event_json(e: &ConversationsEvent) -> Value {
-    json!({
-        "event_id": e.event_id,
-        "type": e.event_type,
-        "timestamp": e.timestamp,
-        "turn_index": e.turn_index.map(|n| n as i64),
-        "model": e.model,
-        "text": e.text,
-        "text_truncated": e.text_truncated,
-        "tool_use_id": e.tool_use_id,
-        "tool_name": e.tool_name,
-        "is_error": e.is_error,
-        "subtype": e.subtype,
-        "sidechain": e.sidechain,
-    })
-}
 
-/// `HistoryViewProps` derivation — `pages`/`error`/`loading_more`
-/// collapse to the tagged `loading|failed|ready` view; `load_error`
-/// only surfaces on a ready slot (first-page failure is `failed`).
-fn conversations_history_view_json(
-    session: &ConversationsSession,
-    history: Option<&SessionHistory>,
-) -> Value {
-    let Some(h) = history else {
-        return json!({ "status": "loading" });
-    };
-    if h.pages.is_empty() {
-        return match &h.error {
-            Some(error) => json!({ "status": "failed", "error": error }),
-            None => json!({ "status": "loading" }),
-        };
-    }
-    let last = h.pages.last().unwrap();
-    let events: Vec<Value> = h
-        .pages
-        .iter()
-        .flat_map(|p| p.events.iter().map(conversations_event_json))
-        .collect();
-    json!({
-        "status": "ready",
-        "events": events,
-        "eventsPresent": last.events_present.or(session.events_present),
-        "hasMore": last.has_more,
-        "nextCursor": last.next_cursor,
-        "loadingMore": h.loading_more,
-        "malformedLines": last.malformed_lines as u64,
-        "duplicatesSkipped": last.duplicates_skipped as u64,
-        "loadError": h.error,
-    })
-}
 
-/// `ShowPageProps` — `ref`/`selector_note` keep their wire names;
-/// `sessions` is opaque to the fixture (only `.length` renders).
-fn conversations_show_page_json(page: &ConversationsShowPage) -> Value {
-    json!({
-        "ref": page.reference,
-        "resolvedKind": page.resolved_kind,
-        "selector_note": page.selector_note,
-        "results": page.results.iter().map(|m| json!({
-            "session_key": m.session_key,
-            "matched_fields": m.matched_fields,
-            "event": m.event.as_ref().map(conversations_event_json),
-        })).collect::<Vec<_>>(),
-        "matched": page.matched.map(|n| n as u64),
-        "truncated": page.truncated,
-        "sessions": page.sessions.iter().map(conversations_session_json).collect::<Vec<_>>(),
-    })
-}
 
-/// `ShowViewProps` — the tagged `loading|failed|ready` slot.
-fn conversations_show_view_json(slot: &ConversationsShowState) -> Value {
-    match slot {
-        ConversationsShowState::Loading => json!({ "status": "loading" }),
-        ConversationsShowState::Error(error) => {
-            json!({ "status": "failed", "error": error })
-        }
-        ConversationsShowState::Ready(page) => {
-            json!({ "status": "ready", "page": conversations_show_page_json(page) })
-        }
-    }
-}
 
-/// `SearchResultProps` — snake_case keys; `type` for `event_type`.
-fn conversations_search_result_json(r: &ConversationsSearchResult) -> Value {
-    json!({
-        "session_key": r.session_key,
-        "event_id": r.event_id,
-        "type": r.event_type,
-        "timestamp": r.timestamp,
-        "matched_fields": r.matched_fields,
-        "event": r.event.as_ref().map(conversations_event_json),
-    })
-}
 
-/// `SearchProps` — `pages` flatten into `results`; paging/restart
-/// meta come from the LAST page like the TS `searchView` fold.
-fn conversations_search_props_json(search: &crate::conversations::ConversationsSearchState) -> Value {
-    let last = search.pages.last();
-    let results: Vec<Value> = search
-        .pages
-        .iter()
-        .flat_map(|p| p.results.iter().map(conversations_search_result_json))
-        .collect();
-    json!({
-        "query": search.query,
-        "loading": search.loading,
-        "loadingMore": search.loading_more,
-        "error": search.error,
-        "searched": search.searched,
-        "results": results,
-        "hasMore": last.map(|p| p.has_more).unwrap_or(false),
-        "nextCursor": last.and_then(|p| p.next_cursor.clone()),
-        "restartedSessions": last.map(|p| p.restarted_sessions.clone()).unwrap_or_default(),
-    })
-}
 
 /* --------------------- secrets helpers + serializers ------------------ */
 
@@ -3865,27 +3208,6 @@ mod tests {
         assert!(host.card_checkpoints("m1", "/repo", 11_000).is_none());
     }
 
-    #[test]
-    fn card_script_run_clears_busy_and_queues_notice() {
-        let mut host = SurfaceDataHost::new();
-        host.card_script_busy.insert("m1\nproj\nbuild".to_string());
-        assert!(host.card_script_busy("m1", "proj", "build"));
-        host.card_script_run_result(
-            "m1",
-            "proj",
-            "build",
-            None,
-            &frame(
-                true,
-                json!({"contract": "herdr-plugins.projects/v1", "command": "scripts run", "run": {"run_id": "r1", "result": "running"}}),
-            ),
-        );
-        assert!(!host.card_script_busy("m1", "proj", "build"));
-        let notices = host.take_card_notices();
-        assert_eq!(notices.len(), 1);
-        assert_eq!(notices[0].0, "info");
-        assert_eq!(notices[0].1, "Started \"build\"");
-    }
 
     /* ---------------------- projects surface (#252) -------------------- */
 
