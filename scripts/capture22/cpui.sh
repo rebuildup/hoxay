@@ -53,6 +53,11 @@ READY_TIMEOUT_MS="${CPUI_READY_TIMEOUT_MS:-20000}"
 SCENARIO="${CPUI_SCENARIO:-settled}"
 UI_STATE_JSON="${CPUI_UI_STATE_JSON:-}"
 KEEP_FIXTURE="${CPUI_KEEP_FIXTURE:-0}"
+# CPUI_DRIVE points at a drive.swift command file (move/click/rclick/
+# key/keys/wait, window-relative coords) replayed through real CGEvents
+# after the window is up and before the shots — the real-input route for
+# overlay/menu/hover Pen frames (#1474 C3) and C4 operation proofs.
+DRIVE_FILE="${CPUI_DRIVE:-}"
 WIN_SIZE_ENV=()
 [[ -n "${CPUI_WINDOW_SIZE:-}" ]] && WIN_SIZE_ENV=("HOXAY_CPUI_WINDOW_SIZE=$CPUI_WINDOW_SIZE")
 
@@ -367,6 +372,17 @@ while [[ ! -f "$READY_FILE" ]]; do
   fi
   sleep 0.25
 done
+
+# Real-input drive (#1474): replay the scenario's gesture script through
+# CGEvents at window-relative coordinates, then let the UI settle before
+# the first shot. Menus/hover states persist because the cursor stays
+# where the script left it.
+if [[ -n "$DRIVE_FILE" ]]; then
+  [[ -f "$DRIVE_FILE" ]] || fail "CPUI_DRIVE not found: $DRIVE_FILE"
+  swift scripts/capture22/drive.swift "$APP_PID" "$DRIVE_FILE" \
+    || fail "drive script failed: $DRIVE_FILE"
+  sleep "$(python3 -c "print(${CPUI_DRIVE_SETTLE_MS:-1500}/1000)")"
+fi
 
 shot "01-${SCENARIO}-initial"
 
