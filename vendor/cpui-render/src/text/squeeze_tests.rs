@@ -34,7 +34,8 @@ fn only_punctuation_is_a_candidate() {
     }
 }
 
-/// Two adjacent `PingFang` SC marks take 1.5 em. A space or ideograph breaks the pair.
+/// Two adjacent PingFang SC marks lose half an em. The face's own tracking
+/// remains part of each advance. A space or ideograph breaks the pair.
 #[cfg(target_os = "macos")]
 #[test]
 fn adjacent_full_width_punctuation_drops_half_a_blank() {
@@ -42,7 +43,9 @@ fn adjacent_full_width_punctuation_drops_half_a_blank() {
     let width = |text: &str| r.font_system().measure(Font::ui(SIZE), text) / SIZE;
     let near = |a: f32, b: f32| (a - b).abs() < 0.02;
     for pair in ["。」", "）（", "（「", "，「", "」。", "）、"] {
-        assert!(near(width(pair), 1.5), "{pair}：{}", width(pair));
+        let uncompressed: f32 = pair.chars().map(|c| width(&c.to_string())).sum();
+        let removed = uncompressed - width(pair);
+        assert!(near(removed, 0.5), "{pair}: removed {removed} em");
     }
     for apart in ["中。", "。中", "「中」"] {
         let sum: f32 = apart.chars().map(|c| width(&c.to_string())).sum();

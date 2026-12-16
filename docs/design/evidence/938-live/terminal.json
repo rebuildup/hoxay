@@ -3,12 +3,12 @@
   "version": 1,
   "issue": 938,
   "gate": "L1d",
-  "session": "cpui-l1d",
-  "workspace_id": "w3",
-  "pane_id": "w3:p1",
-  "git_sha": "7787c604",
-  "elapsed_ms": 9498,
-  "frames_driven": 136,
+  "session": "hox1419live",
+  "workspace_id": "wG",
+  "pane_id": "wG:p1",
+  "git_sha": "e24dadec",
+  "elapsed_ms": 221403,
+  "frames_driven": 394,
   "window": {
     "logical": [
       1000.0,
@@ -25,9 +25,9 @@
       "name": "attach.lifecycle",
       "status": "pass",
       "detail": {
-        "frames": 1,
-        "cols": 98,
-        "rows": 44,
+        "frames": 4,
+        "cols": 93,
+        "rows": 42,
         "subscribed": true,
         "outbox_types": [
           "subscribe_terminal"
@@ -38,18 +38,18 @@
       "name": "cell_grid.paint",
       "status": "pass",
       "detail": {
-        "lit_px": 1369,
-        "sampled_px": 1791748,
+        "lit_px": 1478,
+        "sampled_px": 1797120,
         "snapshot": [
           2000,
           1400
         ],
-        "text_ops_painted": 1100,
-        "paint_calls": 26,
+        "text_ops_painted": 126,
+        "paint_calls": 3,
         "surface_error": null,
-        "first_data_hex": "1b5b3f32303236681b5b3f32356c1b5d383b3b1b5c1b5b324a1b5b313b31481b5b303b33393b34396d20202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b323b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b333b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b343b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b353b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b363b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b373b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+        "first_data_hex": "1b5b3f32303236681b5b3f32356c1b5d383b3b1b5c1b5b324a1b5b313b31481b5b303b33393b34396d7265627569406d6163207e202520202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b323b31482020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b333b31482020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b343b31482020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b353b31482020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020201b5b363b314820202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
         "saw_esu": true,
-        "data_frames": 3,
+        "data_frames": 1,
         "visible_text_head": "rebui@mac ~ %",
         "visible_text_tail": "\n\n",
         "saw_text_wait": true
@@ -60,8 +60,8 @@
       "status": "pass",
       "detail": {
         "point": [
-          632.5,
-          376.5
+          628.0,
+          376.0
         ]
       }
     },
@@ -114,8 +114,8 @@
         "activate_sent": true,
         "opener_fired": true,
         "cell": {
-          "x": 510.083984375,
-          "y": 124.59765625
+          "x": 518.366455078125,
+          "y": 127.5
         }
       }
     },
@@ -126,13 +126,34 @@
         "preedit_latched": "あ",
         "preedit_updated": "あい",
         "ime_anchor": {
-          "x": 103.8515625,
-          "y": 84.796875,
-          "w": 118.6875,
-          "h": 28.265625
+          "x": 109.5732421875,
+          "y": 90.0,
+          "w": 125.2265625,
+          "h": 30.0
         },
-        "ime_draws_delta": 6,
+        "ime_draws_delta": 1,
         "cleared_after_cancel": true
+      }
+    },
+    {
+      "name": "kitty.draw_image.upstream_gap",
+      "status": "pass",
+      "detail": {
+        "red_px_before": 0,
+        "red_px_after": 0,
+        "painted_wait": false,
+        "apc_in_stream": false,
+        "assembled_b64_bytes": 4140,
+        "expected_b64_bytes": 4140,
+        "pane_tail": [
+          "rebui@mac ~ %",
+          "rebui@mac ~ % rm -f /tmp/hx938-kitty.b64",
+          "    %",
+          "",
+          "rebui@mac ~ % cat /tmp/hx938-kitty.b64 | base64 -d",
+          "    4140"
+        ],
+        "upstream_gap": "herdrdev/herdr#6453 — TerminalAttach clients never receive Kitty graphics"
       }
     },
     {
@@ -145,42 +166,42 @@
           {
             "type": "terminal_scroll",
             "machine": "local",
-            "paneId": "w3:p1",
+            "paneId": "wG:p1",
             "direction": "up",
             "lines": 6,
             "modifiers": 0,
-            "column": 49,
-            "row": 22
+            "column": 46,
+            "row": 21
           },
           {
             "type": "terminal_scroll",
             "machine": "local",
-            "paneId": "w3:p1",
+            "paneId": "wG:p1",
             "direction": "up",
             "lines": 6,
             "modifiers": 0,
-            "column": 49,
-            "row": 22
+            "column": 46,
+            "row": 21
           },
           {
             "type": "terminal_scroll",
             "machine": "local",
-            "paneId": "w3:p1",
+            "paneId": "wG:p1",
             "direction": "down",
             "lines": 6,
             "modifiers": 0,
-            "column": 49,
-            "row": 22
+            "column": 46,
+            "row": 21
           },
           {
             "type": "terminal_scroll",
             "machine": "local",
-            "paneId": "w3:p1",
+            "paneId": "wG:p1",
             "direction": "down",
             "lines": 6,
             "modifiers": 0,
-            "column": 49,
-            "row": 22
+            "column": 46,
+            "row": 21
           }
         ]
       }
@@ -190,53 +211,104 @@
       "status": "pass",
       "detail": {
         "grid_before": [
-          98,
-          44
+          93,
+          42
         ],
         "grid_after": [
-          60,
-          29
+          63,
+          27
         ],
         "terminal_resize_frames": [
           {
             "type": "terminal_resize",
             "machine": "local",
-            "paneId": "w3:p1",
-            "cols": 98,
-            "rows": 44
-          },
-          {
-            "type": "terminal_resize",
-            "machine": "local",
-            "paneId": "w3:p1",
-            "cols": 60,
-            "rows": 29
+            "paneId": "wG:p1",
+            "cols": 63,
+            "rows": 27,
+            "cellWidthPx": 8,
+            "cellHeightPx": 15
           }
         ],
-        "server_size": "29 60"
+        "server_size": "27 63"
+      }
+    },
+    {
+      "name": "focus_reporting.upstream_gap",
+      "status": "pass",
+      "detail": {
+        "csi_o_frames": 0,
+        "csi_i_frames": 0,
+        "csi_o_at_find_open": 0,
+        "terminal_input_frames": 79,
+        "terminal_input_esc_frames": 0,
+        "esc_payloads": [],
+        "ti_payloads_head": [
+          "6563686f2048583933384b455953",
+          "0d",
+          "0d",
+          "7072696e746620272573272027473139",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545",
+          "0d",
+          "7072696e746620272573272027515545"
+        ],
+        "pane_tail": [
+          "rebui@mac ~ % printf '\\033[?1004h'; cat",
+          "27 63",
+          "rebui@mac ~ % stty size",
+          "100",
+          "99",
+          "98",
+          "97",
+          "96"
+        ],
+        "find_wait": true,
+        "find_open_after_chord": true,
+        "focus_reports_mode_open": false,
+        "focus_reports_mode_after_cat": false,
+        "decset_1004_in_data_log": false,
+        "focus_reports_mode_closed": false,
+        "find_open_after_escape": false,
+        "upstream_gap": "herdrdev/herdr#6452 — TerminalAttach clients get no mode state or focus events"
       }
     },
     {
       "name": "attach.inbound",
       "status": "pass",
       "detail": {
-        "terminal_data_frames": 23,
-        "delivery_bytes": 14052,
+        "terminal_data_frames": 361,
+        "delivery_bytes": 197965,
         "attach_count": 1,
         "surface": {
-          "text_ops_painted": 5700,
+          "text_ops_painted": 5133,
           "frame_ops": {
-            "text": 87,
+            "text": 81,
             "overlay": 2
           },
           "surface_error": null,
           "metrics": {
-            "cols": 60,
-            "rows": 29,
-            "cell_w": 7.41796875,
-            "cell_h": 14.1328125
+            "cols": 63,
+            "rows": 27,
+            "cell_w": 7.82666015625,
+            "cell_h": 15.0
           },
-          "visible_text_tail": "29 60\nrebui@mac ~ %\n\n"
+          "visible_text_tail": "100\nrebui@mac ~ % stty size\n27 63\nrebui@mac ~ % printf '\\033[?1004h'; cat"
         }
       }
     }

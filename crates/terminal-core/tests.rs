@@ -203,6 +203,35 @@ fn selection_text_and_search() {
 }
 
 #[test]
+fn hyperlink_uri_at_resolves_osc8() {
+    // OSC 8 hyperlink refs surface through `grid_ref_hyperlink_uri`
+    // (issue #1374): the URI at link cells, `None` on plain cells.
+    let mut s = session(40, 5);
+    s.write(b"\x1b]8;;https://example.com\x1b\\link\x1b]8;;\x1b\\ plain")
+        .unwrap();
+    assert_eq!(
+        s.hyperlink_uri_at(ScreenPoint { x: 0, y: 0 })
+            .unwrap()
+            .as_deref(),
+        Some("https://example.com")
+    );
+    assert_eq!(
+        s.hyperlink_uri_at(ScreenPoint { x: 3, y: 0 })
+            .unwrap()
+            .as_deref(),
+        Some("https://example.com")
+    );
+    assert!(s
+        .hyperlink_uri_at(ScreenPoint { x: 5, y: 0 })
+        .unwrap()
+        .is_none());
+    assert!(s
+        .hyperlink_uri_at(ScreenPoint { x: 0, y: 4 })
+        .unwrap()
+        .is_none());
+}
+
+#[test]
 fn colors_and_palette_validation() {
     let mut s = session(10, 3);
     s.set_colors(&EngineColors {
@@ -427,4 +456,45 @@ fn engine_scrollback_byte_cap_bounds_history() {
         small < 1_000,
         "sub-page byte cap must keep history near one page, got {small}"
     );
+}
+
+#[test]
+fn text_rows_exposes_cell_text_wide_flags_and_wrap_flags() {
+    let mut s = GhosttySession::new(SessionOptions {
+        cols: 10,
+        rows: 4,
+        widths: SessionWidths::Core,
+        ..Default::default()
+    })
+    .unwrap();
+    s.write("한e\u{301} 👨\u{200d}👩\u{200d}👧\r\nabcdefghijklmno\r\nplain".as_bytes())
+        .unwrap();
+    let history = s.history().unwrap();
+    let rows = s.text_rows(0, history.total as u32).unwrap();
+    assert_eq!(rows.len(), history.total as usize);
+    let flat = |row: &terminal_core::TextRow| row.cells.iter().map(|c| c.text.as_str()).collect::<String>();
+    let start = history.scrollback as usize;
+    let r0 = rows[start].as_ref().unwrap();
+    assert_eq!(flat(r0), "한 e\u{301} 👨\u{200d}👩\u{200d}👧     ");
+    use terminal_core::CellWide::*;
+    assert_eq!(r0.cells[0].wide, Wide);
+    assert_eq!(r0.cells[0].text, "한");
+    assert_eq!(r0.cells[1].wide, SpacerTail);
+    assert_eq!(r0.cells[2].text, "e\u{301}");
+    assert_eq!(r0.cells[4].text, "👨\u{200d}👩\u{200d}👧");
+    assert_eq!(r0.cells[4].wide, Wide);
+    assert_eq!(r0.cells[5].wide, SpacerTail);
+    let r1 = rows[start + 1].as_ref().unwrap();
+    let r2 = rows[start + 2].as_ref().unwrap();
+    assert!(flat(r1).starts_with("abcdefghij"));
+    assert!(r1.soft_wrapped);
+    assert!(r2.wrap_continuation);
+    assert!(flat(r2).starts_with("klmno"));
+    let r3 = rows[start + 3].as_ref().unwrap();
+    assert!(flat(r3).starts_with("plain"));
+    assert!(!r3.soft_wrapped);
+    assert!(!r3.wrap_continuation);
+    // out-of-range rows resolve to None rather than failing
+    let tail = s.text_rows(history.total as u32, history.total as u32 + 2).unwrap();
+    assert_eq!(tail, vec![None, None]);
 }

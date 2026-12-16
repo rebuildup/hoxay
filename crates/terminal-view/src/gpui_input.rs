@@ -69,6 +69,45 @@ pub fn code_for_key(key: &str) -> String {
     key.to_string()
 }
 
+/// GPUI key name → DOM `event.key` for named keys. `dom_key`'s contract
+/// is DOM-shaped data and the canonical registry's trigger keys and
+/// `keyArgs` are DOM names (`"ArrowLeft"`, `"PageUp"`, `"F6"`) — GPUI's
+/// lowercase spellings (`"left"`, `"pageup"`, `"f6"`) must not leak
+/// into `KeyInput.key` or keyArgs lookups miss every direction.
+fn dom_key_name(key: &str) -> String {
+    match key {
+        "enter" => return "Enter".into(),
+        "escape" => return "Escape".into(),
+        "backspace" => return "Backspace".into(),
+        "tab" => return "Tab".into(),
+        "delete" => return "Delete".into(),
+        "insert" => return "Insert".into(),
+        "home" => return "Home".into(),
+        "end" => return "End".into(),
+        "pageup" => return "PageUp".into(),
+        "pagedown" => return "PageDown".into(),
+        "up" => return "ArrowUp".into(),
+        "down" => return "ArrowDown".into(),
+        "left" => return "ArrowLeft".into(),
+        "right" => return "ArrowRight".into(),
+        "space" => return " ".into(),
+        "shift" => return "Shift".into(),
+        "control" => return "Control".into(),
+        "alt" => return "Alt".into(),
+        "platform" => return "Meta".into(),
+        _ => {}
+    }
+    let lower = key.to_ascii_lowercase();
+    if lower == key && lower.len() >= 2 && lower.starts_with('f') {
+        if let Ok(n) = lower[1..].parse::<u32>() {
+            if (1..=24).contains(&n) {
+                return format!("F{n}");
+            }
+        }
+    }
+    key.to_string()
+}
+
 /// The DOM `event.key` a keystroke carries. GPUI's `key_char` is the
 /// text the key would *insert* — for named keys that is a control
 /// character (`"\n"` for enter, `"\t"` for tab on macOS), which must not
@@ -82,7 +121,7 @@ fn dom_key(keystroke: &Keystroke) -> String {
     let named = keystroke.key.chars().count() != 1;
     match &keystroke.key_char {
         Some(c) if !(named && c.chars().all(|ch| ch.is_control())) => c.clone(),
-        _ => keystroke.key.clone(),
+        _ => dom_key_name(&keystroke.key),
     }
 }
 
@@ -107,20 +146,88 @@ pub fn key_input(keystroke: &Keystroke, is_held: bool, is_composing: bool) -> Ke
     }
 }
 
-/// Pane-find chord (issue #750) — the `PaneTerminal.tsx` `onFindKey`
-/// predicate ported to GPUI modifiers: `meta+f` without ctrl/alt, or
-/// `ctrl+shift+f` without meta/alt. Platform-agnostic exactly like the
-/// DOM check — both halves match on every OS (⌘⇧F also fires the meta
-/// branch since shift is unconstrained there). The view swallows the
-/// chord so it never reaches the pty; the shell layer owns the find
-/// bar UI. Keep in sync with `herdr_ui::shortcuts::find_chord`, which
-/// expresses the same predicate over the shell's `Mods` type.
+/// Pane-find chord (issue #750) — resolved through the canonical
+/// `shared/keybinds.json` registry (`pane.find`, leg `herdr-ui`) so
+/// the surface swallow and the shell dispatch can never diverge. The
+/// view swallows the chord so it never reaches the pty; the shell
+/// layer owns the find bar UI.
 pub fn is_find_chord(keystroke: &Keystroke) -> bool {
-    if !keystroke.key.eq_ignore_ascii_case("f") || keystroke.modifiers.alt {
-        return false;
-    }
     let m = &keystroke.modifiers;
-    (m.platform && !m.control) || (m.control && m.shift && !m.platform)
+    keybinds::effective_matches_action(
+        "pane.find",
+        &dom_key(keystroke),
+        keybinds::KeyMods {
+            meta: m.platform,
+            ctrl: m.control,
+            alt: m.alt,
+            shift: m.shift,
+        },
+        "pane",
+        "herdr-ui",
+    )
+}
+
+/// Keystroke → scrollback copy-mode key (issue #1265) — port of the
+/// Electron `copyKeyFromEvent`: bare ctrl+char → [`CopyKey::Ctrl`],
+/// named keys, else the single shift-resolved char. Modified combos the
+/// model must not see (meta, alt, ctrl+named) return `None` — the mode
+/// still swallows the event.
+pub fn copy_key(keystroke: &Keystroke) -> Option<terminal_surface::scrollback_mode::CopyKey> {
+    use terminal_surface::scrollback_mode::CopyKey;
+    let m = &keystroke.modifiers;
+    let key = dom_key(keystroke);
+    if m.control && !m.platform && !m.alt && key.chars().count() == 1 {
+        return key
+            .chars()
+            .next()
+            .map(|c| CopyKey::Ctrl(c.to_ascii_lowercase()));
+    }
+    if m.platform || m.control || m.alt {
+        return None;
+    }
+    let named = match key.as_str() {
+        "escape" => Some("Escape"),
+        "enter" => Some("Enter"),
+        "backspace" => Some("Backspace"),
+        "delete" => Some("Delete"),
+        "left" => Some("Left"),
+        "right" => Some("Right"),
+        "up" => Some("Up"),
+        "down" => Some("Down"),
+        "home" => Some("Home"),
+        "end" => Some("End"),
+        "pageup" => Some("PageUp"),
+        "pagedown" => Some("PageDown"),
+        _ => None,
+    };
+    if let Some(n) = named {
+        return Some(CopyKey::Named(n));
+    }
+    if key.chars().count() == 1 {
+        return key.chars().next().map(CopyKey::Char);
+    }
+    None
+}
+
+/// Scrollback copy-mode entry chord (issue #1265) — resolved through
+/// the canonical `shared/keybinds.json` registry
+/// (`pane.scrollback_mode`, leg `herdr-ui`) so dispatch and the help
+/// overlay can never diverge. The view swallows the chord so it never
+/// reaches the pty.
+pub fn is_scrollback_entry_chord(keystroke: &Keystroke) -> bool {
+    let m = &keystroke.modifiers;
+    keybinds::matches_action(
+        "pane.scrollback_mode",
+        &dom_key(keystroke),
+        keybinds::KeyMods {
+            meta: m.platform,
+            ctrl: m.control,
+            alt: m.alt,
+            shift: m.shift,
+        },
+        "pane",
+        "herdr-ui",
+    )
 }
 
 /// GPUI mouse button → DOM `event.button` numbering (0 left, 1 middle,
@@ -207,7 +314,7 @@ mod tests {
         let k = ks("a", Some("A"));
         assert_eq!(key_input(&k, false, false).key, "A");
         let k = ks("enter", None);
-        assert_eq!(key_input(&k, false, false).key, "enter");
+        assert_eq!(key_input(&k, false, false).key, "Enter");
     }
 
     #[test]
@@ -218,11 +325,11 @@ mod tests {
         // pane as a raw LF via insertText instead of the encoder's CR.
         let k = ks("enter", Some("\n"));
         let input = key_input(&k, false, false);
-        assert_eq!(input.key, "enter");
+        assert_eq!(input.key, "Enter");
         assert_eq!(input.code, "Enter");
         let k = ks("tab", Some("\t"));
         let input = key_input(&k, false, false);
-        assert_eq!(input.key, "tab");
+        assert_eq!(input.key, "Tab");
         assert_eq!(input.code, "Tab");
         // space's key_char " " is printable — DOM event.key is " " too,
         // so the bypass/text path must be preserved.
@@ -264,6 +371,44 @@ mod tests {
                 ..Modifiers::default()
             },
             key: "g".to_string(),
+            key_char: None,
+        }));
+    }
+
+    #[test]
+    fn scrollback_entry_chord_matches_registry() {
+        // `pane.scrollback_mode` (shared/keybinds.json): ⌘⇧B on macOS,
+        // Ctrl+Shift+B elsewhere — os-gated triggers, so the off-platform
+        // chord must NOT match on this build.
+        let chord = |control, alt, shift, platform| Keystroke {
+            modifiers: Modifiers {
+                control,
+                alt,
+                shift,
+                platform,
+                function: false,
+            },
+            key: "b".to_string(),
+            key_char: None,
+        };
+        if cfg!(target_os = "macos") {
+            assert!(is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, false, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, true, true, true)));
+        } else {
+            assert!(is_scrollback_entry_chord(&chord(true, false, true, false)));
+            assert!(!is_scrollback_entry_chord(&chord(false, false, true, true)));
+            assert!(!is_scrollback_entry_chord(&chord(true, false, false, false)));
+        }
+        // wrong key never enters
+        assert!(!is_scrollback_entry_chord(&Keystroke {
+            modifiers: Modifiers {
+                platform: true,
+                shift: true,
+                ..Modifiers::default()
+            },
+            key: "f".to_string(),
             key_char: None,
         }));
     }

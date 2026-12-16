@@ -695,6 +695,17 @@ pub fn start_session(
                 "enabled": enabled,
                 "machine": machine,
             }),
+            OutboundFrame::TerminalKeyboardProtocol {
+                pane_id,
+                flags,
+                modify_other_keys_level,
+            } => json!({
+                "type": "terminal_keyboard_protocol",
+                "paneId": pane_id,
+                "flags": flags,
+                "modifyOtherKeysLevel": modify_other_keys_level,
+                "machine": machine,
+            }),
             OutboundFrame::TerminalClosed { pane_id, reason } => {
                 // dropTerminal parity: detach metric + slot eviction.
                 send_metrics.inc(&send_metrics.detach);
@@ -915,13 +926,23 @@ impl BridgeSessionGlue {
 
 /* --------------------------- frame constructors ------------------------- */
 
-pub fn subscribe_frame(pane: &str, cols: u16, rows: u16, takeover: bool, writable: bool) -> ClientTerminalFrame {
+pub fn subscribe_frame(
+    pane: &str,
+    cols: u16,
+    rows: u16,
+    takeover: bool,
+    writable: bool,
+    cell_width_px: u32,
+    cell_height_px: u32,
+) -> ClientTerminalFrame {
     ClientTerminalFrame::SubscribeTerminal {
         pane_id: pane.to_string(),
         cols,
         rows,
         takeover,
         writable,
+        cell_width_px,
+        cell_height_px,
     }
 }
 
@@ -932,11 +953,19 @@ pub fn input_frame(pane: &str, data: &[u8]) -> ClientTerminalFrame {
     }
 }
 
-pub fn resize_frame(pane: &str, cols: u16, rows: u16) -> ClientTerminalFrame {
+pub fn resize_frame(
+    pane: &str,
+    cols: u16,
+    rows: u16,
+    cell_width_px: u32,
+    cell_height_px: u32,
+) -> ClientTerminalFrame {
     ClientTerminalFrame::TerminalResize {
         pane_id: pane.to_string(),
         cols,
         rows,
+        cell_width_px,
+        cell_height_px,
     }
 }
 

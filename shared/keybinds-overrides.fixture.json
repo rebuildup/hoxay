@@ -1,0 +1,602 @@
+{
+ "comment": "Differential fixture for user keybind overrides (#1279/#1360). `patch` is a <config_dir>/keybinds.json document; `expect` pins the merged-registry behavior both implementations must produce: src/lib/keybinds.test.ts (TS) and crates/keybinds/src/lib.rs tests (Rust). `matches` entries resolve key+mods+context+leg against the effective registry; `action: null` asserts no match. Optional `arg`/`send` pin the keyArgs argument and the send_text payload. Match `mods` are the raw modifier vector — a trigger's `mod` flag is satisfied by meta on macOS and ctrl elsewhere, so cases that must hold on both platforms either use explicit mods or set both meta and ctrl. `hintsRaw` asserts the stored compat `hint` pair (explicit user hints only; null = absent). `chords` asserts the *derived* display chord of each action's first active binding on the electron leg for both `macos` and `other` — derived from effective triggers/args/reachability, never stored metadata (empty string = no reachable chord). Warning strings must be byte-identical across both sides.",
+ "patch": {
+  "version": 1,
+  "bindings": [
+   {
+    "action": "app.palette",
+    "op": "unbind",
+    "trigger": {
+     "key": "K",
+     "mods": {
+      "ctrlOrMeta": true
+     }
+    }
+   },
+   {
+    "action": "app.help",
+    "op": "bind",
+    "trigger": {
+     "key": "F1"
+    },
+    "hint": {
+     "mac": "F1",
+     "other": "F1"
+    }
+   },
+   {
+    "action": "app.sidebar",
+    "op": "bind",
+    "trigger": {
+     "key": "b",
+     "mods": {
+      "ctrl": true,
+      "alt": true
+     }
+    }
+   },
+   {
+    "action": "pane.find",
+    "op": "bind",
+    "trigger": {
+     "key": "g",
+     "mods": {
+      "mod": true
+     }
+    }
+   },
+   {
+    "action": "no.such.action",
+    "op": "bind",
+    "trigger": {
+     "key": "x"
+    }
+   },
+   {
+    "action": "app.help",
+    "op": "explode",
+    "trigger": {
+     "key": "y"
+    }
+   },
+   {
+    "action": "app.help",
+    "op": "bind",
+    "trigger": {
+     "key": "z",
+     "mods": {
+      "hyper": true
+     }
+    }
+   },
+   {
+    "action": "terminal.send_text",
+    "op": "bind",
+    "trigger": {
+     "key": "F13"
+    },
+    "send": {
+     "text": "\u001b[200~"
+    }
+   },
+   {
+    "action": "app.palette",
+    "op": "bind",
+    "trigger": {
+     "key": "F14"
+    },
+    "send": {
+     "text": "x"
+    }
+   },
+   {
+    "action": "terminal.send_text",
+    "op": "bind",
+    "trigger": {
+     "key": "F15"
+    }
+   },
+   {
+    "action": "pane.focus_direction",
+    "op": "bind",
+    "trigger": {
+     "key": "F16"
+    }
+   },
+   {
+    "action": "pane.focus_direction",
+    "op": "unbind",
+    "trigger": {
+     "key": "ArrowLeft",
+     "os": "macos",
+     "mods": {
+      "meta": true,
+      "ctrl": false,
+      "alt": false
+     }
+    }
+   },
+   {
+    "action": "pane.focus_direction",
+    "op": "unbind",
+    "trigger": {
+     "key": "ArrowRight",
+     "os": "other",
+     "mods": {
+      "ctrl": true,
+      "alt": true,
+      "meta": false
+     }
+    }
+   },
+   {
+    "action": "app.sidebar",
+    "op": "bind",
+    "trigger": {
+     "key": "b",
+     "mods": {
+      "meta": true,
+      "alt": true
+     }
+    }
+   },
+   {
+    "action": "app.sidebar",
+    "op": "bind",
+    "trigger": {
+     "key": "b",
+     "mods": {
+      "ctrl": true,
+      "alt": true
+     }
+    }
+   },
+   {
+    "action": "app.help",
+    "op": "bind",
+    "trigger": {
+     "key": "F6"
+    }
+   },
+   {
+    "action": "app.palette",
+    "op": "bind",
+    "trigger": {
+     "key": "F6",
+     "mods": {
+      "ctrl": true
+     }
+    }
+   },
+   {
+    "action": "pane.focus_direction",
+    "op": "bind",
+    "trigger": {
+     "key": "ArrowLeft",
+     "os": "other",
+     "mods": {
+      "ctrl": true,
+      "alt": true
+     }
+    }
+   }
+  ]
+ },
+ "expect": {
+  "warnings": [
+   "keybinds.json: bindings[5] is invalid — skipped",
+   "keybinds.json: bindings[6] is invalid — skipped",
+   "keybinds.json: bindings[4] unknown action \"no.such.action\" — skipped",
+   "keybinds.json: bindings[6] send is only valid for \"terminal.send_text\" — skipped",
+   "keybinds.json: bindings[7] action \"terminal.send_text\" requires send.text — skipped",
+   "keybinds.json: bindings[8] action \"pane.focus_direction\" has no key argument \"F16\" — skipped"
+  ],
+  "matches": [
+   {
+    "key": "F1",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.help"
+   },
+   {
+    "key": "k",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "k",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "b",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.sidebar"
+   },
+   {
+    "key": "g",
+    "mods": {
+     "meta": true,
+     "ctrl": true,
+     "alt": false,
+     "shift": false
+    },
+    "context": "pane",
+    "leg": "electron",
+    "action": "pane.find"
+   },
+   {
+    "key": "g",
+    "mods": {
+     "meta": true,
+     "ctrl": true,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "F1",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "herdr-ui",
+    "action": "app.help"
+   },
+   {
+    "key": "F13",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "terminal",
+    "leg": "electron",
+    "action": "terminal.send_text",
+    "send": "\u001b[200~"
+   },
+   {
+    "key": "F13",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "terminal",
+    "leg": "herdr-ui",
+    "action": "terminal.send_text",
+    "send": "\u001b[200~"
+   },
+   {
+    "key": "F13",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "terminal",
+    "leg": "ui-cpui",
+    "action": "terminal.send_text",
+    "send": "\u001b[200~"
+   },
+   {
+    "key": "F13",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "F15",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "terminal",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "F16",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "ArrowLeft",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "ArrowRight",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "action": null
+   },
+   {
+    "key": "ArrowDown",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "action": "pane.focus_direction",
+    "arg": "down",
+    "os": "macos"
+   },
+   {
+    "key": "b",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": true,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "herdr-ui",
+    "action": "app.sidebar"
+   },
+   {
+    "key": "b",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "herdr-ui",
+    "action": "app.sidebar"
+   },
+   {
+    "key": "F6",
+    "mods": {
+     "meta": false,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.help"
+   },
+   {
+    "key": "F6",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.palette"
+   },
+   {
+    "key": "F6",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.help"
+   },
+   {
+    "key": "F6",
+    "mods": {
+     "meta": true,
+     "ctrl": true,
+     "alt": false,
+     "shift": false
+    },
+    "context": "global",
+    "leg": "electron",
+    "action": "app.palette"
+   },
+   {
+    "key": "ArrowDown",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "os": "other",
+    "action": "pane.focus_direction",
+    "arg": "down"
+   },
+   {
+    "key": "ArrowLeft",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "os": "other",
+    "action": "pane.focus_direction",
+    "arg": "left"
+   },
+   {
+    "key": "ArrowRight",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "os": "macos",
+    "action": "pane.focus_direction",
+    "arg": "right"
+   },
+   {
+    "key": "ArrowLeft",
+    "mods": {
+     "meta": true,
+     "ctrl": false,
+     "alt": false,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "os": "macos",
+    "action": null
+   },
+   {
+    "key": "ArrowRight",
+    "mods": {
+     "meta": false,
+     "ctrl": true,
+     "alt": true,
+     "shift": false
+    },
+    "context": "canvas",
+    "leg": "electron",
+    "os": "other",
+    "action": null
+   }
+  ],
+  "hintsRaw": {
+   "app.help": null,
+   "app.palette": null,
+   "app.sidebar": null,
+   "pane.find": null
+  },
+  "chords": {
+   "app.palette": {
+    "macos": "⌃F6",
+    "other": "Ctrl+F6"
+   },
+   "app.help": {
+    "macos": "F6",
+    "other": "F6"
+   },
+   "app.sidebar": {
+    "macos": "⌃⌥B",
+    "other": "Ctrl+Alt+B"
+   },
+   "pane.focus_direction": {
+    "macos": "",
+    "other": "Ctrl+Alt+←"
+   },
+   "pane.find": {
+    "macos": "⌘G",
+    "other": "Ctrl+G"
+   },
+   "pane.last": {
+    "macos": "⌘`",
+    "other": "Ctrl+`"
+   },
+   "settings.search": {
+    "macos": "/",
+    "other": "/"
+   },
+   "terminal.scroll_page_up": {
+    "macos": "⌘PageUp",
+    "other": "Shift+PageUp"
+   },
+   "terminal.scroll_page_down": {
+    "macos": "⌘PageDown",
+    "other": "Shift+PageDown"
+   },
+   "terminal.scroll_to_top": {
+    "macos": "⌘Home",
+    "other": "Shift+Home"
+   },
+   "terminal.scroll_to_bottom": {
+    "macos": "⌘End",
+    "other": "Shift+End"
+   },
+   "terminal.scroll_to_selection": {
+    "macos": "⌘J",
+    "other": ""
+   },
+   "terminal.select_all": {
+    "macos": "⌘A",
+    "other": "Ctrl+Shift+A"
+   },
+   "terminal.adjust_selection": {
+    "macos": "⇧← ⇧→ ⇧↑ ⇧↓ ⇧PageUp ⇧PageDown ⇧Home ⇧End",
+    "other": "Shift+← Shift+→ Shift+↑ Shift+↓"
+   },
+   "terminal.send_text": {
+    "macos": "F13",
+    "other": "F13"
+   }
+  }
+ }
+}

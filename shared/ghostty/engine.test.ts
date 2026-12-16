@@ -210,6 +210,44 @@ describe("shared/ghostty engine", () => {
     }
   });
 
+  it("engine textRows exposes cell text, wide flags and wrap flags", () => {
+    const { engine } = screenEngine(10, 4);
+    try {
+      // row0: wide + combining + emoji ZWJ cluster; row1-2: soft wrap;
+      // row3: alt-screen-free normal row
+      engine.write(bytesOf("한e\u0301 👨‍👩‍👧\r\nabcdefghijklmno\r\nplain"));
+      const history = engine.history();
+      const rows = engine.textRows(0, history.total);
+      expect(rows.length).toBe(history.total);
+      const flat = (row: (typeof rows)[number]) => row!.cells.map((c) => c.text).join("");
+      // history y=0 is the oldest kept row; screen rows live at the tail
+      const screenStart = history.scrollback;
+      const r0 = rows[screenStart]!;
+      expect(flat(r0)).toBe("한 e\u0301 👨‍👩‍👧     ");
+      // wide cells mark their lead cell wide, the tail spacer separately
+      expect(r0.cells[0]).toMatchObject({ text: "한", wide: "WIDE" });
+      expect(r0.cells[1]).toMatchObject({ text: " ", wide: "SPACER_TAIL" });
+      expect(r0.cells[2]).toMatchObject({ text: "e\u0301", wide: "NARROW" });
+      expect(r0.cells[4]).toMatchObject({ text: "👨‍👩‍👧", wide: "WIDE" });
+      expect(r0.cells[5]).toMatchObject({ text: " ", wide: "SPACER_TAIL" });
+      const r1 = rows[screenStart + 1]!;
+      const r2 = rows[screenStart + 2]!;
+      expect(flat(r1).startsWith("abcdefghij")).toBe(true);
+      // "klmno" continues the wrapped logical line
+      expect(r1.softWrapped).toBe(true);
+      expect(r2.wrapContinuation).toBe(true);
+      expect(flat(r2).startsWith("klmno")).toBe(true);
+      const r3 = rows[screenStart + 3]!;
+      expect(flat(r3).startsWith("plain")).toBe(true);
+      expect(r3.softWrapped).toBe(false);
+      expect(r3.wrapContinuation).toBe(false);
+      // out-of-range rows resolve to null rather than throwing
+      expect(engine.textRows(history.total, history.total + 2)).toEqual([null, null]);
+    } finally {
+      engine.dispose();
+    }
+  });
+
   it("engine replies only through onReply", () => {
     const { engine, replies } = screenEngine(80, 24);
     try {
@@ -681,6 +719,22 @@ describe("shared/ghostty engine", () => {
     const browsers = new GhosttyEngine(shared, 120, 40, { widths: "xterm", images: false });
     browsers.setScrollback(2000);
     expect(keptRows(browsers)).toBeLessThan(1000);
+  });
+
+  it("hyperlinkUriAt resolves OSC 8 URIs and nulls plain cells", () => {
+    const { engine } = screenEngine(80, 6, { scrollbackLines: 1000 });
+    try {
+      engine.write(
+        bytesOf("\x1b]8;;https://example.com\x1b\\link text\x1b]8;;\x1b\\ and plain"),
+      );
+      expect(engine.hyperlinkUriAt({ x: 0, y: 0 })).toBe("https://example.com");
+      expect(engine.hyperlinkUriAt({ x: 8, y: 0 })).toBe("https://example.com");
+      expect(engine.hyperlinkUriAt({ x: 10, y: 0 })).toBeNull();
+      expect(engine.hyperlinkUriAt({ x: 0, y: 5 })).toBeNull();
+      expect(engine.hyperlinkUriAt({ x: 200, y: 0 })).toBeNull();
+    } finally {
+      engine.dispose();
+    }
   });
 
   it("engine refuses every call after a trap in its module", () => {

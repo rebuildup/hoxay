@@ -220,34 +220,26 @@ impl Frame<'_> {
     /// # });
     /// ```
     pub fn backdrop_blur(&mut self, rect: Rect, radius: f32) {
-        self.flush();
-        let sigma = radius * self.scale;
-        if !(sigma >= 0.5) {
+        self.rounded_backdrop_blur(rect, 0.0, radius);
+    }
+
+    /// Blurs inside a rounded rectangle without changing pixels outside its
+    /// outline. Use [`crate::Renderer::backdrop_blur_next_frame`] with partial redraw.
+    pub fn rounded_backdrop_blur(&mut self, rect: Rect, corner_radius: f32, radius: f32) {
+        let Some(kernel) = canvas::blur::box_radius(radius * self.scale) else {
             return;
-        }
-        let write = rect
-            .to_pixels(self.scale)
-            .intersect(self.limit.to_pixels_outer(self.scale));
+        };
+        let shape = rect.to_pixels(self.scale);
+        let write = shape
+            .intersect(self.limit.to_pixels_outer(self.scale))
+            .intersect(self.canvas.region);
         if write.is_empty() {
             return;
         }
-        // Odd box width whose three-fold variance matches `sigma`:
-        // 3 * (m² - 1) / 12 = σ², clamped so taps stay cheap.
-        let m = ((4.0 * sigma * sigma + 1.0).sqrt().round() as i64).clamp(3, 255);
-        let m = if m % 2 == 0 { m + 1 } else { m } as usize;
-        let reach = 3 * ((m - 1) / 2);
-        let all = IRect::new(0, 0, self.canvas.width as i32, self.canvas.height as i32);
-        let read = IRect::new(
-            write.x0 - reach as i32,
-            write.y0 - reach as i32,
-            write.x1 + reach as i32,
-            write.y1 + reach as i32,
-        )
-        .intersect(all);
-        if read.is_empty() {
-            return;
-        }
-        let read = self.canvas.copy_backdrop(read, &mut self.scratch.blur);
+        self.flush();
+        let read = self
+            .canvas
+            .copy_backdrop(canvas::blur::sample_rect(write, kernel), &mut self.scratch.blur);
         if read.is_empty() {
             return;
         }
@@ -259,10 +251,17 @@ impl Frame<'_> {
             &mut self.scratch.blur_small,
             w,
             h,
-            (m - 1) / 2,
+            kernel,
             self.canvas.threads,
         );
-        self.canvas.paste_bounds(write, &self.scratch.blur, read);
+        self.canvas.paste_blurred(
+            write,
+            shape,
+            corner_radius * self.scale,
+            self.opacity,
+            &self.scratch.blur,
+            read,
+        );
     }
 
     /// Fills `rect` with a checkerboard of `cell`-sized squares (logical pixels), `first` at the
