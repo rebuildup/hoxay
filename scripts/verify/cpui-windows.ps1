@@ -95,7 +95,7 @@ if ($scaleLine -match 'window_scale=([0-9.]+)') { $scaleOk = ([double]$Matches[1
 Check "window_scale" $scaleOk "$scaleLine"
 
 Start-Sleep -Seconds 3  # let bridge/UI settle
-if ($proc.HasExited) { Check "process_alive" $false "exited early rc=$($proc.ExitCode)"; $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile; exit 1 }
+if ($proc.HasExited) { Check "process_alive" $false "exited early rc=$($proc.ExitCode)"; try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch {}; $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile; exit 1 }
 Check "process_alive" $true "pid=$($proc.Id)"
 
 # ---- window chrome contract --------------------------------------------
@@ -247,6 +247,10 @@ if (-not $SkipInteractive -and $hwnd -ne [IntPtr]::Zero) {
 # ---- teardown -------------------------------------------------------------
 if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
+# temp profile residue check (#1308): the isolated config dir must not
+# survive the run.
+try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { Note "profile cleanup: $_" }
+Check "profile_removed" (-not (Test-Path $profile)) "profile=$profile"
 $results | ConvertTo-Json -Depth 6 | Set-Content $OutFile
 $failed = @($results.checks | Where-Object { -not $_.ok })
 Write-Host ("verify done: {0} checks, {1} failed -> {2}" -f $results.checks.Count, $failed.Count, $OutFile)

@@ -1,15 +1,26 @@
-# T3 design fidelity verification (Issue #4)
+# Design fidelity verification (Issue #4; visual authority updated by #1309/ADR-0043)
 
-T3 Code (`t3code` @ `9cc4018c75ff4c61be8e86a6391d49a6c2d79830`, see
-`docs/upstream.md`) is the design source of truth. Fidelity is verified at
-two levels; screenshots alone are not sufficient.
+The canonical **visual** target for the CPUI product is the Pen
+document (`docs/design/mockups/hoxay-shell.pen`, mapped in
+`docs/design/cpui/pen-canonical.md`); T3 Code
+(`t3code` @ `9cc4018c75ff4c61be8e86a6391d49a6c2d79830`, see
+`docs/upstream.md`) remains the reference for design states Pen does
+not cover. The Electron `src/` tree remains the semantic/behavioral
+contract. Fidelity is verified at two levels; screenshots alone are not
+sufficient.
 
 ## 1. Component / token comparison
 
-For every UI surface, compare against the pinned T3 implementation:
+For the Electron/Web client, compare against the pinned T3
+implementation. For the CPUI product, the comparison target is the Pen
+document per `docs/design/cpui/pen-canonical.md` §3–§4 (variables →
+tokens, component masters → primitives); T3 serves only where Pen is
+silent. In both cases:
 
 - primitives: `src/components/ui/` vs `t3code/apps/web/src/components/ui/`
+  (Electron leg); CPUI primitives vs the Pen component masters
 - tokens: `src/index.css` custom properties vs T3's theme tokens
+  (Electron leg); CPUI tokens vs Pen `Variables` (CPUI leg)
 - layout/density: sidebar width, row padding, tab strip height, pane chrome
 
 Record each comparison in the ticket PR or `docs/design/evidence/` notes:
@@ -62,8 +73,10 @@ bun run build
 # docs/design/evidence/<ticket>/ and note the hoxay SHA + t3code SHA
 ```
 
-Compare each capture side-by-side with the equivalent T3 screen (or the
-T3 component in isolation) and record the verdict per state.
+Compare each capture side-by-side with the applicable reference — the
+Pen frame for CPUI visual acceptance (`pen-canonical.md` §10), the
+equivalent T3 screen for the Electron/Web leg and for states Pen does
+not define — and record the verdict per state.
 
 ## RC verification checklist (issue #155)
 
@@ -100,7 +113,7 @@ real TUI can prove.
 | 22 | 構造化コピー (#429): 報告メッセージ/範囲候補から選択してコピー、TUI 整形ノイズ (余白) なし・構造保持。対象不明/不完全時の挙動 | ☐ | ☐ | `docs/design/ux/report-copy.md` の契約と照合 |
 | 23 | Terminal canvas 外観 (#432): ペイン境界の視覚的強調抑制・外周余白、単一/分割/zoom・フォーカス・両OS/テーマ/背景/狭幅・split 操作 | ☐ | ☐ | |
 | 24 | 選択ドラッグの自動スクロール (#433): 上下端でドラッグ保持→複数画面 scrollback を連続選択、逆方向・停止・実コピー内容一致 | ☐ | ☐ | |
-| 25 | ペースト配送 (#434/#478): 対応 TUI (bracketed paste mode on) で複数行が一括入力、mode off/on 切替・再接続・LF/CRLF・Unicode・末尾改行の保持・意図しない行ごと確定なし | ☐ | ☐ | `pane.send_input` 経路。実 pane の受信バイト列を証跡に |
+| 25 | ペースト配送 (#434/#478): 対応 TUI (bracketed paste mode on) で複数行が一括入力、mode off/on 切替・再接続・LF/CRLF・Unicode・末尾改行の保持・意図しない行ごと確定なし | ☐ | ☐ | CPUI は herdr v22 の attach 入力で、前後のキーと貼り付けを順序どおり送る。実 pane の受信バイト列を証跡に |
 | 26 | 入力フォーカス handoff (#435): GUI で workspace/tab 選択・新規作成・切替後、再クリックなしで対象 focused pane に入力可能。連続切替・複数 pane/machine・rename/search/dialog で誤入力/フォーカス奪取なし | ☐ | ☐ | |
 | 27 | 選択ハイライトのスクロール追従 (#436): 選択文字列を上下スクロールで画面内→外→内へ移動し、ハイライトとコピーが対象文字に一致 (実 herdr attach 経路) | ☐ | ☐ | |
 | 28 | copy-on-select (#440): 設定 ON/OFF・永続化・選択確定時のみ正確な OS clipboard 書込み・通常コピーとの共存 | ☐ | ☐ | |

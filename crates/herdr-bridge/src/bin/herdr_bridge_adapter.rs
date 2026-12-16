@@ -194,7 +194,15 @@ impl Adapter {
         let takeover = bool(input, "takeover").unwrap_or(false);
         let writable = bool(input, "writable").unwrap_or(true);
         session::mirror_subscribe(&glue.slots, pane, writable);
-        glue.mgr.handle_frame(subscribe_frame(pane, cols, rows, takeover, writable));
+        glue.mgr.handle_frame(subscribe_frame(
+            pane,
+            cols,
+            rows,
+            takeover,
+            writable,
+            0,
+            0,
+        ));
         glue.settle();
         Ok(json!({ "conns": glue.client_hub.conn_count() }))
     }
@@ -239,6 +247,8 @@ impl Adapter {
             pane,
             num(input, "cols", 80.0) as u16,
             num(input, "rows", 24.0) as u16,
+            0,
+            0,
         ));
         glue.settle();
         Ok(json!({ "pane": pane }))
