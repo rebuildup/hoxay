@@ -112,8 +112,12 @@ Contract: `docs/design/cpui/window.md` (issue #1014). Smoke evidence:
 | Reveal timing / menu bar | divergence (recorded) → macOS menu established | no `show:false`-until-ready equivalent (no async page load); macOS standard App/Edit/View/Window menubar installed via `Options::menus` (vendor patch Thirty-third, PR #1224) — `autoHideMenuBar` parity is the standard menu set; Windows/Linux no-menu divergence recorded (chords are app-level keymap scope, L1c/L5) |
 | DPI / scale | established | logical-px layout + `Ui::scale_factor()`; per-OS scale contract evidence on both OSes (`cpui-window.md` §5): macOS smoke asserts `scale_factor` 2.0 (Retina), Windows `windows-native.yml` smoke asserts 1.0 (run 47073097005); **owned by #1014, not deferred to #1007** (the #1014↔#1007 verification cycle is broken; see `cpui-window.md` §7) |
 
-**Verdict: PARTIAL → effectively established pending ledger
-re-grading — window opens with ordered startup evidence on both
+**Verdict: established — L1a acceptance issued via the #1071 record
+procedure (#1014): window.md §7 criteria audited independently
+(fresh macOS smoke at `61df5651`, Windows hardware probe 13/13 +
+`windows-native.yml` CI smoke run 49698108312 @ `0d0fb5bc`, ADR-0042
+titlebar decision, §3/§4 divergences re-scoped with basis). Window
+opens with ordered startup evidence on both
 OSes, the metrics contract holds, and the titlebar/drag/controls
 contract is implemented via the vendored cpui patch (ADR-0042) with
 theme-following Windows caption colors. Both OS legs are verified on
