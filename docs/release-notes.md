@@ -1,153 +1,150 @@
-# Release notes — next train after v0.9.0 (draft, program #1081)
+# Release notes — hoxay 0.10.0 (draft, program #1081)
 
-- Status: **draft** — the version number, the frozen SHA and the
-  release PR are fixed at R5/R6. Nothing here is a publication.
-- Scope: the post-v0.9.0 delta on `release-0-9-0`, measured at
-  `e48190dc`.
+- Status: **draft** — reconciled to the v0.10.0 CPUI Core workflow
+  boundary (#1081, 2026-12-16; issue #1481). The frozen SHA, final
+  support matrix and per-path verdicts are fixed at R5/R6. Nothing here
+  is a publication.
+- Scope: the post-v0.9.0 delta on `release-0-10-0` (cut at `657b505b`).
 - The acceptance contract this release is measured against is
   `docs/release-spec.md`.
 
 ## What this release is
 
-A **practical** release that keeps both shipped paths working — the
-native (GPUI) shell on macOS and Electron on Windows 11 — and adds CPUI
-as an **explicitly opt-in candidate**, not as a replacement.
+hoxay **0.10.0** ships one new functional unit: the **CPUI Core
+workflow** — a native CPUI path that lets you run daily development and
+agent management without the Ghostty/herdr TUI. From a normal hoxay
+launch you connect to your current herdr session, operate
+workspace/tab/pane, work in a real terminal (editors, agents), check
+and answer agent prompts, and come back to the same work after a
+disconnect or restart.
 
-The measured startup matrix decided the shape of this release. It is
-recorded in `docs/design/evidence/rc-1081/`:
+The release keeps every shipped path working: the native (GPUI) shell
+stays the macOS default, Electron stays the Windows 11 path, and the
+Electron/web fallback remains available. CPUI is an **explicitly
+selectable** path — it never becomes the silent default, and a CPUI
+launch is never counted as a GPUI/Electron success.
+
+Full CPUI migration — every plugin surface, every Pen frame — is a
+multi-release program (#1381) and is **not** part of this release.
+
+## Shipped paths
+
+| OS | Path | Role in 0.10.0 |
+| --- | --- | --- |
+| macOS arm64 | GPUI native | stable default (unchanged) |
+| macOS arm64 | Electron | explicit opt-in / recovery path |
+| macOS arm64 | **CPUI** | **explicit opt-in — the 0.10.0 feature unit** |
+| Windows 11 | Electron | stable (unchanged) |
+| Windows 11 | CPUI | included only with same-candidate evidence; otherwise deferred |
+| macOS Intel | — | unverified (no device) |
+
+## Measured baseline (pre-freeze, not candidate proof)
+
+Spawn-anchored startup measurements recorded during R1 (`e48190dc`,
+clean re-measurement under #1083/#1089/#1099):
 
 | Path | Host | spawn → operable | 5 s contract |
 | --- | --- | --- | --- |
-| Electron (packaged) | Windows 11 | **1,077–2,001 ms** | **PASS** |
-| Electron (packaged) | macOS arm64 | **3,818 ms** | **PASS** |
-| GPUI native | macOS arm64 | **1,863 ms** | **PASS** |
-| CPUI native | macOS arm64 | **185 ms** | **PASS** |
+| Electron (packaged) | Windows 11 | 1,077–2,001 ms | PASS |
+| Electron (packaged) | macOS arm64 | 3,818 ms | PASS |
+| GPUI native | macOS arm64 | 1,863 ms | PASS |
+| CPUI native | macOS arm64 | 185 ms | PASS |
 
-An earlier draft recorded the Windows leg as unmeasured and the macOS
-Electron leg as a 17,334 ms failure. Both were environmental, not
-product defects: the Windows figure was contaminated by a zombie app
-instance holding the profile storage lock (~5 s stall on first
-`localStorage` access — issue #1099), and the macOS figure was
-recorded at loadavg ~50. Clean re-measurement on `1081-release`
-(issues #1083, #1090; evidence `docs/design/evidence/tui-parity/652faf12/`
-and `docs/design/evidence/rc-1081/windows-corpus-1089/`) passes the
-contract on both shipping OSes. The Windows corpus legs
-(`seed`/`gui`/`seed-workflow`/`workflow --side gui`) also pass on real
-Windows 11 hardware.
+All shipped paths are re-measured on the frozen SHA; prior PASS does
+not transfer.
 
 ## Known limitations — stated, not smoothed over
 
-- **On macOS, the Electron path is an explicit opt-in** (the native
-  GPUI shell stays the default). It meets the 5 s startup contract in
-  clean measurement (3.8 s packaged; issue #1083), but shows larger
-  variance under extreme host load.
-- **Windows corpus coverage is partial.** `seed`, `gui`,
-  `seed-workflow` and `workflow --side gui` pass on Windows 11
-  (#1089), but `tui`/`workflow --side tui` and `--side native` are
-  POSIX-only harness paths and were not run; Windows IME is likewise
-  unmeasured (clipboard is covered separately — confirmed undelivered,
-  see Terminal below). `agents.blocked.prompt` is
-  nondeterministic on Windows (real-agent timing).
-- **CPUI is a candidate, not a supported path.** No layer of the CPUI
-  layer gate is `accepted`; 14 of 16 plugin surface kinds, the settings
-  route, the settings model, and the agent organize section are
-  placeholders or unwired in the product (issue #1084). It is published
-  only as an explicit opt-in for evaluation.
-- **Plugin surfaces were non-functional between v0.9.0 and this
-  release** (issue #1082). The #1061 fix removed the legacy
-  `src/cli.ts` fallback, so installs predating the native-binary plugin
-  layout lost every plugin surface. The fallback is restored here.
+- **CPUI ships the Core workflow only.** Workspace/tab/pane operation,
+  real terminal I/O (keys, IME, paste, selection, scroll, mouse),
+  agent status and prompt answers, local/remote connect, reconnect and
+  settings persistence are the contract. Dedicated plugin surfaces
+  (Projects, Git/Worktrees, Conversations, Handoffs, Artifacts,
+  Checkpoints, Usage, Automations, Controls, MCP, Secrets, TextGen)
+  remain on their existing paths and are **not** part of the CPUI
+  surface in this release.
+- **CPUI is explicit opt-in.** Install it deliberately; the default
+  macOS path is unchanged.
+- **Windows CPUI is conditional.** It joins 0.10.0 only if the same
+  candidate carries the core contracts plus managed
+  install/update/rollback evidence on real Windows hardware; otherwise
+  it is deferred and Windows stays on Electron.
+- **OSC 52 clipboard writes and BEL bells are not delivered
+  end-to-end** in this release: herdr consumes them in its own emulator
+  and forwards them only to foreground ClientShell clients, which the
+  hoxay terminal attach path never becomes (hoxay#1101,
+  herdrdev/herdr#6381). The client-side handlers landed in #938 and
+  activate once herdr routes the events to attach clients.
+- **Plugin surfaces were non-functional between v0.9.0 and the
+  intermediate train** (issue #1082). The #1061 fix removed the legacy
+  `src/cli.ts` fallback; the fallback is restored on this train.
+- **Windows corpus coverage is partial.** IME is unmeasured on real
+  Windows; `tui`/`native` corpus legs are POSIX-only; clipboard delivery
+  is covered by the OSC 52 limitation above.
 - **macOS Intel is unverified.**
-- **Windows coverage is partial.** The corpus fixture's POSIX-only
-  commands were made platform-aware and the Windows legs now pass
-  (#1089); the earlier CDP-bind failure did not reproduce (#1090).
-  Windows IME remains unmeasured (clipboard confirmed undelivered —
-  see Terminal below), and the `tui`/`native`
-  corpus legs are POSIX-only.
-- **Soak coverage is complete for the shipped surfaces.** 600 s soaks
-  passed on macOS for the packaged Electron app (76/76 —
-  `docs/design/evidence/rc-1081/soak-gui-d7850d48/`), the native GPUI
-  path (`06_native_soak_report.json`), and the herdr TUI baseline
-  (117/117 — `soak-tui-449e6034/`), and on Windows 11 for the packaged
-  Electron app (119/119 — `soak-gui-win-46a54db1/`). Remote/SSH legs
-  passed on macOS for both hosts: Electron (`remote-ssh-leg-238def27/`)
-  and the native GPUI bridge path (`remote-ssh-leg-native/`).
-  No managed install → update → rollback leg, and no real-OS IME
-  verification were run for this candidate. The full list is in
-  `docs/design/evidence/rc-1081/manifest.json` → `not_verified`.
+- Final per-path verdicts, the frozen SHA and the explicit not-verified
+  list land at R5/R6 in `docs/design/evidence/`.
 
-## User-visible changes since v0.9.0
+## User-visible changes since v0.9.0 (core-relevant)
 
-### Agent and session surfaces
+### CPUI Core workflow (new opt-in path)
+
+- Real CPUI window shell: sidebar, workspace header/tab strip,
+  multi-pane canvas, docked panels and overlay menus (#1014/#1015).
+- Terminal: cell-grid rendering, ordered keyboard/paste input (#938),
+  selection/copy/paste, scrollback, mouse, attach/resize/mirror.
+- Workspace/tab/pane create/select/move/split/zoom/close; agent status,
+  intervention and prompt answers via the prompt-answer API.
+- Local/remote connect, herdr auto-start, reconnect without losing
+  settings, drafts or running sessions.
+
+### Agent and session surfaces (existing paths)
 
 - **Agent details** is a docked right-panel surface, replacing the
   PaneDetails dialog on local entry points (#922).
-- **Sessions** is a new plugin-backed right-panel tab with close and
-  fork mutations, wired into the app on startup (#981, #990).
-- A second hoxay instance against the same herdr session now refuses
-  to start with a clear message instead of silently fighting the first
-  one for the operator role. The guard is keyed by the session and
-  shared across the Electron and native backends and across install
-  profiles (#1085).
+- **Sessions** is a plugin-backed right-panel tab with close and fork
+  mutations (#981, #990).
+- A second hoxay instance against the same herdr session refuses to
+  start with a clear message instead of silently fighting for the
+  operator role (#1085).
 
 ### Plugins
 
-- Plugin CLIs are executed as `<plugin_root>/bin/<name> <command>`
-  instead of `bun run src/cli.ts <command>` (#1061) — the published
-  plugin layout is a native binary since ADR-0035/0037.
-- **This release also restores the legacy `src/cli.ts` fallback** for
-  installs that still carry the TypeScript layout (#1082). Without it,
-  every capability probe fails and all plugin surfaces report
-  unavailable for those installs. The Electron host carries the
-  fallback; the native (GPUI) host's equivalent fix is in review
-  (PR #1100, pending scope approval).
-- Plugin contract reads are TTL-cached and single-flighted (#424);
-  contract documents declare their own read/mutation split.
+- Plugin CLIs execute as `<plugin_root>/bin/<name> <command>` (#1061),
+  with the legacy `src/cli.ts` fallback restored for older installs
+  (#1082).
+- Plugin contract reads are TTL-cached and single-flighted (#424).
 
-### Terminal
+### Terminal (existing paths)
 
-- OSC 52 clipboard writes and BEL bells are **not delivered end-to-end**
-  in this release: herdr consumes them in its own emulator and forwards
-  them only to foreground ClientShell clients, which the hoxay terminal
-  attach path never becomes (hoxay#1101, herdrdev/herdr#6381). The
-  client-side handlers landed in #938 and activate once herdr routes the
-  events to attach clients.
 - Mouse-button edges and raw modifiers are honoured for terminal SGR
   sequences (#908).
 - Terminal diagnostics are included in forensics stall dumps (#1047).
 
 ### Reliability
 
-- Pane focus chords (⌘/Ctrl+Alt + Arrow), splits, zoom, swap and the
-  command-menu pane actions now resolve their target against herdr's
-  live focus instead of the last-rendered snapshot, so rapid successive
-  actions can no longer aim from a stale pane (#1081).
+- Pane focus chords, splits, zoom, swap and command-menu pane actions
+  resolve against herdr's live focus, not a stale snapshot (#1081).
 - "Rename tab" from the pane-actions menu no longer cancels itself
-  before the inline field appears (#1081).
+  (#1081).
 
 ### Windows
 
-- The hidden caption and app-drawn window controls are in place, with
-  theme-following caption colors (#1014).
-- The Windows named-pipe transport uses overlapped I/O (#1047).
-- The native Windows bundle ships its runtime DLLs (#1014).
-
-### Packaging and install
-
-- The README now states the real per-OS backend matrix and the flavor
-  switching model, instead of describing Electron as the only
-  distribution form (this release).
-- The install flavor is recorded and update/rollback follow it, so an
-  update never silently switches backends.
+- Hidden caption and app-drawn window controls with theme-following
+  colors (#1014); overlapped-I/O named-pipe transport (#1047); native
+  bundle ships its runtime DLLs (#1014).
 
 ## Install
 
 ```bash
 # macOS — the native (GPUI) shell is the default
-rebuildup/pc-setup/components/hoxay/install.sh
+rebuildup/pc-setup/hoxay/lifecycle/install.sh
 
 # macOS — explicit Electron fallback
-rebuildup/pc-setup/components/hoxay/install.sh --flavor electron
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor electron
+
+# macOS — explicit CPUI Core workflow path (0.10.0 feature unit)
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor cpui
 ```
 
 ```powershell
@@ -157,5 +154,8 @@ rebuildup/pc-setup\components\hoxay\install.ps1
 
 ## Verification
 
-`docs/design/evidence/rc-1081/` — the captures, the machine-readable
-manifest, and the explicit list of what was **not** verified.
+`docs/design/evidence/` — the frozen-SHA captures, the machine-readable
+manifest, and the explicit list of what was **not** verified. RC
+verification (install/launch/update/rollback, spawn→operable,
+operation response, soak, real OS IME, visual review, existing-path
+regression) runs on the frozen candidate SHA per `docs/release-spec.md`.
