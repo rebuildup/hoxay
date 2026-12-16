@@ -1,0 +1,8 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "right-panel/structure: edge-measure + ascii-art: Pen tab bar right cluster x1320-1440 empty; product renders '+' add + 'Hide panel' + always-painted chip x — extra chrome vs Pen frame mismatch (extra tab-bar controls vs Pen oEOh5/aP21x exports — adjudication filed as #1511)",
+    "panel-tab-bar/structure: independent vision review + pixel census: Pen shows chips only (right cluster empty/~1 small button in aP21x); product shows + add, Hide panel, always-painted x, overflow chevrons when strip overflows — structural divergence mismatch (request-changes finding confirmed by measurement; adjudication #1511)",
+    "add-surface/component-state: pixel census: Pen oEOh5 right cluster empty at add-surface slot; product renders '+' button — divergence covered by panel-tab-bar/structure mismatch mismatch (see #1511)"
+  ]
+}
