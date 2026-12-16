@@ -167,3 +167,17 @@ spans where the distance to the rounded edge cannot vary along the row.
 blends the difference between the outer shape and the inset shape in one
 pass, preserving the existing fill and continuous corners when the
 stroke is translucent.
+
+## hoxay patch — Windows CJK Ext-B system fallback (issue #1341)
+
+`text/font/candidates/windows.rs`: `font_for_char` gains a CJK Unified
+Ideographs Extension B arm (`U+20000..=U+2A6DF`) returning
+`simsunb.ttf`/`mingliub.ttc`. The Windows fallback chain (msyh.ttc,
+simsun.ttc, segoeui, arial, seguisym, seguiemj) covers none of Ext-B —
+simsun.ttc carries zero Ext-B codepoints — so every Ext-B scalar
+rendered as .notdef on Windows while macOS found a system font via
+CoreText. `simsunb.ttf` (SimSun-ExtB, ~42.7k Ext-B codepoints) and
+`mingliub.ttc` ship with Windows and are picked first-present, same as
+the other script arms. CJK Compatibility Ideographs Supplement
+(`U+2F800..=U+2FA1F`) remains uncovered — neither companion font
+carries it.
