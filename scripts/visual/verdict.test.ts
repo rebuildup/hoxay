@@ -221,6 +221,116 @@ describe("classifyVerdict", () => {
     i.evidence.push({ region: "undeclared", axis: "image", method: "x", basis: "pen", result: "match" });
     expect(classifyVerdict(i).verdict).toBe("invalid-spec");
   });
+
+  // #1494: OS-owned chrome hue allowance — conditional, proof-bound,
+  // review-gated; never a substitute for literal Pen RGB elsewhere.
+  const OS_CONTROL = {
+    osBuild: "25G83",
+    appearance: "dark" as const,
+    active: true,
+    productHue: [136, 136, 136] as [number, number, number],
+    standardCaptureSha256: "9".repeat(64),
+    standardHue: [136, 136, 136] as [number, number, number],
+  };
+
+  function hueInput(): VerdictInput {
+    const i = input();
+    i.regions.push({
+      name: "capsule", basis: "pen-node", penNode: "O5yrr",
+      axes: ["material"], requiresReview: true,
+      osOwnedHue: { control: "traffic-lights", platform: "macos", axes: ["material"] },
+    });
+    i.evidence.push({
+      region: "capsule", axis: "material", method: "standard-control-compare",
+      basis: "pen", result: "match", independentReview: true,
+      osOwnedHueMatch: true, osControl: { ...OS_CONTROL },
+    });
+    return i;
+  }
+
+  test("accepts an OS-owned hue match backed by standard-control proof", () => {
+    expect(classifyVerdict(hueInput()).verdict).toBe("accept");
+  });
+
+  test("literal Pen match on the same axis still accepts without the allowance", () => {
+    const i = hueInput();
+    const e = i.evidence.find((item) => item.region === "capsule")!;
+    delete e.osOwnedHueMatch;
+    delete e.osControl;
+    expect(classifyVerdict(i).verdict).toBe("accept");
+  });
+
+  test("osOwnedHueMatch without osControl proof fails closed", () => {
+    const i = hueInput();
+    delete i.evidence.find((item) => item.region === "capsule")!.osControl;
+    const { verdict, reasons } = classifyVerdict(i);
+    expect(verdict).toBe("invalid-spec");
+    expect(reasons.join(" ")).toContain("osControl proof");
+  });
+
+  test("osOwnedHueMatch requires independent review and a match result", () => {
+    for (const mutate of [
+      (e: VerdictInput["evidence"][number]) => { e.independentReview = false; },
+      (e: VerdictInput["evidence"][number]) => { e.result = "mismatch"; },
+      (e: VerdictInput["evidence"][number]) => { e.basis = "electron"; },
+    ]) {
+      const i = hueInput();
+      mutate(i.evidence.find((item) => item.region === "capsule")!);
+      expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+    }
+  });
+
+  test("osOwnedHueMatch is rejected where the region declares no allowance", () => {
+    const i = hueInput();
+    i.regions.find((r) => r.name === "capsule")!.osOwnedHue = undefined;
+    expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+
+    const j = hueInput();
+    j.regions.find((r) => r.name === "capsule")!.osOwnedHue!.axes = ["token"];
+    expect(classifyVerdict(j).verdict).toBe("invalid-spec");
+  });
+
+  test("osControl proof without an osOwnedHueMatch claim is rejected", () => {
+    const i = hueInput();
+    const e = i.evidence.find((item) => item.region === "capsule")!;
+    delete e.osOwnedHueMatch;
+    expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+  });
+
+  test("osOwnedHue declaration requires review and hue-scoped axes", () => {
+    const i = hueInput();
+    i.regions.find((r) => r.name === "capsule")!.requiresReview = false;
+    expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+
+    const j = hueInput();
+    // @ts-expect-error — geometry can never be hue-justified
+    j.regions.find((r) => r.name === "capsule")!.osOwnedHue!.axes = ["geometry"];
+    expect(classifyVerdict(j).verdict).toBe("invalid-spec");
+  });
+
+  test("osControl proof must record identical OS state and valid fields", () => {
+    for (const mutate of [
+      (p: typeof OS_CONTROL) => { p.active = false; },
+      (p: typeof OS_CONTROL) => { (p as { appearance: string }).appearance = "light"; },
+      (p: typeof OS_CONTROL) => { p.osBuild = ""; },
+      (p: typeof OS_CONTROL) => { p.standardCaptureSha256 = "not-a-digest"; },
+      (p: typeof OS_CONTROL) => { p.productHue = [300, 0, 0] as [number, number, number]; },
+    ]) {
+      const i = hueInput();
+      const e = i.evidence.find((item) => item.region === "capsule")!;
+      e.osControl = { ...OS_CONTROL };
+      mutate(e.osControl);
+      expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+    }
+  });
+
+  test("a hue divergence from the standard control rejects as a real defect", () => {
+    const i = hueInput();
+    i.evidence.find((item) => item.region === "capsule")!.osControl!.standardHue = [255, 0, 0];
+    const { verdict, reasons } = classifyVerdict(i);
+    expect(verdict).toBe("reject-mismatch");
+    expect(reasons[0]).toContain("OS-owned hue");
+  });
 });
 
 // These are artifact-binding tests. The sample bytes carry no product verdict.
