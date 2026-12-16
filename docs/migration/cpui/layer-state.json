@@ -70107,6 +70107,221 @@
           "pr": 1509
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
+      "baseBlob": "d4493381a83c34cdbf1b5b8c9e31c3641e14b864",
+      "hunkSha256": "1736eaf48216d5873e9384ff71a27f40a337b674d8dd73ee9791a3d228b5096c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/agent/inbox.ts",
+          "sha256": "88a17a24ab53c9c87f883492c6f2204267278dde4e60a81c8cd37b2a5139c0ca"
+        },
+        {
+          "path": "src/shell/agents/organize.ts",
+          "sha256": "113206b37045d7578a89a1e11ff9843658030be6cc090b3386c9c66449e8387e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical inbox organize view — #1475 fault-case proofs and test-only storage injection for the canonical organize wiring (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+        "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "pr": 1512
+      },
+      "uses": [
+        {
+          "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+          "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "pr": 1512
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
+      "baseBlob": "d4493381a83c34cdbf1b5b8c9e31c3641e14b864",
+      "hunkSha256": "329d25e6fcb57297c2f6187251170ac85c423b5ff5e5e8ae5d5cec9ae6c4b9e1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/agent/inbox.ts",
+          "sha256": "88a17a24ab53c9c87f883492c6f2204267278dde4e60a81c8cd37b2a5139c0ca"
+        },
+        {
+          "path": "src/shell/agents/organize.ts",
+          "sha256": "113206b37045d7578a89a1e11ff9843658030be6cc090b3386c9c66449e8387e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical inbox organize view — #1475 fault-case proofs and test-only storage injection for the canonical organize wiring (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+        "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "pr": 1512
+      },
+      "uses": [
+        {
+          "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+          "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "pr": 1512
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
+      "baseBlob": "d4493381a83c34cdbf1b5b8c9e31c3641e14b864",
+      "hunkSha256": "aab71a6a50e7bd6bd7efd2c482e58246037acb0bd545c199280bce07447a31a0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/agent/inbox.ts",
+          "sha256": "88a17a24ab53c9c87f883492c6f2204267278dde4e60a81c8cd37b2a5139c0ca"
+        },
+        {
+          "path": "src/shell/agents/organize.ts",
+          "sha256": "113206b37045d7578a89a1e11ff9843658030be6cc090b3386c9c66449e8387e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical inbox organize view — #1475 fault-case proofs and test-only storage injection for the canonical organize wiring (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+        "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "pr": 1512
+      },
+      "uses": [
+        {
+          "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+          "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "pr": 1512
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
+      "baseBlob": "d4493381a83c34cdbf1b5b8c9e31c3641e14b864",
+      "hunkSha256": "4caa6e4c52f905d3f68ac2395f80afba7c577f82a745e577472357eb18186417",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/agent/inbox.ts",
+          "sha256": "88a17a24ab53c9c87f883492c6f2204267278dde4e60a81c8cd37b2a5139c0ca"
+        },
+        {
+          "path": "src/shell/agents/organize.ts",
+          "sha256": "113206b37045d7578a89a1e11ff9843658030be6cc090b3386c9c66449e8387e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical inbox organize view — #1475 fault-case proofs and test-only storage injection for the canonical organize wiring (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+        "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "pr": 1512
+      },
+      "uses": [
+        {
+          "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+          "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "pr": 1512
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
+      "baseBlob": "d4493381a83c34cdbf1b5b8c9e31c3641e14b864",
+      "hunkSha256": "978c3911f51fa7c1665711ac667822c9f44f9c7bd257a9b0c98a2539a2afedc8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/agent/inbox.ts",
+          "sha256": "88a17a24ab53c9c87f883492c6f2204267278dde4e60a81c8cd37b2a5139c0ca"
+        },
+        {
+          "path": "src/shell/agents/organize.ts",
+          "sha256": "113206b37045d7578a89a1e11ff9843658030be6cc090b3386c9c66449e8387e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical inbox organize view — #1475 fault-case proofs and test-only storage injection for the canonical organize wiring (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+        "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+        "pr": 1512
+      },
+      "uses": [
+        {
+          "base": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "head": "8ee4b87a341b10068fe418818ee5ec8d8f770c1d",
+          "mergeBase": "ca7d7be3855cc9ef5c8f9bc4f9f4d1ea2664cdb0",
+          "pr": 1512
+        }
+      ]
     }
   ],
   "quarantine": {
