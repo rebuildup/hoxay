@@ -19,7 +19,12 @@
  *                masked arbitrarily
  *   evidence   — per-region measured results; `basis: "pen"` evidence
  *                is required for acceptance, `basis: "electron"` is
- *                diagnostic only
+ *                diagnostic only. A region may declare `osOwnedHue`
+ *                (#1494): on the listed axes a match may rely on
+ *                `osControl` proof that the OS-painted standard window
+ *                control hue equals the platform's own control under
+ *                identical OS build/appearance/active state — never a
+ *                substitute for literal Pen RGB anywhere else.
  *
  * The CLI checks the reviewed scenario and actual image bytes before
  * classifying evidence for the committed Pen exports.
@@ -38,6 +43,51 @@ export type EvidenceResult = "match" | "mismatch" | "unmeasured";
 export const ALLOWED_MASKS = ["os-chrome", "demo-text", "window-shadow"] as const;
 export type AllowedMask = (typeof ALLOWED_MASKS)[number];
 
+/**
+ * Axes an OS-owned hue allowance (#1494) may cover. Hue is a
+ * color/material property: geometry, structure, component-state and
+ * review can never be justified by it.
+ */
+const OS_HUE_AXES: ReadonlySet<string> = new Set(["material", "token", "image"]);
+
+/**
+ * Declares that a region contains standard OS-rendered window controls
+ * whose fill/hue is painted by the OS, not the app (#1494). On the
+ * listed axes a "match" may then be justified by `osControl` proof —
+ * equality with the platform's own standard control under identical OS
+ * build, appearance and active state — instead of literal Pen RGB.
+ * Requires `requiresReview`: the allowance is never self-certified.
+ */
+export interface OsOwnedHue {
+  /** The OS-drawn control whose hue is exempted. */
+  control: "traffic-lights";
+  /** Only macOS standard window controls qualify today. */
+  platform: "macos";
+  /** Axes where the hue allowance may apply. */
+  axes: Axis[];
+}
+
+/**
+ * Falsifiable proof for an OS-owned hue match (#1494): the measured
+ * control hue in the product capture equals the hue measured in a
+ * standard-control reference capture taken on the same machine, OS
+ * build, appearance and active state.
+ */
+export interface OsControlProof {
+  /** OS build identifier (e.g. `sw_vers -buildVersion`). */
+  osBuild: string;
+  /** Effective OS appearance at capture; must equal the scenario theme. */
+  appearance: "dark" | "light";
+  /** The captured window was the active/key window. */
+  active: boolean;
+  /** Measured sRGB hue of the control in the product capture. */
+  productHue: [number, number, number];
+  /** sha256 of the standard-control reference capture. */
+  standardCaptureSha256: string;
+  /** Measured sRGB hue of the same control in the standard reference. */
+  standardHue: [number, number, number];
+}
+
 export interface RegionSpec {
   name: string;
   basis: RegionBasis;
@@ -48,6 +98,8 @@ export interface RegionSpec {
   mask?: AllowedMask;
   /** Requires an independent visual-review evidence item to accept. */
   requiresReview?: boolean;
+  /** OS-owned chrome hue allowance (#1494); see OsOwnedHue. */
+  osOwnedHue?: OsOwnedHue;
 }
 
 export interface RegionEvidence {
@@ -59,6 +111,10 @@ export interface RegionEvidence {
   /** Set only by the independent visual reviewer, never by automation. */
   independentReview?: boolean;
   detail?: string;
+  /** True when this match relies on the region's osOwnedHue allowance. */
+  osOwnedHueMatch?: boolean;
+  /** Required proof whenever osOwnedHueMatch is claimed. */
+  osControl?: OsControlProof;
 }
 
 export interface PenBinding {
@@ -125,6 +181,39 @@ const AXES: ReadonlySet<string> = new Set(["geometry", "token", "structure", "im
 const BASES: ReadonlySet<string> = new Set(["pen-node", "contract"]);
 const RESULTS: ReadonlySet<string> = new Set(["match", "mismatch", "unmeasured"]);
 
+function isHue(value: unknown): value is [number, number, number] {
+  return Array.isArray(value) && value.length === 3 &&
+    value.every((c) => Number.isInteger(c) && c >= 0 && c <= 255);
+}
+
+function validateOsControl(
+  proof: OsControlProof,
+  theme: "dark" | "light" | undefined,
+  errors: string[],
+  label: string,
+): void {
+  if (!proof || typeof proof !== "object") {
+    errors.push(`evidence ${label}: osControl proof missing`);
+    return;
+  }
+  if (typeof proof.osBuild !== "string" || !proof.osBuild) {
+    errors.push(`evidence ${label}: osControl.osBuild missing`);
+  }
+  if (proof.appearance !== "dark" && proof.appearance !== "light") {
+    errors.push(`evidence ${label}: osControl.appearance invalid`);
+  } else if (theme !== undefined && proof.appearance !== theme) {
+    errors.push(`evidence ${label}: osControl.appearance ${proof.appearance} != scenario theme ${theme}`);
+  }
+  if (proof.active !== true) {
+    errors.push(`evidence ${label}: osControl.active must be true — inactive-state hue cannot claim the allowance`);
+  }
+  if (!isHue(proof.productHue)) errors.push(`evidence ${label}: osControl.productHue must be an sRGB triple`);
+  if (!isHue(proof.standardHue)) errors.push(`evidence ${label}: osControl.standardHue must be an sRGB triple`);
+  if (typeof proof.standardCaptureSha256 !== "string" || !/^[a-f0-9]{64}$/.test(proof.standardCaptureSha256)) {
+    errors.push(`evidence ${label}: osControl.standardCaptureSha256 must be a sha256 digest`);
+  }
+}
+
 function validateInput(input: VerdictInput): string[] {
   const errors: string[] = [];
   if (!input || typeof input !== "object") return ["input missing"];
@@ -160,6 +249,19 @@ function validateInput(input: VerdictInput): string[] {
     if (r.mask !== undefined && !(ALLOWED_MASKS as readonly string[]).includes(r.mask)) {
       errors.push(`region ${r.name}: mask '${r.mask}' is not a predefined mask (${ALLOWED_MASKS.join("/")})`);
     }
+    if (r.osOwnedHue !== undefined) {
+      const hue = r.osOwnedHue;
+      if (hue.control !== "traffic-lights" || hue.platform !== "macos") {
+        errors.push(`region ${r.name}: osOwnedHue only covers macOS standard traffic-light controls`);
+      }
+      if (!Array.isArray(hue.axes) || hue.axes.length === 0 ||
+          !hue.axes.every((a) => OS_HUE_AXES.has(a))) {
+        errors.push(`region ${r.name}: osOwnedHue axes must be a non-empty subset of ${[...OS_HUE_AXES].join("/")}`);
+      }
+      if (r.requiresReview !== true) {
+        errors.push(`region ${r.name}: osOwnedHue requires independent review`);
+      }
+    }
   }
   if (!Array.isArray(evidence)) errors.push("evidence must be an array");
   for (const e of Array.isArray(evidence) ? evidence : []) {
@@ -173,6 +275,30 @@ function validateInput(input: VerdictInput): string[] {
     if (typeof e.method !== "string" || !e.method) errors.push(`evidence ${e.region}/${e.axis}: method missing`);
     if (e.independentReview === true && e.basis !== "pen") {
       errors.push(`evidence ${e.region}/${e.axis}: independent review must be pen-basis`);
+    }
+    const spec = Array.isArray(regions) ? regions.find((r) => r?.name === e.region) : undefined;
+    const hueAllowed = spec?.osOwnedHue?.axes?.includes(e.axis) === true;
+    if (e.osOwnedHueMatch === true) {
+      if (e.basis !== "pen") {
+        errors.push(`evidence ${e.region}/${e.axis}: OS-owned hue allowance must be pen-basis`);
+      }
+      if (e.result !== "match") {
+        errors.push(`evidence ${e.region}/${e.axis}: OS-owned hue allowance only justifies a match`);
+      }
+      if (e.independentReview !== true) {
+        errors.push(`evidence ${e.region}/${e.axis}: OS-owned hue allowance requires independent review`);
+      }
+      if (!hueAllowed) {
+        errors.push(`evidence ${e.region}/${e.axis}: region does not declare an osOwnedHue allowance for this axis`);
+      }
+      if (e.osControl === undefined) {
+        errors.push(`evidence ${e.region}/${e.axis}: osOwnedHueMatch requires osControl proof`);
+      } else {
+        validateOsControl(e.osControl, expected?.theme, errors, `${e.region}/${e.axis}`);
+      }
+    }
+    if (e.osControl !== undefined && e.osOwnedHueMatch !== true) {
+      errors.push(`evidence ${e.region}/${e.axis}: osControl proof requires osOwnedHueMatch`);
     }
   }
   if (binding !== null && binding !== undefined) {
@@ -243,6 +369,21 @@ export function classifyVerdict(input: VerdictInput): { verdict: Verdict; reason
     return {
       verdict: "reject-mismatch",
       reasons: mismatches.map((e) => `${e.region}/${e.axis}: ${e.method} mismatch${e.detail ? ` (${e.detail})` : ""}`),
+    };
+  }
+
+  // An OS-owned hue claim whose measured hues diverge from the
+  // platform's own standard control is a real defect — the allowance
+  // covers OS-owned hue, never a product/OS-state mismatch (#1494).
+  const hueMismatches = penEvidence.filter((e) =>
+    e.osOwnedHueMatch === true && e.osControl !== undefined &&
+    isHue(e.osControl.productHue) && isHue(e.osControl.standardHue) &&
+    e.osControl.productHue.some((c, i) => c !== e.osControl!.standardHue[i]));
+  if (hueMismatches.length) {
+    return {
+      verdict: "reject-mismatch",
+      reasons: hueMismatches.map((e) =>
+        `${e.region}/${e.axis}: OS-owned hue ${JSON.stringify(e.osControl!.productHue)} != standard control ${JSON.stringify(e.osControl!.standardHue)}`),
     };
   }
 

@@ -72,6 +72,16 @@ bun scripts/visual/verdict.ts evidence.json scenario.json capture.png "$candidat
 Only `accept` exits successfully; keep `capture.png.json` beside
 the PNG. No frame subset may be cherry-picked.
 
+One bounded exception exists for OS-painted chrome (#1494): where a
+scenario region contains standard OS-rendered window controls (macOS
+`HiddenInset` traffic lights), the scenario may declare `osOwnedHue`
+and an evidence item may claim `osOwnedHueMatch` only with `osControl`
+proof — same machine, OS build, appearance and active state, measured
+hue equal to the platform's own standard control — plus independent
+review. Hue divergence from the standard control still rejects; every
+other axis and every app-drawn pixel remains bound to literal Pen
+canonical (`pen-canonical.md` §10.6, ADR-0042 amendment).
+
 Same-state product captures additionally cover, at the candidate
 SHA/OS/viewport/DPI/theme against equivalent isolated snapshot/PTY
 state (region- and element-level comparisons recorded):

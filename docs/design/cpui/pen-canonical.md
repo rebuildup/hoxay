@@ -160,7 +160,14 @@ exercises the rendered body in both themes.
 OS menu bar, desktop and taskbar pixels in Pen are **context
 references** — the app never draws them (ADR-0043 §2; #1309 fixed
 target). Demo window titles/traffic-light colors are not product
-values.
+values: on macOS the standard close/minimize/zoom controls are
+rendered and painted by AppKit inside the `HiddenInset` capsule, so
+their fill/hue is OS-owned. Pen-verdict acceptance for that hue binds
+the platform-native state — the product control must equal the same
+OS build's standard AppKit control under identical appearance and
+active state, proven by `osControl` evidence and independent review
+(#1494); it is not a license to draw substitute buttons or to mask
+the capsule.
 
 ## 7. Overlays — `Pages` overlay frames + `Mu8wz` masters
 
@@ -415,6 +422,28 @@ evidence.
    anti-self-approval mechanism. The `.pen` blob itself may be cited
    as evidence (path under `docs/design/`); its git blob SHA is the
    content identity.
+6. **OS-owned chrome hue (#1494)**: where the canonical places
+   OS-rendered standard window controls inside the product window
+   (macOS `HiddenInset` traffic lights), the OS paints their fill/hue
+   and the app cannot and must not reproduce Pen's demo RGB. A region
+   containing such controls declares `osOwnedHue` in the scenario
+   (`control`, `platform`, and the `axes` — limited to
+   `material`/`token`/`image` — the allowance may cover) with
+   `requiresReview`. An evidence item relying on the allowance sets
+   `osOwnedHueMatch: true` plus an `osControl` proof: OS build,
+   effective appearance (must equal the scenario theme), active state
+   (`active` must be true), the measured control hue in the product
+   capture, and the sha256 + measured hue of a standard-control
+   reference capture taken on the same machine under identical OS
+   state. The verdict rejects when the two hues diverge — that is a
+   product or OS-state defect, not an allowance. Geometry, structure,
+   component-state, capsule background/material/padding, control
+   count/order/coordinates/glyphs, titlebar drag/focus and every
+   close/minimize/zoom/fullscreen behavior remain bound to the
+   original contract; the allowance never covers app-drawn pixels,
+   inactive-state confusion, missing controls or any other region's
+   material FAIL. Where a compatible environment renders the colored
+   state, literal Pen RGB evidence is still accepted and preferred.
 
 ## 11. Open items
 
