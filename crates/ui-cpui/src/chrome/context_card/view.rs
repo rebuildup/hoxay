@@ -719,7 +719,7 @@ fn card_body(
     show_all_agents: bool,
     expand_toggle: &std::cell::Cell<bool>,
     menu_request: &std::cell::Cell<Option<(f32, f32)>>,
-    now_ms: u64,
+    _now_ms: u64,
 ) {
     let machine = input.machine.to_string();
     let scope = input.scope.to_string();
@@ -892,12 +892,6 @@ fn card_body(
         let scripts_key = format!("cc-show-scripts:{}", input.scope);
         let show_all_scripts: bool = ui.local(&scripts_key, || false);
         let scripts_expand = std::cell::Cell::new(false);
-        let project_id = plugin.project.as_ref().map(|p| p.id.clone());
-        let run_repo = if plugin.project.as_ref().is_some_and(|p| p.repos.len() > 1) {
-            plugin.repo_root.clone()
-        } else {
-            None
-        };
         let scripts: &[ProjectScript] = plugin.scripts.as_deref().unwrap_or(&[]);
         let visible: &[ProjectScript] = if show_all_scripts {
             scripts
@@ -922,7 +916,6 @@ fn card_body(
             },
             |ui| {
                 for script in visible {
-                    let run_name = script.name.clone();
                     ui.row()
                         .h(32.0)
                         .w_fill()

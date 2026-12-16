@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use crate::lucide::Icon;
 use cpui::{accesskit::Role, CursorIcon, IconName, Key, Sizing, Ui};
-use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot, WorkspaceInfo};
+use protocol_codec::{AgentInfo, PaneInfo, SessionSnapshot};
 use serde_json::{Number, Value};
 use state_projections::notices::{AttentionTracker, NoticeStore};
 use state_projections::{
@@ -830,16 +830,6 @@ impl ShellView {
             .and_then(|s| s.focused_workspace_id.clone())
             .unwrap_or_default();
         let scope = scope_key(&machine, &focused_workspace);
-        // `WorktreesSurface` unmount parity — the surface (and its
-        // `useState`, incl. the create-form fields in `cx.worktrees`)
-        // exists only while the right panel is open on this scope; a
-        // close or scope switch drops the host state. `right_panel`
-        // can't own this: it isn't called while closed.
-        let live_scope = if self.panel.store.get(&scope).is_open {
-            scope.as_str()
-        } else {
-            ""
-        };
         // #990 live-device proof hooks — both env-gated and inert in
         // normal runs. `HOXAY_CPUI_OPEN_SURFACE=sessions` docks the
         // sessions surface for the focused scope; `HOXAY_CPUI_
@@ -4925,15 +4915,6 @@ fn right_panel(
     // Canonical `group-hover` × reveal state from last frame's chip
     // hover — `take` resets so a pointer leaving all chips clears it;
     // each chip re-publishes below when hovered.
-    // `workspace` — the canonical `RightPanel` surface prop: the
-    // workspace this panel scope renders for, resolved from the
-    // snapshot by id.
-    let workspace = snapshot
-        .and_then(|s| s.workspaces.as_deref())
-        .and_then(|list| {
-            workspace_id
-                .and_then(|wid| list.iter().find(|w| w.workspace_id.as_deref() == Some(wid)))
-        });
     let hovered_chip = panel.panel_chip_hover.take();
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores

@@ -32,13 +32,10 @@ use crate::git::{
     GIT_REMOTE_TIMEOUT_MS,
 };
 use crate::project_scripts::{
-    classify_project_scripts_error, project_scripts_list_args, project_scripts_list_from_doc,
+    project_scripts_list_args, project_scripts_list_from_doc,
     projects_list_args,
-    projects_list_from_doc, repo_ambiguous_repo_roots, script_run_result_from_doc, ProjectScript, ProjectScriptsListResult, ProjectSummary, ProjectsCapability,
-    ProjectsCapabilityCache, ProjectsListResult, ScriptLogsResult, ScriptRun,
-    PROJECTS_PLUGIN_ID,
+    projects_list_from_doc, ProjectScript, ProjectSummary, PROJECTS_PLUGIN_ID,
 };
-use crate::projects as projects_domain;
 use crate::checkpoints::{
     checkpoints_list_args, checkpoints_list_from_doc, CheckpointEntry, CheckpointsListOpts,
     CHECKPOINTS_PLUGIN_ID,
@@ -62,45 +59,21 @@ use crate::sessions::{
     SESSIONS_CONTRACT_PREFIX, SESSIONS_PLUGIN_ID,
 };
 use crate::automations::{
-    bad_output as automations_bad_output, automations_capability_from_doc,
-    automations_list_args, automations_list_from_doc,
-    automations_runs_args,
-    automations_runs_from_doc, capability_ok as automations_capability_ok, classify_automations_error,
-    AutomationsCapabilityProbe, AutomationsMachineStatus, AutomationsRun, AutomationsRunsState, AutomationsStore,
-    AutomationsTask, AutomationsUnavailableReason, PendingAutomation, PendingAutomationKind,
-    AUTOMATIONS_PLUGIN_ID, RUNS_LIMIT,
-};
+    bad_output as automations_bad_output, automations_list_args, automations_list_from_doc,
+    capability_ok as automations_capability_ok, classify_automations_error,
+    AutomationsMachineStatus, AutomationsStore,
+    AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID, };
 use crate::conversations::{
-    capability_from_doc as conversations_capability_from_doc,
     capability_ok as conversations_capability_ok, classify_conversations_error,
     error_text as conversations_error_text,
-    sessions_args, sessions_from_doc, show_ref as model_show_ref, ConversationsEvent,
-    ConversationsMachineStatus, ConversationsSearchResult, ConversationsSession,
-    ConversationsShowPage, ConversationsShowState, ConversationsStore, ReadOptions,
-    ConversationsUnavailableReason, SessionHistory, CONVERSATIONS_PLUGIN_ID,
-    HISTORY_PAGE_LIMIT, SEARCH_PAGE_LIMIT,
-};
-use crate::secrets::{
-    capability_ok as secrets_capability_ok, classify_secrets_error,
-    error_text as secrets_error_text, secrets_capability_from_doc, secrets_inject_from_doc, secrets_resolve_from_doc, supports as secrets_supports, SecretsCapability, SecretsCapabilityCache, SecretsError,
-    SecretsInjectOptions,
-    SecretsInjectResult, SecretsMachineStatus, SecretsReachability, SecretsResolveReport,
-    SecretsStore, SecretsUnavailableReason, SECRETS_PLUGIN_ID,
-};
+    sessions_args, sessions_from_doc, ConversationsMachineStatus, ConversationsStore, ConversationsUnavailableReason, CONVERSATIONS_PLUGIN_ID,
+    };
 use crate::usage::{
-    aggregation_args, capability_from_doc as usage_capability_from_doc,
     capability_ok as usage_capability_ok, classify_usage_error, describe_usage_error,
-    divergence_from_doc, quota_args, quota_from_doc, usage_cost_from_doc, usage_report_from_doc,
-    QuotaArgs, UsageBreakdownEntry, UsageBreakdowns, UsageCacheInfo,
-    UsageCacheTokenProvider, UsageCapability, UsageCapabilityProbe, UsageCostBlock,
-    UsageCostModelRow, UsageCostReport, UsageCoverage, UsageDialog, UsageDivergenceComparison,
-    UsageDivergenceMeasured, UsageDivergenceQuota, UsageDivergenceReport, UsageErrorInfo,
-    UsageMachineStatus, UsagePricingInfo, UsageQuotaAccount, UsageQuotaHub, UsageQuotaProvider,
-    UsageQuotaReport, UsageQuotaWindow, UsageReport, UsageSource, UsageStore,
-    UsageTotals, UsageUnavailableReason, UsageUnpricedModel, USAGE_AGGREGATION_TIMEOUT_MS,
-    USAGE_PLUGIN_ID,
+    quota_args, quota_from_doc, QuotaArgs, UsageMachineStatus, UsageStore,
+    UsageUnavailableReason, USAGE_PLUGIN_ID,
 };
-use protocol_codec::{SessionSnapshot, WorktreeListEntry, WorktreeListResult, WorkspaceInfo};
+use protocol_codec::{SessionSnapshot};
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
