@@ -94,7 +94,11 @@
           "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
         }
       ],
-      "reason": "Canonical context-card placement/density math port (#1015 L1b re-acceptance)"
+      "reason": "Canonical context-card placement/density math port (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/context_card/view.rs",
@@ -144,7 +148,11 @@
           "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
         }
       ],
-      "reason": "Canonical details-card item rows port (#1015 L1b re-acceptance)"
+      "reason": "Canonical details-card item rows port (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/inbox_view.rs",
@@ -169,7 +177,11 @@
           "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
         }
       ],
-      "reason": "Canonical inbox organize view and agent-menu organize section (#1015 L1b re-acceptance)"
+      "reason": "Canonical inbox organize view and agent-menu organize section (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59430,8 +59442,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/app/product.rs",
@@ -59465,8 +59486,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/app/product.rs",
@@ -59500,8 +59530,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59602,8 +59641,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59653,8 +59701,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59704,8 +59761,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59755,8 +59821,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59806,8 +59881,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59857,8 +59941,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59908,8 +60001,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -59959,8 +60061,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60010,8 +60121,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60061,8 +60181,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60112,8 +60241,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60163,8 +60301,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60214,8 +60361,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60265,8 +60421,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60316,8 +60481,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60367,8 +60541,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60418,8 +60601,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60469,8 +60661,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60520,8 +60721,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60571,8 +60781,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60622,8 +60841,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60673,8 +60901,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60775,8 +61012,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60826,8 +61072,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/shell.rs",
@@ -60877,8 +61132,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -60916,8 +61180,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -60955,8 +61228,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -60994,8 +61276,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61033,8 +61324,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61072,8 +61372,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61111,8 +61420,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61150,8 +61468,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61189,8 +61516,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61228,8 +61564,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61267,8 +61612,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61306,8 +61660,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61345,8 +61708,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61384,8 +61756,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/chrome/sidebar.rs",
@@ -61423,8 +61804,17 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      }
     },
     {
       "path": "crates/ui-cpui/src/components/actions/switch.rs",
@@ -61574,8 +61964,16 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "foundation"
+      }
     },
     {
       "path": "crates/ui-cpui/src/infra/mount.rs",
@@ -61671,8 +62069,16 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "foundation"
+      }
     },
     {
       "path": "crates/ui-cpui/src/lib.rs",
@@ -61698,8 +62104,16 @@
           "head": "057d8931a25719a03bdb09066905254c9ef4358e",
           "mergeBase": "e9c7b8340992d11bdfa0066d7177bf6e4ca609a1",
           "pr": 1210
+        },
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
-      ]
+      ],
+      "admission": {
+        "layer": "foundation"
+      }
     },
     {
       "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
@@ -63276,6 +63690,958 @@
           "base": "4d6b01a30b6c595e2e8ae83810814a6982e92bab",
           "head": "ade7dfe8b9db62e42b14b0da354a23acc9b93b1a",
           "mergeBase": "4d6b01a30b6c595e2e8ae83810814a6982e92bab"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/context_card/view.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "14f88f4f4b3bf6666e98d1fb6fb52bf6ab0d5aa64db5d160f45775ef84fe2c29",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/overlays/PaneContextCard.tsx",
+          "sha256": "79e254b356ec552858855445ec3aa4a9b28e54250a18b1ca3d52e35abaee17f4"
+        },
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Workspace/pane context-card body; scripts-run excised, remaining actions are host lifecycle (open surface/focus), L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "f00c97d33b91e4c898e659c736ade817834ff09cefa6a5edbedc3e5695b1e457",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "8c6c8fcf748b4e6c2a94f38499d52352add695ec249c8388385ba518557649b6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "775169e763d578542b0ce204c2ef63b5b78e815fd9746622191e2a1e2d33bd22",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "f3930465166b5ce5bb9f52d1792fc82844230e258c3cc3e650217e41db2cde9d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "952d206549e532c1f8792a4765224b3240de74bb7cfd600dea1b0be2a3cb09e0",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "f4bfa1949f3a5873297b78e6f55529738bb4257c3fa84e47f7c6cf480cb92b4c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "1969d86b125f2ea8ce6fe34b3a43dc421aa1c9c8",
+      "hunkSha256": "b2e38448475f60dce3815eeef6b815bb2adda04eb0c9c8a5d88b6f7db108ddad",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/code/git.rs",
+      "baseBlob": "7ad6aa99d541ad2eaf1fa9bf96c98668cdcb08c0",
+      "hunkSha256": "33e2859314fe6128674c5f1d5ed791f77209acc461e111876d4e2b4fd105cbb9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/code/git.ts",
+          "sha256": "d7c400a37b24c80b27f512a728a028750ce5b5231ad8c9005d074db2dad9d27c"
+        },
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/overlays/PaneContextCard.tsx",
+          "sha256": "79e254b356ec552858855445ec3aa4a9b28e54250a18b1ca3d52e35abaee17f4"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pure PR/status doc parsers; sole consumer is context-card VC slice read. No exec/mutation; L1b lifecycle per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/platform/mcp.rs",
+      "baseBlob": "d8874cfc441538b25679a846dacf1ba19f8f3619",
+      "hunkSha256": "95b306106b6734ce8b8411e05b0967ce4bd28065de8886931df4ce9458a3ac7a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "McpStore accessors consumed by restored ensure_mcp/mcp_sync_machines lifecycle; keep-mounted panel store, L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "13d412f187241e263c0bf9e0ba216d47d1d23e50e8beb25cac84fcbc752cb882",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/code/git.ts",
+          "sha256": "d7c400a37b24c80b27f512a728a028750ce5b5231ad8c9005d074db2dad9d27c"
+        },
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Imports for retained lifecycle/card code only (git, checkpoints, project-scripts list, mcp store); dead imports removed, L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "746f87073914b56229fb0db5b16721760d29f8de693e2b16ff5eb6224187169f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/plugins/activity/automations.ts",
+          "sha256": "833be2e7410436198466105f5aae333ba1f7893b24b161f5989137778ef99599"
+        },
+        {
+          "path": "src/shell/plugins/agent/conversations.ts",
+          "sha256": "8fdd1eab68b2fe91d12b46329cc7c6891343c4e84330d7721dd92019cdb1ba09"
+        },
+        {
+          "path": "src/shell/plugins/platform/usage.ts",
+          "sha256": "d56db8407d5fbbd0072cab32225746c054514a2b0873ee8ae20f70a219250748"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Imports for restored automations/conversations/usage store refresh only (list/sessions/quota); secrets/dialog/run/cost imports excised, L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "51d75db9ae793a9a9b33c454422ffae22748cda995c3008d53e5302c2e41a9b5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/platform/usage.ts",
+          "sha256": "d56db8407d5fbbd0072cab32225746c054514a2b0873ee8ae20f70a219250748"
+        },
+        {
+          "path": "src/shell/plugins/activity/automations.ts",
+          "sha256": "833be2e7410436198466105f5aae333ba1f7893b24b161f5989137778ef99599"
+        },
+        {
+          "path": "src/shell/plugins/agent/conversations.ts",
+          "sha256": "8fdd1eab68b2fe91d12b46329cc7c6891343c4e84330d7721dd92019cdb1ba09"
+        },
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "PendingCall refresh/read variants (plugin_list→capability→quota/list/sessions) + context-card slice cache; panel host/store lifecycle, L1b per C5. No mutation variants.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "0a1dae4acfca15a6650be97e91413a6091c470e7e8ea1c2de6b1c32b14b6cec1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Blank-lines-only hunk; no executable content.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "d32dd66c53824e1cb95a0fea0f49bf0dfbef1c2056a2d226bf0d5971ac0b5515",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/platform/usage.ts",
+          "sha256": "d56db8407d5fbbd0072cab32225746c054514a2b0873ee8ae20f70a219250748"
+        },
+        {
+          "path": "src/shell/plugins/activity/automations.ts",
+          "sha256": "833be2e7410436198466105f5aae333ba1f7893b24b161f5989137778ef99599"
+        },
+        {
+          "path": "src/shell/plugins/agent/conversations.ts",
+          "sha256": "8fdd1eab68b2fe91d12b46329cc7c6891343c4e84330d7721dd92019cdb1ba09"
+        },
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "SurfaceDataHost store fields/accessors + card slice cache; driven every frame by shell keep-mounted pump (ensure/sync restored), L1b per C5. No dialog fields.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "3e4bbd0489fb358cb7e28608d16d3c7aa9da3343921f8d8b4c2e20455de61964",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/platform/usage.ts",
+          "sha256": "d56db8407d5fbbd0072cab32225746c054514a2b0873ee8ae20f70a219250748"
+        },
+        {
+          "path": "src/shell/plugins/activity/automations.ts",
+          "sha256": "833be2e7410436198466105f5aae333ba1f7893b24b161f5989137778ef99599"
+        },
+        {
+          "path": "src/shell/plugins/agent/conversations.ts",
+          "sha256": "8fdd1eab68b2fe91d12b46329cc7c6891343c4e84330d7721dd92019cdb1ba09"
+        },
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "rpc_result dispatch for store refresh chains + card slices only; host lifecycle, L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "b34e605f007342a45bb0baa86a97ea3ad9c9a7b570be2af6fe13f005e07a106d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Comment-only section-banner hunk in SurfaceDataHost impl; no executable content.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "43b5af67b0c74bac77036151ac3cd7e8238b643a7925dad15f6ff697ec954d51",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/platform/usage.ts",
+          "sha256": "d56db8407d5fbbd0072cab32225746c054514a2b0873ee8ae20f70a219250748"
+        },
+        {
+          "path": "src/shell/plugins/activity/automations.ts",
+          "sha256": "833be2e7410436198466105f5aae333ba1f7893b24b161f5989137778ef99599"
+        },
+        {
+          "path": "src/shell/plugins/agent/conversations.ts",
+          "sha256": "8fdd1eab68b2fe91d12b46329cc7c6891343c4e84330d7721dd92019cdb1ba09"
+        },
+        {
+          "path": "src/shell/plugins/platform/mcp.ts",
+          "sha256": "d2dfba4771bfc34d4a51edf9a949f54261fec8f3a5504169efa5a7d96fc81548"
+        },
+        {
+          "path": "src/shell/plugins/agent/sessions.ts",
+          "sha256": "ca9a9df18e9f816bca486036f4d03689705d91b3a2d8c35c43d7969e3169e46e"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "ensure_*/sync_machines/refresh handlers for retained stores + context-card slice reads; all plugin_calls are reads, no action/props/dialog/mutation machinery. Panel host/store lifecycle, L1b per C5.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "b941dbd10577f0858b496dc4281a1c1b914e411850d2c2a461ec6d683a0ecb94",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Comment-only section banners; no executable content.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/plugins/surface_data.rs",
+      "baseBlob": "1cff878e9f7c7787ca933de78622c36d7fac4b00",
+      "hunkSha256": "5606da03c6fcfc7739768cff44e5d904f4cd90fe6e56787fd8638a197e59cb1d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/cards/useContextCardData.ts",
+          "sha256": "d11b5f9cacb2798759a2182b8ec802c0c3145e7108cbd5598527b7e800448fff"
+        },
+        {
+          "path": "src/shell/plugins/code/git.ts",
+          "sha256": "d7c400a37b24c80b27f512a728a028750ce5b5231ad8c9005d074db2dad9d27c"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "6372b65968db3b18171437571bca36b149564cab8f9d48e2f4d4ba45a9ed5083"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Unit tests for context-card git/slice lifecycle only.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+        "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+        "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
+      },
+      "uses": [
+        {
+          "base": "dbac58b8258ba663b81b602fd44c5418a5e81c8b",
+          "head": "e1da4002e81adfdb530d5d208f9490a3ba0a14fb",
+          "mergeBase": "d3f6c3974aa5b3649acb25f55ebab7108a7edeb3"
         }
       ]
     }
