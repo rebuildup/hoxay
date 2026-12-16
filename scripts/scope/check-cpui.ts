@@ -63,6 +63,20 @@ export type InstallProvenance = {
   /** Reference to the independent review that authorized the install. */
   review?: string;
 };
+/**
+ * Which layer contract admits an approved change (#1071 2026-12-16
+ * P0). Provenance binds *what* was reviewed; admission binds *whether*
+ * the reviewed scope is permitted while its owning layer is not
+ * frozen — an exact-hunk `canonical-layout` approval alone never
+ * admits frozen L4/L5 surface content or plugin command/mutation
+ * wiring. `layer` is a layer id (`L0`–`L5`) or `foundation` for
+ * cross-cutting engine/bridge/test work no single product layer
+ * owns. Records installed before this contract carry no tag; they
+ * stay valid only outside frozen-scope paths (see
+ * `FROZEN_SCOPE_PATH`), and every new install must carry one.
+ */
+export type Admission = { layer: string; issue?: number };
+const ADMISSION_LAYERS = [...LAYERS, "foundation"] as const;
 export type Approval = {
   path: string;
   baseBlob: string;
@@ -71,6 +85,7 @@ export type Approval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  admission?: Admission;
   /**
    * Every reviewed install whose candidate legitimately consumes this
    * exact approval key (#1144 2026-12-13). A shared hunk/blob approved
@@ -99,6 +114,7 @@ export type ContentApproval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  admission?: Admission;
   /** Same shared-usage contract as `Approval.uses` (#1144). */
   uses?: InstallProvenance[];
 };
@@ -163,6 +179,20 @@ export const digest = (text: string) => createHash("sha256").update(text).digest
 const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?:-render)?\/|spikes\/cpui\/)/.test(path)
   || /(^|\/)Cargo\.(toml|lock)$/.test(path) || path.startsWith(".cargo/")
   || (path.endsWith(".rs") && !path.startsWith("crates/herdr-ui/"));
+/**
+ * Paths whose entire purpose is frozen L4/L5 scope: ported surface
+ * components and per-plugin surface data stores (#908 2026-12-15/16 —
+ * surface content and plugin command/mutation wiring wait for the
+ * owning layer's formal unfreeze). `plugins/surface_data.rs` is
+ * included even though it also hosts the L1b-adjudicated
+ * agent-details path: untagged legacy records there fail closed, and
+ * legitimate agent-details work re-earns admission-tagged approvals.
+ * Mixed files that also carry admitted L1b work (`chrome/shell.rs`,
+ * primitives, …) are deliberately NOT listed: their per-hunk
+ * admission tag is the classification, and untagged legacy records
+ * there keep pre-contract semantics.
+ */
+export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/(components\/surfaces\/|components\/worktrees_surface\.rs$|plugins\/)/;
 
 export function validateState(state: LayerState, options: { bootstrap?: boolean } = {}): string[] {
   const errors: string[] = [];
@@ -270,6 +300,20 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   };
   for (const a of state.scopeApprovals) validUses(a, `STATE_SCOPE: ${a.path}`);
   for (const a of state.contentApprovals ?? []) validUses(a, `STATE_CONTENT: ${a?.path}`);
+  // Admission tags (#1071 2026-12-16): optional on legacy records,
+  // schema-checked when present. `layer` names the contract that
+  // admits the change; `foundation` covers engine/bridge/test work no
+  // single product layer owns.
+  const validAdmission = (a: { admission?: Admission }, label: string) => {
+    if (a.admission === undefined) return;
+    const adm = a.admission;
+    if (!adm || typeof adm !== "object" || !ADMISSION_LAYERS.includes(adm.layer as (typeof ADMISSION_LAYERS)[number])
+      || (adm.issue !== undefined && (!Number.isInteger(adm.issue) || adm.issue <= 0))) {
+      errors.push(`${label}: invalid admission`);
+    }
+  };
+  for (const a of state.scopeApprovals) validAdmission(a, `STATE_SCOPE: ${a.path}`);
+  for (const a of state.contentApprovals ?? []) validAdmission(a, `STATE_CONTENT: ${a?.path}`);
   return errors;
 }
 
@@ -381,6 +425,30 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   const usedContent = new Set<ContentApproval>();
   const usedInputs = new Set<string>();
   const ZERO = "0".repeat(40);
+  /**
+   * Admission is judged separately from provenance (#1071 2026-12-16
+   * P0): a matching exact-hunk/content approval proves the change was
+   * reviewed, but only an admission tag proves the reviewed scope is
+   * permitted. A tag naming a frozen layer fails; frozen-scope paths
+   * (`FROZEN_SCOPE_PATH`) additionally reject untagged legacy records
+   * — surface content and plugin command/mutation wiring cannot ride
+   * pre-contract `canonical-layout` approvals. Untagged records on
+   * mixed files keep legacy semantics until re-installed with a tag.
+   */
+  const admissionViolation = (a: { admission?: Admission }, path: string): string | null => {
+    if (a.admission !== undefined) {
+      const layer = a.admission.layer;
+      if (layer !== "foundation" && (LAYERS as readonly string[]).includes(layer)
+        && trusted.layers[layer]?.status === "frozen") {
+        return `ADMISSION_FROZEN: ${path} admission=${layer} but ${layer} is frozen in the trusted state`;
+      }
+      return null;
+    }
+    if (FROZEN_SCOPE_PATH.test(path)) {
+      return `ADMISSION_REQUIRED: ${path} is frozen-scope (L4/L5 surface/plugin); an approval without an admission tag cannot admit it — install an admission-classified approval or wait for the owning layer's unfreeze`;
+    }
+    return null;
+  };
   const contentApproved = (change: Change) => {
     const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
     const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
@@ -391,6 +459,8 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       errors.push(`NOT_REMOVAL: ${change.path}`);
       return true;
     }
+    const violation = admissionViolation(approval, change.path);
+    if (violation !== null) errors.push(violation);
     return true;
   };
   for (const change of changes) {
@@ -425,6 +495,8 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
         if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
           errors.push(`NOT_REMOVAL: ${change.path}`);
         }
+        const violation = admissionViolation(approval, change.path);
+        if (violation !== null) errors.push(violation);
       }
     }
   }
@@ -569,12 +641,16 @@ export function mergeInstallations(
         errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
         continue;
       }
-      // Identical reviewed content on an unowned legacy record: the
-      // approval is already justified by the legacy review, so this
-      // install must not convert it into candidate-owned state — a
-      // later revoke of this candidate would otherwise delete an
-      // approval it does not solely own (#1144 2026-12-13 review).
-      if (prev.uses === undefined && prev.provenance === undefined) continue;
+      // Admission is reviewed metadata, not hunk content (#1071
+      // 2026-12-16 P0): on identical reviewed content a re-install may
+      // correct the admitting layer — including upgrading an untagged
+      // legacy record — so越境 fixes need one reviewed PR, not a
+      // revoke-then-install pair. The record stays unowned when the
+      // standing record is unowned: stamping uses/provenance onto it
+      // would let the last tracked basis' revoke delete an approval
+      // the legacy review still justifies.
+      const upgraded = { ...prev, admission: a.admission ?? prev.admission } as T;
+      if (prev.uses === undefined && prev.provenance === undefined) { byKey.set(key, upgraded); continue; }
       // Identical reviewed content: union the usage bases — the shared
       // exact key now belongs to every candidate that independently
       // approved it, and survives until the last basis is revoked.
@@ -583,7 +659,7 @@ export function mergeInstallations(
       // recorded twice for one candidate.
       const uses = effectiveUses(prev).filter((u) => !sameCandidate(u));
       uses.push(provenance);
-      byKey.set(key, withUses(prev, uses));
+      byKey.set(key, withUses(upgraded, uses));
     }
     return [...byKey.values()];
   };
