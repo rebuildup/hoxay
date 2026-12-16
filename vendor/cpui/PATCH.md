@@ -599,3 +599,24 @@ press dismisses the tooltip for the current hover/focus visit. Sidebar
 device-add controls stay available while their group owns keyboard focus.
 `Container::keyboard_button` opts these custom-layout buttons into the
 same Tab, focus ring, and Enter/Space behavior as regular CPUI buttons.
+
+Thirty-third addition — native application menubar (`src/menu.rs`,
+`src/platform/apple/menu.rs`, hoxay #1014): winit's built-in menu only
+carries the app menu (About/Services/Hide/Quit), so the standard
+Edit/View/Window menus did not exist — the Window menu was empty and
+Enter Full Screen / Minimize / Zoom had no command path. `Options`
+gains `menus: Vec<MenuSpec>`; on `resumed` the runner installs the
+spec as `NSMenu`s on `NSApp.mainMenu`, replacing winit's default.
+Items are either `MenuEntry::Native` (standard AppKit selectors via
+the responder chain) or `MenuEntry::Command` (tag-indexed into a
+`cpuiMenuCommand:` IMP injected onto the app delegate, the same
+pattern as `quit.rs`; the callback proxies an `Event::MenuCommand`
+into the runner). `MenuCommand::Shortcut` is pushed into the next
+frame's `ctx.input.shortcuts` so menu chords take exactly the
+physical-key path, with an empty committed-text entry to keep the
+keyboard input vectors index-aligned; `Fullscreen` calls `toggleFullScreen:` on the
+key window's NSWindow (native Space transition, not winit's
+borderless fullscreen); `Quit` routes through `quit_requested` so
+every window is asked first. Verified live: App/Edit/View/Window
+menus render, Enter Full Screen toggles 1440x900 ↔ 1710x1074,
+Minimize/restore round-trips, Quit exits cleanly.
