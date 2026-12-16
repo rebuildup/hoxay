@@ -70322,6 +70322,436 @@
           "pr": 1512
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "5565e0604a5e20cb2074e4493bb8f7b4f4c8855ff5bdc496a4f51eafd2f337ca",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "ab74f6f33b83fd6f9d8e3e5767efcc71d059c652821d3852a52294596c176f26",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "12b914c05c4984942af4d9f462852b5427d09148157fa365fd258742b6075ca3",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "56fcee0cab51903185a1f42a1e281aebae2243d92ae3c853fab347dc7514dde4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "dd614b12706ea417948ae67070f6cfad7eb01401316a8c13fa941af4fb5b3076",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "314b23fd689e7da5f3cc29dedeea394805443b0d01b6b70bc4792ba502fb846e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "a7db24800551b5fd23227ecd3e99b7e2deb8c24a641b5874dc4b9940d6a34b21",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "f9f0956aba7f737b24e0a2eb93efe9c70cf9ee2d8c68cee55ca282c98d19e83c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "3cf9b78f628f7b4214f3a778331e327893a85d8ad92782bff50bdf4f9f3f378c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "ee62d2c62c2fd7f3728d2b57764edc439fca23f0",
+      "hunkSha256": "6aabccbf9567f543c0450eecdabe7b362b6a3ec92299932fb3e20c02ff88199b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Pen upFke MachineFolderHeader parity — chevron after label (right collapsed / down expanded), unconditional plus+count trailing controls in Pen order, removal of dead Electron hover/focus-reveal state; independent review approved all hunks as canonical-layout (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "f84efa582937df4664652996f066d6d96e62f108",
+        "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+        "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+        "pr": 1519
+      },
+      "uses": [
+        {
+          "base": "f84efa582937df4664652996f066d6d96e62f108",
+          "head": "8961b52b3e45b8a98335951586c71710363a59a5",
+          "mergeBase": "f84efa582937df4664652996f066d6d96e62f108",
+          "pr": 1519
+        }
+      ]
     }
   ],
   "quarantine": {
