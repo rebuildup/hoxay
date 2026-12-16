@@ -1,5 +1,11 @@
 # T3 Code design-system conformance audit (issue #407)
 
+> **Status note (ADR-0043, #1309):** point-in-time audit of the
+> Electron/web leg against T3. Its lint/primitive findings still apply
+> to `src/`; for the CPUI product the visual canonical is the Pen
+> document (`../cpui/pen-canonical.md`), and T3-derived appearance
+> targets below are superseded where Pen defines the state.
+
 Audit of hoxay's UI against the pinned T3 Code upstream
 (`9cc4018c75ff4c61be8e86a6391d49a6c2d79830`, see `docs/upstream.md`),
 covering why the previous lint PASS did not demonstrate conformance, what

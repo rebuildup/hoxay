@@ -7,7 +7,7 @@ use std::sync::Arc;
 use winit::window::Window;
 
 use crate::cache::StrokeCache;
-use crate::draw::canvas::{Canvas, IRect, Scratch, Wall, unblend};
+use crate::draw::canvas::{Canvas, IRect, Scratch, Wall, blur, unblend};
 use crate::draw::frame::Pending;
 use crate::parallel;
 use crate::present::{self, Presenter};
@@ -44,6 +44,8 @@ pub struct Renderer {
     threads: usize,
     /// Declared damage in physical pixels; `None` means the whole frame.
     damage: Option<Region>,
+    /// Sampling regions that must be painted together for an active backdrop filter.
+    backdrops: Vec<IRect>,
     /// Areas changed by recent frames, `[0]` the last; `None` means everything. Buffers rotate, so
     /// a redraw must catch up on them.
     history: [Option<Region>; HISTORY],
@@ -532,6 +534,7 @@ impl Renderer {
             pending: Pending::default(),
             threads: 0,
             damage: None,
+            backdrops: Vec::new(),
             history: [None; HISTORY],
             stale: true,
             foreground: true,
@@ -774,6 +777,19 @@ impl Renderer {
         self.damage.get_or_insert(Region::EMPTY).add(area);
     }
 
+    /// Registers the visible area and logical blur radius of a backdrop filter
+    /// drawn next frame. Repaint its backdrop whenever damage touches its
+    /// sampling area, including catch-up damage on rotating buffers.
+    pub fn backdrop_blur_next_frame(&mut self, visible: Rect, radius: f32) {
+        let Some(kernel) = blur::box_radius(radius * self.scale) else {
+            return;
+        };
+        let rect = visible.to_pixels_outer(self.scale);
+        if !rect.is_empty() {
+            self.backdrops.push(blur::sample_rect(rect, kernel));
+        }
+    }
+
     /// Draws a frame and presents it (offscreen, only into the image).
     ///
     /// Fills the background and [`Self::base_next_frame`] rectangles, then calls `paint`. With
@@ -792,6 +808,7 @@ impl Renderer {
         if retained && unchanged && !self.stale {
             (self.damage, self.cover) = (None, None);
             self.base.clear();
+            self.backdrops.clear();
             return true;
         }
         let (w, h) = self.logical_size();
@@ -811,6 +828,7 @@ impl Renderer {
         let declared = self.damage.take();
         let requested = declared.filter(|_| !self.stale);
         let history = &self.history;
+        let backdrops = &self.backdrops;
         let (based, pending, threads) = (&self.base, &mut self.pending, self.threads);
         let threads_for = |pixels: usize| match threads {
             0 if pixels >= PARALLEL_PIXELS => parallel::threads(),
@@ -844,6 +862,21 @@ impl Renderer {
                 let missed = age?.checked_sub(1)? as usize;
                 for k in 0..missed {
                     region.merge(history.get(k)?.as_ref()?);
+                }
+                // Blur must sample the freshly painted backdrop, not pixels
+                // already tinted by a glass overlay in this buffer.
+                if !backdrops.is_empty() {
+                    loop {
+                        let before = region.area();
+                        for backdrop in backdrops.iter().map(|rect| rect.intersect(all)) {
+                            if region.iter().any(|rect| !rect.intersect(backdrop).is_empty()) {
+                                region.add(backdrop);
+                            }
+                        }
+                        if region.area() == before {
+                            break;
+                        }
+                    }
                 }
                 Some(region)
             });
@@ -888,6 +921,7 @@ impl Renderer {
                         background,
                         based,
                         toward: None,
+                        text_fade: None,
                         wall,
                     };
                     user(&mut frame);
@@ -932,6 +966,7 @@ impl Renderer {
                 background,
                 based,
                 toward: None,
+                text_fade: None,
                 wall,
             };
             user(&mut frame);
@@ -958,6 +993,7 @@ impl Renderer {
             }
         };
         self.base.clear();
+        self.backdrops.clear();
         if drawn {
             self.history.rotate_right(1);
             self.history[0] = requested;
@@ -1021,6 +1057,7 @@ impl Renderer {
                 based: &[],
                 pending: None,
                 toward: None,
+                text_fade: None,
                 wall: None,
             };
             paint(&mut frame);

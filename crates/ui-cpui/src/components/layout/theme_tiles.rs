@@ -15,7 +15,7 @@ use cpui::accesskit::Role;
 use cpui::{Color, Painter, Rect, Sizing, Ui};
 use serde_json::Value;
 
-use super::overlay::{prop_str, surface};
+use super::overlay::{prop_str, surface, surface_value};
 use crate::manifest::Node;
 use crate::mount::MountCx;
 
@@ -155,7 +155,11 @@ const MODES: [(&str, &str, &str); 3] = [
 
 fn tile(ui: &mut Ui<'_>, cx: &MountCx, mode: &str, label: &str, aria: &str, active: bool) {
     let t = cx.tokens;
-    surface(ui, Role::Button, aria, true, false, |ui| {
+    // The button's accessible name stays the descriptive aria (Web
+    // parity); the painted "System"/"Light"/"Dark" label rides
+    // `aria_value` so it reaches the AX text channel the story runner
+    // observes (issue #1258).
+    surface_value(ui, Role::Button, aria, label, true, false, |ui| {
         let el = ui.column().w_fill().gap(6.0).p(8.0).rounded(12.0);
         let el = if active {
             el.border(2.0, t.primary).bg(t.accent.alpha(0.3))

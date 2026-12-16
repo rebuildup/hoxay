@@ -23,6 +23,7 @@ import {
   PlugIcon,
   ServerIcon,
   MoonIcon,
+  ScalingIcon,
   PanelLeftIcon,
   SettingsIcon,
   SquarePlayIcon,
@@ -64,8 +65,10 @@ import { setAppearanceMode, type AppearanceMode } from "~/lib/prefs/theme.ts";
 import { useSidebar } from "~/components/ui/layout/sidebar.tsx";
 import { GotoDialog } from "./GotoDialog.tsx";
 import { focusPaneTerminal } from "~/lib/client/handoff.ts";
+import { jumpToLastPane, lastPaneTarget } from "~/lib/pane/previousFocus.ts";
 import { openSurface, type RightPanelSurface } from "../panels/rightPanelStore.ts";
 import { workspaceTitle } from "~/lib/model/workspace.ts";
+import { equalizePaneLayout } from "~/lib/model/paneLayout.ts";
 import { navigate, settingsHash } from "../nav/router.ts";
 import {
   callRpc,
@@ -77,6 +80,11 @@ import {
 } from "../bridge/connection.ts";
 import { machineStale, useRouteWorkspace } from "../bridge/view.ts";
 import { useWorkspaceBranchIndex } from "../git/worktrees.ts";
+import {
+  classifyGitError,
+  projectGitPaneMetadata,
+} from "../plugins/code/git.ts";
+import { pushNotice } from "../notifications/notices.ts";
 
 interface PaletteAction {
   id: string;
@@ -110,12 +118,37 @@ function paneFocusShortcut(direction: string): string {
   return isMacPlatform() ? `⌘${arrow}` : `Ctrl+Alt+${arrow}`;
 }
 
+// Pane-resize chord (issue #1264): registry `pane.resize` — ⌃⌘⇧+Arrow on
+// macOS (plain ⌃⌘+Arrow stays focus to avoid Mission Control),
+// Ctrl+Alt+Shift+Arrow elsewhere.
+function paneResizeShortcut(direction: string): string {
+  const arrow = PANE_FOCUS_ARROWS[direction] ?? "";
+  return isMacPlatform()
+    ? `⌃⌘⇧${arrow}`
+    : `Ctrl+Alt+Shift+${arrow}`;
+}
+
+// Last-pane jump chord (issue #1286): `mod`+Backquote — Meta on macOS,
+// Ctrl elsewhere, matching `matchShortcut(event, { key: "`", mod: true })`.
+function lastPaneShortcut(): string {
+  return isMacPlatform() ? "⌘`" : "Ctrl+`";
+}
+
+// Pane-equalize chord (issue #1264): registry `pane.equalize` — ⌃⌘= on
+// macOS, Ctrl+Alt+= elsewhere.
+function paneEqualizeShortcut(): string {
+  return isMacPlatform() ? "⌃⌘=" : "Ctrl+Alt+=";
+}
+
 export function CommandMenu({
   open,
   onOpenChange,
+  onOpenHelp,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opens the keyboard-shortcut help overlay (issue #1287). */
+  onOpenHelp?: () => void;
 }) {
   const bridge = useBridgeState();
   const branchIndex = useWorkspaceBranchIndex();
@@ -182,6 +215,17 @@ export function CommandMenu({
         run: () => setGotoOpen(true),
       },
     ];
+    if (onOpenHelp) {
+      list.push({
+        id: "keyboard-shortcuts",
+        label: "Keyboard shortcuts",
+        group: "Actions",
+        icon: <KeyRoundIcon className="size-4" />,
+        keywords: "help keys shortcuts overlay bindings",
+        shortcut: isMacPlatform() ? "⌘/" : "Ctrl+/",
+        run: onOpenHelp,
+      });
+    }
     if (workspace) {
       // Plugin surfaces open as docked right-panel tabs (issue #333);
       // Source Control targets the focused pane's repo.
@@ -368,6 +412,55 @@ export function CommandMenu({
             focusedPane && void callRpc(machine, "pane.zoom"),
         },
       );
+      // `rebuildup.git/project` — the TUI pane-context action "Git:
+      // project pane metadata" (issue #1267): refresh the pane's
+      // git_branch/git_changes/git_ahead_behind tokens for other herdr
+      // clients. hoxay reads `status` directly, so this is an explicit
+      // on-demand projection, never an automatic side effect.
+      if (focusedPane) {
+        const paneId = focusedPane.pane_id;
+        list.push({
+          id: "git-project-metadata",
+          label: "Git: project pane metadata",
+          group: "Actions",
+          icon: <FolderGit2Icon className="size-4" />,
+          keywords: "git branch changes ahead behind pane metadata tokens plugin project",
+          refocusPane: true,
+          run: () =>
+            void projectGitPaneMetadata(machine, paneId)
+              .then((result) => {
+                const detail = result.statusError
+                  ? `no git projection (${result.statusError})`
+                  : [
+                      result.tokens.branch,
+                      result.tokens.changes !== null
+                        ? `${result.tokens.changes} changes`
+                        : null,
+                      result.tokens.aheadBehind,
+                    ]
+                      .filter((part): part is string => part !== null)
+                      .join(" · ");
+                pushNotice(
+                  result.applied
+                    ? { kind: "info", title: "Git metadata projected", body: detail }
+                    : {
+                        kind: "error",
+                        title: "Git metadata projection failed",
+                        body:
+                          result.warnings.join(" ") ||
+                          "pane.report_metadata rejected the token write",
+                      },
+                );
+              })
+              .catch((error: unknown) => {
+                pushNotice({
+                  kind: "error",
+                  title: "Git metadata projection failed",
+                  body: classifyGitError(error).detail,
+                });
+              }),
+        });
+      }
       // Keyboard alternatives for the drag operations (issue #111):
       // tab reorder, workspace reorder within its machine, pane swap.
       // herdr `insert_index` is a pre-removal insertion point: the item
@@ -472,7 +565,59 @@ export function CommandMenu({
             run: () =>
               void callRpc(machine, "pane.focus_direction", { direction }),
           });
+          // One herdr `pane.resize` step per invocation (issue #1264);
+          // the layout_updated event carries the new snapshot.
+          list.push({
+            id: `pane-resize-${direction}`,
+            label: `Resize pane ${direction}`,
+            group: "Actions",
+            icon: <ScalingIcon className="size-4" />,
+            keywords: "pane resize split boundary size",
+            shortcut: paneResizeShortcut(direction),
+            refocusPane: true,
+            run: () =>
+              void callRpc(machine, "pane.resize", { direction }),
+          });
         }
+        // Equalize synthesizes Ghostty equalize_splits (issue #1264):
+        // layout.export -> per-split layout.set_split_ratio.
+        list.push({
+          id: "pane-equalize",
+          label: "Equalize pane sizes",
+          group: "Actions",
+          icon: <ScalingIcon className="size-4" />,
+          keywords: "pane equalize balance split sizes even",
+          shortcut: paneEqualizeShortcut(),
+          refocusPane: true,
+          run: () => {
+            const paneId = focusedPane?.pane_id;
+            if (!paneId) return;
+            void equalizePaneLayout(
+              (method, params) => callRpc(machine, method, params),
+              paneId,
+            ).catch(() =>
+              pushNotice({
+                kind: "error",
+                title: "Could not equalize pane sizes",
+              }),
+            );
+          },
+        });
+      }
+      // Last-pane jump (issue #1286): herdr's LastPane action — offered
+      // only while a valid previous pane exists, like the action's own
+      // no-op guard.
+      if (lastPaneTarget(machine)) {
+        list.push({
+          id: "pane-focus-last",
+          label: "Focus last pane",
+          group: "Actions",
+          icon: <HistoryIcon className="size-4" />,
+          keywords: "pane focus previous last mru back",
+          shortcut: lastPaneShortcut(),
+          refocusPane: true,
+          run: () => jumpToLastPane(machine),
+        });
       }
     }
 

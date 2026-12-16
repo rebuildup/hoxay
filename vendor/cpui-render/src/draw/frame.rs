@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use crate::cache::StrokeCache;
 use crate::draw::canvas::{
-    BLEND_COST, Canvas, Covered, IRect, Scratch, Stroke, Tinted, Wall, stroke_area,
+    BLEND_COST, Canvas, Covered, IRect, Scratch, Stroke, TextFade, Tinted, Wall, stroke_area,
 };
 use crate::geometry::pixel;
 use crate::parallel;
@@ -33,6 +33,7 @@ pub(crate) struct GlyphOp {
     /// `0xAARRGGBB` for monochrome glyphs, opacity (0–255) for color glyphs.
     color: u32,
     rgba: bool,
+    fade: Option<TextFade>,
 }
 
 /// Glyphs queued for parallel blending; blend them before drawing anything that overlaps.
@@ -89,6 +90,7 @@ pub struct Frame<'a> {
     pub(crate) pending: Option<&'a mut Pending>,
     /// Backdrop colors move toward and the share of the own color kept; see [`Frame::with_fade`].
     pub(crate) toward: Option<(Color, f32)>,
+    pub(crate) text_fade: Option<TextFade>,
     /// The background image layer, if any.
     pub(crate) wall: Option<Wall<'a>>,
 }
@@ -117,11 +119,7 @@ impl Frame<'_> {
         parallel::bands(lines, stride, threads, work, |first, band| {
             let mut band = Canvas::band(band, bounds.y0 as usize + first, shape);
             for op in ops {
-                if op.rgba {
-                    band.rgba(op.area, &op.data, op.color, op.clip);
-                } else {
-                    band.coverage(op.area, &op.data, op.color, op.clip);
-                }
+                band.glyph(op.area, &op.data, op.color, op.clip, op.rgba, op.fade);
             }
         });
         pending.ops.clear();
@@ -220,6 +218,26 @@ impl Frame<'_> {
         self.opacity = outer * opacity.clamp(0.0, 1.0);
         let result = paint(self);
         self.opacity = outer;
+        result
+    }
+
+    /// Applies a horizontal text opacity ramp between two logical x coordinates.
+    /// The mask preserves text opacity before `start` and reaches zero at `end`.
+    pub fn with_text_fade<R>(
+        &mut self,
+        start: f32,
+        end: f32,
+        paint: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        if !(start.is_finite() && end.is_finite() && end > start) {
+            return paint(self);
+        }
+        let outer = self.text_fade.replace(TextFade {
+            start: start * self.scale,
+            end: end * self.scale,
+        });
+        let result = paint(self);
+        self.text_fade = outer;
         result
     }
 
@@ -464,6 +482,31 @@ impl Frame<'_> {
         self.fill(rect, [radius; 4], color, clip, true);
     }
 
+    /// Fills a rounded rectangle with a top-to-bottom sRGB gradient.
+    /// Clipping changes the visible pixels without moving the color stops.
+    pub fn vertical_gradient(
+        &mut self,
+        rect: Rect,
+        radius: f32,
+        top: Color,
+        bottom: Color,
+        clip: Rect,
+    ) {
+        if rect.w <= 0.0 || rect.h <= 0.0 || (top.a <= 0.0 && bottom.a <= 0.0) {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale);
+        self.settle(area.intersect(clip));
+        self.canvas.vertical_gradient(
+            area,
+            radius * self.scale,
+            self.faded(top),
+            self.faded(bottom),
+            clip,
+        );
+    }
+
     /// Fills a rectangle; as a surface, with the background image showing through.
     fn fill(&mut self, rect: Rect, radii: [f32; 4], color: Color, clip: Rect, surface: bool) {
         let color = self.faded(color);
@@ -482,6 +525,45 @@ impl Frame<'_> {
         } else {
             self.canvas.rect(area, color.argb(), clip, None, tint);
         }
+    }
+
+    /// Paints the inner border of a rounded rectangle with its own bottom width.
+    pub fn inner_border(
+        &mut self,
+        rect: Rect,
+        radius: f32,
+        width: f32,
+        bottom: f32,
+        color: Color,
+        clip: Rect,
+    ) {
+        let color = self.faded(color);
+        if rect.w <= 0.0 || rect.h <= 0.0 || color.a <= 0.0 {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let radius = (radius * self.scale).clamp(0.0, area.max_radius());
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale);
+        self.settle(area.intersect(clip));
+        self.canvas.inner_border(
+            area, radius, (width * self.scale).max(0.0), (bottom * self.scale).max(0.0),
+            color.argb(), clip,
+        );
+    }
+
+    /// Paints a sharp inset shadow cast down from the top edge of a rounded rectangle.
+    pub fn top_inset(&mut self, rect: Rect, radius: f32, depth: f32, color: Color, clip: Rect) {
+        let color = self.faded(color);
+        if rect.w <= 0.0 || rect.h <= 0.0 || !depth.is_finite() || depth <= 0.0 || color.a <= 0.0 {
+            return;
+        }
+        let area = rect.to_pixels(self.scale);
+        let radius = (radius * self.scale).clamp(0.0, area.max_radius());
+        let depth = (depth * self.scale).min((area.y1 - area.y0) as f32);
+        let band = IRect::new(area.x0, area.y0, area.x1 - area.x0, (radius + depth).ceil() as i32);
+        let clip = clip.intersect(self.limit).to_pixels_outer(self.scale).intersect(band);
+        self.settle(area.intersect(clip));
+        self.canvas.top_inset(area, radius, depth, color.argb(), clip);
     }
 
     /// Returns the pixels the opaque rounded rectangle `rect` surely covers, so drawing beneath it
@@ -1208,11 +1290,7 @@ impl Frame<'_> {
             (false, color.argb())
         };
         let Some(pending) = self.pending.as_deref_mut() else {
-            if rgba {
-                self.canvas.rgba(area, &glyph.data, color, clip);
-            } else {
-                self.canvas.coverage(area, &glyph.data, color, clip);
-            }
+            self.canvas.glyph(area, &glyph.data, color, clip, rgba, self.text_fade);
             return;
         };
         let seen = area.intersect(clip).intersect(self.canvas.region);
@@ -1227,6 +1305,7 @@ impl Frame<'_> {
             clip,
             color,
             rgba,
+            fade: self.text_fade,
         });
         if pending.ops.len() >= PENDING_LIMIT {
             self.flush();

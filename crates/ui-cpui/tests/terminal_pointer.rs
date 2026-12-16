@@ -45,6 +45,10 @@ struct PaneRig {
     /// Tab-strip click counter — widget-level clicks must keep working
     /// while terminal pointer state is in flight.
     tab_clicks: Cell<u32>,
+    /// Index into the tab list of the last clicked tab (-1 = none) —
+    /// batched press/release must activate the widget under the press
+    /// position, not wherever the frame's pointer ended (issue #1181).
+    tab_last: Cell<i64>,
 }
 
 impl PaneRig {
@@ -54,6 +58,7 @@ impl PaneRig {
             bridge: BridgeHost::isolated_for_test(),
             shown: vec![PANE_A.to_string(), PANE_B.to_string()],
             tab_clicks: Cell::new(0),
+            tab_last: Cell::new(-1),
         }
     }
 }
@@ -70,11 +75,13 @@ impl App for PaneRig {
         let bridge = &mut self.bridge;
         let shown = self.shown.clone();
         let tab_clicks = &self.tab_clicks;
+        let tab_last = &self.tab_last;
         // Tab strip — a real widget hit target above the panes.
         ui.row().h(TAB_H).px(8.0).gap(8.0).children(|ui| {
-            for name in ["Tab A", "Tab B"] {
+            for (idx, name) in ["Tab A", "Tab B"].into_iter().enumerate() {
                 if ui.button(name).clicked() {
                     tab_clicks.set(tab_clicks.get() + 1);
+                    tab_last.set(idx as i64);
                 }
             }
         });
@@ -113,6 +120,45 @@ struct Rig {
     app: PaneRig,
 }
 
+#[test]
+fn focused_button_owns_ime_input_instead_of_terminal() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    rig.frame(Some(&|i| i.preedit.push_str("terminal")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("terminal"),
+        "positive control: the focused terminal receives composition");
+    rig.app.host.suppress_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("terminal"),
+        "transient shortcut suppression does not cancel composition");
+    rig.app.host.suppress_input = false;
+    let button = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == Role::Button && node.label() == Some("Tab A"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Tab A button");
+    let point = ((button.x0 + button.x1) as f32 / 2.0, (button.y0 + button.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text, None,
+        "moving to a control cancels the terminal's active composition");
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.frame(Some(&|i| { i.keys.push(cpui::Key::Enter); i.preedit.push_str("button"); }));
+    rig.pump(2);
+    assert_eq!(rig.app.tab_clicks.get(), 2, "pointer and Enter activate the button");
+    assert_ne!(rig.probe(PANE_A).ime_text.as_deref(), Some("button"),
+        "composition owned by a button must not reach the terminal");
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.focus(PANE_A);
+    rig.pump(2);
+    rig.frame(Some(&|i| i.preedit.push_str("returned")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("returned"),
+        "clicking the terminal restores its input");
+}
+
 impl Rig {
     fn new() -> Self {
         let fonts = cpui::FontSet::default();
@@ -130,6 +176,29 @@ impl Rig {
             self.ctx.inject_input(|input| f(input));
         }
         self.ctx.frame(&mut self.off, &mut self.app);
+    }
+
+    /// Click cell (0,0) of `pane_key` to claim host-side focus — the
+    /// product's click-to-focus route.
+    fn focus(&mut self, pane_key: &str) {
+        let (x, y) = self.cell_point(pane_key, 0, 0);
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.pressed = true;
+            i.down = true;
+        }));
+        self.frame(Some(&|i| {
+            i.pointer = Some((x, y));
+            i.released = true;
+            i.down = false;
+        }));
+        assert!(self.probe(pane_key).focused);
+    }
+
+    /// One `Shortcut::command(key)` frame + settle pumps.
+    fn shortcut(&mut self, key: char) {
+        self.frame(Some(&|i| i.shortcuts.push(cpui::Shortcut::command(key))));
+        self.pump(3);
     }
 
     fn pump(&mut self, n: usize) {
@@ -573,5 +642,491 @@ fn tab_click_works_during_terminal_drag() {
         rig.app.tab_clicks.get(),
         1,
         "tab strip click did not reach the widget"
+    );
+}
+
+#[test]
+fn terminal_font_shortcuts_remeasure_resize_and_reset_without_pty_input() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+    rig.focus(PANE_A);
+    let baseline = rig.probe(PANE_A);
+    let initial = baseline.metrics.unwrap();
+    let wire_start = baseline.outbox.len();
+
+    rig.shortcut('=');
+    let larger = rig.probe(PANE_A);
+    let metrics = larger.metrics.unwrap();
+    assert!(metrics.cell_w > initial.cell_w);
+    assert!(metrics.cell_h > initial.cell_h);
+    assert!(metrics.cols < initial.cols);
+    assert!(metrics.rows < initial.rows);
+    assert_eq!(larger.rect, baseline.rect);
+    let content = |text: &str| {
+        text.lines()
+            .map(str::trim_end)
+            .filter(|line| !line.is_empty())
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert!(!content(&baseline.visible_text).is_empty());
+    assert_eq!(
+        content(&larger.visible_text),
+        content(&baseline.visible_text)
+    );
+    let frames = &larger.outbox[wire_start..];
+    assert!(frames.iter().any(|f| f["type"] == "terminal_resize"));
+    assert!(!frames.iter().any(|f| f["type"] == "terminal_input"));
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, initial.cell_w);
+
+    rig.shortcut('-');
+    let smaller = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(smaller.cell_w, initial.cell_w);
+    assert_eq!(smaller.cell_h, initial.cell_h);
+    rig.shortcut('+');
+    assert!(rig.probe(PANE_A).metrics.unwrap().cell_w > initial.cell_w);
+    rig.shortcut('0');
+    let reset = rig.probe(PANE_A).metrics.unwrap();
+    assert_eq!(reset.cell_w, initial.cell_w);
+    assert_eq!(reset.cell_h, initial.cell_h);
+    assert_eq!((reset.cols, reset.rows), (initial.cols, initial.rows));
+}
+
+#[test]
+fn terminal_font_adjustment_is_pane_local_and_survives_hiding() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    rig.focus(PANE_A);
+    rig.shortcut('=');
+    let a_size = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.shown = vec![PANE_B.into()];
+    rig.pump(2);
+    rig.focus(PANE_B);
+    let b_size = rig.probe(PANE_B).metrics.unwrap().cell_w;
+    assert!(b_size < a_size);
+    rig.shortcut('=');
+    rig.app.shown = vec![PANE_A.into(), PANE_B.into()];
+    rig.pump(3);
+    rig.focus(PANE_A);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, a_size);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, b_size);
+    assert_eq!(rig.probe(PANE_B).metrics.unwrap().cell_w, a_size);
+}
+
+#[test]
+fn terminal_font_shortcuts_do_not_run_through_overlays_or_ime() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.app.host.overlay_open = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.overlay_open = false;
+    rig.app.host.suppress_input = true;
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+    rig.app.host.suppress_input = false;
+    rig.frame(Some(&|i| {
+        i.preedit = "composition".into();
+        i.shortcuts.push(cpui::Shortcut::command('='));
+    }));
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+}
+
+#[test]
+fn repeated_font_shortcuts_saturate_and_reset() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    let initial = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    rig.frame(Some(&|i| {
+        i.shortcuts
+            .extend((0..300).map(|_| cpui::Shortcut::command('=')));
+    }));
+    rig.pump(3);
+    let maximum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(maximum > initial);
+    rig.shortcut('=');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, maximum);
+    rig.frame(Some(&|i| {
+        i.shortcuts
+            .extend((0..300).map(|_| cpui::Shortcut::command('-')));
+    }));
+    rig.pump(3);
+    let minimum = rig.probe(PANE_A).metrics.unwrap().cell_w;
+    assert!(minimum > 0.0 && minimum < initial);
+    rig.shortcut('-');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, minimum);
+    rig.shortcut('0');
+    assert_eq!(rig.probe(PANE_A).metrics.unwrap().cell_w, initial);
+}
+
+/// Issue #1243: the find bar's host lifecycle — open seeds the saved
+/// needle and runs the engine search, a needle edit re-queries and
+/// refreshes the counter on the next frame, close clears the engine
+/// highlights while keeping the query for the next open, and step
+/// walks matches without disturbing the count.
+#[test]
+fn find_bar_open_edit_step_close_reopen() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    seed_text(&mut rig, PANE_A);
+
+    // Fresh open: empty needle, zero matches, engine query live.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(rig.app.host.find_matches(PANE_A), 0);
+
+    // Edit through the same Rc cell the bar's `ui.text_input` writes;
+    // the next `host.frame` diffs it against `applied` and re-searches.
+    {
+        let needle = rig.app.host.find_needle(PANE_A).expect("needle cell");
+        *needle.borrow_mut() = "alpha".to_string();
+    }
+    rig.pump(2);
+    let matches = rig.app.host.find_matches(PANE_A);
+    assert!(matches > 0, "expected matches for 'alpha', got {matches}");
+
+    // Enter/Shift+Enter and the ↑/↓ buttons — stepping must not error
+    // or change the reported count.
+    rig.app.host.find_step(PANE_A, "newer");
+    rig.app.host.find_step(PANE_A, "older");
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+
+    // Close clears the engine highlights; the needle survives like
+    // the Electron `searchNeedle` state.
+    rig.app.host.close_find(PANE_A);
+    assert!(!rig.app.host.find_open(PANE_A));
+    rig.pump(1);
+    assert!(
+        rig.app.host.find_needle(PANE_A).is_none(),
+        "closed bar still exposes its needle cell"
+    );
+
+    // Reopen restores the needle AND re-runs the search, so the
+    // counter and highlights are live without waiting for an edit.
+    rig.app.host.open_find(PANE_A);
+    assert!(rig.app.host.find_open(PANE_A));
+    assert_eq!(
+        rig.app
+            .host
+            .find_needle(PANE_A)
+            .expect("needle cell")
+            .borrow()
+            .as_str(),
+        "alpha"
+    );
+    rig.pump(1);
+    assert_eq!(rig.app.host.find_matches(PANE_A), matches);
+}
+
+/// Issue #1016: DECSET 1004 focus reporting — the click-to-focus
+/// model's equivalent of the Electron `.ghostty-input` focus/blur
+/// listeners. The surface emits CSI I / CSI O (3 bytes each) only on
+/// keyboard-ownership transitions, and only while the pane's program
+/// enabled mode 1004. The isolated bridge never grants the writable
+/// role, so reports queue on the observe-role egress — the probe's
+/// `egress_pending_bytes` is the pre-promotion evidence.
+#[test]
+fn focus_reporting_follows_keyboard_ownership() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    // Pane A's program enables focus reporting; B stays in the
+    // mode-1004-off default.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[?1004h")
+        .expect("feed pane data");
+    rig.pump(2);
+    let base_a = rig.probe(PANE_A).egress_pending_bytes;
+    let base_b = rig.probe(PANE_B).egress_pending_bytes;
+
+    // Nothing owns the keyboard yet — steady frames emit nothing.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Click-focus A → one focus-in report (CSI I, 3 bytes) queued.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Steady state — no repeated reports.
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 3);
+
+    // Focus moves to B → A reports blur (CSI O); B's surface never
+    // enabled 1004 so nothing queues on it.
+    rig.focus(PANE_B);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, base_a + 6);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // An overlay owns the keyboard → blur; release → focus-in. B has
+    // 1004 off so its queue never moves.
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+
+    // Same overlay cycle on the 1004 mount: +3 blur, +3 focus-in.
+    rig.focus(PANE_A);
+    rig.pump(2);
+    let focused_a = rig.probe(PANE_A).egress_pending_bytes;
+    rig.app.host.overlay_open = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 3);
+    rig.app.host.overlay_open = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 6);
+
+    let button = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+        (node.role() == Role::Button && node.label() == Some("Tab A"))
+            .then(|| node.bounds()).flatten()
+    }).expect("Tab A button");
+    let point = ((button.x0 + button.x1) as f32 / 2.0, (button.y0 + button.y1) as f32 / 2.0);
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.pressed = true; i.down = true; }));
+    rig.frame(Some(&|i| { i.pointer = Some(point); i.released = true; i.down = false; }));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 9,
+        "a focused control sends the terminal its focus-out report");
+    rig.focus(PANE_A);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "returning to the terminal sends focus-in");
+    rig.app.host.suppress_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 12,
+        "a transient app chord does not report focus loss");
+    rig.app.host.suppress_input = false;
+    rig.app.host.modal_owns_input = true;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 15,
+        "a modal reports focus-out");
+    rig.app.host.modal_owns_input = false;
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 18,
+        "closing a modal reports focus-in");
+
+    // A focused text widget (find bar input) owns the keyboard the
+    // same way — the app latches `Ui::focused_text` into
+    // `set_focused_text` during input handling because the live
+    // `editables` registry is not yet repopulated mid-render.
+    rig.app.host.set_focused_text(true);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 21);
+    rig.app.host.set_focused_text(false);
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, focused_a + 24);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, base_b);
+    // NB: this rig mounts bare `TerminalHost`s — it does not render
+    // the shell's find bar, so the real `text_input(autofocus)` →
+    // `Ui::focused_text` → latch path is only exercised by the live
+    // leg (`focus_reporting.decset_1004`).
+}
+
+// Kitty APC → DrawImage → painted pixels (issue #1419): a 32x24
+// solid-red direct-medium transmission must land inside the mount
+// rect. Runs the whole engine→scene→painter path without a live
+// session — the live leg's `kitty.draw_image` check covers the same
+// contract end to end.
+#[test]
+fn kitty_apc_paints_pixels() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    // 32x24 RGB red, f=24, base64 payload, a=T transmit+display.
+    let raw: Vec<u8> = [255u8, 0, 0].repeat(32 * 24);
+    let b64 = herdr_bridge::base64_encode(&raw);
+    let mut apc = b"\x1b_Ga=T,t=d,f=24,s=32,v=24;".to_vec();
+    apc.extend_from_slice(b64.as_bytes());
+    apc.extend_from_slice(b"\x1b\\");
+    rig.app.host.feed_pane_data(PANE_A, &apc).expect("feed apc");
+    for _ in 0..10 {
+        rig.frame(None);
+    }
+    let probe = rig.probe(PANE_A);
+    let rect = probe.rect.expect("rect");
+    let snap = rig.off.snapshot();
+    let (x0, y0) = ((rect.x) as u32, (rect.y) as u32);
+    let (x1, y1) = ((rect.x + rect.w) as u32, (rect.y + rect.h) as u32);
+    let sw = snap.width as usize;
+    let mut red = 0u64;
+    for y in y0..y1.min(snap.height) {
+        for x in x0..x1.min(snap.width) {
+            let px = snap.pixels[y as usize * sw + x as usize];
+            let (r, g, b) = ((px >> 16) & 0xff, (px >> 8) & 0xff, px & 0xff);
+            if r > 200 && g < 60 && b < 60 {
+                red += 1;
+            }
+        }
+    }
+    assert!(red > 500, "expected kitty image pixels, got {red}");
+}
+
+/* --------------------- batched-edge positions (#1181) ------------------ */
+
+/// The production failure mode the reopen report describes: the winit
+/// adapter batches several OS events into one frame, so a gesture's
+/// press, intermediate moves and release can all land in a single
+/// `Input`. `pointer` then holds only the *latest* position — without
+/// `pointer_edges` the down edge anchors wherever the cursor had
+/// already drifted, and the committed selection starts at the wrong
+/// cell ("press→held motion→release→commit が成立していない").
+#[test]
+fn batched_gesture_keeps_edge_positions() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (ax, ay) = rig.cell_point(PANE_A, 0, 1);
+    let (bx, by) = rig.cell_point(PANE_A, 10, 3);
+    let (cx, cy) = rig.cell_point(PANE_A, 20, 5);
+
+    // Frame 1 — press at A while the cursor has already drifted to B
+    // in the same batch: `pointer` is B, the edge records A.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.pressed = true;
+        i.down = true;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+    }));
+    assert!(rig.probe(PANE_A).drag_active, "batched press did not start a drag");
+
+    // The coalesced motion continues the drag at B.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.down = true;
+    }));
+
+    // Frame 2 — release at C; the edge records C.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((cx, cy));
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((cx, cy)),
+        });
+    }));
+    let p = rig.probe(PANE_A);
+    assert!(!p.drag_active, "batched release left the drag in flight");
+    let sel = p.selection.expect("batched drag committed no selection");
+    // Anchor must be the press cell (0,1) — pre-fix the down edge was
+    // delivered at the drifted position (10,3).
+    assert!(
+        sel.start.x <= 1 && sel.start.y == 1,
+        "selection anchored at {:?}, expected the press cell ~(0,1)",
+        sel.start
+    );
+    assert!(
+        sel.end.x >= 19,
+        "selection ended at {:?}, expected near the release cell (20,5)",
+        sel.end
+    );
+}
+
+/// Same batching at the widget layer: press lands on "Tab A" while
+/// the frame's pointer already sits on "Tab B". The click must
+/// activate the press-position widget — pre-fix `active`/`clicked`
+/// both resolved at the latest pointer, so the wrong tab fired (or
+/// the press was swallowed when press and release straddled widgets).
+#[test]
+fn batched_press_release_clicks_press_position_widget() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+
+    // Tab strip centers (y < TAB_H): "Tab A" ≈ x30, "Tab B" ≈ x95.
+    let (ax, ay) = (30.0_f32, TAB_H / 2.0);
+    let (bx, by) = (95.0_f32, TAB_H / 2.0);
+
+    // Press on A, pointer already at B — one batched frame.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.pressed = true;
+        i.down = true;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+    }));
+    // Release back on A — pointer still reports B.
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((bx, by));
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((ax, ay)),
+        });
+    }));
+    assert_eq!(
+        rig.app.tab_last.get(),
+        0,
+        "batched click activated tab {} instead of the press-position tab 0",
+        rig.app.tab_last.get()
+    );
+}
+
+/// The extreme batch: press, drag and release all inside ONE frame —
+/// `pointer` is the release position, `down` already false. Both
+/// edges replay at their recorded positions so the selection still
+/// spans press→release instead of collapsing to a point.
+#[test]
+fn single_frame_gesture_keeps_both_edge_positions() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (ax, ay) = rig.cell_point(PANE_A, 0, 1);
+    let (cx, cy) = rig.cell_point(PANE_A, 20, 5);
+
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((cx, cy));
+        i.pressed = true;
+        i.released = true;
+        i.down = false;
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: true,
+            pos: Some((ax, ay)),
+        });
+        i.pointer_edges.push(cpui::PointerEdge {
+            button: cpui::PointerButton::Primary,
+            down: false,
+            pos: Some((cx, cy)),
+        });
+    }));
+    let p = rig.probe(PANE_A);
+    assert!(!p.drag_active, "single-frame gesture left a drag in flight");
+    let sel = p.selection.expect("single-frame gesture committed no selection");
+    assert!(
+        sel.start.x <= 1 && sel.start.y == 1,
+        "selection anchored at {:?}, expected the press cell ~(0,1)",
+        sel.start
+    );
+    assert!(
+        sel.end.x >= 19,
+        "selection ended at {:?}, expected near the release cell (20,5)",
+        sel.end
     );
 }

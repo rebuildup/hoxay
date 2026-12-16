@@ -42,9 +42,6 @@ pub trait ImageSource {
 pub struct PaintStats {
     /// `draw_image` ops skipped for lack of an [`ImageSource`].
     pub images_skipped: u32,
-    /// `draw_image` ops skipped because `repeat` tiling is not yet
-    /// implemented (tiled `background-image` only emits it today).
-    pub repeat_skipped: u32,
 }
 
 fn shifted(r: &Rect, base: (f32, f32)) -> CpRect {
@@ -232,10 +229,6 @@ fn paint_op<I: ImageSource + ?Sized>(
             repeat,
             clip: op_clip,
         } => {
-            if repeat == &Some(true) {
-                stats.repeat_skipped += 1;
-                return;
-            }
             let Some(source) = images.as_deref_mut() else {
                 stats.images_skipped += 1;
                 return;
@@ -243,6 +236,10 @@ fn paint_op<I: ImageSource + ?Sized>(
             let Some((w, h, rgba)) = source.rgba(image, op_src.as_ref(), *alpha) else {
                 return;
             };
+            if *repeat == Some(true) {
+                paint_tiled_image(frame, dst, op_clip.as_ref(), base, clip, w, h, &rgba);
+                return;
+            }
             let area = shifted(dst, base);
             let img_clip = match op_clip {
                 Some(r) => shifted(r, base).intersect(clip),
@@ -250,6 +247,48 @@ fn paint_op<I: ImageSource + ?Sized>(
             };
             frame.pixels_scaled(area, w, h, &rgba, img_clip);
         }
+    }
+}
+
+/// `repeat` `DrawImage` — CSS `background-repeat`: the fitted image
+/// (dst-sized) tiles across the op's clip rect, anchored at dst's
+/// origin. Port of the GPUI painter's tile loop; the scene emits
+/// `repeat` only for tiled `background-image`, always with a clip.
+#[allow(clippy::too_many_arguments)]
+fn paint_tiled_image(
+    frame: &mut Frame<'_>,
+    dst: &Rect,
+    op_clip: Option<&Rect>,
+    base: (f32, f32),
+    frame_clip: CpRect,
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+) {
+    let Some(clip_scene) = op_clip else {
+        return;
+    };
+    let cover = shifted(clip_scene, base).intersect(frame_clip);
+    let tile = shifted(dst, base);
+    let (tile_w, tile_h) = (tile.w.max(1.0), tile.h.max(1.0));
+    let (x1, y1) = (cover.right(), cover.bottom());
+    let mut ty = tile.y;
+    while ty < y1 {
+        let mut tx = tile.x;
+        while tx < x1 {
+            // cheap reject before the masked paint
+            if tx + tile_w > cover.x && ty + tile_h > cover.y {
+                frame.pixels_scaled(
+                    CpRect::new(tx, ty, tile_w, tile_h),
+                    width,
+                    height,
+                    rgba,
+                    cover,
+                );
+            }
+            tx += tile_w;
+        }
+        ty += tile_h;
     }
 }
 
@@ -349,6 +388,7 @@ mod render_tests {
     /// the Offscreen smoke render for the interpreter (issue #938).
     struct SmokeApp {
         ops: Vec<PaintOp>,
+        images: Option<Box<dyn ImageSource>>,
     }
 
     impl App for SmokeApp {
@@ -357,7 +397,14 @@ mod render_tests {
         }
 
         fn paint(&mut self, _tag: u32, frame: &mut Frame<'_>, _rect: cpui::Rect) {
-            paint_ops::<dyn ImageSource>(frame, &self.ops, (0.0, 0.0), 16.0, FontKind::Mono, None);
+            paint_ops::<dyn ImageSource>(
+                frame,
+                &self.ops,
+                (0.0, 0.0),
+                16.0,
+                FontKind::Mono,
+                self.images.as_deref_mut(),
+            );
         }
     }
 
@@ -393,7 +440,7 @@ mod render_tests {
                 alpha: 1.0,
             },
         ];
-        let mut app = SmokeApp { ops };
+        let mut app = SmokeApp { ops, images: None };
         let mut ctx = Context::new(crate::story_app::cpui_theme(true));
         let mut off = Offscreen::new(200.0, 100.0, 1.0).expect("offscreen");
         ctx.frame(&mut off, &mut app);
@@ -434,6 +481,20 @@ mod render_tests {
 
         fn paint(&mut self, _tag: u32, frame: &mut Frame<'_>, rect: cpui::Rect) {
             frame.rect(rect, cpui::Color::hex(self.color));
+        }
+    }
+
+    /// 4×4 solid-red image for the `DrawImage` ops below.
+    struct SolidImage;
+
+    impl ImageSource for SolidImage {
+        fn rgba(
+            &mut self,
+            _image: &ImageRef,
+            _src: Option<&Rect>,
+            _alpha: f64,
+        ) -> Option<(u32, u32, Vec<u8>)> {
+            Some((4, 4, [255, 0, 0, 255].repeat(16)))
         }
     }
 
@@ -482,5 +543,61 @@ mod render_tests {
         let snap = off.snapshot();
         let px = snap.pixels[(25 * snap.width + 50) as usize];
         assert_eq!(px & 0x00ff_ffff, 0x00336699, "pixel was {px:#x}");
+    }
+
+    #[test]
+    fn repeat_image_tiles_across_clip() {
+        let tile = SceneRect {
+            x: 0.0,
+            y: 0.0,
+            w: 20.0,
+            h: 20.0,
+        };
+        let clip = Some(SceneRect {
+            x: 0.0,
+            y: 0.0,
+            w: 45.0,
+            h: 45.0,
+        });
+        let ops = vec![
+            PaintOp::FillRect {
+                rect: SceneRect {
+                    x: 0.0,
+                    y: 0.0,
+                    w: 100.0,
+                    h: 60.0,
+                },
+                color: "#102030".into(),
+                alpha: 1.0,
+            },
+            PaintOp::DrawImage {
+                image: ImageRef::Kitty {
+                    id: 1,
+                    generation: 0,
+                },
+                src: None,
+                dst: tile,
+                alpha: 1.0,
+                repeat: Some(true),
+                clip,
+            },
+        ];
+        let mut app = SmokeApp {
+            ops,
+            images: Some(Box::new(SolidImage)),
+        };
+        let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+        let mut off = Offscreen::new(100.0, 60.0, 1.0).expect("offscreen");
+        ctx.frame(&mut off, &mut app);
+        let snap = off.snapshot();
+        let px = |x: u32, y: u32| -> u32 { snap.pixels[(y * snap.width + x) as usize] };
+        let red = |got: u32| (got >> 16) & 0xff > 200 && (got & 0xff) < 60;
+        // Tiled across the clip: second column/row of tiles still paint.
+        assert!(red(px(25, 5)), "tile col 2 was {:#x}", px(25, 5));
+        assert!(red(px(5, 25)), "tile row 2 was {:#x}", px(5, 25));
+        assert!(red(px(25, 25)), "tile interior was {:#x}", px(25, 25));
+        // Outside the op clip stays background.
+        assert!(!red(px(50, 5)), "outside clip painted");
+        assert!(!red(px(5, 50)), "outside clip painted");
     }
 }
