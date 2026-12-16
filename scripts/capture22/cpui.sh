@@ -204,6 +204,18 @@ fi
 
 env HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" HERDR_T3_STARTUP_DIAG=0 \
   "$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
+# Record the OS build in the observation identity so OS-owned chrome
+# proofs (#1494) can be bound to the same build mechanically.
+OS_BUILD="$(sw_vers -buildVersion 2>/dev/null || true)"
+OS_BUILD="$OS_BUILD" python3 - "$DIAG_DIR/app-identity.json" <<'PY' || fail "could not annotate capture identity"
+import json, os, sys
+path = sys.argv[1]
+data = json.load(open(path))
+build = os.environ.get("OS_BUILD", "")
+if build:
+    data["osBuild"] = build
+json.dump(data, open(path, "w"))
+PY
 CAPTURE_ID="$(uuidgen | tr -d '-')" || fail "could not allocate a CPUI capture ID"
 PROFILE_LOG="$ISO_STATE/herdr-t3-config/logs/hoxay-cpui.log"
 

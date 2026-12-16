@@ -331,6 +331,28 @@ describe("classifyVerdict", () => {
     expect(verdict).toBe("reject-mismatch");
     expect(reasons[0]).toContain("OS-owned hue");
   });
+
+  test("a literal Pen mismatch on the same axis still rejects ahead of the allowance", () => {
+    const i = hueInput();
+    i.evidence.push({
+      region: "capsule", axis: "material", method: "region-diff",
+      basis: "pen", result: "mismatch", detail: "capsule fill diverges",
+    });
+    const { verdict, reasons } = classifyVerdict(i);
+    expect(verdict).toBe("reject-mismatch");
+    expect(reasons.join(" ")).toContain("capsule/material");
+  });
+
+  test("non-boolean review and hue flags are rejected at spec validation", () => {
+    for (const mutate of [
+      (e: VerdictInput["evidence"][number]) => { (e as { osOwnedHueMatch: unknown }).osOwnedHueMatch = "yes"; },
+      (e: VerdictInput["evidence"][number]) => { (e as { independentReview: unknown }).independentReview = 1; },
+    ]) {
+      const i = hueInput();
+      mutate(i.evidence.find((item) => item.region === "capsule")!);
+      expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+    }
+  });
 });
 
 // These are artifact-binding tests. The sample bytes carry no product verdict.
@@ -642,6 +664,53 @@ describe("verifyExportCapture", () => {
     for (const item of i.evidence) item.independentReview = false;
     i.evidence.push({ region: "sidebar", axis: "image", method: "independent-review", basis: "pen", result: "match", independentReview: true });
     expect((await verifyExportCapture(i, reference, capture, candidateSha, observed)).verdict).toBe("blocked-review");
+  });
+
+  // #1494 review follow-up: an OS-owned hue claim is only as strong as
+  // its artifacts — the standard-control capture must be supplied and
+  // byte-verified, and the product observation must record the same OS
+  // build with the app active.
+  const STD_CAPTURE = solidPng(64, 64);
+  const STD_DIGEST = createHash("sha256").update(STD_CAPTURE).digest("hex");
+
+  function hueBoundInput(): VerdictInput {
+    const i = boundInput();
+    i.regions.push({
+      name: "capsule", basis: "pen-node", penNode: "O5yrr",
+      axes: ["material"], requiresReview: true,
+      osOwnedHue: { control: "traffic-lights", platform: "macos", axes: ["material"] },
+    });
+    i.evidence.push({
+      region: "capsule", axis: "material", method: "standard-control-compare",
+      basis: "pen", result: "match", independentReview: true,
+      osOwnedHueMatch: true,
+      osControl: {
+        osBuild: "25G83", appearance: "dark", active: true,
+        productHue: [136, 136, 136], standardCaptureSha256: STD_DIGEST,
+        standardHue: [136, 136, 136],
+      },
+    });
+    return i;
+  }
+
+  const hueObserved = { ...observed, osBuild: "25G83", active: true };
+
+  test("accepts an OS-owned hue claim only with byte-bound artifacts and observed OS state", async () => {
+    const i = hueBoundInput();
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, hueObserved, [STD_CAPTURE])).verdict).toBe("accept");
+
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, hueObserved)).verdict).toBe("invalid-missing-evidence");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, hueObserved, [solidPng(32, 32)])).verdict).toBe("invalid-missing-evidence");
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, hueObserved, [STD_CAPTURE, solidPng(32, 32)])).verdict).toBe("invalid-missing-evidence");
+
+    for (const o of [
+      { ...hueObserved, osBuild: null },
+      { ...hueObserved, osBuild: "25G84" },
+      { ...hueObserved, active: false },
+      { ...hueObserved, active: null },
+    ]) {
+      expect((await verifyExportCapture(i, reference, capture, candidateSha, o, [STD_CAPTURE])).verdict).toBe("invalid-state");
+    }
   });
 
   test("CLI uses the reviewed scenario and exits nonzero on a mismatch", async () => {

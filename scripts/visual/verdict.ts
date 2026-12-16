@@ -71,7 +71,11 @@ export interface OsOwnedHue {
  * Falsifiable proof for an OS-owned hue match (#1494): the measured
  * control hue in the product capture equals the hue measured in a
  * standard-control reference capture taken on the same machine, OS
- * build, appearance and active state.
+ * build, appearance and active state. `standardCaptureSha256` is
+ * byte-bound: the verdict CLI requires the referenced capture file and
+ * rejects on digest mismatch, unreferenced extras, an observed OS
+ * build different from `osBuild`, or a capture where the app was not
+ * active.
  */
 export interface OsControlProof {
   /** OS build identifier (e.g. `sw_vers -buildVersion`). */
@@ -278,6 +282,12 @@ function validateInput(input: VerdictInput): string[] {
     }
     const spec = Array.isArray(regions) ? regions.find((r) => r?.name === e.region) : undefined;
     const hueAllowed = spec?.osOwnedHue?.axes?.includes(e.axis) === true;
+    if (e.independentReview !== undefined && typeof e.independentReview !== "boolean") {
+      errors.push(`evidence ${e.region}/${e.axis}: independentReview must be boolean`);
+    }
+    if (e.osOwnedHueMatch !== undefined && typeof e.osOwnedHueMatch !== "boolean") {
+      errors.push(`evidence ${e.region}/${e.axis}: osOwnedHueMatch must be boolean`);
+    }
     if (e.osOwnedHueMatch === true) {
       if (e.basis !== "pen") {
         errors.push(`evidence ${e.region}/${e.axis}: OS-owned hue allowance must be pen-basis`);
@@ -447,12 +457,54 @@ function missingLocalProof(frame: string, regions: RegionSpec[]): string[] {
 
 type VerdictResult = ReturnType<typeof classifyVerdict>;
 
+/**
+ * Artifact binding for OS-owned hue proofs (#1494): every referenced
+ * standard-control capture must be supplied and byte-verified, the
+ * product observation must record the same OS build, and the captured
+ * app must have been active — otherwise the allowance degrades to
+ * self-attestation.
+ */
+function verifyOsControlArtifacts(
+  osProofs: RegionEvidence[],
+  standardCaptures: Buffer[],
+  observed: CaptureObservation,
+): VerdictResult | null {
+  if (osProofs.length === 0) return null;
+  if (standardCaptures.length === 0) {
+    return { verdict: "invalid-missing-evidence", reasons: ["osOwnedHueMatch evidence requires the referenced standard-control captures"] };
+  }
+  const provided = new Set(standardCaptures.map((bytes) => createHash("sha256").update(bytes).digest("hex")));
+  const referenced = new Set(osProofs.map((e) => e.osControl!.standardCaptureSha256));
+  for (const digest of referenced) {
+    if (!provided.has(digest)) {
+      return { verdict: "invalid-missing-evidence", reasons: [`standard-control capture ${digest} was not supplied or does not match its bytes`] };
+    }
+  }
+  for (const digest of provided) {
+    if (!referenced.has(digest)) {
+      return { verdict: "invalid-missing-evidence", reasons: [`supplied standard-control capture ${digest} is not referenced by any osControl proof`] };
+    }
+  }
+  for (const e of osProofs) {
+    const proof = e.osControl!;
+    if (!observed.osBuild || observed.osBuild !== proof.osBuild) {
+      const seen = observed.osBuild ?? "unrecorded";
+      return { verdict: "invalid-state", reasons: [`${e.region}/${e.axis}: osControl.osBuild ${proof.osBuild} != observed capture OS build ${seen}`] };
+    }
+  }
+  if (observed.active !== true) {
+    return { verdict: "invalid-state", reasons: ["osOwnedHueMatch evidence requires the captured app to have been active (NSRunningApplication.isActive) for both window samples"] };
+  }
+  return null;
+}
+
 export async function verifyExportCapture(
   input: VerdictInput,
   reference: PenReference,
   capture: Buffer,
   candidateSha: string,
   observed: CaptureObservation | null,
+  standardCaptures: Buffer[] = [],
 ): Promise<VerdictResult> {
   const result = classifyVerdict(input);
   if (result.verdict !== "accept") return result;
@@ -519,6 +571,14 @@ export async function verifyExportCapture(
   if (canonicalJson(observed.shell) !== canonicalJson(input.expected.shell)) {
     return { verdict: "invalid-state", reasons: ["observed CPUI shell state differs from the reviewed scenario"] };
   }
+
+  const artifactFailure = verifyOsControlArtifacts(
+    input.evidence.filter((e) => e.osOwnedHueMatch === true && e.osControl !== undefined),
+    standardCaptures,
+    observed,
+  );
+  if (artifactFailure) return artifactFailure;
+
   if (!input.evidence.some((item) => item.basis === "pen" && item.result === "match" &&
       item.independentReview === true && input.regions.some((region) =>
         region.name === item.region && region.axes.includes(item.axis)))) {
@@ -534,9 +594,9 @@ export async function verifyExportCapture(
 }
 
 if (import.meta.main) {
-  const [inputPath, contractPath, capturePath, candidateSha, outPath] = process.argv.slice(2);
+  const [inputPath, contractPath, capturePath, candidateSha, outPath, ...standardPaths] = process.argv.slice(2);
   if (!inputPath || !contractPath || !capturePath || !candidateSha || !outPath) {
-    console.error("usage: bun scripts/visual/verdict.ts <evidence.json> <reviewed-contract.json> <capture-image> <candidate-sha> <out.json>");
+    console.error("usage: bun scripts/visual/verdict.ts <evidence.json> <reviewed-contract.json> <capture-image> <candidate-sha> <out.json> [standard-control-capture ...]");
     process.exit(2);
   }
   let result: VerdictResult;
@@ -552,6 +612,7 @@ if (import.meta.main) {
       capture,
       candidateSha,
       observed,
+      standardPaths.map((path) => readFileSync(path)),
     );
   } catch (error) {
     result = { verdict: "invalid-spec", reasons: [String(error)] };

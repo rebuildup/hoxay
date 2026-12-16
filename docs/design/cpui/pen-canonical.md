@@ -435,8 +435,18 @@ evidence.
    (`active` must be true), the measured control hue in the product
    capture, and the sha256 + measured hue of a standard-control
    reference capture taken on the same machine under identical OS
-   state. The verdict rejects when the two hues diverge — that is a
-   product or OS-state defect, not an allowance. Geometry, structure,
+   state. The proof is artifact-bound, not self-attested: the verdict
+   CLI requires every referenced `standardCaptureSha256` to be supplied
+   as a capture file whose bytes hash to that digest (extra or missing
+   files fail), the capture observation must record the same `osBuild`
+   (`sw_vers -buildVersion`, emitted by `cpui.sh`) and `active: true`
+   for both window samples (`NSRunningApplication.isActive`). The
+   verdict rejects when the two hues diverge — the measured triples
+   must be exactly equal, so a product or OS-state difference is a
+   defect, not an allowance. Scenario authors should scope an
+   `osOwnedHue` region to the OS-control pixels (or split the region)
+   so app-drawn capsule material cannot hide behind the proof.
+   Geometry, structure,
    component-state, capsule background/material/padding, control
    count/order/coordinates/glyphs, titlebar drag/focus and every
    close/minimize/zoom/fullscreen behavior remain bound to the
