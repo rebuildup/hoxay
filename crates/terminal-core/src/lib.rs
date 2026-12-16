@@ -16,11 +16,11 @@ pub mod layout;
 pub mod session;
 
 pub use engine::{
-    ClipboardContent, ClipboardLocation, CursorStyle, EngineColors, EngineCursor, EngineEffect,
-    EngineEvents, EngineHistory, EngineKey, EngineModes, EngineMods, EngineMouse, EngineOptions,
-    GhosttyCursor, GhosttyEngine, GhosttyImage, GhosttyPixels, GhosttyRun, KeyAction, MouseAction,
-    MouseButton, MouseFormat, MouseMode, Rgb, RunCell, RunColor, ScreenPoint, ScreenRange,
-    SourceRect, Widths, WrittenColor,
+    CellWide, ClipboardContent, ClipboardLocation, CursorStyle, EngineColors, EngineCursor,
+    EngineEffect, EngineEvents, EngineHistory, EngineKey, EngineModes, EngineMods, EngineMouse,
+    EngineOptions, GhosttyCursor, GhosttyEngine, GhosttyImage, GhosttyPixels, GhosttyRun, KeyAction,
+    MouseAction, MouseButton, MouseFormat, MouseMode, Rgb, RunCell, RunColor, ScreenPoint,
+    ScreenRange, SourceRect, TextRow, TextRowCell, Widths, WrittenColor,
     STYLE_BOLD, STYLE_FAINT, STYLE_INVERSE, STYLE_INVISIBLE, STYLE_ITALIC, STYLE_STRIKE,
     STYLE_UNDERLINE_MASK,
 };

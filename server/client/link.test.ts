@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   attachMouse,
+  clientResize,
   decodeServerMessage,
   encodeVarint,
   msgAttachTerminal,
   msgObserveTerminal,
   openTerminalLink,
+  terminalHello,
 } from "./link.ts";
 import type { ByteStream, SocketHandlers } from "../socket.ts";
 
@@ -21,6 +23,17 @@ describe("encodeVarint (bincode 2 standard)", () => {
     expect(encodeVarint(65535)).toEqual([251, 255, 255]);
     expect(encodeVarint(65536)).toEqual([252, 0, 0, 1, 0]);
     expect(encodeVarint(0x0102030405)).toEqual([253, 5, 4, 3, 2, 1, 0, 0, 0]);
+  });
+});
+
+describe("cell pixel size (#1423)", () => {
+  test("terminalHello and clientResize encode cell px after rows", () => {
+    // variant 0, version, cols, rows, cellW, cellH, pixelMouse=false
+    expect(terminalHello(80, 24)).toEqual([0, 22, 80, 24, 0, 0, 0]);
+    expect(terminalHello(80, 24, 9, 18)).toEqual([0, 22, 80, 24, 9, 18, 0]);
+    // variant 3 Resize
+    expect(clientResize(100, 30)).toEqual([3, 100, 30, 0, 0, 0]);
+    expect(clientResize(100, 30, 10, 20)).toEqual([3, 100, 30, 10, 20, 0]);
   });
 });
 
@@ -230,6 +243,21 @@ describe("decodeServerMessage", () => {
       type: "mouse_capture",
       enabled: false,
       sgrPixels: false,
+    });
+  });
+
+  test("decodes DirectTerminalKeyboardProtocol (variant 16)", () => {
+    // { flags: u16, modify_other_keys_level: u8 } — small values stay
+    // inline varints; flags=300 takes the u16 tag form.
+    expect(decodeServerMessage(new Uint8Array([16, 15, 2]))).toEqual({
+      type: "keyboard_protocol",
+      flags: 15,
+      modifyOtherKeysLevel: 2,
+    });
+    expect(decodeServerMessage(new Uint8Array([16, 251, 44, 1, 0]))).toEqual({
+      type: "keyboard_protocol",
+      flags: 300,
+      modifyOtherKeysLevel: 0,
     });
   });
 

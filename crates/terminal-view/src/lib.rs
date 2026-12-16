@@ -38,4 +38,6 @@ pub use style::{parse_color, parse_font_spec};
 pub use surface::{SceneProvider, SurfaceConfig, TerminalSurface};
 pub use terminal_render::TextMetrics;
 pub use text_metrics::GpuiTextMetrics;
-pub use view::{SurfaceEvent, SurfaceHandlers, TerminalView, TerminalViewConfig};
+pub use view::{
+    ScrollbackOwner, SurfaceEvent, SurfaceHandlers, TerminalView, TerminalViewConfig,
+};
