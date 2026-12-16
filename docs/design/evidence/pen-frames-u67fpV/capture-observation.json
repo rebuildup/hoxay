@@ -1,32 +1,32 @@
 {
- "tool": "scripts/capture22/cpui.sh",
- "sha": "ab515c4daae6ea8323dda3caf51c112deb245ae6",
- "viewport": {
-  "width": 1440,
-  "height": 900
- },
- "dpr": 2,
- "present": true,
- "captureSha256": "1d8f39f1a7c7e46eee5b8a8b378068a9ddc7015cc388f7ac63f184d62955c095",
- "fixture": {
-  "session": "ht3pen",
-  "sha256": "b854005278548e645e47979dfd5c4430a8567ed8db7adc5d4c37563adf762d85"
- },
- "theme": "light",
- "shell": {
-  "machine": "local",
-  "canvas": "live",
-  "workspaceId": "w2B",
-  "tabId": "w2B:t1",
-  "focusedPaneId": "w2B:p1",
-  "visiblePaneIds": [
-   "w2B:p1"
-  ],
-  "zoomed": true,
-  "sidebarOpen": true,
-  "rightPanel": "closed",
-  "overlays": []
- },
- "osBuild": "26B131",
- "active": true
+  "tool": "scripts/capture22/cpui.sh",
+  "sha": "38173311c678bcc2c2d5689413045293ebbcd2da",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 2,
+  "present": true,
+  "captureSha256": "64dc540a7174714bc109fe38a7a2972ce518a4f559b89ad7d3ab0c7319e61d3e",
+  "fixture": {
+    "session": "ht3pen",
+    "sha256": "2b815dff2cb092edbde2b1668ad42da08a564e27d24471bcb1dfd67c0695c428"
+  },
+  "theme": "light",
+  "shell": {
+    "machine": "lab-local",
+    "canvas": "live",
+    "workspaceId": "w4",
+    "tabId": "w4:t3",
+    "focusedPaneId": "w4:p8",
+    "visiblePaneIds": [
+      "w4:p8"
+    ],
+    "zoomed": true,
+    "sidebarOpen": true,
+    "rightPanel": "closed",
+    "overlays": []
+  },
+  "osBuild": "26B131",
+  "active": true
 }
