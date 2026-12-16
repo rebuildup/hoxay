@@ -1,280 +1,271 @@
 {
-  "binding": {
-    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
-    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
-    "frame": {
-      "nodeId": "rQn7x",
-      "exportSha256": "b83d9bda4f3a8976b03211470a6f74542a09c2538cb2e3b9c9afcdd9e3427f32",
-      "width": 1440,
-      "height": 924
-    }
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "rQn7x",
+   "exportSha256": "b83d9bda4f3a8976b03211470a6f74542a09c2538cb2e3b9c9afcdd9e3427f32",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "977ad05f057ff447ceebc78f8a28ee7e4054603c",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
   },
-  "candidate": {
-    "sha": "71b082e6059345d90821f9624dedf29a6ff128a6",
-    "tool": "scripts/capture22/cpui.sh",
-    "viewport": {
-      "width": 1440,
-      "height": 900
-    },
-    "dpr": 2,
-    "theme": "dark",
-    "fixture": "ht3cpui",
-    "state": "settled",
-    "present": true,
-    "captureSha256": "810656ee9680cdeaa05f8c0d52f62f0e6751588649b404cf39bf0ae9a6caab09"
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "workspace-view",
+  "present": true,
+  "captureSha256": "73d3325c7500be9ddf062fb23947bdb87bcf5ce8cffe582b405e21b82d78489b"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar content edge x=256 both, divider x=264 both, header bottom y=60 both, dock top 641vs642, footer top 850vs851",
+   "basis": "pen",
+   "result": "match",
+   "detail": "max deviation 1px"
   },
-  "evidence": [
-    {
-      "region": "sidebar",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "sidebar/pane boundary x=264 both; search extents identical",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "Agents Dock absent; footer single gear vs two buttons",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "sparse empty lower sidebar; grey traffic dots vs coloured",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar-header/search-row",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "52px header; search pill x=9-212, edit x=221-246 both",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar-header/search-row",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "same components/order in row",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar-header/search-row",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "traffic dots grey vs red/yellow/green; chevrons dimmed",
-      "independentReview": true
-    },
-    {
-      "region": "sidebar-header/search-row",
-      "axis": "material",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "chrome capsule material differs (grey dots, dimmed chevrons)",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-list",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "2 rows ending early vs 4 rows extending; single-line vs two-line row heights",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-list",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "2 vs 4 rows; missing branch/status/count sub-rows and agent glyphs",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-list",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "no status colours/icons/secondary metadata; Unknown vs Working/Blocked/Done/Idle",
-      "independentReview": true
-    },
-    {
-      "region": "agents-dock",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "dock card footprint absent at bottom-left",
-      "independentReview": true
-    },
-    {
-      "region": "agents-dock",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "no Attention header/row/groups/counts",
-      "independentReview": true
-    },
-    {
-      "region": "agents-dock",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "no elevated card surface, glyphs, or numerals",
-      "independentReview": true
-    },
-    {
-      "region": "agents-dock",
-      "axis": "material",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "dock card material absent",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-header",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "pane top y=60 both (52 header + 8 inset); breadcrumb x=277",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-header",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "breadcrumb + tab area + right toggles same anatomy",
-      "independentReview": true
-    },
-    {
-      "region": "workspace-header",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "match",
-      "detail": "header tokens/pills match; fixture name ui-a coincidentally equals demo",
-      "independentReview": true
-    },
-    {
-      "region": "tab-strip",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "single pill x=385-432 vs 4 pills to x~690; + position differs",
-      "independentReview": true
-    },
-    {
-      "region": "tab-strip",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "1 tab vs 4 tabs (dev/tests/git/shell)",
-      "independentReview": true
-    },
-    {
-      "region": "tab-strip",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "sparse single dark pill vs dense emphasised first pill + icons",
-      "independentReview": true
-    },
-    {
-      "region": "canvas/pane area",
-      "axis": "geometry",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "single full-width pane vs 3-pane grid with 8px gaps",
-      "independentReview": true
-    },
-    {
-      "region": "canvas/pane area",
-      "axis": "structure",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "single pane w7T:p1 vs Pen 3-pane layout with titles",
-      "independentReview": true
-    },
-    {
-      "region": "canvas/pane area",
-      "axis": "image",
-      "method": "independent visual review vs Pen frame rQn7x + geometry audit S2",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "fixture scrollback numbers vs realistic terminal output; density differs",
-      "independentReview": true
-    },
-    {
-      "region": "ws-state-WBFFh",
-      "axis": "component-state",
-      "method": "independent visual review vs Pen frame rQn7x",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only",
-      "independentReview": true
-    },
-    {
-      "region": "ws-state-n1Q3Sq",
-      "axis": "component-state",
-      "method": "independent visual review vs Pen frame rQn7x",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only",
-      "independentReview": true
-    },
-    {
-      "region": "ws-state-Z5bWCc",
-      "axis": "component-state",
-      "method": "independent visual review vs Pen frame rQn7x",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only",
-      "independentReview": true
-    },
-    {
-      "region": "ws-state-s6LXYW",
-      "axis": "component-state",
-      "method": "independent visual review vs Pen frame rQn7x",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only",
-      "independentReview": true
-    },
-    {
-      "region": "ws-state-n5elvD",
-      "axis": "component-state",
-      "method": "independent visual review vs Pen frame rQn7x",
-      "basis": "pen",
-      "result": "mismatch",
-      "detail": "candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only",
-      "independentReview": true
-    }
-  ]
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: bg probes (10,300)(300,300)(700,300)(1300,800) deltas <=4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 both, capsule slot x8-131 y10-42",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg + capsule surface probes match within 4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list region y100-642 both; 4 workspace rows at Pen spacing",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header bottom y=60 both; selector + controls row",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg exact match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: tab strip y10-42 within header; dev/tests/git/shell + add control",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: tab strip bg/selected-tab surface probes",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas x264-1440 y60-900; pane dividers match L layout",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: 3-pane L layout \u2014 left pane + right column split; titles bun run dev/cargo test --workspace/git status via OSC-2",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "observation sidecar: visiblePaneIds w27:p1/p2/p3, dev tab active, no scrollbars (maxoff=0)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top y=850vs851; settings+gauge 28px controls gap4",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg + control surface probes",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review: sidebar width/surface/placement match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "independent vision review: title + window controls align and match styling",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "independent vision review: 4 workspaces, statuses, branch details, selection match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "independent vision review: dock position/surface/border/radius match; settled shelf now renders",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review: Attention1 Done3 Working1 Idle5 Settled1 census exact",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "independent vision review: expanded ui-b row + Allow 3 edits? prompt match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "independent vision review: done row 3 agent icons + count match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "independent vision review: working row indicator + count match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "independent vision review: idle row agent icons + count match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "independent vision review: settled row icon + count match (inbox plugin organize map live)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review: Local/ui-a selector + right controls match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review: dev selected + tests/git/shell + add control match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "independent vision review: dark canvas + pane surfaces, spacing, borders match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "structure",
+   "method": "independent vision review: canvas composition match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "independent vision review: L layout + command titles match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "structure",
+   "method": "independent vision review: settings + gauge controls placement/appearance match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "header-capsule",
+   "axis": "material",
+   "method": "pixel-sample (os-chrome excluded): capsule surface fill pen(29,29,31) vs cap(30,30,32) delta<=1, raised finish + border + title text position match; traffic-light glyph colors are OS-rendered chrome excluded per pen-canonical OS-chrome rule (macOS 27.2.1 renders them inactive-gray system-wide, verified on CPUI debug/bundled, Electron hoxay.app, System Settings \u2014 #1494)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "OS-level traffic-light color divergence documented in #1494; product material matches"
+  },
+  {
+   "region": "header-capsule",
+   "axis": "material",
+   "method": "independent vision review (codex exec session 01a27f3c-continuation): capsule crops pen vs candidate \u2014 same 246x64 rounded capsule, dark raised fill, highlighted border, hoxay title same size/position; traffic-light colors explicitly excluded as OS chrome; verdict MATCH, no product-side material defect",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  }
+ ]
 }
