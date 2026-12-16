@@ -119,6 +119,11 @@ pub struct InboxView {
     migrating: Option<Migration>,
     /// Failure notices awaiting the toast drain.
     notices: Vec<InboxNotice>,
+    /// Persisted UI store for the #173 legacy migration — lazily
+    /// loaded from the profile on first use; tests inject an
+    /// in-memory store so fault-case runs never touch the operator's
+    /// real persisted state (#1475).
+    storage: Option<LocalStorage>,
 }
 
 impl Default for InboxView {
@@ -137,6 +142,7 @@ impl InboxView {
             force_refresh: HashSet::new(),
             migrating: None,
             notices: Vec::new(),
+            storage: None,
         }
     }
 
@@ -461,8 +467,8 @@ impl InboxView {
         if self.migrating.is_some() {
             return;
         }
-        let storage = LocalStorage::load();
-        let legacy = agent_organize::legacy_organize_for(&storage, machine);
+        let storage = self.storage.get_or_insert_with(LocalStorage::load);
+        let legacy = agent_organize::legacy_organize_for(storage, machine);
         if legacy.is_empty() {
             return;
         }
@@ -494,8 +500,10 @@ impl InboxView {
         }
         if queue.is_empty() {
             // Nothing addressable — drop the machine's legacy keys.
-            let mut storage = LocalStorage::load();
-            agent_organize::clear_legacy_organize(&mut storage, machine);
+            agent_organize::clear_legacy_organize(
+                self.storage.as_mut().expect("migration storage loaded"),
+                machine,
+            );
             self.force_refresh.insert(machine.to_string());
             return;
         }
@@ -648,4 +656,368 @@ fn plugin_entries_from_doc(doc: Option<&Value>) -> Vec<PluginListEntry> {
             })
         })
         .collect()
+}
+
+/* ------------------------- fault-case tests (#1475) --------------------- */
+//
+// Negative proofs for the organize boundary on an isolated bridge:
+// plugin absent/disabled, RPC and capability failures, host skew,
+// per-machine isolation, mutation failure/success and machine
+// lifecycle. A fault must surface as `Unavailable`/notice — never as
+// a ready projection or a silent success.
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use protocol_codec::MachineInfo;
+    use serde_json::json;
+
+    const NOW: u64 = 1_000_000;
+
+    /// InboxView with an in-memory persisted store — migration paths
+    /// must never read or write the operator's real UI-state file.
+    fn test_view() -> InboxView {
+        let mut view = InboxView::new();
+        view.storage = Some(LocalStorage::in_memory());
+        view
+    }
+
+    fn machine(id: &str, status: &str, version: Option<&str>) -> MachineInfo {
+        let mut v = json!({
+            "id": id,
+            "label": id,
+            "kind": "local",
+            "enabled": true,
+            "status": status,
+        });
+        if let Some(ver) = version {
+            v["version"] = json!(ver);
+        }
+        serde_json::from_value(v).expect("machine info")
+    }
+
+    fn bridge(machines: Vec<MachineInfo>) -> BridgeHost {
+        let mut b = BridgeHost::isolated_for_test();
+        b.machines = machines;
+        b
+    }
+
+    fn online(id: &str) -> MachineInfo {
+        machine(id, "online", Some("1.2.3"))
+    }
+
+    /// `plugin_list` result doc carrying the inbox plugin entry.
+    fn list_doc(enabled: bool, min_herdr: Option<&str>) -> Value {
+        let mut entry = json!({
+            "plugin_id": "rebuildup.inbox",
+            "name": "Inbox",
+            "version": "0.1.0",
+            "enabled": enabled,
+            "plugin_root": "/plugins/inbox",
+        });
+        if let Some(min) = min_herdr {
+            entry["min_herdr_version"] = json!(min);
+        }
+        json!({ "plugins": [entry] })
+    }
+
+    fn capability_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.inbox/1",
+            "version": "0.1.0",
+            "commands": ["list", "settle", "snooze", "restore"],
+        })
+    }
+
+    fn items_doc() -> Value {
+        json!({
+            "items": [
+                {"pane_id": "w1:p1", "attention": false,
+                 "organize": {"kind": "settled"}},
+                {"pane_id": "w1:p2", "attention": true,
+                 "organize": {"kind": "snoozed", "until": "2030-01-01T00:00:00Z"}},
+            ],
+            "warnings": [],
+        })
+    }
+
+    fn ok_frame(id: &str, machine: &str, result: Value) -> RpcResultFrame {
+        RpcResultFrame {
+            id: id.to_string(),
+            machine: machine.to_string(),
+            ok: true,
+            result: Some(result),
+            error: None,
+        }
+    }
+
+    fn err_frame(id: &str, machine: &str, code: &str, message: &str) -> RpcResultFrame {
+        RpcResultFrame {
+            id: id.to_string(),
+            machine: machine.to_string(),
+            ok: false,
+            result: None,
+            error: Some(json!({"code": code, "message": message})),
+        }
+    }
+
+    /// Pull the single pending call id issued for `machine`.
+    fn pending_id(view: &InboxView, machine: &str) -> String {
+        view.pending
+            .iter()
+            .find(|(_, p)| p.machine() == machine)
+            .map(|(id, _)| id.clone())
+            .expect("pending call for machine")
+    }
+
+    /// sync + capture the issued plugin_list id without answering.
+    fn pending_probe(view: &mut InboxView, bridge: &BridgeHost, machine: &str) -> String {
+        view.sync(bridge, NOW);
+        pending_id(view, machine)
+    }
+
+    /// plugin_list → capability → list, leaving the machine Ready.
+    fn ready_machine(view: &mut InboxView, bridge: &BridgeHost, machine: &str) {
+        let id = pending_probe(view, bridge, machine);
+        view.poll_results(
+            &mut vec![ok_frame(&id, machine, list_doc(true, None))],
+            bridge,
+        );
+        let id = pending_id(view, machine);
+        view.poll_results(&mut vec![ok_frame(&id, machine, capability_doc())], bridge);
+        let id = pending_id(view, machine);
+        view.poll_results(&mut vec![ok_frame(&id, machine, items_doc())], bridge);
+        assert!(view.ready(machine), "machine must be ready");
+    }
+
+    /* ------------------------------ faults ---------------------------- */
+
+    #[test]
+    fn plugin_absent_is_not_installed_and_never_lists() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        // plugin_list succeeds but carries no inbox entry.
+        view.poll_results(
+            &mut vec![ok_frame(&id, "local", json!({"plugins": []}))],
+            &b,
+        );
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::NotInstalled)
+        );
+        assert!(view.merged_organize_map().is_empty());
+        assert!(view.pending.is_empty(), "no capability/list follow-up");
+        assert!(view.shelf_of("local", "w1:p1").is_none());
+    }
+
+    #[test]
+    fn plugin_list_rpc_error_is_unavailable_not_success() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        view.poll_results(
+            &mut vec![err_frame(&id, "local", "machine_unavailable", "host gone")],
+            &b,
+        );
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::Unreachable)
+        );
+        assert!(view.merged_organize_map().is_empty());
+        assert!(view.pending.is_empty());
+    }
+
+    #[test]
+    fn plugin_disabled_blocks_the_chain() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        view.poll_results(&mut vec![ok_frame(&id, "local", list_doc(false, None))], &b);
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::Disabled)
+        );
+        assert!(view.pending.is_empty());
+    }
+
+    #[test]
+    fn host_skew_rejects_before_capability() {
+        let b = bridge(vec![machine("local", "online", Some("0.9.0"))]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        view.poll_results(
+            &mut vec![ok_frame(&id, "local", list_doc(true, Some("99.0.0")))],
+            &b,
+        );
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::Incompatible)
+        );
+        assert!(view.pending.is_empty(), "skew must not issue capability");
+    }
+
+    #[test]
+    fn capability_contract_mismatch_is_incompatible() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        view.poll_results(&mut vec![ok_frame(&id, "local", list_doc(true, None))], &b);
+        let id = pending_id(&view, "local");
+        view.poll_results(
+            &mut vec![ok_frame(
+                &id,
+                "local",
+                json!({"contract": "herdr-plugins.other/1", "commands": ["list"]}),
+            )],
+            &b,
+        );
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::Incompatible)
+        );
+        assert!(view.pending.is_empty(), "contract miss must not issue list");
+    }
+
+    #[test]
+    fn items_error_is_unavailable_and_projection_stays_empty() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let id = pending_probe(&mut view, &b, "local");
+        view.poll_results(&mut vec![ok_frame(&id, "local", list_doc(true, None))], &b);
+        let id = pending_id(&view, "local");
+        view.poll_results(&mut vec![ok_frame(&id, "local", capability_doc())], &b);
+        let id = pending_id(&view, "local");
+        view.poll_results(
+            &mut vec![err_frame(&id, "local", "plugin_error", "state dir locked")],
+            &b,
+        );
+        assert!(!view.ready("local"));
+        assert_eq!(
+            view.unavailable_reason("local"),
+            Some(InboxUnavailableReason::Error)
+        );
+        assert!(view.merged_organize_map().is_empty());
+        assert!(view.pending.is_empty());
+    }
+
+    #[test]
+    fn machines_are_isolated_ready_projection_never_leaks() {
+        let b = bridge(vec![online("local"), online("remote")]);
+        let mut view = test_view();
+        // First sync issues plugin_list for both machines; local runs
+        // the full healthy chain while remote's list stays unanswered.
+        ready_machine(&mut view, &b, "local");
+        // remote: plugin absent — answered last so no later sync can
+        // re-trigger its (non-ready) refresh and mask the verdict.
+        let id = pending_id(&view, "remote");
+        view.poll_results(
+            &mut vec![ok_frame(&id, "remote", json!({"plugins": []}))],
+            &b,
+        );
+        assert!(view.ready("local"));
+        assert!(!view.ready("remote"));
+        assert_eq!(
+            view.unavailable_reason("remote"),
+            Some(InboxUnavailableReason::NotInstalled)
+        );
+        // Only the local machine's organize keys surface.
+        let merged = view.merged_organize_map();
+        assert_eq!(merged.len(), 1, "attention item skipped, settled only");
+        assert!(merged.contains_key("local\nw1:p1"));
+        assert!(!merged.contains_key("remote\nw1:p1"));
+        // A remote shelf query cannot see local state.
+        assert_eq!(view.shelf_of("remote", "w1:p1"), None);
+        assert_eq!(
+            view.shelf_of("local", "w1:p1"),
+            Some(AgentOrganizeKind::Settled)
+        );
+    }
+
+    #[test]
+    fn offline_machine_drops_state_and_pending() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        ready_machine(&mut view, &b, "local");
+        // Machine drops offline → state pruned; a stale result frame
+        // for a pending id is ignored because pending was retained-out.
+        let b2 = bridge(vec![machine("local", "offline", Some("1.2.3"))]);
+        view.sync(&b2, NOW + 1);
+        assert!(!view.ready("local"));
+        assert!(view.merged_organize_map().is_empty());
+    }
+
+    #[test]
+    fn mutation_failure_queues_notice_and_keeps_ready_state() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        ready_machine(&mut view, &b, "local");
+        view.organize(&b, "local", "w1:p1", "restore", None);
+        let id = pending_id(&view, "local");
+        view.poll_results(
+            &mut vec![err_frame(&id, "local", "plugin_error", "pane gone")],
+            &b,
+        );
+        let notices = view.take_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].0, "Inbox action failed");
+        assert!(view.ready("local"), "failure must not drop readiness");
+        // No unthrottled refresh was queued by the failure.
+        view.sync(&b, NOW + 1);
+        assert!(view.pending.is_empty(), "no refresh after failed mutation");
+    }
+
+    #[test]
+    fn mutation_success_forces_unthrottled_refresh() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        ready_machine(&mut view, &b, "local");
+        // A same-tick sync must NOT re-list (15s TTL throttle).
+        view.sync(&b, NOW + 1);
+        assert!(view.pending.is_empty());
+        view.organize(&b, "local", "w1:p1", "restore", None);
+        let id = pending_id(&view, "local");
+        view.poll_results(&mut vec![ok_frame(&id, "local", json!({}))], &b);
+        // Success queued a forced refresh → next sync issues plugin_list.
+        view.sync(&b, NOW + 1);
+        assert!(
+            view.pending
+                .values()
+                .any(|p| matches!(p, InboxPending::List { .. })),
+            "successful mutation must force a refresh"
+        );
+    }
+
+    #[test]
+    fn organize_requires_ready_and_known_pane() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        // Not ready → organize is a no-op (no pending mutation).
+        view.organize(&b, "local", "w1:p1", "settle", None);
+        assert!(view.pending.is_empty());
+        ready_machine(&mut view, &b, "local");
+        view.organize(&b, "local", "", "settle", None);
+        assert!(view.pending.is_empty(), "empty pane id rejected");
+    }
+
+    #[test]
+    fn foreign_frames_stay_in_passthrough() {
+        let b = bridge(vec![online("local")]);
+        let mut view = test_view();
+        let foreign = RpcResultFrame {
+            id: "ui-1".to_string(),
+            machine: "local".to_string(),
+            ok: true,
+            result: Some(json!({})),
+            error: None,
+        };
+        let mut passthrough = vec![foreign];
+        view.poll_results(&mut passthrough, &b);
+        assert_eq!(passthrough.len(), 1, "non-inb ids are not claimed");
+    }
 }
