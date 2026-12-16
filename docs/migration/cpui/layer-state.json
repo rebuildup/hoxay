@@ -65274,6 +65274,1471 @@
           "pr": 1226
         }
       ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "a780fe732d284a564405f3b59d3cdee0edf65b98f8a7f669730ac4621e546524",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "4198785751af4822b77a43db8a02b89850d9f46381ecf6ba0a5d803502616980",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "50ffe74e1dfd8f9c555c1fc1d1cadfe0ddc91ab1eee98382e64ec7bd551d82fa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "7fb821d3e09713a94c9ab41d2db742b2729fe19f7339ecb186bdecf6abe5d730",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "050ee8113397c12c60ed3eec784501978b3af1fc035e00e80c6271de4c9c9d2d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "dcd9c1db8fdbf265e7b86112615894f6ebac6d2974fbfc8b058f67cb73fe339b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "21cd66c9ff40830661af1aa2897a3ea0232ea32ab1453a186f613c7b040e0ad7",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "1ab2d7e82a55b9f3c177d14bfa8469d749d2d238887460a4478edff4f76f4ce8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/src/lib.rs",
+      "baseBlob": "d13b844118bf658be7e6477e57083ce8b85630b2",
+      "hunkSha256": "9e0bc5346c91e6eaca87117ca1d00eb17022dce0b9f4cb7c9a0d9c9c05ed2b09",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-render/tests/scene.rs",
+      "baseBlob": "30e815fdc0717b817fa5e567faa35c277e5bf9c5",
+      "hunkSha256": "80d8acb651499b4ceeb7a7cbd9ee542a1cc4cfae9ce848f8c28f110739254eca",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "terminal-render damage-band scene coverage for #1236 repaint fix — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "40668227e99a2e78b43a2aaa80adaa0c4a0ccc01d198a1fc7714846bec5273ff",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "0231d66fceab67080c02365fda0c4a97f5098a51b3aa37e7415c394eef31982d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "c12cfa0ad1228b683206e9394bd37ff105c82a8ce1918a7fce8883a39b0ab9cf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "6933ab91ddd428cc476e403478b39d0f5fdc84e5d1713c2fd52245edfd121eee",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "7b09f828376269f097886de90c575ee855b5b2b42b9b1e9faa837cc680b7221b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "efeee1ed0ef470b2c4d5f3867d58e81966403f17ebee3b5184d5140364816804",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "7a13e8c73f1f562550f503be7ec2c796c6c6c5fef5618444413cdd3561a0615b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "e8203957923352b5530c00338b3c791552130f04fc72bccfd1f7b438bc344cda",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "fcec89ab6a4125ddee7ad9e1ec1b7a7250f429b9",
+      "hunkSha256": "e924a9f134d706fdd845fa9ba79db02614d28f2040d5d72bcbc6b8c28e5f5b69",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "a925817663942bbcf13aae48dcf3ed860f37b88629f2cf886d2f1109efd43ea6"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/painter.rs",
+      "baseBlob": "ae58fda742357cdd396ad6ceba36dd940f5dbb02",
+      "hunkSha256": "92000b08cc9b3618f9593898feeb1912f22ac44fca7cd95a2e81a1fadf7c9bad",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/painter.rs",
+      "baseBlob": "ae58fda742357cdd396ad6ceba36dd940f5dbb02",
+      "hunkSha256": "4e976af11ee9acfab1961076cfe62441d63e2cfaaeb2da28d1109d55c942b465",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/painter.rs",
+      "baseBlob": "ae58fda742357cdd396ad6ceba36dd940f5dbb02",
+      "hunkSha256": "db4b16940f07db396788d62bf71628605f0a5c4ad9d7ba1ec0351bb0f0431922",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/painter.rs",
+      "baseBlob": "ae58fda742357cdd396ad6ceba36dd940f5dbb02",
+      "hunkSha256": "cbb09676ccab6e8e06e6e86e230e9a1103fdf9a0b62968d524c87be26e863027",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "3e2ccb5a275b28eb5d7e8cba4551525e0621e0628e8da64eac16fe436a52f15c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "22ab1f965cd8c72bfd9f4d79ef262b4a21ae270a6eb13e18106e5cb9480d8d01",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "75fc70834248ad69e9ea2a0ec4a23b9f5b7dba25498fb655356b6efb4a78babb",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "75e3854fbad8ba046ff2058bde61a993a68b5568450b2011069c0ddb92d68c4d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "e77a8bb9c691d91c4bbfae1700ace7e3ef7b6c5df9627a0e8e0128955c21a639",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/terminal/surface.rs",
+      "baseBlob": "f95d0e3f4edba49f3f5001ceb1fe741bb8f95f24",
+      "hunkSha256": "679c618512ce783139cfa0f0020da486ee5771f9b550dedad799d8566a23f4f3",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "Terminal attach/metrics/surface foundation (canonical terminal-io contract) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "ad09fc19234f71d22b6abac4ceafcfd527dbf0f7",
+      "hunkSha256": "4e990c344a282a496d0e0c897648fbf40ef808aef0f683e5793451c32a22b703",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/PATCH.md",
+      "baseBlob": "461cc335a3b73f4f1d7f9ae1ec8ed5d11d149536",
+      "hunkSha256": "ca2c2f208aa3b577e4a78e224f92515c2261154cce8ff6b76a04c05a0aa80e30",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/draw/frame.rs",
+      "baseBlob": "ca19201195090ce58932a2550da09c6cea25f66e",
+      "hunkSha256": "143987330a45940b62bcf3ab1ad48c9d4e84a4af29604fe2d0d0bd8388e3603d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/draw/frame.rs",
+      "baseBlob": "ca19201195090ce58932a2550da09c6cea25f66e",
+      "hunkSha256": "eff07096bb7ca4c5fe953ce31d45043ecaf12b2f6077e48f352d6aa2bf548e0b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/render/renderer.rs",
+      "baseBlob": "d4f3ebec3b8a2ca7da1f46f9fa8129cb70e18ef0",
+      "hunkSha256": "14ffff9a3ed51b30ca1abc8232710fadf6dbcd959ce75dae942468a9a009059a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/render/renderer.rs",
+      "baseBlob": "d4f3ebec3b8a2ca7da1f46f9fa8129cb70e18ef0",
+      "hunkSha256": "4e094892ca5b57931f33aee45af55fc7b0e042306e4365ca008536cd98b212cd",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/render/renderer.rs",
+      "baseBlob": "d4f3ebec3b8a2ca7da1f46f9fa8129cb70e18ef0",
+      "hunkSha256": "4ec66abfa30622d92f939832d7ae0af479b8b68220171d1fb581b3107c67f28e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/render/renderer.rs",
+      "baseBlob": "d4f3ebec3b8a2ca7da1f46f9fa8129cb70e18ef0",
+      "hunkSha256": "8c9cb7d3542d9033bd919abfe0a74b0da9625ff208be0442170f765392ce6405",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "ddccb0a101d8818d2beddd1da3852be720407bfe",
+      "hunkSha256": "bcec1908208020d88d9c406e4c4e553958df807234174ec31487389c4b06e10e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/damage.rs",
+      "baseBlob": "036cbd640b97bd71c28d3b23167d4c3e514907f6",
+      "hunkSha256": "863c888e6eb8d667ca14b84cfbe361e5a43e1403e9096e65fca89b2cdeb03235",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/damage.rs",
+      "baseBlob": "036cbd640b97bd71c28d3b23167d4c3e514907f6",
+      "hunkSha256": "e7c2a3035958f333aeb2b311a16b63b35bdaa999f36280b3eb11fd81034a033d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/damage.rs",
+      "baseBlob": "036cbd640b97bd71c28d3b23167d4c3e514907f6",
+      "hunkSha256": "d8e1d6e6334b08d9cfb36166f62e32c7c3a75925a2680cf01769029698d1d859",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/damage.rs",
+      "baseBlob": "036cbd640b97bd71c28d3b23167d4c3e514907f6",
+      "hunkSha256": "271c0764d59611b0989c0aa352087244ae62d296a97d09e52f7fd9acfe5b8eec",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/render/element.rs",
+      "baseBlob": "649d5aa028a71f4fa87492803a3391abdc3697e0",
+      "hunkSha256": "6d0610deb5845c289481191ae7fc223ee858f056ecd3940da51c1469237b0755",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/canvas.rs",
+      "baseBlob": "98985cf6098f6db91d639fa209f6a9d5959652e2",
+      "hunkSha256": "ba2278b24c3a5f29cc90e44ace862a60608b86106d57f3a86fa42f2f5b677045",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/painter.rs",
+      "baseBlob": "1989b5f078ed487717753e26bd9b9d3e6952fe32",
+      "hunkSha256": "b621f5b5f795605f0d34ae30a4a17f853573e625dc98a8ca86f9bff46bf82d1d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/painter.rs",
+      "baseBlob": "1989b5f078ed487717753e26bd9b9d3e6952fe32",
+      "hunkSha256": "cba314857c2df4bc73e23541ae5aa498ec418e507ad7814d79b112bfe898276e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/layout/painter.rs",
+      "baseBlob": "1989b5f078ed487717753e26bd9b9d3e6952fe32",
+      "hunkSha256": "84df7e6f906401ee96ac302bcf8265e0cba450e9711ca92e0ac46d9499216a4e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1238
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "3ab5899e95b1ee963c03723126667e218f65826d",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1238
+        }
+      ]
     }
   ],
   "quarantine": {
