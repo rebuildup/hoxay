@@ -84,8 +84,9 @@
       "note": "prefix+r enters resize mode; the four resize_pane_* bindings are optional and unset by default"
     },
     "copy_mode": {
-      "default_binding": "prefix+e (edit_scrollback)",
-      "note": "the binary keybind action enum also contains 'copy_mode'"
+      "default_binding": null,
+      "binding_evidence": "NOT_EXPOSED_BY_DEFAULT_CONFIG",
+      "note": "edit_scrollback is a separate action; absence from the config template does not establish an unbound or unsupported operation"
     },
     "overlay": {
       "note": "popup/help/settings overlays are opened via prefix-mode actions (help=prefix+?, settings=prefix+s)"

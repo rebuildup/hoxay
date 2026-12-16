@@ -46,32 +46,37 @@
 # physically impossible.
 #
 # Safety contract (debug-execution hard-timeout):
-#   * the launched app is assigned to a Job Object with
-#     KILL_ON_JOB_CLOSE; an independent .NET timer calls
-#     TerminateJobObject at the deadline;
-#   * teardown kills the job, waits for zero members, closes the desktop
-#     handle (destroys the desktop), stops+deletes an owned fixture
-#     herdr session (or restores a borrowed session's prior state),
-#     and removes the temp profile;
+#   * the app, fixture server and fixture commands enter the same Job at
+#     process creation. KILL_ON_JOB_CLOSE and a .NET timer cover the run
+#     from before fixture startup;
+#   * teardown verifies zero Job members before removing its private
+#     fixture state, and closes the desktop handle;
+#   * -HerdrSession sets a label within the new private fixture profile;
 #   * foreground window and clipboard are snapshotted before/after
 #     (read-only) and recorded as non-interference evidence.
 #
 # Usage:
 #   powershell -NoProfile -STA -ExecutionPolicy Bypass -File cpui-isolated.ps1
 #     [-ExePath <hoxay.exe>] [-OutFile out.json] [-HerdrSession <name>]
-#     [-DeadlineSeconds 300] [-OperableDeadlineSeconds 5] [-ProbeOnly]
+#     [-DeadlineSeconds 300] [-OperableDeadlineSeconds 5] [-ProbeOnly [-CaptureDirectory <path>]]
 param(
   [string]$ExePath = "",
   [string]$OutFile = "",
   [string]$HerdrSession = "",
   [int]$DeadlineSeconds = 300,
   [int]$OperableDeadlineSeconds = 5,
-  [switch]$ProbeOnly
+  [switch]$ProbeOnly,
+  [string]$CaptureDirectory = ""
 )
 
 $ErrorActionPreference = "Continue"
+if ($CaptureDirectory -and -not $ProbeOnly) { throw "-CaptureDirectory requires -ProbeOnly." }
+if ($DeadlineSeconds -le 0) { throw "-DeadlineSeconds must be positive." }
 if (-not $ExePath) { $ExePath = Join-Path $PSScriptRoot "hoxay-cpui.exe" }
 if (-not $OutFile) { $OutFile = Join-Path $PSScriptRoot "verify-isolated.json" }
+if ($CaptureDirectory) {
+  . (Join-Path $PSScriptRoot "../visual/capture-observation.ps1")
+}
 
 $results = [ordered]@{
   checks = @(); notes = @(); gaps = @()
@@ -105,6 +110,7 @@ function IsoOpChecked([string]$op, [string]$arg, [string]$what) {
 # Win32 surface (all desktop/input/job work happens on attached threads)
 # ---------------------------------------------------------------------------
 . (Join-Path $PSScriptRoot "cpui-iso.ps1")
+. (Join-Path $PSScriptRoot "cpui-fixture.ps1")
 
 Add-Type -TypeDefinition @'
 public class ClipRead {
@@ -142,59 +148,37 @@ Note "pre-state: fg=$($preFg.hwnd) '$($preFg.title)' clipLen=$($results.non_inte
 # error still reclaims it via the emergency teardown in finally (#1308).
 # ---------------------------------------------------------------------------
 $script:teardownDone = $false
-$script:CleanupNotes = @()
-function Invoke-EmergencyTeardown {
-  # Best-effort residue reclaim for terminating errors that bypass the
-  # sequential verified teardown below. Every step is guarded; failures
-  # are noted (results object may be partially populated).
-  if ($null -ne $job) { try { [Iso]::TerminateJob($job) } catch { $script:CleanupNotes += "emergency TerminateJob: $_" } }
-  if ($null -ne $lr -and $lr.Process -ne [IntPtr]::Zero -and -not [Iso]::HasExited($lr.Process)) {
-    try { Stop-Process -Id $lr.Pid -Force -ErrorAction SilentlyContinue } catch {}
-  }
-  if ($deskHandle -ne [IntPtr]::Zero) { try { [Iso]::CloseDesktopHandle($deskHandle) | Out-Null } catch { $script:CleanupNotes += "emergency CloseDesktopHandle: $_" } }
-  if ($null -ne $profile -and (Test-Path $profile)) { try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { $script:CleanupNotes += "emergency profile cleanup: $_" } }
-  if ($fixtureOwned -and $HerdrSession) {
-    # `session stop` stops server+session; `session delete` removes a
-    # STOPPED session — `server stop` first would make `session stop`
-    # report not-running (benign but noisy). Delete is the authoritative
-    # residue check.
-    try { & herdr session stop $HerdrSession 2>$null | Out-Null } catch {}
-    try { & herdr session delete $HerdrSession 2>$null | Out-Null } catch {}
-  } elseif ($serverStartedByUs -and -not $sessionWasRunning -and $HerdrSession) {
-    try { & herdr --session $HerdrSession server stop 2>$null | Out-Null } catch {}
-  }
+$job = [IntPtr]::Zero
+$deskHandle = [IntPtr]::Zero
+$profile = $null
+$fixture = $null
+$lr = $null
+function Stop-VerificationJob {
+  if ($job -eq [IntPtr]::Zero) { return $true }
+  [Iso]::TerminateJob($job)
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  do {
+    $members = [Iso]::JobMemberCount($job)
+    if ($members -eq 0) { break }
+    Start-Sleep -Milliseconds 100
+  } while ($clock.Elapsed.TotalSeconds -lt 15)
+  Check "job_zero_members" ($members -eq 0) "members=$members"
+  return ($members -eq 0)
 }
 try {
-$fixtureOwned = $false
-$serverStartedByUs = $false
-$sockDir = $null; $sockPath = $null
-if (-not $HerdrSession) {
-  $HerdrSession = "hoxiso" + [guid]::NewGuid().ToString("N").Substring(0, 6)
-  $fixtureOwned = $true
+$profilePath = Join-Path $env:TEMP ("cpui-iso-" + [guid]::NewGuid().ToString("N"))
+$profile = (New-Item -ItemType Directory -Path $profilePath -ErrorAction Stop).FullName
+$job = [Iso]::CreateKillJob()
+[Iso]::ArmDeadline($job, $DeadlineSeconds)
+$fixture = New-CpuiFixture $profile $HerdrSession $job
+$sockPath = $fixture.socket
+$results.herdr_session = $fixture.session
+Start-CpuiFixtureServer $fixture
+$wsJson = Invoke-CpuiFixtureCommand $fixture @('workspace', 'list') | ConvertFrom-Json -ErrorAction Stop
+if (@($wsJson.result.workspaces | Where-Object { $_ }).Count -eq 0) {
+  Invoke-CpuiFixtureCommand $fixture @('workspace', 'create', '--label', 'iso', '--cwd', $profile) | Out-Null
 }
-$sockDir = Join-Path $env:APPDATA "herdr\sessions\$HerdrSession"
-$sockPath = Join-Path $sockDir "herdr.sock"
-$results.herdr_session = $HerdrSession
-$sessionWasRunning = Test-Path $sockPath
-if (-not $sessionWasRunning) {
-  Note "starting fixture herdr session '$HerdrSession'"
-  $fixLog = Join-Path $env:TEMP ("herdr-fixture-" + $HerdrSession)
-  $fixProc = Start-Process herdr -ArgumentList @("--session", $HerdrSession, "server") -WindowStyle Hidden -PassThru -RedirectStandardOutput "$fixLog.out" -RedirectStandardError "$fixLog.err"
-  $serverStartedByUs = $true
-  $deadline = (Get-Date).AddSeconds(30)
-  while ((Get-Date) -lt $deadline -and -not (Test-Path $sockPath)) { Start-Sleep -Milliseconds 400 }
-}
-Check "fixture_socket" (Test-Path $sockPath) "sock=$sockPath"
-if (-not (Test-Path $sockPath)) { $results | ConvertTo-Json -Depth 8 | Set-Content $OutFile; exit 1 }
-
-# ensure at least one workspace+pane exists for W3 PTY checks
-$wsJson = & herdr --session $HerdrSession workspace list 2>$null | ConvertFrom-Json -ErrorAction SilentlyContinue
-$wsCount = 0
-try { $wsCount = @($wsJson.result.workspaces).Count } catch {}
-if ($wsCount -eq 0) {
-  & herdr --session $HerdrSession workspace create --label iso 2>$null | Out-Null
-  Start-Sleep -Milliseconds 800
-}
+Check "fixture_socket" $true "contained fixture responded on $sockPath"
 
 # ---------------------------------------------------------------------------
 # Isolated desktop + launch
@@ -204,13 +188,13 @@ $results.desktop = "winsta0\$deskName"
 $deskHandle = [Iso]::CreateDesktopNamed($deskName)
 Note "desktop created: $($results.desktop) handle=$deskHandle"
 
-$profile = Join-Path $env:TEMP ("cpui-iso-" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $profile -Force | Out-Null
 $outLog = Join-Path $profile "stdout.log"
 $errLog = Join-Path $profile "stderr.log"
+$configDirectory = Join-Path $profile 'config'
 
 $envOverrides = @{
-  "HERDR_T3_CONFIG_DIR" = "$profile\config"
+  "HERDR_T3_CONFIG_DIR" = $configDirectory
+  "HERDR_T3_STARTUP_DIAG" = '1'
   "HERDR_SOCKET" = $sockPath
   # machines::state_dir resolves <state>/herdr via LOCALAPPDATA on Windows;
   # without this override the app probes the user's real endpoints.json
@@ -219,31 +203,16 @@ $envOverrides = @{
 }
 $exe = (Resolve-Path $ExePath).Path
 $results.exe = $exe
-$lr = [Iso]::LaunchOnDesktop($exe, $deskName, $envOverrides, $outLog, $errLog)
+if ([Iso]::DeadlineFired) { throw "The fixture exhausted the verification deadline." }
+$launchUtc = Get-Date
+$lr = [Iso]::LaunchOnDesktopInJob($exe, $deskName, $envOverrides, $outLog, $errLog, $job)
 if ($null -eq $lr -or $lr.Error) {
   Check "launch" $false "$(if ($null -eq $lr) {'Iso type unavailable'} else {$lr.Error})"
-  if ($fixtureOwned -and $HerdrSession) {
-    & herdr --session $HerdrSession server stop 2>$null | Out-Null
-    & herdr session stop $HerdrSession 2>$null | Out-Null
-    & herdr session delete $HerdrSession 2>$null | Out-Null
-  } elseif ($serverStartedByUs -and -not $sessionWasRunning) {
-    & herdr --session $HerdrSession server stop 2>$null | Out-Null
-  }
-  try { Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue } catch {}
-  [Iso]::CloseDesktopHandle($deskHandle) | Out-Null
-  $results | ConvertTo-Json -Depth 8 | Set-Content $OutFile; exit 1
+  # The outer finally owns cleanup of the job, desktop, profile and fixture.
+  throw "Contained CPUI launch failed."
 }
 Check "launch" $true "pid=$($lr.Pid) exe=$exe"
-$launchUtc = Get-Date   # spawn reference for the operable SLA below
-
-# containment BEFORE the app can spawn anything: job + deadline.
-# Assignment failure means the deadline kill cannot reach the process —
-# refuse to continue uncontained; the finally reclaims everything (#1308).
-$job = [Iso]::CreateKillJob()
-$assigned = [Iso]::AssignToJob($job, $lr.Process)
-Check "job_containment" $assigned "KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
-if (-not $assigned) { throw "AssignToJob failed for pid=$($lr.Pid) — job admission denied, refusing uncontained run" }
-[Iso]::ArmDeadline($job, $DeadlineSeconds)
+Check "job_containment" $true "creation-time job list; KILL_ON_JOB_CLOSE; deadline=${DeadlineSeconds}s"
 
 # wait for window + first frame mark.
 # Two deadlines, kept distinct per #1233 review:
@@ -481,11 +450,11 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     $paneHit = $false; $paneId = $null; $panesTried = 0
     $pdeadline = (Get-Date).AddSeconds(25)
     while ((Get-Date) -lt $pdeadline -and -not $paneHit) {
-      $plist = & herdr --session $HerdrSession pane list 2>$null | ConvertFrom-Json -ErrorAction SilentlyContinue
+      $plist = Invoke-CpuiFixtureCommand $fixture @('pane', 'list') | ConvertFrom-Json -ErrorAction Stop
       foreach ($pane in @($plist.result.panes)) {
         if ($null -eq $pane -or -not $pane.pane_id) { continue }
         $panesTried++
-        $out = & herdr --session $HerdrSession pane read $pane.pane_id 2>$null | Out-String
+        $out = Invoke-CpuiFixtureCommand $fixture @('pane', 'read', $pane.pane_id)
         if ($out -match [regex]::Escape($marker)) { $paneHit = $true; $paneId = $pane.pane_id; break }
       }
       if (-not $paneHit) { Start-Sleep -Milliseconds 700 }
@@ -496,40 +465,54 @@ if ($probe0j.found -and -not $ProbeOnly -and -not [Iso]::DeadlineFired) {
     Gap "W3 PTY input: route_blocked (no OS input route on non-input desktop; bridge reconnect below still exercised)"
   }
 
-  # disconnect/reconnect: restart fixture server, watch hoxay recover
-  Note "stopping fixture herdr server for reconnect test"
-  & herdr --session $HerdrSession server stop 2>$null | Out-Null
-  Start-Sleep -Seconds 2
-  $fixLog2 = Join-Path $env:TEMP ("herdr-fixture2-" + $HerdrSession)
-  $fixProc2 = Start-Process herdr -ArgumentList @("--session", $HerdrSession, "server") -WindowStyle Hidden -PassThru -RedirectStandardOutput "$fixLog2.out" -RedirectStandardError "$fixLog2.err"
-  $serverStartedByUs = $true
-  $rdeadline = (Get-Date).AddSeconds(40)
-  $reconnected = $false
-  while ((Get-Date) -lt $rdeadline) {
-    if (Test-Path $errLog) {
-      $tail = Get-Content $errLog -Tail 300 -ErrorAction SilentlyContinue
-      if ($tail -match "bridge_ready|reconnect|resubscribe|bridge") { $reconnected = $true; break }
+  # The bridge refreshes its status even when its data is unchanged. Prove
+  # that the app saw a workspace created only after the fixture restarted.
+  $statusPath = Join-Path $configDirectory 'bridge-status.json'
+  $beforeRestart = Get-CpuiFixtureCounts $fixture
+  $baseline = Wait-CpuiFixtureBridgeStatus $statusPath $fixture $beforeRestart ([DateTimeOffset]$launchUtc) 10
+  if (-not $baseline) {
+    Check 'bridge_reconnect' $false 'No app-side baseline for the owned fixture before restart.'
+  } else {
+    Note 'restarting the contained fixture server for reconnect test'
+    Restart-CpuiFixtureServer $fixture
+    $mutationStart = [DateTimeOffset]::FromUnixTimeMilliseconds([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    Invoke-CpuiFixtureCommand $fixture @('workspace', 'create', '--label', 'reconnect check', '--cwd', $profile) | Out-Null
+    $afterRestart = Get-CpuiFixtureCounts $fixture
+    if ($afterRestart.workspaces -ne ($beforeRestart.workspaces + 1)) {
+      throw 'The restarted fixture did not report the expected workspace count after creating the reconnect workspace.'
     }
-    if ([Iso]::DeadlineFired) { break }
-    Start-Sleep -Milliseconds 700
-  }
-  Check "bridge_reconnect" $reconnected "fixture server restarted; recovery marker in hoxay stderr within 40s"
-  if (-not $reconnected) {
-    Gap "bridge reconnect not observed in stderr tail; inspect fixture session state and hoxay diag.jsonl"
+    $updated = Wait-CpuiFixtureBridgeStatus $statusPath $fixture $afterRestart $mutationStart 40
+    Check 'bridge_reconnect' ([bool]$updated) "expected $($afterRestart.panes) panes and $($afterRestart.workspaces) workspaces in app status after $($mutationStart.ToString('o'))"
+    if ($updated) { $results.bridge_reconnect = [ordered]@{ before = $baseline; after = $updated } }
   }
 } elseif ($probe0j.found) {
   Gap "W3 skipped (-ProbeOnly)"
 }
 
-# screenshot evidence — the shot op result is verified via IsoOpChecked
-# (#1308): an op-level failure is a recorded check failure, not a silent
-# skip. PrintWindow itself may still fail on a hidden desktop; that
-# surfaces as ok=false -> iso_op_shot FAIL.
+# PrintWindow can block inside the target window's paint path. Keep it in
+# a contained worker so the controller can abort and reconcile the run.
 if ($probe0j.found -and -not [Iso]::DeadlineFired) {
-  $shotDir = Join-Path $env:TEMP ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
-  New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
-  $shot = IsoOpChecked "shot:$shotDir\window.png" $pidStr "shot"
-  if ($null -ne $shot -and $shot.ok) {
+  $captureRoot = if ($CaptureDirectory) { [IO.Path]::GetFullPath($CaptureDirectory) } else { $env:TEMP }
+  $stagedImage = Join-Path $profile 'capture-worker.png'
+  $shotOp = if ($CaptureDirectory) { "client-shot" } else { "shot" }
+  try {
+    $worker = Join-Path $PSScriptRoot '../visual/capture-worker.ps1'
+    $shot = Invoke-IsoWorker -ScriptPath $worker -Arguments @('-Desktop', $deskName, '-Operation', $shotOp, '-AppPid', $pidStr, '-Image', $stagedImage) -Profile $profile -Job $job | ConvertFrom-Json -ErrorAction Stop
+    if ($shot.ok -ne $true -or $shot.path -cne $stagedImage -or -not (Test-Path -LiteralPath $stagedImage -PathType Leaf) -or [Iso]::DeadlineFired) {
+      throw 'Capture worker returned no current staged image.'
+    }
+  } catch [TimeoutException] {
+    Check 'capture_timeout' $false 'The capture worker exceeded 15 seconds; verifying Job teardown.'
+    throw
+  } catch {
+    Check 'iso_op_shot' $false "$_"
+    $shot = $null
+  }
+  if ($null -ne $shot) {
+    $shotDir = Join-Path $captureRoot ("cpui-iso-shot-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $shotDir -ErrorAction Stop | Out-Null
+    $shot.path = Join-Path $shotDir 'window.png'
+    Move-Item -LiteralPath $stagedImage -Destination $shot.path -ErrorAction Stop
     Note "screenshot: $($shot | ConvertTo-Json -Compress)"
     # rendering-content evidence (no input needed): a real painted frame
     # has many distinct colors; a blank/failed surface would not.
@@ -537,27 +520,34 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
       Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
       $bmp = [System.Drawing.Bitmap]::FromFile($shot.path)
       $distinct = @{}
-      for ($sx = 0; $sx -lt $bmp.Width; $sx += 16) {
-        for ($sy = 0; $sy -lt $bmp.Height; $sy += 16) { $distinct[$bmp.GetPixel($sx, $sy).ToArgb()] = 1 }
-      }
-      $dc = $distinct.Count; $bmp.Dispose()
+      try {
+        for ($sx = 0; $sx -lt $bmp.Width; $sx += 16) {
+          for ($sy = 0; $sy -lt $bmp.Height; $sy += 16) { $distinct[$bmp.GetPixel($sx, $sy).ToArgb()] = 1 }
+        }
+      } finally { $bmp.Dispose() }
+      $dc = $distinct.Count
       Check "screenshot_rendered" ($dc -gt 30) "distinctColors=$dc size=$($shot.w)x$($shot.h) path=$($shot.path)"
-    } catch { Note "screenshot analysis failed: $_" }
+      if ($CaptureDirectory -and $dc -gt 30) {
+        if ([Iso]::HasExited($lr.Process) -or [Iso]::DeadlineFired) {
+          throw "Owned CPUI process exited or reached its deadline during capture."
+        }
+        $observation = New-CpuiIsolatedCaptureObservation $configDirectory $shot $lr.Pid ([string]$probe0j.hwnd)
+        $observationPath = "$($shot.path).json"
+        [IO.File]::WriteAllText($observationPath, ($observation | ConvertTo-Json -Depth 4))
+        $results.capture = [ordered]@{ image = $shot.path; observation = $observationPath; present = $false }
+        Check "capture_observation" $true "isolated diagnostic, $observationPath"
+      }
+    } catch {
+      if ($CaptureDirectory) { Check "capture_observation" $false "$_" }
+      else { Note "screenshot analysis failed: $_" }
+    }
   } else { Note "screenshot unavailable (op failure already recorded as iso_op_shot)" }
 }
 
 # ===========================================================================
 # Teardown: job kill -> zero members -> desktop close -> fixture -> profile
 # ===========================================================================
-[Iso]::DisarmDeadline()
-try { [Iso]::TerminateJob($job) } catch { Note "TerminateJob: $_" }
-$kdeadline = (Get-Date).AddSeconds(15)
-do {
-  Start-Sleep -Milliseconds 400
-  $members = [Iso]::JobMemberCount($job)
-} while ($members -gt 0 -and (Get-Date) -lt $kdeadline)
-Check "job_zero_members" ($members -le 0) "members=$members"
-Start-Sleep -Milliseconds 500
+$jobEmpty = Stop-VerificationJob
 Check "process_exited" ([Iso]::HasExited($lr.Process)) "pid=$($lr.Pid)"
 
 [Iso]::CloseDesktopHandle($deskHandle) | Out-Null
@@ -572,25 +562,12 @@ for ($i = 0; $i -lt 10 -and -not $deskGone; $i++) {
 $deskProbeShort = if ($null -ne $deskProbe) { $deskProbe.Substring(0, [Math]::Min(120, $deskProbe.Length)) } else { "<null>" }
 Check "desktop_destroyed" $deskGone "post-close op result=$deskProbeShort"
 
-# fixture session cleanup: restore prior state
-if ($fixtureOwned) {
-  & herdr session stop $HerdrSession 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) { Note "fixture session stop exit=$LASTEXITCODE" }
-  Start-Sleep -Seconds 1
-  & herdr session delete $HerdrSession 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) { Note "fixture session delete exit=$LASTEXITCODE" }
-  $stillThere = Test-Path (Join-Path $env:APPDATA "herdr\sessions\$HerdrSession")
-  Check "fixture_removed" (-not $stillThere) "session dir removed=$(-not $stillThere)"
-} elseif ($serverStartedByUs -and -not $sessionWasRunning) {
-  # borrowed session that was stopped before: restore stopped state
-  & herdr --session $HerdrSession server stop 2>$null | Out-Null
-  Note "stopped fixture server we started on borrowed session '$HerdrSession'"
+if ($jobEmpty) {
+  try { Remove-Item -LiteralPath $profile -Recurse -Force -ErrorAction Stop } catch { Note "profile cleanup: $_" }
 }
-
-# temp profile removal
-try { Remove-Item -Recurse -Force $profile -ErrorAction Stop } catch { Note "profile cleanup: $_" }
-Check "profile_removed" (-not (Test-Path $profile)) "profile=$profile"
-$script:teardownDone = $true   # sequential verified teardown completed
+Check "fixture_removed" ($jobEmpty -and -not (Test-Path -LiteralPath $fixture.socket)) "socket=$($fixture.socket)"
+Check "profile_removed" ($jobEmpty -and -not (Test-Path -LiteralPath $profile)) "profile=$profile"
+$script:teardownDone = $true
 
 # clipboard non-interference: READ-ONLY snapshots only. The shared
 # winsta0 clipboard is never written or restored by this script (per
@@ -615,16 +592,24 @@ $fgSteal = ($postFg.pid -ne 0 -and [int64]$postFg.pid -eq [int64]$lr.Pid)
 Check "foreground_undisturbed" (-not $fgSteal) "pre=$($preFg.hwnd) post=$($postFg.hwnd) postPid=$($postFg.pid) appPid=$($lr.Pid)"
 if (-not $fgSame) { Note "foreground window changed during run by external actor (pre=$($preFg.hwnd) '$($preFg.title)' -> post=$($postFg.hwnd) '$($postFg.title)' pid=$($postFg.pid)); not attributable to the isolated app" }
 if ($fgSteal) { Gap "foreground window is owned by the launched app pid=$($lr.Pid) — isolated run disturbed the user session" }
+} catch {
+  Check "runner_error" $false "$_"
 } finally {
-  # A terminating error anywhere above bypasses the sequential verified
-  # teardown — reclaim whatever exists so no desktop/job/profile/session
-  # residue survives (#1308).
   if (-not $script:teardownDone) {
-    Invoke-EmergencyTeardown
-    foreach ($cn in $script:CleanupNotes) { Note "emergency-cleanup: $cn" }
-    Note "emergency teardown ran (sequential teardown bypassed by terminating error)"
-    Gap "run terminated early; emergency teardown executed — inspect notes for residue"
+    $jobEmpty = Stop-VerificationJob
+    if ($deskHandle -ne [IntPtr]::Zero) { [Iso]::CloseDesktopHandle($deskHandle) | Out-Null }
+    if ($jobEmpty -and $profile) {
+      try { Remove-Item -LiteralPath $profile -Recurse -Force -ErrorAction Stop } catch { Note "emergency profile cleanup: $_" }
+      Check "profile_removed" (-not (Test-Path -LiteralPath $profile)) "profile=$profile"
+    }
   }
+  [Iso]::DisarmDeadline()
+  if ($null -ne $lr) {
+    if ($lr.Thread -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($lr.Thread) | Out-Null }
+    if ($lr.Process -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($lr.Process) | Out-Null }
+  }
+  if ($fixture -and $fixture.server) { [Iso]::CloseNativeHandle($fixture.server) | Out-Null }
+  if ($job -ne [IntPtr]::Zero) { [Iso]::CloseNativeHandle($job) | Out-Null }
 }
 
 $results.non_interference.deadline_fired = [Iso]::DeadlineFired
