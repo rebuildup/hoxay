@@ -226,6 +226,41 @@ enum PendingCall {
     AgentDetailsRead { key: String },
     /// `status` read for the context card's Version Control slice —
     /// the `useGitStatus` 15 s TTL path, deduped per pane.
+    /// `plugin_list` step of the conversations refresh chain.
+    ConversationsPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    ConversationsCapability { machine: String },
+    /// `sessions` step — terminal read; contract/version ride the
+    /// frame for `apply_ready`.
+    ConversationsSessions {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    /// `plugin_list` step of the mcp refresh chain.
+    McpPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    McpCapability { machine: String },
+    /// `plugin_list` step of the usage refresh chain.
+    UsagePluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    UsageCapability { machine: String },
+    /// Terminal read of the usage refresh chain.
+    UsageQuota {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    /// `plugin_list` step of the automations refresh chain.
+    AutomationsPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    AutomationsCapability { machine: String },
+    /// Terminal read of the automations refresh chain.
+    AutomationsList {
+        machine: String,
+        contract: String,
+        version: String,
+    },
     CardGitStatus { machine: String, pane_id: String },
     /// One TTL-cached context-card slice read (`sliceCache` port,
     /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
@@ -768,6 +803,51 @@ impl SurfaceDataHost {
             }
             PendingCall::AgentDetailsRead { key } => {
                 self.agent_details_read_result(&key, frame);
+            }
+            PendingCall::ConversationsPluginList { machine } => {
+                self.conversations_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::ConversationsCapability { machine } => {
+                self.conversations_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::ConversationsSessions {
+                machine,
+                contract,
+                version,
+            } => {
+                self.conversations_sessions_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::McpPluginList { machine } => {
+                self.mcp_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::McpCapability { machine } => {
+                self.mcp_capability_result(&machine, frame);
+            }
+            PendingCall::UsagePluginList { machine } => {
+                self.usage_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::UsageCapability { machine } => {
+                self.usage_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::UsageQuota {
+                machine,
+                contract,
+                version,
+            } => {
+                self.usage_quota_result(&machine, &contract, &version, frame, self.frame_now_ms);
+            }
+            PendingCall::AutomationsPluginList { machine } => {
+                self.automations_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::AutomationsCapability { machine } => {
+                self.automations_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::AutomationsList {
+                machine,
+                contract,
+                version,
+            } => {
+                self.automations_list_result(&machine, &contract, &version, frame);
             }
             PendingCall::CardGitStatus { machine, pane_id } => {
                 self.card_git_status_result(&machine, &pane_id, frame);
@@ -2331,6 +2411,977 @@ impl SurfaceDataHost {
     const CARD_SLICE_DATA_TTL_MS: u64 = 30_000;
     const CARD_SLICE_ERROR_TTL_MS: u64 = 10_000;
     const CARD_CHECKPOINT_PREVIEW_COUNT: i64 = 5;
+    /// `ConversationsSurface` mount path — search-query readback,
+    /// store refresh while loading (plus the mounted `refresh_due`
+    fn conversations_settle(&mut self, machine: &str) {
+        self.conversations.end_refresh(machine);
+        self.conversations_refreshing.remove(machine);
+    }
+
+    fn conversations_bad_output(what: &str) -> String {
+        format!("conversations plugin returned an unrecognized {what} document")
+    }
+
+    /// `errorText(e)` — classified reason + detail + `fields` hint.
+    fn conversations_frame_error_text(frame: &RpcResultFrame) -> String {
+        let (code, detail) = rpc_error_parts(frame);
+        let fields = frame
+            .error
+            .as_ref()
+            .and_then(|e| e.get("fields"))
+            .filter(|f| f.is_object());
+        conversations_error_text(&code, &detail, fields)
+    }
+
+    /// heartbeat), and the `conversationsCapability` TTL probe.
+    pub fn ensure_conversations(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+    ) {
+        let loading = matches!(
+            self.conversations.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(ConversationsMachineStatus::Loading)
+        );
+        if (loading || self.conversations.refresh_due(machine, now_ms))
+            && !self.conversations_refreshing.contains(machine)
+        {
+            self.start_conversations_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `initConversations` lifecycle — beside `automations_sync_machines`:
+    /// online → refresh, offline|disabled → drop state, first
+    /// sight/prune via `onMachines`.
+    pub fn conversations_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                self.conversations.remove_machine(&id);
+                self.conversations_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.conversations_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.conversations.prune(&keep);
+        self.conversations_status.retain(|m, _| keep.contains(m));
+        self.conversations_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_conversations_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshConversations` step 0 — inflight dedup + the
+    /// "reset to loading (sessions cleared) unless already ready"
+    /// transition (inside `begin_refresh`), then `plugin_list`.
+    fn start_conversations_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.conversations.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("conv-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `refreshConversations` step 1 — `plugin_list`; gate chain
+    /// mirrors the TS: not_installed → disabled → skew → capability.
+    fn conversations_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            // `apply_unavailable` keeps last-good sessions when the
+            // previous state was ready — nothing else to do.
+            self.conversations_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == CONVERSATIONS_PLUGIN_ID);
+        match entry {
+            None => {
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::NotInstalled,
+                    None,
+                );
+                self.conversations_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.conversations_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.conversations.apply_unavailable(
+                        machine,
+                        ConversationsUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.conversations_settle(machine);
+                    return;
+                }
+                let id = self.call_id("conv-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ConversationsCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshConversations` step 2 — `capabilityOk` gate →
+    /// `incompatible`, pass → the `sessions` read.
+    fn conversations_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            self.conversations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match conversations_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.conversations.apply_unavailable(
+                    machine,
+                    ConversationsUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.conversations_settle(machine);
+            }
+            Some((contract, version)) => {
+                let id = self.call_id("conv-sessions");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::ConversationsSessions {
+                        machine: machine.to_string(),
+                        contract: contract.clone(),
+                        version: version.clone(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                    command: ("sessions").to_string(),
+                    args: sessions_args(false),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshConversations` step 3 — `sessions`; a parse failure is
+    /// `badOutput("sessions")` → classified `plugin_bad_output` →
+    /// `unavailable` keeping last-good sessions when previously ready.
+    fn conversations_sessions_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_conversations_error(&code, &detail);
+            self.conversations.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail.clone()),
+            );
+            self.conversations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match sessions_from_doc(&doc) {
+            Some(sessions) => {
+                self.conversations.apply_ready(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    sessions,
+                );
+                self.conversations_settle(machine);
+            }
+            None => {
+                let classified = classify_conversations_error(
+                    "plugin_bad_output",
+                    &Self::conversations_bad_output("sessions"),
+                );
+                self.conversations.apply_unavailable(
+                    machine,
+                    classified.reason,
+                    Some(classified.detail.clone()),
+                );
+                self.conversations_settle(machine);
+            }
+        }
+    }
+
+
+    /// `McpSurface` mount effect — `state.status.kind === "loading"`
+    /// → `refreshMcp(machine)`. The store's inflight dedup makes
+    /// per-frame repeats no-ops; `ready`/`unavailable` verdicts hold
+    /// until a lifecycle event or manual refresh (canonical parity —
+    /// there is no poll).
+    pub fn ensure_mcp(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        let loading = match self.mcp.state(machine) {
+            None => true, // TS `EMPTY` — `{kind:"loading"}`.
+            Some(s) => matches!(s.status, None | Some(McpMachineStatus::Loading)),
+        };
+        if !loading || self.mcp.is_refreshing(machine) {
+            return;
+        }
+        self.start_mcp_refresh(bridge, machine, now_ms);
+    }
+
+    /// `refreshMcp` step 0 — the TS inflight dedup plus the "reset to
+    /// loading unless already ready" transition, then `plugin_list`.
+    fn start_mcp_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.mcp.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("mcp-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::McpPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initMcp` lifecycle — once per frame beside the sessions sync:
+    /// `onMachines` prune + first-sight refresh, `onMachineStatus`
+    /// online → refresh / offline|disabled → drop state.
+    pub fn mcp_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                // `states.delete(machine.id)` + emit.
+                self.mcp.remove(&id);
+                self.mcp_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.mcp_status.insert(id.clone(), status.clone());
+            // First sight counts as a transition — canonical
+            // `onMachines` refreshes every never-resolved machine.
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.mcp.prune(&keep);
+        self.mcp_status.retain(|m, _| keep.contains(m));
+        for machine in transitions {
+            // `refreshMcp` — dedup'd; covers both the online arm and
+            // the first-sight `onMachines` arm.
+            self.start_mcp_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// Step 1 — `plugin_list` entries; gate chain mirrors
+    /// `refreshMcp`: not_installed → disabled → skew → capability.
+    fn mcp_plugin_list_result(&mut self, machine: &str, frame: &RpcResultFrame, bridge: &BridgeHost) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_mcp_error(&code, &detail);
+            self.mcp.apply_refresh_failed(machine, &classified);
+            self.mcp_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == MCP_PLUGIN_ID);
+        match entry {
+            None => {
+                self.mcp
+                    .apply_unavailable(machine, McpUnavailableReason::NotInstalled, None);
+                self.mcp_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.mcp.apply_unavailable(
+                    machine,
+                    McpUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.mcp_settle(machine);
+            }
+            Some(e) => {
+                // ADR-0011 §10 skew — host herdr version from the
+                // machine registry, same source the TS reads.
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.mcp.apply_unavailable(
+                        machine,
+                        McpUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.mcp_settle(machine);
+                    return;
+                }
+                let id = self.call_id("mcp-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::McpCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (MCP_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// Step 2 — `capability` document; `capabilityOk` gate →
+    /// `incompatible`, tolerant parse feeds `apply_ready` (a `None`
+    /// parse keeps the previous capability, TS `parsed ?? previous`).
+    fn mcp_capability_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_mcp_error(&code, &detail);
+            self.mcp.apply_refresh_failed(machine, &classified);
+            self.mcp_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match mcp_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.mcp.apply_unavailable(
+                    machine,
+                    McpUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.mcp_settle(machine);
+            }
+            Some((contract, version)) => {
+                let parsed = mcp_capability_from_doc(&doc);
+                self.mcp.apply_ready(machine, contract, version, parsed);
+                self.mcp_settle(machine);
+            }
+        }
+    }
+
+    /// `UsageSurface` mount path — the canonical container splits this
+    /// across `UsageSurface` (store refresh + capability probe) and
+    /// `UsageSurfaceWithSections` (debounced filter fetches); the port
+    /// co-locates them because both drive the same `UsageDialog` slot.
+    /// Per frame: filter-input readback → capability probe → store
+    /// refresh → lazy section issues.
+    pub fn ensure_usage(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+    ) {
+        // Store refresh — canonical `state.status.kind === "loading"`
+        // → `refreshUsage`, plus the mounted-surface heartbeat arm of
+        // `scheduleRefresh` (`refresh_due` throttle while open).
+        let loading = matches!(
+            self.usage.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(UsageMachineStatus::Loading)
+        );
+        if (loading || self.usage.refresh_due(machine, now_ms))
+            && !self.usage.is_refreshing(machine)
+        {
+            self.start_usage_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `refreshUsage` step 0 — inflight dedup + the "reset to loading
+    /// unless already ready" transition (inside `begin_refresh`), then
+    /// `plugin_list`.
+    fn start_usage_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.usage.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("usage-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::UsagePluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initUsage` lifecycle — beside `mcp_sync_machines`: online →
+    /// refresh, offline|disabled → drop state, first sight / prune via
+    /// `onMachines`. Dialog slots are component state and survive like
+    /// the canonical `useState` while the surface stays mounted; they
+    /// are dropped only when the machine itself vanishes.
+    pub fn usage_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                self.usage.remove_machine(&id);
+                self.usage_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.usage_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.usage.prune(&keep);
+        self.usage_status.retain(|m, _| keep.contains(m));
+        self.usage_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_usage_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshUsage` step 1 — `plugin_list`; gate chain mirrors the
+    /// TS: not_installed → disabled → skew → capability.
+    fn usage_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_usage_error(&code, &detail);
+            self.usage.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail).filter(|d| !d.is_empty()),
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == USAGE_PLUGIN_ID);
+        match entry {
+            None => {
+                self.usage
+                    .apply_unavailable(machine, UsageUnavailableReason::NotInstalled, None);
+                self.usage_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.usage.apply_unavailable(
+                    machine,
+                    UsageUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.usage_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.usage.apply_unavailable(
+                        machine,
+                        UsageUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.usage_settle(machine);
+                    return;
+                }
+                let id = self.call_id("usage-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::UsageCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (USAGE_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshUsage` step 2 — `capabilityOk` gate → `incompatible`,
+    /// pass → `ready` (quota carried through) then the `quota` read.
+    fn usage_capability_result(&mut self, machine: &str, frame: &RpcResultFrame, bridge: &BridgeHost) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_usage_error(&code, &detail);
+            self.usage.apply_unavailable(
+                machine,
+                classified.reason,
+                Some(classified.detail).filter(|d| !d.is_empty()),
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match usage_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.usage.apply_unavailable(
+                    machine,
+                    UsageUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.usage_settle(machine);
+            }
+            Some((contract, version)) => {
+                self.usage.apply_ready_kept(machine, contract.clone(), version.clone());
+                let id = self.call_id("usage-quota");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::UsageQuota {
+                        machine: machine.to_string(),
+                        contract,
+                        version,
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (USAGE_PLUGIN_ID).to_string(),
+                    command: ("quota").to_string(),
+                    args: quota_args(&QuotaArgs::default()),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshUsage` step 3 — `quota` is index-independent and cheap;
+    /// a failure keeps the machine `ready` with `quotaError` set (the
+    /// index-dependent sections may still work).
+    fn usage_quota_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+        _now_ms: u64,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let fields = frame
+                .error
+                .as_ref()
+                .and_then(|e| e.get("fields"))
+                .cloned();
+            let info = describe_usage_error(&code, &detail, fields.as_ref());
+            self.usage.apply_quota_error(
+                machine,
+                contract.to_string(),
+                version.to_string(),
+                info,
+            );
+            self.usage_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match quota_from_doc(&doc) {
+            Some(report) => {
+                self.usage.apply_quota(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    report,
+                );
+            }
+            None => {
+                let info = describe_usage_error(
+                    "plugin_bad_output",
+                    "usage plugin returned an unrecognized quota document",
+                    None,
+                );
+                self.usage.apply_quota_error(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    info,
+                );
+            }
+        }
+        self.usage_settle(machine);
+    }
+
+    /// `AutomationsSurface` mount path — store refresh while loading
+    /// (plus the mounted `refresh_due` heartbeat), the surface
+    /// capability probe, and lazy `runs` reads for expanded rows.
+    pub fn ensure_automations(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        let loading = matches!(
+            self.automations.state(machine).and_then(|s| s.status.as_ref()),
+            None | Some(AutomationsMachineStatus::Loading)
+        );
+        if (loading || self.automations.refresh_due(machine, now_ms))
+            && !self.automations_refreshing.contains(machine)
+        {
+            // `begin_refresh` dedups on the inflight slot — the extra
+            // `is_refreshing`-style guard keeps a manual refresh's
+            // flag from being re-stamped by heartbeat attempts.
+            self.start_automations_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `refreshAutomations` step 0 — inflight dedup + the "reset to
+    /// loading (tasks cleared) unless already ready" transition
+    /// (inside `begin_refresh`), then `plugin_list`.
+    fn start_automations_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.automations.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("auto-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::AutomationsPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initAutomations` lifecycle — beside `usage_sync_machines`:
+    /// online → refresh, offline|disabled → drop state, first
+    /// sight/prune via `onMachines`.
+    pub fn automations_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                // `states.delete(machine.id)` — the id stays out of
+                // `keep`, so the `prune` below drops its state,
+                // inflight slot, refresh stamp and capability cache.
+                self.automations_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.automations_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.automations.prune(&keep);
+        self.automations_status.retain(|m, _| keep.contains(m));
+        self.automations_refreshing.retain(|m| keep.contains(m));
+        for machine in transitions {
+            self.start_automations_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshAutomations` step 1 — `plugin_list`; gate chain
+    /// mirrors the TS: not_installed → disabled → skew → capability.
+    fn automations_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_refresh_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == AUTOMATIONS_PLUGIN_ID);
+        match entry {
+            None => {
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::NotInstalled,
+                    None,
+                );
+                self.automations_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.automations_settle(machine);
+            }
+            Some(e) => {
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.automations.apply_unavailable(
+                        machine,
+                        AutomationsUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.automations_settle(machine);
+                    return;
+                }
+                let id = self.call_id("auto-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::AutomationsCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
+                    command: ("capability").to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshAutomations` step 2 — `capabilityOk` gate →
+    /// `incompatible`, pass → the `list` read.
+    fn automations_capability_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_refresh_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match automations_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.automations.apply_unavailable(
+                    machine,
+                    AutomationsUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.automations_settle(machine);
+            }
+            Some((contract, version)) => {
+                let id = self.call_id("auto-tasks");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::AutomationsList {
+                        machine: machine.to_string(),
+                        contract: contract.clone(),
+                        version: version.clone(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
+                    command: ("list").to_string(),
+                    args: automations_list_args(None, None),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+            }
+        }
+    }
+
+    /// `refreshAutomations` step 3 — `list`; a parse failure routes
+    /// through `apply_list_failed` (`plugin_bad_output` classified,
+    /// last-good tasks retained when ready).
+    fn automations_list_result(
+        &mut self,
+        machine: &str,
+        contract: &str,
+        version: &str,
+        frame: &RpcResultFrame,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            self.automations.apply_list_failed(machine, &classified);
+            self.automations_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match automations_list_from_doc(&doc) {
+            Some(tasks) => {
+                self.automations.apply_ready(
+                    machine,
+                    contract.to_string(),
+                    version.to_string(),
+                    tasks,
+                );
+                self.automations_settle(machine);
+            }
+            None => {
+                let classified = classify_automations_error(
+                    "plugin_bad_output",
+                    &automations_bad_output("list"),
+                );
+                self.automations.apply_list_failed(machine, &classified);
+                self.automations_settle(machine);
+            }
+        }
+    }
+
+    /// Chain settle — release the store inflight slot and the
+    /// surface's `refreshing` flag together (the TS `.finally`).
+    fn mcp_settle(&mut self, machine: &str) {
+        self.mcp.end_refresh(machine);
+        self.mcp_refreshing.remove(machine);
+    }
+
+    /// Refresh settle — the TS `.finally` releases the store inflight
+    /// slot and the surface `refreshing` flag together.
+    fn usage_settle(&mut self, machine: &str) {
+        self.usage.end_refresh(machine);
+        self.usage_refreshing.remove(machine);
+    }
+
+    /// Refresh settle — the TS `.finally` releases the store inflight
+    /// slot and the surface `refreshing` flag together.
+    fn automations_settle(&mut self, machine: &str) {
+        self.automations.end_refresh(machine);
+        self.automations_refreshing.remove(machine);
+    }
+
+
     pub fn ensure_context_card_data(
         &mut self,
         bridge: &BridgeHost,
