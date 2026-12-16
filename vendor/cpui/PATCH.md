@@ -620,3 +620,18 @@ borderless fullscreen); `Quit` routes through `quit_requested` so
 every window is asked first. Verified live: App/Edit/View/Window
 menus render, Enter Full Screen toggles 1440x900 ↔ 1710x1074,
 Minimize/restore round-trips, Quit exits cleanly.
+
+Thirty-fourth addition — menu-command input alignment (`src/app/view.rs`,
+hoxay #938): the Thirty-third addition's `MenuCommand::Shortcut`
+injection pushed `input.shortcuts` and an empty `key_text` entry but no
+`key_text_ranges` entry and no clipboard payload. Surfaces that order
+committed text per key event (`key_text_ranges.len() ==
+shortcuts.len()` gate in `terminal/surface.rs`) saw a length mismatch on
+any frame containing a menu chord and dropped to the unordered path for
+the whole frame; menu Paste additionally delivered no clipboard text at
+all (`queue_paste` read an empty `input.text`). The injection now pushes
+a `key_text_ranges` entry at the current text offset — keeping the
+vectors index-aligned like the physical-key path — and runs the same
+`append_clipboard_text` step for `is_paste()` chords, so menu chords
+(including Edit → Paste / Paste and Match Style) take exactly the
+physical-key route through ordered feeds.

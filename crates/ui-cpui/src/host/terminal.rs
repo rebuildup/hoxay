@@ -18,7 +18,7 @@
 //! pointer capture latches on `HostRequest::PointerCapture` and
 //! re-asserts `ui.grab` every frame until primary release; the platform
 //! paste chord reroutes `input.text` through `paste_text` (the
-//! mode-aware `pane.send_input` channel) while `feed_keys` drops the
+//! mode-aware attach paste frame) while `feed_keys` drops the
 //! chord's own key event. IME is wired through the vendored
 //! `CustomOptions::ime()` patch (vendor/cpui/PATCH.md eighth entry):
 //! the focused mount is the frame's IME target, so composition commits
@@ -726,20 +726,6 @@ pub struct TerminalHost {
 
 fn key(machine: &str, pane_id: &str) -> String {
     format!("{machine}\u{1f}{pane_id}")
-}
-
-/// The platform paste chord (Cmd on macOS, Ctrl elsewhere — cpui's
-/// `Mods::command`, which is `pub(crate)` so replicated here): returns
-/// the matching [`cpui::Shortcut`] so the host can drop its key event
-/// while rerouting `input.text` through the paste channel.
-fn paste_shortcut(input: &cpui::Input) -> Option<cpui::Shortcut> {
-    let apple = cfg!(any(target_os = "macos", target_os = "ios"));
-    input.shortcuts.iter().copied().find(|s| {
-        s.key == cpui::KeyCode::Char('v')
-            && if apple { s.mods.cmd } else { s.mods.ctrl }
-            && !s.mods.shift
-            && !s.mods.alt
-    })
 }
 
 /// The platform copy chord (issue #1181): Cmd+C on macOS, Ctrl+Shift+C
@@ -1855,16 +1841,9 @@ impl TerminalHost {
                         } else {
                             let _ = m.attach.surface.feed_input(input);
                         }
-                    // Platform paste chord (L1c clipboard contract):
-                    // cpui merges clipboard text into `input.text`, so
-                    // reroute it through the mode-aware `pane.send_input`
-                    // channel (issue #434 bracketed-paste parity) and
-                    // feed the remaining key events minus the chord.
-                    } else if let Some(paste) = paste_shortcut(input) {
-                        if !input.text.is_empty() {
-                            m.attach.paste_text(&input.text);
-                        }
-                        let _ = m.attach.surface.feed_keys(input, &paste);
+                    // Keep clipboard text in order with the surrounding keys.
+                    } else if let Some(paste) = input.shortcuts.iter().find(|key| key.is_paste()) {
+                        let _ = m.attach.surface.feed_paste_input(input, paste);
                     } else {
                         let _ = m.attach.surface.feed_input(input);
                     }

@@ -14,7 +14,7 @@
 //! `panes[].scroll.offset_from_bottom`, and outbound frames through
 //! the attach's own diagnostic outbox ledger
 //! (`terminal_input`/`terminal_resize`/`terminal_scroll`/
-//! `terminal_mouse`/`pane.send_input` RPC). The cell-grid check
+//! `terminal_mouse`). The cell-grid check
 //! samples the offscreen snapshot inside the painted mount rect.
 //!
 //! ## Gating — never touches the maintainer's live session
@@ -287,21 +287,17 @@ fn input_frames_contain(probe: &MountProbe, needle: &str) -> usize {
         .count()
 }
 
-/// `rpc` frames for `pane.send_input` whose params carry `needle`.
-fn send_input_frames_contain(probe: &MountProbe, needle: &str) -> usize {
-    probe
+fn paste_arrived_between_keys(probe: &MountProbe, marker: &str) -> bool {
+    let paste = format!("\x1b[200~{marker}\x1b[201~");
+    let frames: Vec<_> = probe
         .outbox
         .iter()
-        .filter(|f| {
-            f.get("type").and_then(Value::as_str) == Some("rpc")
-                && f.get("method").and_then(Value::as_str) == Some("pane.send_input")
-        })
-        .filter(|f| {
-            f.pointer("/params/text")
-                .and_then(Value::as_str)
-                .is_some_and(|t| t.contains(needle))
-        })
-        .count()
+        .filter(|frame| frame["type"] == "terminal_input")
+        .filter_map(|frame| frame["data"].as_str().and_then(herdr_bridge::base64_decode))
+        .collect();
+    frames.windows(3).any(|frames| {
+        frames[0] == b"echo " && frames[1] == paste.as_bytes() && frames[2] == b"\r"
+    })
 }
 
 /// Write the frame snapshot as PNG evidence (0xAARRGGBB → RGBA).
@@ -864,8 +860,8 @@ fn live_terminal_foundation_acceptance() {
     let keys_marker = "HX938KEYS";
     rig.frame(Some(&|input: &mut cpui::Input| {
         input.text.push_str("echo HX938KEYS");
-    }));
-    rig.frame(Some(&|input: &mut cpui::Input| {
+        let text_end = input.text.len();
+        input.key_text_ranges.push(text_end..text_end);
         input.keys.push(Key::Enter);
         input.shortcuts.push(Shortcut {
             key: KeyCode::Named(Key::Enter),
@@ -952,7 +948,7 @@ fn live_terminal_foundation_acceptance() {
     }
     rig.pump(2);
 
-    // ---- (iii) paste: platform chord → pane.send_input ---------------
+    // ---- (iii) paste between text and Enter in one frame -------------
     let paste_marker = "HX938PASTE";
     let (cmd, ctrl) = if cfg!(target_os = "macos") {
         (true, false)
@@ -960,6 +956,11 @@ fn live_terminal_foundation_acceptance() {
         (false, true)
     };
     rig.frame(Some(&|input: &mut cpui::Input| {
+        input.text.push_str("echo ");
+        let paste_start = input.text.len();
+        input.text.push_str(paste_marker);
+        let paste_end = input.text.len();
+        input.key_text_ranges.extend([paste_start..paste_end, paste_end..paste_end]);
         input.shortcuts.push(Shortcut {
             key: KeyCode::Char('v'),
             mods: Mods {
@@ -968,58 +969,27 @@ fn live_terminal_foundation_acceptance() {
                 ..Mods::default()
             },
         });
-        input.text.push_str("echo HX938PASTE");
-    }));
-    // `pane.send_input` (paste) and `terminal_input` (keys) travel
-    // different server paths — wait for the pasted text to reach the
-    // pty before Enter, or the carriage return can win the race and
-    // the command sits unexecuted at the prompt.
-    rig.pump_until(15, "paste text at the pty", |_rig| {
-        pane_read(&env, &pane_id, 12).contains("HX938PASTE")
-    });
-    rig.frame(Some(&|input: &mut cpui::Input| {
-        input.keys.push(Key::Enter);
         input.shortcuts.push(Shortcut {
             key: KeyCode::Named(Key::Enter),
             mods: Mods::default(),
         });
+        input.keys.push(Key::Enter);
     }));
-    std::thread::sleep(Duration::from_millis(700));
-    rig.pump(4);
-    let read_paste = pane_read(&env, &pane_id, 12);
-    let paste_ok = read_paste
-        .lines()
-        .any(|l| l.trim() == paste_marker);
-    let probe_paste = rig.probe(&pane_key);
-    let rpc_paste = probe_paste
+    let paste_ok = rig.pump_until(10, "ordered paste and Enter at the PTY", |_rig| {
+        pane_read(&env, &pane_id, 12).lines().any(|line| line.trim() == paste_marker)
+    });
+    let ordered = rig.probe(&pane_key)
         .as_ref()
-        .map(|p| send_input_frames_contain(p, "HX938PASTE"))
-        .unwrap_or(0);
-    // The paste must NOT have leaked through the raw key/text channel —
-    // the chord reroutes `input.text` to `pane.send_input`.
-    let leaked = probe_paste
-        .as_ref()
-        .map(|p| input_frames_contain(p, "HX938PASTE"))
-        .unwrap_or(0);
-    checks.push(if paste_ok && rpc_paste > 0 && leaked == 0 {
-        Check::pass(
-            "input.paste",
-            json!({
-                "server_line": paste_marker,
-                "pane_send_input_frames": rpc_paste,
-                "leaked_terminal_input_frames": leaked,
-            }),
-        )
+        .is_some_and(|probe| paste_arrived_between_keys(probe, paste_marker));
+    let paste_detail = json!({
+        "server_has_marker_line": paste_ok,
+        "ordered_attach_input": ordered,
+        "pane_tail": pane_read(&env, &pane_id, 12).lines().rev().take(6).collect::<Vec<_>>(),
+    });
+    checks.push(if paste_ok && ordered {
+        Check::pass("input.paste", paste_detail)
     } else {
-        Check::fail(
-            "input.paste",
-            json!({
-                "server_has_marker_line": paste_ok,
-                "pane_send_input_frames": rpc_paste,
-                "leaked_terminal_input_frames": leaked,
-                "pane_tail": read_paste.lines().rev().take(6).collect::<Vec<_>>(),
-            }),
-        )
+        Check::fail("input.paste", paste_detail)
     });
 
     // ---- (v) selection: primary-drag across cells --------------------
@@ -1508,11 +1478,14 @@ fn live_terminal_foundation_acceptance() {
     // ---- (iv) scroll: wheel up over scrollback, verify server-side ---
     // Seed scrollback through the server (setup, like seedFixture —
     // the scroll gesture itself goes through the client).
-    let _ = Command::new("herdr")
+    let scrollback_command = if cfg!(windows) { "1..100" } else { "seq 1 100" };
+    let seeded = Command::new("herdr")
         .arg("--session")
         .arg(&env.session)
-        .args(["pane", "run", &pane_id, "seq 1 100"])
-        .output();
+        .args(["pane", "run", &pane_id, scrollback_command])
+        .output()
+        .expect("fixture scrollback command did not start");
+    assert!(seeded.status.success(), "fixture scrollback command failed");
     // Wait for the seq output to actually reach the pane — `offset == 0`
     // is trivially true before scrollback exists, so poll the pane text
     // for the last line instead.

@@ -17,12 +17,23 @@ use super::touch::Touch;
 use super::{App, Appearance, Options, Waker};
 use crate::context::{Context, FrameOutput};
 use crate::id::Id;
-use crate::input::{CursorIcon, Key, KeyCode, Shortcut};
+use crate::input::{CursorIcon, Input, Key, KeyCode, Shortcut};
 use crate::locale::Locale;
 use crate::menu::MenuCommand;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::theme::Theme;
 use crate::window::Window;
+
+fn append_clipboard_text(input: &mut Input) {
+    if let Some(text) = platform::clipboard_text() {
+        input.text.push_str(&text);
+        input
+            .key_text_ranges
+            .last_mut()
+            .expect("recorded paste shortcut")
+            .end = input.text.len();
+    }
+}
 
 /// Logical pixels per wheel line.
 const LINE_SCROLL: f32 = 40.0;
@@ -204,7 +215,23 @@ impl View {
         match command {
             MenuCommand::Shortcut(shortcut) => {
                 self.ctx.input.shortcuts.push(shortcut);
+                // hoxay patch (#938): keep `key_text_ranges` index-aligned
+                // with `shortcuts` like the physical-key path does —
+                // surfaces that order committed text per key event
+                // (terminal paste/input ordering) otherwise see a
+                // shortcuts/ranges length mismatch and drop to the
+                // unordered path for the whole frame.
+                let text_start = self.ctx.input.text.len();
+                self.ctx.input.key_text_ranges.push(text_start..text_start);
                 self.ctx.input.key_text.push(String::new());
+                if shortcut.is_paste() {
+                    // Menu paste must deliver the clipboard payload the
+                    // same way a physical paste chord does: the text is
+                    // appended to `input.text` and the shortcut's range
+                    // extended over it, so ordered feeds slice exactly
+                    // the pasted bytes at the chord's position.
+                    append_clipboard_text(&mut self.ctx.input);
+                }
             }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
@@ -824,6 +851,8 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            let text_start = input.text.len();
+            input.key_text_ranges.push(text_start..text_start);
             // hoxay patch: keep the key event's committed text
             // index-aligned with `shortcuts` — `KeyCode::Char` is the
             // unshifted char, so shifted symbols are unrecoverable
@@ -837,10 +866,8 @@ impl View {
                     .unwrap_or_default(),
             );
             editing = shortcut.editing();
-            if shortcut.mods.command() && key == KeyCode::Char('v') {
-                if let Some(text) = platform::clipboard_text() {
-                    input.text.push_str(&text);
-                }
+            if shortcut.is_paste() {
+                append_clipboard_text(input);
                 return;
             }
         }
@@ -856,6 +883,13 @@ impl View {
         {
             // IME composed text arrives through `Ime::Commit`.
             input.text.push_str(text);
+        }
+        if code.is_some() {
+            input
+                .key_text_ranges
+                .last_mut()
+                .expect("recorded shortcut")
+                .end = input.text.len();
         }
     }
 
