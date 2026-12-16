@@ -178,7 +178,7 @@ fn window_options() -> WindowOptions {
         app_id: None,
         window_min_size: Some(gpui::size(px(640.0), px(480.0))),
         window_decorations: None,
-        tabbing_identifier: None,
+        ..Default::default()
     }
 }
 
@@ -221,7 +221,7 @@ fn window_options() -> WindowOptions {
         app_id: None,
         window_min_size: Some(gpui::size(px(640.0), px(480.0))),
         window_decorations: None,
-        tabbing_identifier: None,
+        ..Default::default()
     }
 }
 
@@ -244,7 +244,7 @@ fn window_options_shared() -> WindowOptions {
         app_id: None,
         window_min_size: Some(gpui::size(px(640.0), px(480.0))),
         window_decorations: None,
-        tabbing_identifier: None,
+        ..Default::default()
     }
 }
 

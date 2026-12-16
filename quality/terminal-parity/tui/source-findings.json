@@ -1,0 +1,508 @@
+{
+  "issue": 1250,
+  "audited_hoxay_commit": "4f76ffee",
+  "overall_acceptance": "NOT_ESTABLISHED",
+  "independent_review": "NOT_RUN",
+  "environment_observation": {
+    "date": "2026-12-12",
+    "os": "macOS Darwin 27.2.0",
+    "herdr_version": "0.9.5",
+    "herdr_source_commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "herdr_binary_to_source_identity": "VERSION_TAG_MAPPING_ONLY",
+    "ghostty_version": "1.4.0 stable",
+    "ghostty_source_commit": "83fb95624b0439ee660c2679b43b38c8b63769cd",
+    "ghostty_installed_action_set": {
+      "command": "/Applications/Ghostty.app/Contents/MacOS/ghostty +list-actions",
+      "source": "src/input/Binding.zig:Action",
+      "members": 88,
+      "comparison": "EXACT_SET_MATCH",
+      "limitation": "Matching the action set does not establish binary provenance or implementation equivalence."
+    },
+    "aude_skills": {
+      "latest_release": "v0.17.0",
+      "commit": "8ed53889b1d517422940bafdf54e693d04b8aab6"
+    },
+    "managed_hoxay": {
+      "commit": "a5213f93f88d28197de93004c412684a03788610",
+      "version": "0.10.0",
+      "flavor": "cpui",
+      "previous": "b07c9ad522366a16dbbc0dcc79a390006e6430c2",
+      "evidence": [
+        "Managed executable --version output",
+        "Read-only current, previous, flavor and installed state-file comparison"
+      ],
+      "launch_discovery": "NOT_RETESTED",
+      "practical_acceptance": "NOT_ESTABLISHED",
+      "deployment_changed": false
+    },
+    "installed_configuration": {
+      "herdr": {
+        "onboarding": false,
+        "toast_delivery": "system",
+        "panel_background": "reset",
+        "theme": "tokyo-night",
+        "auto_switch": false,
+        "allow_nested": true,
+        "manage_ssh_config": false,
+        "key_overrides": false
+      },
+      "ghostty": {
+        "background_opacity": 0.85,
+        "background_blur": 20,
+        "background_image": "CONFIGURED_PRIVATE_PATH_NOT_PUBLISHED",
+        "background_image_fit": "cover",
+        "background_image_position": "center",
+        "background_image_opacity": 1,
+        "background": "#000000",
+        "keybind_overrides": false
+      },
+      "effective_defaults_and_include_resolution": "NOT_COMPLETED",
+      "plugin_manifest_audit": "NOT_COMPLETED"
+    }
+  },
+  "findings": [
+    {
+      "id": "source-copy-binding",
+      "kind": "AUDIT_DEFECT",
+      "source": [
+        "herdr@2ecf19a9:src/config/model.rs:1159-1169",
+        "herdr@2ecf19a9:src/client/shell/copy_mode.rs:104-263"
+      ],
+      "problem": "The old inventory equated copy mode with edit_scrollback (prefix+e). The source gives copy_mode its own prefix+[ binding and a keyboard selection/search state machine.",
+      "why_missed": "derive_inventory.py fabricated the copy-mode binding instead of preserving missing evidence. The default-config template omits copy_mode and all four swap_pane actions despite their default implementations.",
+      "correction": "Remove the fabricated binding, distinguish absent evidence from an explicit empty binding, retain independent source declarations including omitted actions, and preserve derivation inputs.",
+      "local_validation": {
+        "command": "python3 -B -m unittest discover -s quality/terminal-parity/tui/tests -p 'test_*.py' -v",
+        "before": "4 mode regressions FAIL",
+        "after": "13 tests PASS (4 mode regressions, 4 declaration extraction, 5 client-action derivation)"
+      },
+      "product_copy_mode_conformance": "UNKNOWN",
+      "native_verdict": "NOT_RUN"
+    },
+    {
+      "id": "terminal-runtime-font-size",
+      "kind": "PRODUCT_GAP",
+      "issue": 1251,
+      "priority": "P1",
+      "operations": [
+        "ghostty.action.increase_font_size",
+        "ghostty.action.decrease_font_size",
+        "ghostty.action.reset_font_size",
+        "ghostty.action.set_font_size"
+      ],
+      "precondition": "A visible terminal pane with a running herdr PTY; no text-entry overlay owns input.",
+      "action": "Use Ghostty default font increase/decrease/reset chords (Cmd+=, Cmd++, Cmd+-, Cmd+0 on macOS), or its explicit set_font_size action.",
+      "observable_outcome": "Glyph metrics and terminal rows/columns change coherently while the same PTY, cursor, selection and IME geometry remain consistent; reset restores the configured baseline.",
+      "next_or_recovery": "Continue typing, switch panes, resize and reset without restarting herdr or returning to Ghostty.",
+      "source": [
+        "ghostty@83fb9562:src/input/Binding.zig:388-407",
+        "ghostty@83fb9562:src/config/Config.zig:6719-6743"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "verdict": "OFFSCREEN_TESTS_PASS_NATIVE_NOT_RUN",
+      "fix_evidence": [
+        "PR #1253 merged @ 5d874c1f (scope approvals PR #1256 @ 7eb995ef): re-implemented on current release — terminal/input.rs font_size_for_key maps Cmd/Ctrl + =/+/−/0 to pane-local font sizes (1-255, reset to initial)",
+        "terminal/surface.rs feed_input + feed_keys intercept font chords before key_down (committed text suppressed like PreventDefault); set_font schedules a repaint; scrollback copy mode and IME composition veto the chords",
+        "host/terminal.rs: measurement cache keys on font size, per-size probes, tick_frame re-measure emits terminal_resize; docs/design/cpui/rendering-input.md records the contract",
+        "macOS: cargo test -p ui-cpui 420 lib + 10 terminal_pointer PASS incl. pane-local persistence, overlay/IME suppression, saturation/reset, no terminal_input leakage; ./scripts/ci.sh all repository checks pass",
+        "NOT verified: native macOS/Windows chord delivery, managed deployment, live PTY resize acceptance"
+      ],
+      "why_missed": "The previous denominator inventoried herdr RPC/bindings and fixed workflows, not the independent outer-terminal action contract. Pane zoom is not terminal font zoom.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "scope_review": "NOT_RUN",
+      "managed_delivery": "NOT_DONE"
+    },
+    {
+      "id": "terminal-focus-reporting-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1016,
+      "priority": "P1",
+      "operations": [
+        "terminal DECSET 1004 focus reporting (CSI I / CSI O)"
+      ],
+      "precondition": "A pane application enables mode 1004; the hoxay window is focused and a terminal pane owns keyboard focus.",
+      "action": "Switch pane focus, open/close an overlay, or blur/refocus the application window.",
+      "observable_outcome": "The pane receives CSI I on gaining effective focus and CSI O on losing it, matching the Electron hidden-input focus/blur wiring.",
+      "source": [
+        "electron:src/lib/ghostty/canvas/surface.ts (focus/blur listeners -> core.reportFocus)",
+        "electron:src/lib/ghostty/canvas/surfaceCore.ts reportFocus",
+        "cpui:crates/ui-cpui/src/host/terminal.rs frame() keyboard-ownership check -> surface.report_focus (was zero callers)",
+        "cpui:crates/terminal-view/src/view.rs render() focus_handle.is_focused -> report_focus (GPUI leg, already wired)"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "The L1c focus-model gap was recorded as a contract-level TODO; the concrete uncalled report_focus path and its Electron counterpart were not enumerated as a discrete defect until the source-derived operation audit.",
+      "evidence_comment": "https://github.com/rebuildup/hoxay/issues/1016#issuecomment-7637562039",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1418 merged release-0-9-0 @ 958862b7 (impl a7255d37; scope approvals PR #1417 @ becd72e7): TerminalHost::frame evaluates per-mount keyboard ownership each frame (focused pane, no overlay_open, no ui.focused_text) and calls TerminalSurface::report_focus on transitions via a new Mounted::focus_reported latch — the click-to-focus equivalent of the Electron .ghostty-input focus/blur listeners and the GPUI leg's focus_handle.is_focused check; reports ride HostAction::Input -> attach egress (observe-role mounts buffer for writable promotion); MountProbe.egress_pending_bytes exposes queued output; terminal_pointer.rs focus_reporting_follows_keyboard_ownership covers pane-switch and overlay cycles with mode 1004 on/off. cargo test -p ui-cpui 424+12 pass; ./scripts/ci.sh PASS; PR checks check/build/cpui-scope/integration-path all pass. Live verification (PR #1427 merged release-0-9-0 @ 68980b35): focus_reporting.upstream_gap probe on isolated session hox1419live documents herdrdev/herdr#6452 — the server never forwards mode-1004 state or focus events to attach clients, so live CSI I/O acceptance is blocked upstream; client-side report_focus emission is covered by unit/rig tests. terminal_live 13/13 PASS."
+    },
+    {
+      "id": "terminal-keyboard-scroll-selection",
+      "kind": "PRODUCT_GAP",
+      "issue": 1255,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.scroll_page_up",
+        "ghostty.action.scroll_page_down",
+        "ghostty.action.scroll_to_top",
+        "ghostty.action.scroll_to_bottom",
+        "ghostty.action.scroll_to_selection",
+        "ghostty.action.adjust_selection",
+        "ghostty.action.select_all"
+      ],
+      "precondition": "A visible terminal pane with a running herdr PTY; no overlay owns the keyboard.",
+      "action": "Press the Ghostty default keyboard scroll chords (super+page_up/page_down/home/end/j) or keyboard selection chords (shift+arrow/page_*/home/end, super+a).",
+      "observable_outcome": "Viewport scrolls or the selection extends exactly as in Ghostty; selected text reaches the existing copy path.",
+      "source": [
+        "ghostty@83fb9562 installed `+list-keybinds` -> quality/terminal-parity/tui/ghostty-keybinds.json",
+        "ghostty@83fb9562:src/input/Binding.zig (adjust_selection/scroll_*/select_all semantics)",
+        "cpui:crates/terminal-surface/src/lib.rs:1791 (meta chords swallowed, no host scroll/select handler)",
+        "cpui:crates/ui-cpui/src/host/terminal.rs (no keyboard scroll or selection path)"
+      ],
+      "cpui_status": "FIX_IN_REVIEW",
+      "electron_leg": "ALSO_MISSING (product-wide gap, not a CPUI regression)",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "Prior inventories covered herdr RPC/bindings and pointer selection; the outer-terminal keyboard operation contract was never enumerated until the installed Ghostty keybind list became a denominator.",
+      "related_ledger_rows": [
+        "ghostty.action.jump_to_prompt (NOT_ESTABLISHED: needs Ghostty shell integration; triggers collide with pane-focus chord)",
+        "ghostty.action.write_screen_file (MISSING)",
+        "ghostty.action.paste_from_selection (IMPLEMENTED: app-global OSC52-selection slot + chord/middle-click; native NOT_RUN)",
+        "ghostty.action.text / esc readline helpers (PARTIAL/UNVERIFIED)"
+      ],
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1269 (#1255): SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; key-chords{,.mac} differential scenarios pass ts+rust",
+        "PR #1274 (#1272, merged release-0-9-0 @ 6df7ed96; scope approvals PR #1409): macOS-scoped terminal.send_text registry bindings — alt+arrow ESC b/f, super+backspace \\x15; super+arrow \\x01/\\x05 recorded CONFLICT (pane.focus_direction claims Cmd+Arrow)",
+        "PR #1277 (#1275, merged release-0-9-0 @ 4c62248f, impl 8fa2ce66; scope approvals PR #1410 @ fd31142f): re-implemented on the #1360 registry path — terminal.paste_selection bindings (macOS super+shift+v, other shift+Insert) + middle-click primary-paste emit host-side selection_paste; app-global slot fed only by OSC 52 'selection' writes, delivered via deliverPanePaste / pane_send_input / paste_text(pane.send_input); read_only-gated; key-chords{,.mac} differential scenarios pass ts+rust"
+      ]
+    },
+    {
+      "id": "terminal-write-screen-file-family",
+      "kind": "PRODUCT_GAP",
+      "issue": 1276,
+      "priority": "P3",
+      "operations": [
+        "ghostty.action.write_screen_file",
+        "ghostty.action.write_scrollback_file",
+        "ghostty.action.write_selection_file"
+      ],
+      "precondition": "A visible terminal pane; emit mode copy/paste/open/plain/vt/html per Ghostty write-screen-file config.",
+      "action": "Press the write_*_file chords (super+shift+j/k/s family on macOS).",
+      "observable_outcome": "Screen/scrollback/selection content is written to file, clipboard, pane paste, or external editor per emit mode.",
+      "source": [
+        "ghostty@83fb9562:src/Surface.zig:5842 writeScreenFile",
+        "ghostty@83fb9562:src/config/Config.zig:6748-6760"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1412 merged release-0-9-0 @ e3a54cb9 (impl 3858028f; scope approvals PR #1411 @ 9974242d): emit=copy implemented on all three legs via WriteFile chord -> write_file effect -> HostAction::CopyText; write_scrollback_file/write_selection_file registered unbound reachable via keybinds.json user overrides; emit paste/open/plain/vt/html modes remain unimplemented (no default bindings for those emits except super+shift+j/super+alt+shift+j which keep falling through)."
+    },
+    {
+      "id": "app-tab-split-keyboard-chords",
+      "kind": "PRODUCT_GAP",
+      "issue": 1278,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.previous_tab",
+        "ghostty.action.next_tab",
+        "ghostty.action.goto_tab",
+        "ghostty.action.last_tab",
+        "ghostty.action.new_tab",
+        "ghostty.action.close_tab",
+        "ghostty.action.close_surface",
+        "ghostty.action.new_split",
+        "ghostty.action.goto_split",
+        "ghostty.action.toggle_split_zoom"
+      ],
+      "precondition": "Workspace with tabs/panes; no overlay owns the keyboard.",
+      "action": "Press Ghostty default tab/split chords (super+t/w/d, ctrl+tab, super+1..9, super+shift+enter, etc.).",
+      "observable_outcome": "Tab cycling/goto/create/close and split create/focus/zoom happen from the keyboard.",
+      "source": [
+        "ghostty@83fb9562 installed +list-keybinds",
+        "cpui:crates/ui-cpui/src/chrome/shortcuts.rs (only palette/sidebar/pane-focus/find chords)"
+      ],
+      "cpui_status": "APP_EQUIVALENT",
+      "electron_leg": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1342 merged release-0-9-0 @28607b49 (+ scope-state #1369, review-residual approvals #1373): app tab/pane chords via the canonical shared/keybinds.json registry on all legs",
+        "Delivered actions: tab.create/close/next/previous/goto/last, pane.split_right/down, pane.close, pane.zoom, pane.cycle, pane.last — Electron keydown + CommandMenu rows, herdr-ui palette, ui-cpui product.rs dispatch; explicit target_pane_id/pane_id params per review fix 0e4b6028",
+        "Chord assignment is product-chosen (not Ghostty-identical triggers); close_surface maps to pane.close/tab.close semantics — adjudicated APP_EQUIVALENT, not literal parity",
+        "Verified: cargo + bun suites PASS per PR; cpui-scope/integration-path CI PASS; native chord-to-RPC end-to-end NOT_RUN"
+      ],
+      "note": "App chord family delivered via canonical registry; per-issue #1278 CLOSED. Native acceptance pending."
+    },
+    {
+      "id": "pane-resize-equalize",
+      "kind": "PRODUCT_GAP",
+      "issue": 1264,
+      "priority": "P2",
+      "operations": [
+        "ghostty.action.resize_split",
+        "ghostty.action.equalize_splits",
+        "herdr pane resize mode (prefix+r hjkl)"
+      ],
+      "precondition": "Workspace with >=2 panes.",
+      "action": "Drag a pane split boundary or invoke resize/equalize.",
+      "observable_outcome": "Pane sizes change; divider drag works; equalize balances splits.",
+      "source": [
+        "herdr@2ecf19a9:src/client/shell/input.rs:1042-1068",
+        "herdr@2ecf19a9:src/api/schema.rs:167 PaneResize",
+        "cpui:pane.resize declared shared/protocol.ts:619, zero callers"
+      ],
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PRs #1396 (layer-state approvals) + #1397 merged to release-0-9-0 @18bd07f9: pane.resize reachable on all three legs via keybinds + command palette",
+        "shared/keybinds.json: new pane.resize action (context canvas); macOS ⌃⌘⇧+Arrow, other platforms Ctrl+Alt+Shift+Arrow; each press = one herdr pane.resize step (default 0.05 ratio)",
+        "Electron: workspace.tsx pane.resize match -> callRpc pane.resize; CommandMenu 4 pane-resize-* palette rows (ScalingIcon) gated on focusedPane && tabPanes>1",
+        "GPUI (herdr-ui): PaletteCommand::PaneResize -> bridge_rpc pane.resize; ui-cpui product.rs dispatch arm + chrome/shortcuts.rs pane_resize_chord via effective_match_keybind registry",
+        "Verified: cargo test keybinds 17, ui-cpui 412, herdr-ui lib 436 PASS; bun test keybinds.test.ts 28 PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path CI PASS",
+        "PRs #1399 (layer-state approvals) + #1400 merged to release-0-9-0 @3726b6de: equalize_splits synthesized as correlated layout.export -> per-split layout.set_split_ratio (leaf-count weighted, clamped to herdr 0.1-0.9); chord pane.equalize macOS ⌃⌘= / other Ctrl+Alt+= on all three legs + palette rows",
+        "Tree walk shared: state_projections::pane_layout (herdr-ui eqz- rpc_with_id fan-out, ui-cpui PaneEqualize host on rpc_result passthrough) + TS src/lib/model/paneLayout.ts",
+        "Verified: bun test paneLayout.test.ts 6 PASS; cargo test state-projections 27, herdr-ui lib 436 + core 65, ui-cpui lib 415, keybinds, protocol-codec PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path CI PASS",
+        "PRs #1401 (layer-state approvals) + #1402 merged to release-0-9-0 @20d7df09: split-boundary drag delivered on all three legs — 9px hit strips on decoded split boundaries stream throttled (33ms) layout.set_split_ratio writes; ratio math shared via state_projections::pane_layout::split_drag_ratio + TS paneLayout.splitDragRatio (herdr pane_split_ratio clamp [0.1,0.9]); scope guard cancels mid-drag on tab/workspace/split change (pane_split_target_is_current analogue); Electron window pointer stream, herdr-ui SplitResize on_drag_move, ui-cpui SplitDrag pressed->release tracking",
+        "Verified: bun test paneLayout.test.ts 12 PASS; cargo test state-projections/herdr-ui/ui-cpui PASS; ./scripts/ci.sh all checks PASS; cpui-scope + integration-path + check + build CI PASS",
+        "#1264 contract COMPLETE: pane.resize chords (#1397) + equalize_splits (#1400) + split-boundary drag (#1402) all delivered; native end-to-end acceptance remains NOT_RUN"
+      ],
+      "note": "Directional pane.resize (#1397), equalize_splits (#1400) and split-boundary drag (#1402) all delivered — the #1264 resize contract is complete pending native acceptance."
+    },
+    {
+      "id": "plugin-git-project-metadata",
+      "kind": "PRODUCT_GAP",
+      "issue": 1267,
+      "priority": "P3",
+      "operations": [
+        "rebuildup.git/project plugin action (pane metadata token projection)"
+      ],
+      "precondition": "Git plugin enabled; pane in a git worktree.",
+      "action": "Plugin projects git_branch/git_changes/git_ahead_behind tokens via pane.report_metadata.",
+      "observable_outcome": "Other herdr clients see fresh pane metadata tokens.",
+      "source": [
+        "installed rebuildup.git 0.2.0 herdr-plugin.toml [[actions]] project",
+        "plugin cli.ts:1185-1245"
+      ],
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": [
+        "PR #1393 merged to release-0-9-0 @5853f7a3 (commit 79bf0809): 'Git: project pane metadata' palette action in Electron CommandMenu and GPUI palette issues rebuildup.git/project plugin_call for the focused pane",
+        "Electron: src/shell/plugins/code/git.ts projectGitPaneMetadata/gitProjectFromDoc + pushNotice feedback; GPUI: crates/herdr-ui PaletteCommand::ProjectGitMetadata -> plugins.begin_call",
+        "Verified: bun test git.test.ts 39 PASS; cargo test -p herdr-ui --lib 436 PASS, --test core 65 PASS incl. plugin_call frame assertion; ./scripts/ci.sh all checks PASS; cpui-scope CI PASS",
+        "CPUI leg (crates/ui-cpui) intentionally untouched — plugin surfaces frozen under #908; tokens still stale for other clients when only CPUI drives the pane",
+        "NOT verified: live herdr session token refresh observed by a second client (native_verdict remains NOT_RUN)"
+      ]
+    },
+    {
+      "id": "configurable-keybinds",
+      "kind": "PRODUCT_GAP",
+      "issue": 1279,
+      "priority": "P3",
+      "operations": [
+        "ghostty keybind DSL (trigger=action/text, unbind, performable fall-through)",
+        "herdr [keys] custom commands"
+      ],
+      "precondition": "User wants to rebind or add terminal/app chords.",
+      "action": "Define custom keybinds in config.",
+      "observable_outcome": "Custom chords reach the bound action or pane bytes.",
+      "source": [
+        "ghostty@83fb9562:src/config/Config.zig keybind parsing",
+        "cpui:chords are compile-time fixed (surfaceChord + 4 app chords)"
+      ],
+      "cpui_status": "APP_EQUIVALENT_PARTIAL",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "note": "v1 override mechanism landed; arbitrary-command keybinds and Ghostty DSL remain out of scope.",
+      "fix_evidence": [
+        "#1279 v1 merged (PR #1361 family, issue CLOSED): <config_dir>/keybinds.json patch file over shared/keybinds.json — bind/unbind/remap of existing registry actions with platform/leg/context scoping",
+        "Shared crates/keybinds Rust port + src/lib/keybinds.ts produce identical effective bindings (shared/keybinds-overrides.fixture.json differential); user priority resolver, hint regeneration from effective triggers, IME/modal/repeat guards per #1360 review-residual fixes",
+        "OUT OF SCOPE by design: arbitrary user commands (shell/pane/popup/plugin), full Ghostty keybind DSL, settings UI, fs-watch reload — recorded as separate decisions, not defects",
+        "native_verdict remains NOT_RUN"
+      ]
+    },
+    {
+      "id": "herdr-client-rpc-coverage",
+      "kind": "PRODUCT_GAP",
+      "issue": 1284,
+      "priority": "P2",
+      "operations": [
+        "pane.edit_scrollback (scrollback editor)",
+        "server.reload_config",
+        "pane.input.set right_click passthrough toggle",
+        "workspace.move_block (worktree block reorder)",
+        "integration.list/install/uninstall (agent integration management)"
+      ],
+      "precondition": "herdr TUI client issues these RPCs; hoxay calls none of them.",
+      "action": "Diff herdr src/client Method:: usage against hoxay RPC call sites.",
+      "observable_outcome": "Each missing RPC mapped to an issue or NOT_APPLICABLE adjudication.",
+      "source": [
+        "herdr@2ecf19a9:src/client Method:: variants (41 RPCs)",
+        "issues #1280 #1281 #1282 #1283 #1284"
+      ],
+      "cpui_status": "MISSING_TRACKED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "note": "Coverage adjudication complete as of audit-1250 @eb6b2699+; per-RPC product gaps remain tracked by their issues.",
+      "fix_evidence": [
+        "2026-12 ledger sweep: every rpc_surface row in conformance/surfaces.json re-adjudicated against release-0-9-0 — merged PRs recorded (pane.clear #1294, pane.edit_scrollback #1304, server.reload_config #1313, workspace.move_block #1300, integration.* #1310, help overlay #1317, copy mode #1349, app chords #1342, pane.resize #1397)",
+        "pane.copy_motion/copy_search adjudicated APP_EQUIVALENT — copy mode runs client-locally by design (#1265), RPCs intentionally unused",
+        "Remaining MISSING_TRACKED: pane.input.set (#1282, blocked on upstream herdrdev/herdr#6426 PaneInfo.right_click_passthrough), worktree.create/open/remove on ui-cpui (#1006 freeze); #1264 resize contract complete via #1397/#1400/#1402",
+        "native_verdict remains NOT_RUN for all rows"
+      ]
+    },
+    {
+      "id": "terminal-hyperlink-activation",
+      "kind": "PRODUCT_GAP",
+      "issue": 1374,
+      "priority": "P2",
+      "operations": [
+        "terminal OSC 8 hyperlink hover/click activation (ghostty surface link detection)"
+      ],
+      "precondition": "A pane program has emitted OSC 8 hyperlink escapes (e.g. gh/cargo/editor URLs); the mouse is over the link text.",
+      "action": "Hover the link (Ghostty shows link styling) then click it.",
+      "observable_outcome": "Ghostty resolves the cell's hyperlink URI via ghostty_grid_ref_hyperlink_uri and opens it with the OS handler; hoxay shows no hover affordance and click performs selection/default handling only.",
+      "source": [
+        "ghostty@83fb9562:src/terminal/c/grid_ref.zig:106 grid_ref_hyperlink_uri (pinned engine e95bed6 exports it; WASM export list verified)",
+        "herdr@2ecf19a9:src/protocol/render_ansi.rs:594-648 attach stream re-emits sanitized OSC 8 hyperlinks, so URIs survive to the client engine",
+        "hoxay: shared/ghostty/engine.ts FFI declarations lack grid_ref_hyperlink_uri; no hyperlink consumer in crates/ or src/"
+      ],
+      "cpui_status": "FIX_IN_REVIEW",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "note": "Distinct from #1101 (OSC52/BEL attach forwarding): hyperlink data travels inside the re-rendered ANSI cell stream, so it already reaches the engine — only product wiring was absent. Discovered 2026-12-13 during continued #1250 source-derived audit. Implemented 2026-12-13 on branch 1374 / PR #1375 (scope-state PR #1376): client-side detection via ghostty_grid_ref_hyperlink_uri FFI on all four legs (TS engine, Electron, terminal-core/surface, ui-cpui, herdr-ui); activation still routes through pane.link.activate with http/https-only safeWebUrl/safe_web_url filtering before OS open. Evidence: bun test engine OSC8 round-trip + safeWebUrl cases; cargo tests hyperlink_uri_at_resolves_osc8, hyperlink_uri_query_and_press_without_regions, safe_web_url_allows_only_http_schemes, herdr-ui link gesture + unsafe-URL rejection; differential scenario terminal.surface-hyperlink TS/Rust byte-identical (74/74 harness runs); ./scripts/ci.sh PASS. Native/real-session hover+click verification still pending."
+    },
+    {
+      "id": "pane-scrollbar-absent",
+      "kind": "PRODUCT_GAP",
+      "issue": 1398,
+      "priority": "P3",
+      "operations": [
+        "herdr pane scrollbar drag -> pane.scroll absolute offset",
+        "scroll position visibility per pane"
+      ],
+      "precondition": "Pane with scrollback (max_offset_from_bottom > 0).",
+      "action": "Drag the pane's scrollbar thumb/track.",
+      "observable_outcome": "herdr TUI: thumb position reflects scroll offset; drag jumps scroll to absolute offset via pane.scroll. hoxay: no scrollbar rendered on any leg; scroll position invisible; only wheel/keys/selection-autoscroll reach pane.scroll.",
+      "source": [
+        "herdr@2ecf19a9:src/client/shell/mouse.rs:38-98 pane_scrollbar_offset/push_pane_scroll_offset/dispatch_pane_scroll_offset",
+        "hoxay: scrollInfo/HostScrollInfo/pane_scroll tracked internally; no scrollbar widget in src/components/pane/terminal.tsx, crates/terminal-view, crates/ui-cpui/src/terminal"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "note": "Discovered 2026-12-14 during mouse.rs gesture inventory sweep — the pane scrollbar family was absent from the ledger. Implemented 2026-12-14 on branch 1398 / PR #1408 (scope-state PR #1407): per-pane scrollbar strip on all three legs mirroring herdr scrollbar_thumb/scrollbar_offset_from_row semantics in track-fraction space (state-projections scrollbar.rs + TS src/lib/model/scrollbar.ts); Electron reveals on pane hover/scroll position/active drag, herdr-ui via ScrollbarDrag + canvas-recorded bounds, ui-cpui via ScrollDrag continuation + pane_grid overlay; all legs stream pane.scroll at 33ms throttle with dedupe. Evidence: bun test scrollbar.test.ts 8 pass; cargo test state-projections 35 / ui-cpui 415 / herdr-ui 436+65 pass; ./scripts/ci.sh PASS; PR #1408 checks check/build/cpui-scope/integration-path all pass, merged release-0-9-0 @ 5a565420. Native/real-session drag verification still pending."
+    },
+    {
+      "id": "terminal-draw-image-pipeline-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1419,
+      "priority": "P1",
+      "operations": [
+        "kitty image protocol DrawImage (APC KittyImage/KittyAction)",
+        "Ghostty background-image host-decoded pixels (ImageRef::Background)",
+        "tiled background-image repeat (CSS background-repeat)"
+      ],
+      "precondition": "A pane emits kitty graphics or the Ghostty config sets background-image with repeat tiling, on the ui-cpui leg.",
+      "action": "Render the terminal surface.",
+      "observable_outcome": "DrawImage ops resolve through KittyImageSource and paint via pixels_scaled; repeat ops tile across the op clip like the GPUI leg instead of being counted and skipped.",
+      "source": [
+        "electron: GhosttyImageCache + draw_image (already renders)",
+        "gpui: crates/terminal-view GpuiImageResolver constructed unconditionally + painter repeat tile loop (already renders)",
+        "cpui: crates/ui-cpui/src/terminal/surface.rs new() attaches KittyImageSource; painter.rs DrawImage repeat tile loop (was images:None + repeat_skipped)"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "The #938 slice landed KittyImageSource decode and the DrawImage op contract, but the mount-path wiring (set_image_source/attach_kitty_images had zero callers) and the repeat branch were recorded as painter TODOs rather than a discrete unwired-pipeline defect.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1421 merged release-0-9-0 @ c3a48e67 (impl 6c30593e; scope approvals PR #1420 @ 4f413fcd, 12 foundation hunks bound to docs/design/terminal-io.md): TerminalSurface::new attaches KittyImageSource unconditionally so kitty-store fetches and host-decoded background pixels reach the painter; painter DrawImage repeat==Some(true) runs a dst-anchored tile loop over the op clip intersected with frame bounds via pixels_scaled, matching the GPUI leg's CSS background-repeat semantics; PaintStats.repeat_skipped removed. Tests: painter render_tests::repeat_image_tiles_across_clip (Offscreen pixel assertions for tile placement and clip exclusion) + surface new_surface_resolves_draw_image_ops wiring guard. cargo test -p ui-cpui 426+12+3+1 pass; ./scripts/ci.sh repository checks pass (herdr-ui chrome checkpoints_diff_compare_issues_sides flake passed on isolated rerun); PR checks check 7m33s / build 14m11s / cpui-scope / integration-path all pass. Live verification (PR #1427 merged release-0-9-0 @ 68980b35): offscreen kitty APC -> ImageSource -> DrawImage paint path covered by terminal_pointer.rs; live kitty.draw_image.upstream_gap probe on isolated session hox1419live documents herdrdev/herdr#6453 — TerminalAttach clients never receive Kitty graphics server-side (FrameData.graphics never populated for TerminalAnsi; ServerMessage::Graphics never sent to non-shell clients), so painted-pixel acceptance is blocked upstream, not client-side. terminal_live 13/13 PASS."
+    },
+    {
+      "id": "terminal-cell-size-not-propagated",
+      "kind": "PRODUCT_GAP",
+      "issue": 1423,
+      "priority": "P1",
+      "operations": [
+        "kitty graphics protocol forwarding (herdr headless cell_size gate)",
+        "SGR pixel mouse reporting (1016) enablement",
+        "terminal cell pixel dimensions across subscribe/resize"
+      ],
+      "precondition": "A pane program emits kitty graphics (APC) or enables SGR pixel mouse mode, on any hoxay leg attached through the herdr bridge.",
+      "action": "Render the terminal surface / move the mouse with pixel reporting requested.",
+      "observable_outcome": "herdr headless.rs gates kitty graphics forwarding and pixel-mouse encoding on client.cell_size.is_known(); subscribe_terminal/terminal_resize carried no cell pixel dimensions so TerminalHello/ClientMessage::Resize always encoded cell_width_px=0/cell_height_px=0 and the gate never opened — kitty images and pixel mouse were silently dropped on every leg.",
+      "source": [
+        "herdr@2ecf19a9:src/server/headless.rs cell_size.is_known() gates graphics + SGR pixel mouse",
+        "hoxay: crates/protocol-codec SubscribeTerminal/TerminalResize lacked cellWidthPx/cellHeightPx; herdr-bridge attach/link/session dropped them; ui-cpui attach.rs never measured SurfaceMetrics cell px; server/client/link.ts + server/bridge/core.ts + terminal.tsx lacked the fields end-to-end"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "Discovered 2026-12-15 while extending the #938 terminal_live acceptance test for #1419: kitty.draw_image painted 0 red pixels live despite the offscreen pipeline passing; tracing showed the herdr-side cell_size gate could never open because no layer propagated measured cell pixels.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1425 merged release-0-9-0 @ 3802ff6d (impl b8a599e1; scope approvals PR #1424 @ ca2f4405, 54 foundation hunks + 1 product input, protocol-codec hunks classified foundation canonical docs/design/parity/herdr.md): optional cellWidthPx/cellHeightPx on SubscribeTerminal + TerminalResize ClientFrames (opt_non_neg_safe_int validation); herdr-bridge carries them through ClientTerminalFrame/AttachRequest/AttachParams/SlotOp::Resize into TerminalHello/ClientMessage::Resize cell_width_px/cell_height_px with slot-value preservation across negotiate_mode/flip_slot_mode; ui-cpui attach.rs measures SurfaceMetrics cell_w/cell_h and sends px on subscribe/resize; TS leg shared/protocol.ts + server/client/link.ts + server/bridge/core.ts + terminal.tsx plumb measured cell size; adapter/harness send 0,0 preserving prior unknown-size behavior. Tests: protocol-codec codec cases, herdr-bridge attach/session/link suites, ui-cpui attach test asserting cellWidthPx==7/cellHeightPx==14 on terminal_resize, bun test link/core suites. cargo test + bun test all pass; ./scripts/ci.sh repository checks pass; PR checks check 10m1s (one ETXTBSY fake-ssh flake passed on rerun) / build 8m25s / cpui-scope / integration-path all pass."
+    },
+    {
+      "id": "terminal-keyboard-protocol-unwired",
+      "kind": "PRODUCT_GAP",
+      "issue": 1429,
+      "priority": "P2",
+      "operations": [
+        "herdr ServerMessage::DirectTerminalKeyboardProtocol (wire variant 16) decode on both link layers",
+        "propagation of pane keyboard encoding state (kitty keyboard flags + modifyOtherKeys level) to the surface ghostty session",
+        "synthetic CSI application: CSI =flags;1u (kitty FlagStack absolute set) + CSI >4;level m (modifyOtherKeys)"
+      ],
+      "precondition": "A pane application enables the kitty keyboard protocol or modifyOtherKeys level 2 while a hoxay attach client renders the pane.",
+      "action": "Attach to the pane or have the application change its keyboard encoding mode; herdr pushes DirectTerminalKeyboardProtocol on attach and on every change.",
+      "observable_outcome": "The surface ghostty-vt session applies the pushed flags/level so encode_key returns CSI-u / modifyOtherKeys sequences matching the app's request; flags=0/level=0 restores legacy encoding.",
+      "source": [
+        "herdr:src/server/headless/render.rs stream_direct_terminal_keyboard_mode -> ServerMessage::DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 } (wire variant 16, two varints) pushed to TerminalAttach clients on attach and on change",
+        "electron:src/lib/ghostty/canvas/surfaceCore.ts setKeyboardProtocol + surface.ts wrapper + src/components/pane/terminal.tsx onTerminalKeyboardProtocol subscription with pre-surface ref replay",
+        "cpui:crates/herdr-bridge/src/client/link.rs variant-16 decode -> attach.rs OutboundFrame::TerminalKeyboardProtocol -> session/adapter JSON terminal_keyboard_protocol -> crates/ui-cpui/src/host/bridge.rs TerminalInbound::KeyboardProtocol -> host/terminal.rs feed_keyboard_protocol -> terminal/attach.rs -> terminal-view surface.set_keyboard_protocol -> terminal-surface SurfaceCore::set_keyboard_protocol synthetic CSI write; herdr-ui GPUI leg drains the same frame in views/app_view.rs"
+      ],
+      "cpui_status": "IMPLEMENTED",
+      "electron_status": "IMPLEMENTED",
+      "verdict": "SOURCE_CONFIRMED_NOT_RUN",
+      "why_missed": "The rendered attach stream cannot carry private-mode sequences (kitty keyboard push CSI >flags u, modifyOtherKeys CSI >4;2m never appear in FrameData), so the gap was invisible to stream-content audits; discovered 2026-12-15 while tracing why pane apps requesting kitty keyboard saw legacy encoding on every leg despite herdr already pushing the state out-of-band.",
+      "fix_state": "IMPLEMENTED_AWAITING_REVIEW_AND_NATIVE_ACCEPTANCE",
+      "native_verdict": "NOT_RUN",
+      "fix_evidence": "PR #1434 merged release-0-9-0 @ ed5144da (impl ce5cfe5e; scope approvals PR #1435 @ 44775c35 — 23 foundation hunks canonical docs/design/parity/herdr.md + 1 standing product input; supersedes PR #1432 @ 8d25ca76 whose hunk digests went stale after rebase and was revoked/re-installed): link.rs/link.ts decode variant 16 into keyboard_protocol events; herdr-bridge attach/session/adapter emit terminal_keyboard_protocol JSON; server/bridge/core.ts + shared/protocol.ts + api.ts listener + terminal.tsx ref-replay apply it on the Electron leg; terminal-surface/terminal-view/ui-cpui/herdr-ui carry TerminalInbound::KeyboardProtocol to surface.set_keyboard_protocol which writes CSI =flags&0x1f;1u + CSI >4;level m through the surface write path (ghostty-vt FlagStack set + modify_other_keys_2); surfaceCore.ts/surface.ts mirror via session.write. Tests: herdr-bridge link decode cases, protocol-codec server_frame_all_variants_decode JSON case, terminal-surface keyboard_protocol_sets_kitty_flags_and_modify_other_keys, ui-cpui bridge_host terminal_frames_are_not_model_changes extended, bun link.test.ts variant-16 decode (15/2 and tagged-varint 300/0) + surfaceCore.test.ts, harness codec scenarios server-messages.json + json-frames.json differential PASS ts+rust 4/4. cargo test herdr-bridge/protocol-codec/terminal-surface/ui-cpui all pass; bun test api/core/link/surfaceCore pass; ./scripts/ci.sh all repository checks passed; PR checks check 9m43s / build 12m15s / cpui-scope / integration-path all pass."
+    }
+  ],
+  "known_counterexample_controls": {
+    "verdict": "NOT_RUN",
+    "required": [
+      "Pointer press/drag/release sticking, including release outside the window and batching",
+      "Tab click delivery",
+      "machine_idle to usable attachment recovery",
+      "Layout focus to keyboard-input recipient synchronization",
+      "Shifted pipe character delivery",
+      "Cursor shape, visibility and blink",
+      "Native menu and fullscreen",
+      "Configured terminal background",
+      "Required installed plugin availability"
+    ],
+    "limitation": "The new declaration inventory alone cannot detect these runtime failures. Existing PASS results are not inherited."
+  },
+  "known_model_gaps": [
+    "Declaration extraction is not dispatch, branch or transition coverage; aliases and container members still require semantic classification.",
+    "Source-level absence does not prove the behavior of a different installed commit.",
+    "Local tests do not exercise native OS key events, pointer delivery, accessibility, IME or clipboard.",
+    "No independent reviewer has reconciled source families, installed configuration or the conformance decisions.",
+    "Remote-machine and Windows installations have not been observed in this audit."
+  ]
+}

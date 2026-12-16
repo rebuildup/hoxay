@@ -2,9 +2,8 @@
 //!
 //! hoxay ensures the local herdr server answers RPCs at connect time but
 //! never owns it: no stop on exit, no second server on a live socket.
-//! Socket/env resolution stays with [`crate::herdr_socket_path`] —
-//! `HERDR_SOCKET` overrides are honored because both the probe RPC and
-//! the spawned `herdr` process read the same endpoint.
+//! Socket and session resolution stays with [`crate::herdr_socket_path`].
+//! The readiness probe and any server start use that same resolved endpoint.
 //!
 //! Spawn args derive from the resolved socket (#730): bare `herdr server`
 //! only binds the DEFAULT session — it ignores `HERDR_SOCKET`. A
@@ -23,7 +22,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use crate::io::SocketConnector;
-use crate::{herdr_socket_path, herdr_socket_path_from, socket_address, HerdrError};
+use crate::{herdr_config_dir_from, herdr_socket_path, named_session, socket_address, HerdrError};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const DEADLINE: Duration = Duration::from_secs(15);
@@ -38,42 +37,45 @@ fn probe(socket_path: &str) -> Result<(), HerdrError> {
     crate::rpc(&connector, "session.snapshot", json!({}), Some(PROBE_TIMEOUT)).map(|_| ())
 }
 
-/// The default socket with `HERDR_SOCKET` masked out.
-fn default_socket_path() -> String {
-    herdr_socket_path_from(&|k| {
-        if k == "HERDR_SOCKET" {
-            None
-        } else {
-            std::env::var(k).ok()
-        }
-    })
+fn config_root() -> PathBuf {
+    herdr_config_dir_from(&|key| std::env::var(key).ok())
 }
 
-/// `<config>/sessions/<name>/herdr.sock` → `Some(<name>)`.
-fn session_name_for(path: &Path) -> Option<String> {
-    if path.file_name()?.to_str()? != "herdr.sock" {
-        return None;
-    }
-    let name_dir = path.parent()?;
-    let name = name_dir.file_name()?.to_str()?;
-    if name_dir.parent()?.file_name()?.to_str()? != "sessions" {
-        return None;
-    }
-    if name.is_empty() {
-        return None;
-    }
-    Some(name.to_string())
-}
-
-/// Map a resolved socket path to `herdr` server argv (#730), or `None`
-/// when no auto-start mapping exists — the caller must not spawn.
+/// Map a resolved socket path to herdr server argv under the same config root.
 pub fn spawn_args_for(socket_path: &str) -> Option<Vec<String>> {
-    let target = PathBuf::from(socket_path);
-    let fallback = PathBuf::from(default_socket_path());
-    if target == fallback {
+    let target = Path::new(socket_path);
+    let config = config_root();
+    if target == config.join("herdr.sock") {
         return Some(vec!["server".to_string()]);
     }
-    session_name_for(&target).map(|name| vec!["--session".to_string(), name, "server".to_string()])
+    let session_dir = target.parent()?;
+    let name = session_dir.file_name()?.to_str()?;
+    if target.file_name()?.to_str()? != "herdr.sock"
+        || session_dir.parent()? != config.join("sessions")
+        || !named_session(name)
+    {
+        return None;
+    }
+    Some(vec![
+        "--session".to_string(),
+        name.to_string(),
+        "server".to_string(),
+    ])
+}
+
+fn local_server_command(args: &[String]) -> Command {
+    let mut command = Command::new("herdr");
+    // The resolved socket selected the arguments. Inherited overrides could
+    // otherwise redirect the bare "server" command to a different endpoint.
+    command
+        .args(args)
+        .env_remove("HERDR_SOCKET")
+        .env_remove("HERDR_SOCKET_PATH")
+        .env_remove("HERDR_SESSION")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
 }
 
 #[cfg(unix)]
@@ -82,11 +84,7 @@ fn spawn_server(args: &[String]) -> io::Result<()> {
     // Own session so the server survives hoxay exit and terminal hangups
     // exactly like a TUI-detached herdr (ADR-0039 §2).
     unsafe {
-        Command::new("herdr")
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
+        local_server_command(args)
             .pre_exec(|| {
                 if libc::setsid() == -1 {
                     return Err(io::Error::last_os_error());
@@ -100,13 +98,7 @@ fn spawn_server(args: &[String]) -> io::Result<()> {
 
 #[cfg(windows)]
 fn spawn_server(args: &[String]) -> io::Result<()> {
-    Command::new("herdr")
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map(|_| ())
+    local_server_command(args).spawn().map(|_| ())
 }
 
 fn ensure(
@@ -159,17 +151,14 @@ mod tests {
 
     #[test]
     fn default_socket_maps_to_bare_server() {
-        let default = default_socket_path();
-        assert_eq!(spawn_args_for(&default), Some(vec!["server".to_string()]));
+        let default = config_root().join("herdr.sock");
+        assert_eq!(spawn_args_for(default.to_str().unwrap()), Some(vec!["server".to_string()]));
     }
 
     #[test]
     fn named_session_socket_maps_to_session_flag() {
         // <config>/sessions/<name>/herdr.sock → --session <name> server.
-        let config_dir = Path::new(&default_socket_path())
-            .parent()
-            .unwrap()
-            .to_path_buf();
+        let config_dir = config_root();
         let sock = config_dir.join("sessions").join("work").join("herdr.sock");
         assert_eq!(
             spawn_args_for(sock.to_str().unwrap()),
@@ -188,6 +177,25 @@ mod tests {
             spawn_args_for("/tmp/herdr/sessions/nested/deep/herdr.sock"),
             None
         );
+    }
+
+    #[test]
+    fn foreign_named_roots_and_reserved_names_are_not_spawned() {
+        let config = config_root();
+        let foreign = config.join("another-root/sessions/work/herdr.sock");
+        let reserved = config.join("sessions/default/herdr.sock");
+        assert_eq!(spawn_args_for(foreign.to_str().unwrap()), None);
+        assert_eq!(spawn_args_for(reserved.to_str().unwrap()), None);
+    }
+
+    #[test]
+    fn spawned_server_uses_the_resolved_arguments_instead_of_ambient_overrides() {
+        let args = ["server".to_string()];
+        let command = local_server_command(&args);
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["server"]);
+        for key in ["HERDR_SOCKET", "HERDR_SOCKET_PATH", "HERDR_SESSION"] {
+            assert!(command.get_envs().any(|(name, value)| name == key && value.is_none()));
+        }
     }
 
     #[test]
@@ -212,7 +220,7 @@ mod tests {
     fn returns_without_spawning_when_probe_answers() {
         let spawned = Cell::new(0);
         ensure(
-            &default_socket_path(),
+            config_root().join("herdr.sock").to_str().unwrap(),
             &|_| Ok(()),
             &|_| {
                 spawned.set(spawned.get() + 1);
@@ -230,7 +238,7 @@ mod tests {
         let spawned = Cell::new(0);
         let probes = Cell::new(0);
         ensure(
-            &default_socket_path(),
+            config_root().join("herdr.sock").to_str().unwrap(),
             &|_| {
                 let n = probes.get() + 1;
                 probes.set(n);
@@ -256,7 +264,7 @@ mod tests {
     #[test]
     fn spawn_failure_is_herdr_missing() {
         let err = ensure(
-            &default_socket_path(),
+            config_root().join("herdr.sock").to_str().unwrap(),
             &|_| Err(HerdrError::new("connect_failed", "down")),
             &|_| Err(io::Error::new(io::ErrorKind::NotFound, "no herdr")),
             &|_| {},
@@ -270,7 +278,7 @@ mod tests {
     fn never_answering_socket_is_herdr_start_timeout() {
         // nap advances a fake clock past the deadline immediately.
         let err = ensure(
-            &default_socket_path(),
+            config_root().join("herdr.sock").to_str().unwrap(),
             &|_| Err(HerdrError::new("connect_failed", "down")),
             &|_| Ok(()),
             &|_| {},
@@ -323,6 +331,8 @@ pub mod live_guard {
 
 use std::path::{Path, PathBuf};
 
+use super::config_root;
+
 /// Marker file inside a fixture session dir proving dedicated-test
 /// identity. Create it once when provisioning the fixture:
 /// `touch ~/.config/herdr/sessions/<name>/.hoxay-live-fixture`.
@@ -348,23 +358,6 @@ impl LiveAdmission {
         std::env::set_var("HERDR_SOCKET", &self.socket);
         std::env::set_var("HERDR_SOCKET_PATH", &self.socket);
     }
-}
-
-/// herdr config root (`~/.config/herdr`, `%APPDATA%\herdr`) derived
-/// from the default socket path — the same resolution
-/// [`crate::herdr_socket_path`] uses with `HERDR_SOCKET` masked out.
-fn config_root() -> PathBuf {
-    let default = crate::herdr_socket_path_from(&|k| {
-        if k == "HERDR_SOCKET" {
-            None
-        } else {
-            std::env::var(k).ok()
-        }
-    });
-    PathBuf::from(default)
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn valid_session_name(name: &str) -> bool {
