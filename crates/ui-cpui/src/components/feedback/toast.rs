@@ -249,7 +249,7 @@ impl ToastKind {
     fn color(self, cx: &MountCx) -> cpui::Color {
         let t = cx.tokens;
         match self {
-            Self::Error => t.destructive,
+            Self::Error => t.error,
             Self::Info => t.info,
             Self::Success => t.success,
             Self::Warning => t.warning,

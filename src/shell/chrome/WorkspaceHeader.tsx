@@ -11,6 +11,7 @@ import {
   CalendarClockIcon,
   Columns2,
   EllipsisIcon,
+  EraserIcon,
   Focus,
   FolderGit2Icon,
   FolderKanbanIcon,
@@ -29,6 +30,7 @@ import {
   PlugIcon,
   Rows2,
   ServerIcon,
+  ScrollTextIcon,
   SquarePlayIcon,
   SquareSplitHorizontalIcon,
   SparklesIcon,
@@ -347,6 +349,17 @@ export function WorkspaceHeader() {
               >
                 <XIcon /> Close pane
               </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={paneAct(
+                  () =>
+                    focusedPane &&
+                    void rpc("pane.clear", { pane_id: focusedPane.pane_id }),
+                )}
+                disabled={!focusedPane}
+              >
+                <EraserIcon /> Clear pane
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={paneAct(
@@ -378,6 +391,16 @@ export function WorkspaceHeader() {
                 disabled={!focusedPane}
               >
                 <PencilIcon /> Rename pane
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={paneAct(
+                  () =>
+                    focusedPane &&
+                    void rpc("pane.edit_scrollback", { pane_id: focusedPane.pane_id }),
+                )}
+                disabled={!focusedPane}
+              >
+                <ScrollTextIcon /> Edit scrollback
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => focusedPane && setMessagePane(focusedPane)}

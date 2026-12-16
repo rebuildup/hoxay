@@ -303,47 +303,10 @@ fn bool_from_storage(v: &Value) -> Option<bool> {
 /// Platform config dir for the `herdr-t3` profile, or `None` when no
 /// usable location exists (the contract's "storage unavailable →
 /// in-memory defaults" case — the caller simply does not persist).
-///
-/// - `HERDR_T3_CONFIG_DIR` (non-empty) wins — tests/dev.
-/// - macOS: `~/Library/Application Support/herdr-t3`
-/// - Windows: `%APPDATA%\herdr-t3`, falling back to
-///   `%LOCALAPPDATA%\herdr-t3` (Electron `userData` uses appData).
-/// - other (incl. Linux dev hosts): `$XDG_CONFIG_HOME/herdr-t3` or
-///   `~/.config/herdr-t3`.
+/// Delegates to `keybinds::config_dir`, the single resolver every
+/// Rust leg shares (#1279) — the env var name stays [`CONFIG_DIR_ENV`].
 pub fn config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var(CONFIG_DIR_ENV) {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(PathBuf::from(trimmed));
-        }
-    }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-            let xdg = PathBuf::from(xdg);
-            if !xdg.as_os_str().is_empty() {
-                return Some(xdg.join("herdr-t3"));
-            }
-        }
-        Some(home.join(".config").join("herdr-t3"))
-    }
+    keybinds::config_dir()
 }
 
 /// `dir/ui-state.json`.

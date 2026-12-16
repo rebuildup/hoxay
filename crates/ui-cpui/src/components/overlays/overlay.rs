@@ -1,17 +1,32 @@
 //! Shared helpers for the overlay primitives ported in issue #931
 //! (dialog/popover/tooltip/sheet/menu/select/context-menu/command/
 //! autocomplete). The Web sources use `dropdown-glass` /
-//! `dialog-glass` utilities built on `backdrop-filter`; CPUI has no
-//! backdrop blur, so panels approximate with the solid `--popover` /
-//! `--background` surface + border — recorded as an open diff in
-//! `docs/migration/cpui/components.md`.
+//! `dialog-glass` utilities built on `backdrop-filter`. Pen shell overlays
+//! share the glass fill and border below and apply their own effects.
 
 use cpui::accesskit::Role;
-use cpui::{Container, Ui};
+use cpui::{Container, Style, Ui};
 use serde_json::Value;
 
 use crate::manifest::Node;
 use crate::mount::MountCx;
+use crate::tokens::Tokens;
+
+/// Pen glass fill and border shared by shell overlays. Each master adds its own effects.
+pub(crate) fn glass_surface(tokens: Tokens, radius: f32) -> Style {
+    glass_fill(tokens, radius).border(1.0, tokens.overlay_border)
+}
+
+/// Glass whose Pen stroke is centered rather than inset.
+pub(crate) fn centered_glass_surface(tokens: Tokens, radius: f32) -> Style {
+    glass_fill(tokens, radius).centered_stroke(1.0, tokens.overlay_border)
+}
+
+fn glass_fill(tokens: Tokens, radius: f32) -> Style {
+    Style::column()
+        .rounded(radius)
+        .bg(tokens.dropdown_glass)
+}
 
 /// Tailwind CSS line box (px) for the type ramp. CPUI derives text
 /// height from font metrics (~1.2em), which under-sizes every Tailwind
@@ -179,6 +194,30 @@ pub fn surface(
         .children(|ui| build(ui));
 }
 
+/// `surface` variant that also sets `aria_value` — the control's text
+/// content, distinct from its accessible name (issue #1258: a tile
+/// paints a short visible label inside a descriptively-named button;
+/// the Web leg's `innerText` sees it while the button's AX descendants
+/// are name-suppressed, so the value channel carries the content).
+pub fn surface_value(
+    ui: &mut Ui<'_>,
+    role: Role,
+    label: &str,
+    value: &str,
+    fill_w: bool,
+    fill_h: bool,
+    build: impl FnOnce(&mut Ui<'_>),
+) {
+    let stack = ui.stack();
+    let stack = if fill_w { stack.w_fill() } else { stack };
+    let stack = if fill_h { stack.h_fill() } else { stack };
+    stack
+        .aria_role(role)
+        .aria_label(label.to_string())
+        .aria_value(value.to_string())
+        .children(|ui| build(ui));
+}
+
 /// `surface` variant for components whose Web root shrink-wraps even
 /// inside stretch-aligned columns (inline-level / `fit-content` roots
 /// like `inline-flex` triggers). `align_self: start` opts out of the
@@ -235,6 +274,41 @@ pub fn hidden(ui: &mut Ui<'_>, role: Role, label: &str) {
 /// ancestors like `ListItem`.
 pub fn aria_row<'u, 'a>(ui: &'u mut Ui<'a>, role: Role, label: &str) -> Container<'u, 'a> {
     ui.row().aria_role(role).aria_label(label)
+}
+
+/// Context-menu press point (issue #1217): canonical `ContextMenuTrigger`
+/// opens at the pointer's press position (Base UI `contextmenu`
+/// coordinates), not the trigger rect or the frame's latest pointer.
+/// The secondary-button press edge recorded by the winit adapter
+/// (`Input::pointer_edges`, #1181) is authoritative; the aggregate
+/// `input.pointer` is the fallback for synthetic input and
+/// cursor-outside presses. `None` keeps the menu closed, matching the
+/// pre-#1217 no-pointer behavior.
+pub fn context_menu_point(ui: &Ui<'_>) -> Option<(f32, f32)> {
+    ui.input()
+        .pointer_edges
+        .iter()
+        .rev()
+        .find(|e| e.button == cpui::PointerButton::Secondary && e.down)
+        .and_then(|e| e.pos)
+        .or_else(|| ui.input().pointer)
+}
+
+/// Vertical room a float placed by [`cpui::Place::Anchored`] can use — the
+/// larger of the below/above gaps, so the auto-flip resolution always
+/// measures the cap against the side it actually lands on (issue
+/// #1217, canonical `max-h-(--available-height)`).
+pub fn anchored_avail_h(ui: &Ui<'_>, anchor: cpui::Rect, gap: f32) -> f32 {
+    let (_, win_h) = ui.window_size();
+    let below = win_h - cpui::FLOAT_GAP - (anchor.y + anchor.h + gap);
+    let above = anchor.y - gap - cpui::FLOAT_GAP;
+    below.max(above).max(0.0)
+}
+
+/// Canonical menu width cap — `max-w-[calc(100vw-2rem)]` on
+/// `ContextMenuContent`/`DropdownMenuContent` (issue #1217).
+pub fn menu_max_w(ui: &Ui<'_>) -> f32 {
+    (ui.window_size().0 - 32.0).max(0.0)
 }
 
 /// Text content of the first descendant component whose export name

@@ -21,6 +21,10 @@ import { WorkspaceCanvas } from "./shell/canvas/workspace.tsx";
 import { RightPanel } from "./shell/panels/RightPanel.tsx";
 import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
 import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
+import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
+import { matchKeybind } from "./lib/keybinds.ts";
+import { isAppChordAction, runAppChord } from "./shell/chords.ts";
+import { isEditableTarget } from "./lib/prefs/shortcuts.ts";
 import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
 import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
 import { initRouter, useRoute } from "./shell/nav/router.ts";
@@ -32,6 +36,7 @@ import { initConversations } from "./shell/plugins/agent/conversations.ts";
 import { initUsage } from "./shell/plugins/platform/usage.ts";
 import { initArtifacts } from "./shell/plugins/activity/artifacts.ts";
 import { initHandoffs } from "./shell/plugins/agent/handoffs.ts";
+import { initLastPaneTracking } from "./lib/pane/previousFocus.ts";
 import { initSessions } from "./shell/plugins/agent/sessions.ts";
 import { initControls } from "./shell/plugins/agent/controls.ts";
 import { initTextgen } from "./shell/plugins/platform/textgen.ts";
@@ -46,6 +51,7 @@ import { isElectron } from "./lib/client/env.ts";
 export default function App() {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [, setAppearance] = useState<AppearanceMode>(getAppearanceMode());
   // Demand-driven detail (issue #585): declare which machine may render
   // full session detail; every other connected machine stays in summary
@@ -61,6 +67,7 @@ export default function App() {
     initUsage();
     initArtifacts();
     initHandoffs();
+    initLastPaneTracking();
     initSessions();
     initControls();
     initTextgen();
@@ -111,14 +118,45 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      // App chords resolve through the canonical registry
+      // (shared/keybinds.json via src/lib/keybinds.ts, #1287) — the
+      // same source the help overlay renders.
+      const matched = matchKeybind(event, "global");
+      if (!matched) return;
+      const id = matched.action.id;
+      if (id === "app.palette") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
+      } else if (id === "app.help") {
+        // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
+        event.preventDefault();
+        setHelpOpen((open) => !open);
+      } else if (paletteOpen || helpOpen) {
+        // Overlay-owned chords stay swallowed: ⌘W must never reach the
+        // window-close accelerator while a dialog is up (issue #1278).
+        event.preventDefault();
+      } else if (isAppChordAction(id)) {
+        // Tab/pane chords (issue #1278) — tab.*/pane.* RPCs against the
+        // routed workspace. The chord is always consumed, even with no
+        // reachable target, so ⌘W/⌘⌥W can never fall through to the
+        // window-close accelerator. Dispatch is skipped while key
+        // repeat, IME composition, an editable target (the
+        // `.ghostty-input` terminal exemption included) or an open
+        // dialog/menu/palette owns the key — the same guard contract
+        // the canvas pane chords apply (workspace.tsx).
+        event.preventDefault();
+        if (event.repeat || event.isComposing) return;
+        const target = event.target;
+        if (target instanceof HTMLElement) {
+          if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
+          if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
+        }
+        runAppChord(id, matched.arg);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [paletteOpen, helpOpen]);
 
   const isSettingsOpen = route.name === "settings";
 
@@ -138,7 +176,15 @@ export default function App() {
           </div>
         </SidebarInset>
         {isSettingsOpen ? <SettingsModal /> : null}
-        <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
+        <CommandMenu
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          onOpenHelp={() => {
+            setPaletteOpen(false);
+            setHelpOpen(true);
+          }}
+        />
+        <HelpOverlay open={helpOpen} onOpenChange={setHelpOpen} />
         <NoticeToasts />
       </AppShell>
     </TooltipProvider>
