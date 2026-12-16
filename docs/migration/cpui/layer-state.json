@@ -65274,6 +65274,576 @@
           "pr": 1226
         }
       ]
+    },
+    {
+      "path": "Cargo.lock",
+      "baseBlob": "181312da6f0cad08964994eac52d3c56462c72bb",
+      "hunkSha256": "3407bea3da6c7586f8ca322d4e0223f990633390fb302b006caa38856be83d43",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "Workspace manifest changes for the CPUI product crate (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/Cargo.toml",
+      "baseBlob": "286be0f8f93bec80622dd040e3149145f99aaa02",
+      "hunkSha256": "ee14e281a6bb8db5d368336ec488742bebd659c7d88de3bd341b67e05c9b072a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "ui-cpui manifest wiring for AXSelectedText/Ranges support (#1204) — reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/cpui_access.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "311ac837fdfb3f534e4492eadb830c53ba4ad6a38e26726dd76681a81b1283b4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/PATCH.md",
+      "baseBlob": "ddccb0a101d8818d2beddd1da3852be720407bfe",
+      "hunkSha256": "a9f0b89486d033cd264e24b08b9470cf6b4ee326fb0e14cdaad1d70ca279d672",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/mod.rs",
+      "baseBlob": "828f41086d0e4fb714fdf4236d6e747eff6baffc",
+      "hunkSha256": "8ff1dedef23a9cbdac142e2a2172475a5175803e2e0a1f57fcfb136d3d545e2b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/mod.rs",
+      "baseBlob": "828f41086d0e4fb714fdf4236d6e747eff6baffc",
+      "hunkSha256": "625abcbe7b79db003dc88fee46a81989f0e4c6cb44dd760a89617bcdf460be49",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/context/mod.rs",
+      "baseBlob": "828f41086d0e4fb714fdf4236d6e747eff6baffc",
+      "hunkSha256": "0e4f2103ab44a89702393df42db60e083875c01d3954755b1c4a466971a4d940",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "4ba943eb56ada0bacb97c4d24c81bb374b2087bdd95c2f3ddeaa60ff81be0443",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "906716ff0ee3ce690bcf97e14e3ddb7cf28fc1e6615bd48c117ba4bf5c302973",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "3b3ed9c20eb42439f845b31ebf86f786d6b25f1c65a5d860c807e4a89462564d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "d9a1a3004deab78185f85edef11afdee568830fdede15edc013809809012ad47",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "789a6f64993ed1c99fdd9b91f7f2ce5114fe13359829c4a3e292b45dbcc5abe9",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "41868021bb7263541ea9dd1dda0c7b8bb2759f32eb73adf6bf8fc5b08ca454e5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "629b83fb00ecf3db7e5c4e8e19d727b41fc9c5604d60adef863f21ae666deb4c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/foundation/access.rs",
+      "baseBlob": "a9fef918498bb38e5fb9cbc75b89f1fd5b5e9eeb",
+      "hunkSha256": "c473003fe6f6e991be303b49d2331507662075a6ad1a2ca2d2516d972801de8a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/input/edit.rs",
+      "baseBlob": "241e10fa3a9ec39c2ac1c6470ec026439718f62e",
+      "hunkSha256": "1cd0085b69200b1b099d51b07b6a6b8521393b796445ecca0a92080939974493",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/fields/text_input.rs",
+      "baseBlob": "c6ce890a654601f2f17fe1750895cc2a02f120e0",
+      "hunkSha256": "9d63162c998d9db5e80d5957c5d7f6d20d43679b480a372c55375e3a0828ab54",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/fields/text_input.rs",
+      "baseBlob": "c6ce890a654601f2f17fe1750895cc2a02f120e0",
+      "hunkSha256": "2eece17ea3c84b71df7eb7679e4a40c5cbcefdde0064c697c11575d5ff89db1c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui/src/ui/fields/text_input.rs",
+      "baseBlob": "c6ce890a654601f2f17fe1750895cc2a02f120e0",
+      "hunkSha256": "7b5e8221e493f951864ca50306d01ffbee12aa80d32da122111de461bd641d9f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+        "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1231
+      },
+      "uses": [
+        {
+          "base": "fb5f0b86f21a1b95d2b8bc41eef202a165937e08",
+          "head": "349b6f9ba6c2d7b50033deac2ed61bf576998709",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1231
+        }
+      ]
     }
   ],
   "quarantine": {
