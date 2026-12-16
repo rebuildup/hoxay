@@ -78,7 +78,12 @@ The reviewer still verifies the fixture, visible product state and
 regional comparisons. Library states outside the 18-export set
 require a verified reference and a scenario of their own.
 
-**Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
+**Verdict: established — L0 acceptance issued via the #1071 record
+procedure (#1451): evaluator contract C1–C7 verified at `8ffb55b4`
+after the corpus-reproducibility fix (recursive identity pairing,
+provenance-bearing regenerated summaries); see
+`docs/migration/cpui/l0-evaluator-contract.md`. Remaining residuals
+below are per-surface diffs, not evaluator defects.**
 The #936 font-metrics cascade is resolved — the
 vendored cpui-render stack (#984) loads the SF Pro variable font with
 `opsz`/`wght` axes and `FontSystem::measure` matches CTLine advances within
@@ -107,8 +112,12 @@ Contract: `docs/design/cpui/window.md` (issue #1014). Smoke evidence:
 | Reveal timing / menu bar | divergence (recorded) | no `show:false`-until-ready equivalent (no async page load); cpui has no app menu to auto-hide |
 | DPI / scale | partial | logical-px layout + `Ui::scale_factor()` established; smoke asserts real `scale_factor` — macOS 2.0 (Retina), Windows 1.0 (windows-latest, run 47073097005); **owned by #1014, not deferred to #1007** (the #1014↔#1007 verification cycle is broken; see `cpui-window.md` §7) |
 
-**Verdict: PARTIAL → effectively established pending ledger
-re-grading — window opens with ordered startup evidence on both
+**Verdict: established — L1a acceptance issued via the #1071 record
+procedure (#1014): window.md §7 criteria audited independently
+(fresh macOS smoke at `61df5651`, Windows hardware probe 13/13 +
+`windows-native.yml` CI smoke run 49698108312 @ `0d0fb5bc`, ADR-0042
+titlebar decision, §3/§4 divergences re-scoped with basis). Window
+opens with ordered startup evidence on both
 OSes, the metrics contract holds, and the titlebar/drag/controls
 contract is implemented via the vendored cpui patch (ADR-0042) with
 theme-following Windows caption colors. Both OS legs are verified on
