@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone, PartialEq)]
 enum Op {
     Input(Vec<u8>),
-    Resize(u16, u16),
+    Resize(u16, u16, u32, u32),
     Scroll(ScrollDirection, u16),
     Mouse(MouseAction),
 }
@@ -50,8 +50,11 @@ impl TerminalLink for FakeLink {
     fn write(&self, data: &[u8]) {
         self.ops.lock().unwrap().push(Op::Input(data.to_vec()));
     }
-    fn resize(&self, cols: u16, rows: u16) {
-        self.ops.lock().unwrap().push(Op::Resize(cols, rows));
+    fn resize(&self, cols: u16, rows: u16, cell_width_px: u32, cell_height_px: u32) {
+        self.ops
+            .lock()
+            .unwrap()
+            .push(Op::Resize(cols, rows, cell_width_px, cell_height_px));
     }
     fn scroll(
         &self,
@@ -272,6 +275,8 @@ fn subscribe(mgr: &AttachManager, pane: &str, writable: bool) {
         rows: 24,
         takeover: false,
         writable,
+        cell_width_px: 0,
+        cell_height_px: 0,
     });
 }
 
@@ -282,6 +287,8 @@ fn subscribe_takeover(mgr: &AttachManager, pane: &str, takeover: bool) {
         rows: 24,
         takeover,
         writable: true,
+        cell_width_px: 0,
+        cell_height_px: 0,
     });
 }
 
@@ -297,6 +304,8 @@ fn resize(mgr: &AttachManager, pane: &str, cols: u16, rows: u16) {
         pane_id: pane.to_string(),
         cols,
         rows,
+        cell_width_px: 0,
+        cell_height_px: 0,
     });
 }
 
@@ -366,7 +375,7 @@ fn input_while_attach_resolves_is_held_then_flushed_in_order() {
         link.ops(),
         vec![
             Op::Input(b"FIRST".to_vec()),
-            Op::Resize(100, 30),
+            Op::Resize(100, 30, 0, 0),
             Op::Input(b"SECOND".to_vec()),
         ]
     );
@@ -509,7 +518,7 @@ fn a_stale_link_cannot_feed_the_client_or_tear_down_the_slot() {
 
     // The live observe link still works (resize flows).
     resize(&h.mgr, "p1", 90, 30);
-    assert_eq!(second.ops(), vec![Op::Resize(90, 30)]);
+    assert_eq!(second.ops(), vec![Op::Resize(90, 30, 0, 0)]);
     assert!(first.is_closed());
 }
 
@@ -529,7 +538,7 @@ fn observe_subscribe_drops_input_scroll_mouse_and_flows_resize() {
     mouse(&h.mgr, "p1");
     resize(&h.mgr, "p1", 100, 30);
 
-    assert_eq!(link.ops(), vec![Op::Resize(100, 30)]);
+    assert_eq!(link.ops(), vec![Op::Resize(100, 30, 0, 0)]);
 }
 
 #[test]
@@ -823,4 +832,41 @@ fn scroll_sync_fires_on_attach_set_changes_only() {
     assert_eq!(*h.scroll_syncs.lock().unwrap(), mid);
     unsubscribe(&h.mgr, "p2");
     assert!(*h.scroll_syncs.lock().unwrap() > mid);
+}
+
+/* --------------------- cell pixel size (#1423) --------------------------- */
+
+#[test]
+fn cell_px_rides_subscribe_hello_and_resize() {
+    let h = make_harness(SINGLE, SnapshotDetail::Full);
+    h.mgr.handle_frame(ClientTerminalFrame::SubscribeTerminal {
+        pane_id: "p1".to_string(),
+        cols: 80,
+        rows: 24,
+        takeover: false,
+        writable: true,
+        cell_width_px: 9,
+        cell_height_px: 18,
+    });
+    assert_eq!(h.factory.count(), 1);
+    let req = &h.factory.reqs()[0];
+    assert_eq!((req.cell_width_px, req.cell_height_px), (9, 18));
+
+    let link = h.factory.resolve_next();
+    h.mgr.handle_frame(ClientTerminalFrame::TerminalResize {
+        pane_id: "p1".to_string(),
+        cols: 100,
+        rows: 30,
+        cell_width_px: 10,
+        cell_height_px: 20,
+    });
+    assert_eq!(link.ops(), vec![Op::Resize(100, 30, 10, 20)]);
+}
+
+#[test]
+fn absent_cell_px_defaults_to_unknown() {
+    let h = make_harness(SINGLE, SnapshotDetail::Full);
+    subscribe(&h.mgr, "p1", true);
+    let req = &h.factory.reqs()[0];
+    assert_eq!((req.cell_width_px, req.cell_height_px), (0, 0));
 }

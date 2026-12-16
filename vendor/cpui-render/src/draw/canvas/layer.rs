@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use super::{Canvas, IRect, lerp, wide};
+use super::{Canvas, IRect, lerp, rounded_distance, wide};
 
 impl Canvas<'_> {
     /// Copies the pixels of `area` within the writable region into `out`, row by row, reusing its
@@ -51,23 +51,51 @@ impl Canvas<'_> {
         }
     }
 
-    /// Writes `src` — tight rows `bounds.width()` pixels wide covering
-    /// `bounds` — into the part of `dst` that falls inside `bounds`,
-    /// clipped to the writable region. `dst` and `bounds` are in canvas
-    /// pixels; used by [`Frame::backdrop_blur`](crate::Frame::backdrop_blur)
-    /// to write back only the blurred element's area.
-    pub(crate) fn paste_bounds(&mut self, dst: IRect, src: &[u32], bounds: IRect) {
+    /// Composites a blurred backdrop inside the original outline and write clip.
+    pub(crate) fn paste_blurred(
+        &mut self,
+        dst: IRect,
+        shape: IRect,
+        radius: f32,
+        opacity: f32,
+        src: &[u32],
+        bounds: IRect,
+    ) {
         let w = bounds.width();
         let all = IRect::new(0, 0, self.width as i32, self.height as i32);
         let clip = dst.intersect(bounds).intersect(all).intersect(self.region);
         if clip.is_empty() || src.len() != w * bounds.height() {
             return;
         }
+        let radius = radius.clamp(0.0, shape.max_radius());
+        let corner = radius.ceil() as i32;
+        let weight = (opacity * 256.0).round() as u32;
         for y in clip.y0..clip.y1 {
             let from = (y - bounds.y0) as usize * w + (clip.x0 - bounds.x0) as usize;
             let to = from + clip.width();
             let at = (y as usize - self.top) * self.stride + clip.x0 as usize;
-            self.px[at..at + clip.width()].copy_from_slice(&src[from..to]);
+            let blurred = &src[from..to];
+            let row = &mut self.px[at..at + clip.width()];
+            let (solid0, solid1) = if y >= shape.y0 + corner && y < shape.y1 - corner {
+                (0, row.len())
+            } else {
+                let start = (shape.x0 + corner).clamp(clip.x0, clip.x1);
+                let end = (shape.x1 - corner).clamp(start, clip.x1);
+                ((start - clip.x0) as usize, (end - clip.x0) as usize)
+            };
+            if weight == 256 {
+                row[solid0..solid1].copy_from_slice(&blurred[solid0..solid1]);
+            } else {
+                wide::lerp_onto(&mut row[solid0..solid1], &blurred[solid0..solid1], weight);
+            }
+            for i in (0..solid0).chain(solid1..row.len()) {
+                let x = (clip.x0 + i as i32) as f32 + 0.5;
+                let d = rounded_distance(shape, radius, x, y as f32 + 0.5);
+                let a = ((0.5 - d).clamp(0.0, 1.0) * weight as f32).round() as u32;
+                if a > 0 {
+                    row[i] = lerp(row[i], blurred[i], a);
+                }
+            }
         }
     }
 

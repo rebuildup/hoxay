@@ -17,7 +17,7 @@
 use state_projections::{GotoKind, GotoRow};
 
 use crate::model::ShellModel;
-use crate::shortcuts::{self, is_mac};
+use crate::shortcuts;
 
 /* ------------------------------ palette ------------------------------- */
 
@@ -139,6 +139,9 @@ pub enum PaletteCommand {
     ToggleSidebar,
     /// Open the go-to picker (`setGotoOpen(true)`).
     OpenGoto,
+    /// Open the keyboard-shortcut help overlay (`setHelpOpen(true)`,
+    /// issue #1287).
+    OpenHelp,
     /// "Open settings" — `navigate(settingsHash(null))` opens the
     /// settings modal on its default section (issue #657).
     OpenSettings,
@@ -189,6 +192,20 @@ pub enum PaletteCommand {
         pane_id: String,
         direction: PaneDirection,
     },
+    /// `pane.resize` `{ pane_id, direction }` — one herdr resize step
+    /// per invocation (issue #1264; the GPUI leg has no canvas chord,
+    /// the palette is its reachable path like swap/focus).
+    PaneResize {
+        pane_id: String,
+        direction: PaneDirection,
+    },
+    /// `equalize_splits` synthesis (issue #1264) — `layout.export` +
+    /// per-split `layout.set_split_ratio`; herdr has no dedicated RPC.
+    PaneEqualize { pane_id: String },
+    /// Last-pane jump (issue #1286) — resolves the session-tracked
+    /// `previous_pane_id` at dispatch; no pane_id is bound here because
+    /// the target lives in the bridge session, not the canvas model.
+    FocusLastPane,
     /// `PaneDetailsDialog` for the pane (context-menu "Details…" —
     /// issue #667; the GPUI host has no context menu so the palette is
     /// the entry point).
@@ -201,6 +218,11 @@ pub enum PaletteCommand {
     /// `GitSurface` changes+commit workflow for the pane's repo —
     /// the `panel-git` right-panel surface rendered as a dialog.
     OpenGit { pane_id: String },
+    /// `rebuildup.git/project` — refresh the pane's
+    /// git_branch/git_changes/git_ahead_behind metadata tokens for
+    /// other herdr clients (issue #1267; the TS CommandMenu
+    /// `git-project-metadata` row).
+    ProjectGitMetadata { pane_id: String },
     /// `WorktreesSurface` — the `panel-worktrees` surface rendered as
     /// a dialog.
     OpenWorktrees,
@@ -364,7 +386,9 @@ fn content_workspace_ids<'a>(model: &'a ShellModel, machine: &str) -> Vec<&'a st
 /// Workspace-gated entries appear only when content exists; reorder
 /// entries follow the same index guards as the TS `insert_index`
 /// arithmetic (pre-removal insertion point, issue #115).
-pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
+/// `has_last_pane` gates the last-pane entry exactly like the TS
+/// `lastPaneTarget(machine)` check (issue #1286).
+pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<PaletteAction> {
     let machine = palette_machine(model).to_string();
     let mut list = vec![
         action(
@@ -384,7 +408,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "sidebar",
                 PaletteCommand::ToggleSidebar,
             );
-            a.shortcut = shortcuts::sidebar_hint().map(str::to_string);
+            a.shortcut = shortcuts::sidebar_hint();
             a
         },
         {
@@ -397,7 +421,7 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 "panel plugins right hide show toggle",
                 PaletteCommand::TogglePluginsPanel,
             );
-            a.shortcut = Some(shortcuts::right_panel_hint().to_string());
+            a.shortcut = shortcuts::right_panel_hint();
             a
         },
         {
@@ -419,6 +443,19 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                 PaletteCommand::OpenGoto,
             );
             a.drill_in = true;
+            a
+        },
+        {
+            // "Keyboard shortcuts" — the Electron `onOpenHelp` palette
+            // row (issue #1287); opens the same overlay mod+/ toggles.
+            let mut a = action(
+                "keyboard-shortcuts",
+                "Keyboard shortcuts",
+                PaletteGroup::Actions,
+                "help keys shortcuts overlay bindings",
+                PaletteCommand::OpenHelp,
+            );
+            a.shortcut = shortcuts::help_hint();
             a
         },
     ];
@@ -655,11 +692,54 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                             direction,
                         },
                     );
-                    focus.shortcut = Some(shortcuts::pane_focus_hint(direction.as_str(), is_mac()));
                     focus.refocus_pane = true;
                     list.push(focus);
+                    let mut resize = action(
+                        &format!("pane-resize-{}", direction.as_str()),
+                        format!("Resize pane {}", direction.as_str()),
+                        PaletteGroup::Actions,
+                        "pane resize split boundary size",
+                        PaletteCommand::PaneResize {
+                            pane_id: pane_id.clone(),
+                            direction,
+                        },
+                    );
+                    resize.refocus_pane = true;
+                    list.push(resize);
                 }
+                // Equalize synthesizes Ghostty equalize_splits
+                // (issue #1264): layout.export -> per-split
+                // layout.set_split_ratio. Same >1-pane gate as the
+                // resize rows.
+                let mut equalize = action(
+                    "pane-equalize",
+                    "Equalize pane sizes",
+                    PaletteGroup::Actions,
+                    "pane equalize balance split sizes even",
+                    PaletteCommand::PaneEqualize {
+                        pane_id: pane_id.clone(),
+                    },
+                );
+                equalize.refocus_pane = true;
+                list.push(equalize);
             }
+        }
+
+        // Last-pane jump (issue #1286) — herdr `LastPane` made
+        // reachable; gated on a resolvable previous pane like the TS
+        // `lastPaneTarget` check, independent of the current tab's
+        // pane count (the target may live in another workspace).
+        if has_last_pane {
+            let mut last = action(
+                "pane-focus-last",
+                "Focus last pane",
+                PaletteGroup::Actions,
+                "pane focus previous last mru back",
+                PaletteCommand::FocusLastPane,
+            );
+            last.shortcut = shortcuts::last_pane_hint();
+            last.refocus_pane = true;
+            list.push(last);
         }
 
         // Dialog-suite entries (issue #667) — the TS context menu /
@@ -715,6 +795,20 @@ pub fn build_palette_actions(model: &ShellModel) -> Vec<PaletteAction> {
                     pane_id: pane_id.clone(),
                 },
             ));
+            // `git-project-metadata` — the TUI pane-context action
+            // "Git: project pane metadata"; on-demand token projection,
+            // never an automatic side effect (issue #1267).
+            let mut project = action(
+                "git-project-metadata",
+                "Git: project pane metadata",
+                PaletteGroup::Actions,
+                "git branch changes ahead behind pane metadata tokens plugin project",
+                PaletteCommand::ProjectGitMetadata {
+                    pane_id: pane_id.clone(),
+                },
+            );
+            project.refocus_pane = true;
+            list.push(project);
         }
         // `panel-projects`/`panel-scripts` — machine-scoped like
         // conversations (the registry is host-global).
@@ -1049,7 +1143,7 @@ mod tests {
     #[test]
     fn base_actions_always_present() {
         let model = ShellModel::default();
-        let actions = build_palette_actions(&model);
+        let actions = build_palette_actions(&model, false);
         let ids: Vec<&str> = actions.iter().map(|a| a.id.as_str()).collect();
         assert!(ids.contains(&"new-workspace"));
         assert!(ids.contains(&"toggle-sidebar"));
@@ -1068,7 +1162,7 @@ mod tests {
     #[test]
     fn workspace_actions_follow_ts_guards() {
         let model = two_workspace_model();
-        let actions = build_palette_actions(&model);
+        let actions = build_palette_actions(&model, false);
         let ids: Vec<&str> = actions.iter().map(|a| a.id.as_str()).collect();
         for expected in [
             "new-tab",
@@ -1084,6 +1178,12 @@ mod tests {
             "pane-focus-right",
             "pane-focus-up",
             "pane-focus-down",
+            "git-project-metadata",
+            "pane-resize-left",
+            "pane-resize-right",
+            "pane-resize-up",
+            "pane-resize-down",
+            "pane-equalize",
             "ws-local-w1",
             "ws-local-w2",
             "mc-local",
@@ -1104,7 +1204,7 @@ mod tests {
         // `icons::for_palette_action`; an unmapped id would render
         // icon-less, the exact r4 defect.
         for model in [ShellModel::default(), two_workspace_model()] {
-            for a in build_palette_actions(&model) {
+            for a in build_palette_actions(&model, false) {
                 assert!(
                     crate::icons::for_palette_action(&a.id).is_some(),
                     "no icon for palette action {}",
@@ -1117,7 +1217,7 @@ mod tests {
     #[test]
     fn filter_matches_label_and_keywords() {
         let model = two_workspace_model();
-        let actions = build_palette_actions(&model);
+        let actions = build_palette_actions(&model, false);
         let filtered = filter_palette_actions(&actions, "  ZOOM ");
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].id, "toggle-zoom");
@@ -1137,7 +1237,7 @@ mod tests {
     #[test]
     fn groups_follow_group_order_and_drop_empty() {
         let model = ShellModel::default();
-        let actions = build_palette_actions(&model);
+        let actions = build_palette_actions(&model, false);
         let groups = palette_groups(actions);
         let names: Vec<&str> = groups.iter().map(|(g, _)| g.label()).collect();
         // Default model: Actions + Appearance only.

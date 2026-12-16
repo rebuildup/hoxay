@@ -40,3 +40,4 @@
 | [ADR-0040](./ADR-0040.md) | Accepted | Desktop product path: native GPUI shell canonical for v0.9.0, Electron/Web explicit fallback (#718/#720) |
 | [ADR-0041](./ADR-0041.md) | Accepted | Next native UI foundation: CPUI target, GPUI canonical until equivalence proven, verification-first (#908) |
 | [ADR-0042](./ADR-0042.md) | Accepted | Vendored CPUI patch for OS window chrome — local titlebar/frameless API until upstream ships it (#1014) |
+| [ADR-0043](./ADR-0043.md) | Accepted | Pen shell document is the canonical visual target for CPUI; Electron/T3 demoted to semantic/uncovered-state references (#1309) |

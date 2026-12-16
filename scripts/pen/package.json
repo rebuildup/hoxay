@@ -1,0 +1,11 @@
+{
+  "name": "hoxay-pen-tools",
+  "private": true,
+  "description": "Project-local @pen.dev/cli for hoxay-shell.pen export/verification (#1309). Run via scripts/pen/cli so only PEN_CLI_KEY is injected.",
+  "scripts": {
+    "pen": "pen"
+  },
+  "devDependencies": {
+    "@pen.dev/cli": "0.3.23"
+  }
+}

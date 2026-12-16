@@ -80,6 +80,30 @@ export interface GhosttySurfaceOptions {
    * copy-on-select and other commit-time actions.
    */
   onSelectionCommit?(text: string): void;
+  /**
+   * `paste_from_selection` chord (issue #1275): the host resolves its
+   * app-global selection clipboard and delivers the text through the
+   * same mode-aware paste channel as `onPasteText`. An empty slot is a
+   * no-op like Ghostty's UNAVAILABLE clipboard read.
+   */
+  onSelectionPaste?(): void;
+  /**
+   * `write_*_file` emit=copy chord (issue #1276): the resolved
+   * screen/scrollback/selection dump text. The host writes it to the
+   * clipboard — an explicit user copy, ungated like a yank.
+   */
+  onWriteFile?(text: string): void;
+  /**
+   * `search_selection` chord (issue #1414): the resolved selection
+   * text — the host opens its find bar seeded with it (Ghostty's
+   * `start_search{needle}` apprt action).
+   */
+  onSearchSelection?(text: string): void;
+  /**
+   * `end_search` chord (issue #1414): the host closes its find bar
+   * (Ghostty's `end_search` apprt action).
+   */
+  onEndSearch?(): void;
   /** the local scroll position changed (rows above the bottom); 0 is the newest rows */
   onScroll?(rowsAboveBottom: number): void;
   /**
@@ -90,6 +114,15 @@ export interface GhosttySurfaceOptions {
    * hosts without one get the core's local-scroll fallback instead.
    */
   onScrollRequest?(direction: "up" | "down", lines: number): void;
+  /**
+   * Keyboard scroll chord (issue #1255): the core asks the host to move
+   * its authoritative viewport to `rows` rows above the bottom —
+   * `pane.scroll` for attach panes. Hosts without one get the core's
+   * local-scroll fallback (`scrollTo`).
+   */
+  onScrollViewport?(rowsAboveBottom: number): void;
+  /** host OS is macOS — selects the Ghostty `super` chord table (issue #1255) */
+  isMac?: boolean;
   /** the cell grid changed (host resize, font metrics): the host tells the pane's pty the new size */
   onResize?(cols: number, rows: number): void;
   /** the session's engine trapped or failed: the host decides whether to reattach */
@@ -196,6 +229,7 @@ export class GhosttySurface {
       fontSize: options.fontSize,
       lineHeight: options.lineHeight,
       readOnly: options.readOnly,
+      isMac: options.isMac,
       onInput: options.onInput,
       onMouse: options.onMouse,
       onWheel: options.onWheel,
@@ -246,6 +280,11 @@ export class GhosttySurface {
     this.apply(this.core.scrollTo(rowsAboveBottom));
   }
 
+  /** the measured cell grid for overlay placement (copy mode cursor/selection) */
+  cellMetrics(): { cols: number; rows: number; cellW: number; cellH: number } | null {
+    return this.core.cellMetrics();
+  }
+
   /**
    * The viewport cell under a client point, in ghostty viewport coordinates
    * (col 0..cols-1, row 0..rows-1 of the *visible* viewport — the same space
@@ -261,6 +300,11 @@ export class GhosttySurface {
     }).value;
   }
 
+  /** the OSC 8 hyperlink URI under a visible-viewport cell, if any (issue #1374) */
+  hyperlinkUriAtViewportCell(col: number, row: number): string | null {
+    return this.core.hyperlinkUriAtViewportCell(col, row);
+  }
+
   /** pointer cursor while the host reports a hoverable link under the pointer */
   setLinkHover(on: boolean): void {
     this.root.classList.toggle("is-link", on);
@@ -269,6 +313,12 @@ export class GhosttySurface {
   /** keep the input's accessible name in sync with the pane's current title */
   setAriaLabel(label: string): void {
     this.input.setAttribute("aria-label", label);
+  }
+
+  /** suppress the live engine cursor while an overlay owns the cursor
+   *  cell (copy mode, issue #1265) */
+  setCursorSuppressed(suppressed: boolean): void {
+    this.apply(this.core.setCursorSuppressed(suppressed));
   }
 
   scrollBy(lines: number): void {
@@ -383,6 +433,17 @@ export class GhosttySurface {
   }
 
   /**
+   * Apply the pane's keyboard encoding state (herdr
+   * `DirectTerminalKeyboardProtocol`, issue #1429): kitty keyboard
+   * `flags` bitmask and `modifyOtherKeys` level. The rendered attach
+   * stream cannot carry these sequences, so the bridge pushes the
+   * authoritative state out-of-band.
+   */
+  setKeyboardProtocol(flags: number, modifyOtherKeysLevel: number): void {
+    this.core.setKeyboardProtocol(flags, modifyOtherKeysLevel);
+  }
+
+  /**
    * The host's clipboard write for a selection succeeded (issue #441):
    * play the copy response on the current selection. Hosts call this only
    * on success — copy-on-select reports through `onSelectionCommit` →
@@ -448,11 +509,31 @@ export class GhosttySurface {
             );
           }
           break;
+        case "scroll_viewport_request":
+          if (this.options.onScrollViewport) {
+            this.options.onScrollViewport(effect.rows);
+          } else {
+            // no authoritative viewport: move the local engine
+            this.apply(this.core.scrollTo(effect.rows));
+          }
+          break;
         case "selection_change":
           this.options.onSelectionChange?.(effect.text);
           break;
         case "selection_commit":
           this.options.onSelectionCommit?.(effect.text);
+          break;
+        case "selection_paste":
+          this.options.onSelectionPaste?.();
+          break;
+        case "write_file":
+          this.options.onWriteFile?.(effect.text);
+          break;
+        case "search_selection":
+          this.options.onSearchSelection?.(effect.text);
+          break;
+        case "end_search":
+          this.options.onEndSearch?.();
           break;
         case "render_selection_fx":
           if (effect.kind === "cancel") {

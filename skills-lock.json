@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "agent-delivery-estimation": {
       "commit": "8ed53889b1d517422940bafdf54e693d04b8aab6",
@@ -104,28 +105,10 @@
       "source": "rebuildup/aude-skills",
       "sourceType": "github"
     },
-    "linear-release-control": {
-      "commit": "43d6393ba5bc2fe62df3123ccea9492ce51c4b04",
-      "computedHash": "f1b1b797c22bf77acc2daba75a3e8d64bf906e66c27a166a6fc49a42dedb57e2",
-      "installMode": "copy",
-      "ref": "v0.15.3",
-      "skillPath": "skills/linear-release-control/SKILL.md",
-      "source": "rebuildup/aude-skills",
-      "sourceType": "github"
-    },
     "onboarding": {
       "commit": "8ed53889b1d517422940bafdf54e693d04b8aab6",
       "computedHash": "36bfe553125722f7ebb7fee56136d2782808aa722be660ae7f5e58feedb771dd",
       "skillPath": "skills/onboarding/SKILL.md",
-      "source": "rebuildup/aude-skills",
-      "sourceType": "github"
-    },
-    "orca-frontend": {
-      "commit": "43d6393ba5bc2fe62df3123ccea9492ce51c4b04",
-      "computedHash": "b90bb6b985d065750d23ebadd0b64a0709977fe2a09d669b7c73979d1f68054b",
-      "installMode": "copy",
-      "ref": "v0.15.3",
-      "skillPath": "skills/orca-frontend/SKILL.md",
       "source": "rebuildup/aude-skills",
       "sourceType": "github"
     },
@@ -215,6 +198,5 @@
       "source": "rebuildup/aude-skills",
       "sourceType": "github"
     }
-  },
-  "version": 2
+  }
 }

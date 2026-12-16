@@ -308,8 +308,9 @@ impl PaneLink {
     }
 
     /// `pane.scroll` RPC — the v22 scroll authority for observe-mode
-    /// wheel gestures and C4 `ScrollViewport` reports (issue #584/#641).
-    fn pane_scroll_to(&self, offset_from_bottom: i64) {
+    /// wheel gestures, C4 `ScrollViewport` reports and the pane
+    /// scrollbar (issues #584/#641/#1398).
+    pub(crate) fn pane_scroll_to(&self, offset_from_bottom: i64) {
         self.send(json!({
             "type": "rpc",
             "id": format!("ui-scroll-{}", herdr_ui_rpc_id()),
@@ -591,7 +592,11 @@ impl PaneTerminal {
 /// Host-action → client-frame mapping for one pane. All callbacks are
 /// `Rc` (UI thread only); the `Send` requirement of egress `run`
 /// closures is satisfied because they capture only [`PaneLink`].
-fn surface_handlers(io: &Rc<RefCell<PaneIo>>, link: &PaneLink) -> SurfaceHandlers {
+fn surface_handlers(
+    io: &Rc<RefCell<PaneIo>>,
+    link: &PaneLink,
+    selection_clipboard: &Arc<Mutex<Option<String>>>,
+) -> SurfaceHandlers {
     let mut handlers = SurfaceHandlers::default();
 
     // ---- encoded user input: keys, IME commits, paste, engine-encoded
@@ -707,6 +712,21 @@ fn surface_handlers(io: &Rc<RefCell<PaneIo>>, link: &PaneLink) -> SurfaceHandler
         }));
     }
 
+    // ---- `paste_from_selection` chord (issue #1275): resolve the
+    // app-global selection slot and deliver through the same
+    // mode-aware channel — an empty slot is a no-op like Ghostty's
+    // UNAVAILABLE clipboard read.
+    {
+        let link = link.clone();
+        let slot = Arc::clone(selection_clipboard);
+        handlers.on_selection_paste = Some(Rc::new(move || {
+            let text = slot.lock().unwrap().clone();
+            if let Some(text) = text.filter(|t| !t.is_empty()) {
+                link.pane_send_input(&text);
+            }
+        }));
+    }
+
     // ---- C3 history pages: `AttachHistoryRead` is v23+ surface — the
     // fetch is counted and dropped, never fabricated.
     {
@@ -801,6 +821,7 @@ fn session_options(
     replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
     bells: Arc<AtomicU64>,
     scrollback_lines: u32,
+    selection_clipboard: Arc<Mutex<Option<String>>>,
 ) -> SessionOptions {
     let mut options = SessionOptions { scrollback_lines: Some(scrollback_lines), ..Default::default() };
     options.callbacks.on_reply = Some(Box::new(move |bytes: &[u8]| {
@@ -813,6 +834,26 @@ fn session_options(
     // it into `PaneIo::bell_at` on the UI side.
     options.callbacks.on_bell = Some(Box::new(move || {
         bells.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }));
+    // OSC 52 `selection` writes feed the app-global selection slot
+    // (issue #1275 — Ghostty's named selection NSPasteboard
+    // equivalent): `paste_from_selection` resolves it. `standard` has
+    // no GPUI clipboard write path in the engine callback (needs
+    // `cx`), and `primary` has no primary selection — both stay
+    // dropped as before.
+    options.callbacks.on_clipboard_write = Some(Box::new(move |effect| {
+        if effect.location != terminal_core::engine::ClipboardLocation::Selection {
+            return Ok(());
+        }
+        if let Some(content) = effect
+            .contents
+            .iter()
+            .find(|c| c.mime.starts_with("text/"))
+        {
+            *selection_clipboard.lock().unwrap() =
+                Some(String::from_utf8_lossy(&content.data).into_owned());
+        }
         Ok(())
     }));
     options
@@ -830,6 +871,14 @@ pub struct TerminalViewArgs<'a> {
     pub bells: &'a Arc<AtomicU64>,
     pub scrollback_lines: u32,
     pub cursor_text: Option<&'a str>,
+    /// App-global selection clipboard shared by every pane (issue
+    /// #1275) — OSC 52 `selection` writes land here, the
+    /// `SelectionPaste` host action resolves it.
+    pub selection_clipboard: &'a Arc<Mutex<Option<String>>>,
+    /// Shared scrollback copy-mode owner cell (issue #1265) — the
+    /// shell passes one clone to every mounted view so a new entry
+    /// exits the previous owner's mode (single-owner handoff).
+    pub scrollback_owner: Option<terminal_view::ScrollbackOwner>,
 }
 
 /// Create the GPUI [`TerminalView`] entity for a pane. Called from the
@@ -847,6 +896,8 @@ pub fn create_terminal_view<T>(
         bells,
         scrollback_lines,
         cursor_text,
+        selection_clipboard,
+        scrollback_owner,
     } = args;
     let metrics = GpuiTextMetrics::new(cx.text_system().clone());
     // Every mounted surface is attach-bound: wheel must reach the host
@@ -868,12 +919,14 @@ pub fn create_terminal_view<T>(
                 Arc::clone(replies),
                 Arc::clone(bells),
                 scrollback_lines,
+                Arc::clone(selection_clipboard),
             ),
             metrics,
             TerminalViewConfig {
                 surface: surface_config,
-                handlers: surface_handlers(io, link),
+                handlers: surface_handlers(io, link, selection_clipboard),
                 clipboard: true,
+                scrollback_owner,
                 ..TerminalViewConfig::default()
             },
             cx,

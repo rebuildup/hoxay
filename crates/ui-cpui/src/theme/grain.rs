@@ -8,7 +8,8 @@
 //! extracted once from the canonical Electron capture at 2x (512 device
 //! px per 256 CSS px tile) — through `ui.custom` + `Frame::pixels_scaled`,
 //! anchored to the measured window lattice so the pattern lands on the
-//! same device pixels as the web render.
+//! same device pixels as the web render. The capture is flattened against
+//! the dark surface, so light mode paints its Pen surface tokens directly.
 
 use std::io::Cursor;
 use std::sync::OnceLock;

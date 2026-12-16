@@ -70,10 +70,15 @@ real failure mode, not a style preference.
 
 ## 4. UI / design invariants
 
-- T3 Code's real implementation is the design source of truth: primitives in
-  `src/components/ui/`, tokens in `src/index.css`, rules in
-  `docs/design/` (ported from `t3code/docs/internals/web-ui.md`). Approximate
-  "T3-style" CSS is a defect.
+- The Pen document `docs/design/mockups/hoxay-shell.pen` is the canonical
+  visual/structural/information-placement target for the CPUI product
+  (ADR-0043, #1309): its Variables, Components and Panels nodes are
+  normative, mapped in `docs/design/cpui/pen-canonical.md`. Approximate
+  "Pen-style" rendering is a defect. T3 Code's real implementation
+  (`src/components/ui/`, `src/index.css`, `docs/design/`) remains the
+  reference for states Pen does not cover and for ported-primitive
+  rationale; the Electron `src/` tree remains the semantic/behavioral
+  contract where Pen is silent. Approximate "T3-style" CSS is a defect.
 - Controls come from `src/components/ui`; do not restyle raw
   `<button>/<input>/<select>/<textarea>` into controls a primitive provides.
 - Theme-only rules use `@variant dark` / `@variant light`, not `.dark`
@@ -114,7 +119,9 @@ UI port tickets pause once the #908 slices land; framework-independent
 bridge/terminal/protocol work continues normally.
 
 #908's 2026-12-04 revision governs CPUI execution: L1b is **not
-established** until #1015 re-accepts the canonical Electron product shell.
+established** until #1015 re-accepts the product shell — now measured
+against the Pen visual canonical (ADR-0043) on top of the existing
+semantic contract, not against the old Electron appearance.
 Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
 and dock/overlay/resize structure with formal lower components, not substitute
 UI. Plugin-specific surfaces and #1006 application/data integration remain
