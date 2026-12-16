@@ -45,7 +45,7 @@ pub(crate) struct TabMenu {
 /// here from the frozen worktrees surface component during the L1b
 /// strip: the host lifecycle keeps the field state shape while the
 /// surface content itself stays L4 scope.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct WorktreesFields {
     pub branch: Rc<RefCell<String>>,
     pub base: Rc<RefCell<String>>,
