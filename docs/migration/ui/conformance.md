@@ -77,13 +77,16 @@ scripts/ui/check-scenarios.ts   validator (CI)
 
 ## Design-system conformance is a separate axis (issue #412)
 
-These scenarios prove semantic equivalence only. T3 design-system
+These scenarios prove semantic equivalence only. Design-system
 conformance — inherited tokens, primitives, composition rules, type
-hierarchy, and T3-reference visual fidelity — is governed by contract
+hierarchy, and reference visual fidelity — is governed by contract
 `design-system@1` (`docs/migration/contracts/design-system.md`), which
-all B6 capabilities pin. It is enforced by contract tests, the
-`verification.md` capture/side-by-side pipeline, and RC manual review —
-never by pixel assertions in this scenario format.
+all B6 capabilities pin. Under ADR-0043 the visual reference for the
+CPUI leg is the Pen document (`docs/design/cpui/pen-canonical.md`);
+T3 remains the reference for states Pen does not define. It is enforced
+by contract tests, the `verification.md` capture/side-by-side pipeline,
+and RC manual review — never by pixel assertions in this scenario
+format.
 
 ## Status
 

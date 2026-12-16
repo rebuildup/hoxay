@@ -45,6 +45,16 @@ pub fn epoch() -> Instant {
 /// clock starts at the earliest point Rust code executes.
 pub fn init() {
     let _ = EPOCH.set(Instant::now());
+    // #1279: resolve user keybind overrides once and surface patch
+    // warnings through the same stderr/profile-log channel.
+    let _ = keybinds::effective();
+    if !cfg!(test) && diag_enabled() {
+        for warning in keybinds::effective_warnings() {
+            let line = format!("keybinds: {warning}");
+            eprintln!("{line}");
+            append_log(&line);
+        }
+    }
 }
 
 /// Milliseconds since [`epoch`].
@@ -109,40 +119,13 @@ pub fn format_line(stage: &str, ms: u128) -> String {
     )
 }
 
-/// Profile-scoped config dir — same resolution as `herdr-ui`'s
-/// `persist::config_dir` so both native hosts share one profile:
-/// `HERDR_T3_CONFIG_DIR` (non-empty) wins, else the platform config
-/// location under the `herdr-t3` dir (persisted identifiers keep the
-/// wire name per AGENTS.md §1). `pub(crate)` so the forensics probe
-/// (issue #1005) resolves the same `<config>/logs/` dump dir.
+/// Profile-scoped config dir — delegates to `keybinds::config_dir`,
+/// the single resolver every Rust leg shares (#1279; this copy
+/// previously ignored `XDG_CONFIG_HOME` on Linux). `pub(crate)` so
+/// the forensics probe (issue #1005) resolves the same
+/// `<config>/logs/` dump dir.
 pub(crate) fn config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(PathBuf::from(trimmed));
-        }
-    }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        Some(home.join(".config").join("herdr-t3"))
-    }
+    keybinds::config_dir()
 }
 
 /// Append one record to `<config>/logs/hoxay-cpui.log`; best-effort —
@@ -176,6 +159,253 @@ pub fn log_record(record: &str) {
     append_log(record);
 }
 
+/// The workspace and pane selection used by one shell render pass.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CaptureShell {
+    pub machine: String,
+    pub canvas: &'static str,
+    pub workspace_id: Option<String>,
+    pub tab_id: Option<String>,
+    pub focused_pane_id: Option<String>,
+    pub visible_pane_ids: Vec<String>,
+    pub zoomed: bool,
+    pub sidebar_open: bool,
+    pub right_panel: &'static str,
+    pub overlays: Vec<CaptureOverlay>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum CaptureOverlayKind {
+    WorkspaceMenu,
+    DeviceMenu,
+    DeviceAddTooltip,
+    AgentMenu,
+    AgentHoverCard,
+    CloseWorkspace,
+    PaneActions,
+    TabMenu,
+    AddPanelSurface,
+    PaneMenu,
+    Rename,
+    PaneMessage,
+    PaneCopy,
+    CommandPalette,
+    GoTo,
+    KeyboardHelp,
+}
+
+/// Store identities and stack order, without labels, content or commands.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CaptureOverlay {
+    pub kind: CaptureOverlayKind,
+    pub machine_id: Option<String>,
+    pub target_id: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tab_items: Vec<CaptureTabMenuItem>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_items: Option<[CaptureDeviceMenuItem; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_items: Option<[CaptureWorkspaceMenuItem; 5]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pane_items: Option<[CapturePaneMenuItem; 9]>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum PaneMenuAction {
+    Focus,
+    SplitRight,
+    SplitDown,
+    Zoom,
+    Unzoom,
+    Details,
+    CopyOutput,
+    EditScrollback,
+    Clear,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CapturePaneMenuItem {
+    pub action: PaneMenuAction,
+    pub highlighted: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum WorkspaceMenuAction {
+    Focus,
+    Rename,
+    NewWorkspace,
+    CopyId,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CaptureWorkspaceMenuItem {
+    pub action: WorkspaceMenuAction,
+    pub highlighted: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum DeviceMenuAction {
+    Connect,
+    Disconnect,
+    NewWorkspace,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CaptureDeviceMenuItem {
+    pub action: DeviceMenuAction,
+    pub highlighted: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum TabMenuAction {
+    Focus,
+    Rename,
+    MoveLeft,
+    MoveRight,
+    Close,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct CaptureTabMenuItem {
+    pub action: TabMenuAction,
+    pub enabled: bool,
+    pub highlighted: bool,
+}
+
+impl CaptureShell {
+    pub(crate) fn overlay(
+        &mut self,
+        kind: CaptureOverlayKind,
+        machine_id: Option<&str>,
+        target_id: Option<&str>,
+    ) {
+        self.overlays.push(CaptureOverlay {
+            kind,
+            machine_id: machine_id.filter(|id| !id.is_empty()).map(str::to_owned),
+            target_id: target_id.filter(|id| !id.is_empty()).map(str::to_owned),
+            tab_items: Vec::new(),
+            device_items: None,
+            workspace_items: None,
+            pane_items: None,
+        });
+    }
+
+    pub(crate) fn tab_menu(&mut self, machine: &str, tab: &str, items: Vec<CaptureTabMenuItem>) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::TabMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(tab.to_owned()),
+            tab_items: items,
+            device_items: None,
+            workspace_items: None,
+            pane_items: None,
+        });
+    }
+
+    pub(crate) fn workspace_menu(
+        &mut self,
+        machine: &str,
+        workspace: &str,
+        items: [CaptureWorkspaceMenuItem; 5],
+    ) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::WorkspaceMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(workspace.to_owned()),
+            tab_items: Vec::new(),
+            device_items: None,
+            workspace_items: Some(items),
+            pane_items: None,
+        });
+    }
+
+    pub(crate) fn pane_menu(&mut self, machine: &str, pane: &str, items: [CapturePaneMenuItem; 9]) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::PaneMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: Some(pane.to_owned()),
+            tab_items: Vec::new(),
+            device_items: None,
+            workspace_items: None,
+            pane_items: Some(items),
+        });
+    }
+
+    pub(crate) fn device_menu(&mut self, machine: &str, items: [CaptureDeviceMenuItem; 2]) {
+        self.overlays.push(CaptureOverlay {
+            kind: CaptureOverlayKind::DeviceMenu,
+            machine_id: Some(machine.to_owned()),
+            target_id: None,
+            tab_items: Vec::new(),
+            device_items: Some(items),
+            workspace_items: None,
+            pane_items: None,
+        });
+    }
+}
+
+/// Opt-in frame evidence for the visual capture of this process.
+pub(crate) struct CaptureFrame {
+    id: String,
+    last: Option<(bool, CaptureShell)>,
+}
+
+impl CaptureFrame {
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self { id: "a".repeat(32), last: None }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn last_shell(&self) -> Option<&CaptureShell> {
+        self.last.as_ref().map(|(_, shell)| shell)
+    }
+
+    pub(crate) fn from_env() -> Option<Self> {
+        let id = std::env::var("HOXAY_CPUI_CAPTURE_ID").ok()?;
+        if id.len() != 32 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        Some(Self {
+            id,
+            last: None,
+        })
+    }
+
+    fn transition(&mut self, dark: bool, shell: CaptureShell) -> Option<serde_json::Value> {
+        if self.last.as_ref().is_some_and(|(last_dark, last_shell)| {
+            *last_dark == dark && *last_shell == shell
+        }) {
+            return None;
+        }
+        let record = serde_json::json!({
+            "stage": "app.capture_frame",
+            "captureId": self.id,
+            "pid": std::process::id(),
+            "commit": crate::identity::current()["commit"],
+            "theme": if dark { "dark" } else { "light" },
+            "shell": shell,
+        });
+        self.last = Some((dark, shell));
+        Some(record)
+    }
+
+    pub(crate) fn observe(&mut self, dark: bool, shell: CaptureShell) {
+        if let Some(record) = self.transition(dark, shell) {
+            log_record(&record.to_string());
+        }
+    }
+}
+
 /// Snapshot of recorded `(stage, ms)` marks in emission order.
 pub fn marks() -> Vec<(String, u128)> {
     marks_slot().lock().unwrap().clone()
@@ -189,6 +419,28 @@ pub fn take_marks() -> Vec<(String, u128)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capture_frame_records_theme_and_shell_transitions() {
+        let mut observation = CaptureFrame::for_test();
+        let mut shell = CaptureShell {
+            machine: "local".into(),
+            canvas: "live",
+            workspace_id: Some("w1".into()),
+            tab_id: Some("t1".into()),
+            focused_pane_id: Some("p1".into()),
+            visible_pane_ids: vec!["p1".into()],
+            zoomed: false,
+            sidebar_open: true,
+            right_panel: "closed",
+            overlays: Vec::new(),
+        };
+        assert_eq!(observation.transition(false, shell.clone()).unwrap()["theme"], "light");
+        assert!(observation.transition(false, shell.clone()).is_none());
+        assert_eq!(observation.transition(true, shell.clone()).unwrap()["theme"], "dark");
+        shell.right_panel = "docked";
+        assert_eq!(observation.transition(true, shell).unwrap()["shell"]["rightPanel"], "docked");
+    }
 
     #[test]
     fn format_line_is_compact_json() {

@@ -149,7 +149,7 @@ async function main(): Promise<number> {
       writeFileSync(path, scenarioToJson(scenario));
       console.log(`recorded ${scenarioLabel(path)}`);
     }
-    writeFileSync(join(REPO_ROOT, "./recorded-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(join(REPO_ROOT, "harness/recorded-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
     console.log(`wrote harness/recorded-manifest.json`);
   }
 

@@ -269,13 +269,14 @@ fn settings_search_filters_and_jumps() {
     click_selector(vcx, "palette.action.settings");
     redraw(vcx);
 
-    // All six sections + the search field render before any query.
+    // All seven sections + the search field render before any query.
     for label in [
         "general",
         "appearance",
         "connections",
         "terminal",
         "diagnostics",
+        "integrations",
         "about",
     ] {
         assert!(
@@ -479,4 +480,209 @@ fn terminal_settings_sync_skips_unchanged_renders() {
         terms as u64,
         "one settings change pushes once per mounted terminal"
     );
+}
+
+/// Issue #1284: the Integrations settings section issues
+/// `integration.list` on entry, renders per-target state rows, and a
+/// row install sends `integration.install` whose `details.messages`
+/// land in the Results group (newest-first, cap 6).
+#[test]
+fn settings_integrations_section_lists_and_mutates() {
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
+
+    vcx.simulate_keystrokes(palette_chord());
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
+    click_selector(vcx, "settings.nav.integrations");
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(v.settings_section(), SettingsSection::Integrations);
+    });
+
+    // Section entry fetched `integration.list` on the local machine.
+    let list_id = view.read_with(&vcx.cx, |v, _| {
+        v.rpc_requests()
+            .iter()
+            .find(|r| r["method"] == "integration.list")
+            .and_then(|r| r["id"].as_str().map(str::to_string))
+            .expect("integration.list request")
+    });
+    view.read_with(&vcx.cx, |v, _| {
+        let req = v
+            .rpc_requests()
+            .into_iter()
+            .find(|r| r["method"] == "integration.list")
+            .unwrap();
+        assert_eq!(req["machine"], "local");
+        assert_eq!(req["type"], "rpc");
+    });
+
+    // One installed, one installable, one unavailable target.
+    view.update(&mut vcx.cx, |v, cx| {
+        v.inject_integration_result(
+            &list_id,
+            true,
+            Some(json!({
+                "integrations": [
+                    {"target": "claude", "label": "Claude Code", "command": "claude",
+                     "available": true, "state": "current"},
+                    {"target": "pi", "label": "Pi", "command": "pi",
+                     "available": true, "state": "not_installed"},
+                    {"target": "grok", "label": "Grok", "command": "grok",
+                     "available": false, "state": "not_installed"}
+                ]
+            })),
+            None,
+            cx,
+        );
+    });
+    redraw(vcx);
+    // `current` rows expose Uninstall; installable rows expose Install;
+    // unavailable rows expose no action.
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.claude.uninstall"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.pi.install"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.row.setting-integration-grok"))
+        .is_some());
+    assert!(vcx
+        .debug_bounds(sel("settings.integration.grok.install"))
+        .is_none());
+
+    // Row install → `integration.install` with the target param; the
+    // result's `details.messages` render newest-first in Results.
+    click_selector(vcx, "settings.integration.pi.install");
+    redraw(vcx);
+    let install_id = view.read_with(&vcx.cx, |v, _| {
+        let req = v
+            .rpc_requests()
+            .into_iter()
+            .rfind(|r| r["method"] == "integration.install")
+            .expect("integration.install request");
+        assert_eq!(req["params"]["target"], "pi");
+        req["id"].as_str().unwrap().to_string()
+    });
+    view.update(&mut vcx.cx, |v, cx| {
+        v.inject_integration_result(
+            &install_id,
+            true,
+            Some(json!({
+                "target": "pi",
+                "details": {"messages": ["installed pi integration"]}
+            })),
+            None,
+            cx,
+        );
+    });
+    redraw(vcx);
+    // Success refetches the list.
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(
+            v.rpc_requests()
+                .iter()
+                .filter(|r| r["method"] == "integration.list")
+                .count(),
+            2
+        );
+    });
+}
+
+/// Issue #1281: Diagnostics ▸ "Reload herdr config" fires
+/// `server.reload_config` through the `cfg-N` correlation and renders
+/// the `ConfigReload` report (status + diagnostics) under the row.
+#[test]
+fn settings_diagnostics_config_reload() {
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
+
+    vcx.simulate_keystrokes(palette_chord());
+    redraw(vcx);
+    click_selector(vcx, "palette.action.settings");
+    redraw(vcx);
+    click_selector(vcx, "settings.nav.diagnostics");
+    redraw(vcx);
+
+    assert!(vcx
+        .debug_bounds(sel("settings.row.setting-config-reload"))
+        .is_some());
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(v.config_reload_state(), (false, None, vec![], None));
+    });
+
+    // Click Reload — fixture mounts have no bridge, so the frame is a
+    // no-op but the pending correlation + loading state still arm.
+    click_selector(vcx, "settings.config-reload.button");
+    redraw(vcx);
+    let pending = view.read_with(&vcx.cx, |v, _| {
+        assert!(v.config_reload_state().0, "reload must be in-flight");
+        v.config_reload_pending_id().expect("cfg- id armed")
+    });
+    assert!(pending.starts_with("cfg-"));
+
+    // Inject the herdr `ResponseResult::ConfigReload` payload.
+    vcx.update(|_window, app| {
+        view.update(app, |v, cx| {
+            v.inject_config_reload_result(
+                &pending,
+                true,
+                Some(json!({
+                    "type": "config_reload",
+                    "status": "partial",
+                    "diagnostics": ["sound: unknown key ignored", "theme: applied"],
+                })),
+                None,
+                cx,
+            );
+        });
+    });
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        let (loading, status, diagnostics, error) = v.config_reload_state();
+        assert!(!loading);
+        assert_eq!(status.as_deref(), Some("partial"));
+        assert_eq!(
+            diagnostics,
+            vec![
+                "sound: unknown key ignored".to_string(),
+                "theme: applied".to_string()
+            ]
+        );
+        assert_eq!(error, None);
+    });
+    assert!(vcx
+        .debug_bounds(sel("settings.config-reload.diagnostics"))
+        .is_some());
+
+    // A transport-level failure surfaces as the error line, not a
+    // status badge.
+    click_selector(vcx, "settings.config-reload.button");
+    redraw(vcx);
+    let pending2 = view.read_with(&vcx.cx, |v, _| {
+        v.config_reload_pending_id().expect("cfg- id re-armed")
+    });
+    vcx.update(|_window, app| {
+        view.update(app, |v, cx| {
+            v.inject_config_reload_result(
+                &pending2,
+                false,
+                None,
+                Some(json!({"code": "rpc_error", "message": "server unreachable"})),
+                cx,
+            );
+        });
+    });
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        let (loading, status, _, error) = v.config_reload_state();
+        assert!(!loading);
+        assert_eq!(status, None);
+        assert_eq!(error.as_deref(), Some("server unreachable"));
+    });
 }

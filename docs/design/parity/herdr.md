@@ -66,7 +66,8 @@ hoxay `release-0-4-0` 時点の実装。
 | `notification.show` | ⏸ | outbound 専用 (herdr TUI client への toast 送出)。hoxay は snapshot diff から自前 toast を出すため JSON API 側の読み取り手段がない限り到達不能 |
 | `command.invoke` | ⏸ | `command_id` は client-shell snapshot のみが発行する boot 乱数 namespace の opaque id で、JSON API に command 一覧 method がない → 到達不能。upstream の JSON API 追加が前提 |
 | `popup.close` | ⏸ | popup は client-shell 概念。GUI に対応物なし |
-| `server.reload_config` / `reload_agent_manifests` | ⏸ | 設定 UI が herdr config を触る設計ではない。需要が出れば |
+| `server.reload_config` | ✅ | Settings ▸ Diagnostics の "Reload herdr config" が `ConfigReload` report (status + diagnostics) を表示 (issue #1281) |
+| `server.reload_agent_manifests` | ⏸ | 設定 UI が herdr config を触る設計ではない。需要が出れば |
 | `integration.*` / `plugin.*` | ❌ | herdr プラグイン基盤。クライアント機能ではない |
 | `events.subscribe` | ✅ | bridge が全 subscription set で管理 (AGENTS.md §3) |
 
