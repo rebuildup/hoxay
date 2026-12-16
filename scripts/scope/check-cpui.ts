@@ -146,9 +146,15 @@ export type ProductInput = {
  * trusted record authorizes it. `contract` pins the applicable
  * contract document and `evidence` the review artifacts by content
  * hash at the trusted base; `review` records who accepted the
- * transition and on what basis. Records are append-only audit: a
+ * transition and on what basis. `review.pr` names the pull request
+ * that installed the record — the reviewable artifact an independent
+ * reviewer must have examined — and `review.reviewer` names the actual
+ * reviewing session or person, never the candidate implementer and
+ * never falsified as human (#1453). Records are append-only audit: a
  * re-review replaces the (layer, fromStatus, toStatus) record rather
- * than adding a conflicting duplicate.
+ * than adding a conflicting duplicate. A candidate can never silently
+ * modify or remove a trusted record — the single permitted mutation is
+ * a same-(layer, fromStatus, toStatus) re-review replacement (#1453).
  */
 export type AcceptanceRecord = {
   layer: string;
@@ -160,6 +166,9 @@ export type AcceptanceRecord = {
     reviewer: string;
     /** ISO 8601 date (YYYY-MM-DD). */
     date: string;
+    /** Install PR number. Optional only on records trusted before the
+     * #1453 requirement; every candidate-installed record must carry it
+     * (enforced in checkChanges, not the state schema). */
     pr?: number;
     note?: string;
   };
@@ -324,12 +333,18 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
  * owning issue, and declare the reviewed evidence. The review basis —
  * the contract document and every evidence artifact — is re-verified
  * against trusted-base content so post-review drift stales the
- * record, and the layer's declared evidence is re-verified against
- * candidate-head content so an accepted state cannot point at
- * artifacts the diff does not contain. A status-preserving evidence
- * update is a legitimate state edit (#1071: 正当な更新/撤回も通せる)
- * and passes when every declared artifact verifies at the head;
- * issue ownership never moves without a record.
+ * record, the contract is additionally re-verified against
+ * candidate-head content so the transition PR cannot swap the
+ * reviewed contract for an unreviewed revision (#1453), and the
+ * layer's declared evidence is re-verified against candidate-head
+ * content so an accepted state cannot point at artifacts the diff
+ * does not contain. A status-preserving evidence update is a
+ * legitimate state edit (#1071: 正当な更新/撤回も通せる) and passes
+ * when every declared artifact verifies at the head — except on an
+ * `accepted` layer, where every artifact trusted at the base must
+ * remain declared with identical content: the acceptance basis cannot
+ * be swapped for unrelated files without a new acceptance record
+ * (#1453). Issue ownership never moves without a record.
  */
 function checkLayerTransitions(trusted: LayerState, candidate: LayerState, options: { readTrusted?: (path: string) => string; readHead?: (path: string) => string }): string[] {
   const errors: string[] = [];
@@ -360,6 +375,17 @@ function checkLayerTransitions(trusted: LayerState, candidate: LayerState, optio
       // Evidence-only update: every declared artifact must exist with
       // the claimed content at the candidate head.
       for (const e of c.evidence) verify(e, options.readHead, `STATE_EVIDENCE: ${layer}`);
+      if (t.status === "accepted") {
+        // An accepted layer's review basis is not editable state:
+        // every artifact trusted at the base must remain declared
+        // with identical content. Additions are fine; removal or
+        // replacement requires a new acceptance record (#1453).
+        for (const e of t.evidence) {
+          if (!c.evidence.some((x) => x.path === e.path && x.sha256 === e.sha256)) {
+            errors.push(`ACCEPTANCE_EVIDENCE: ${layer} is accepted; trusted evidence ${e.path} cannot be removed or replaced without a new acceptance record (#1071)`);
+          }
+        }
+      }
       continue;
     }
     const record = (trusted.acceptance ?? []).find((r) => r.layer === layer && r.fromStatus === t.status && r.toStatus === c.status);
@@ -368,6 +394,7 @@ function checkLayerTransitions(trusted: LayerState, candidate: LayerState, optio
       continue;
     }
     verify(record.contract, options.readTrusted, `ACCEPTANCE_CONTRACT_DRIFT: ${layer}`);
+    verify(record.contract, options.readHead, `ACCEPTANCE_CONTRACT_DRIFT: ${layer}`);
     for (const e of record.evidence) verify(e, options.readTrusted, `ACCEPTANCE_EVIDENCE_DRIFT: ${layer}`);
     for (const e of record.evidence) {
       if (!c.evidence.some((x) => x.path === e.path && x.sha256 === e.sha256)) {
@@ -383,6 +410,23 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
   if (trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change the state authority");
   if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers)) errors.push(...checkLayerTransitions(trusted, candidate, options));
+  // Acceptance records are append-only audit (#1071, #1453): a
+  // candidate may propose new records but cannot silently modify or
+  // remove a trusted one — rewriting a trusted record would silently
+  // change the review basis that authorized earlier transitions. The
+  // single permitted mutation is a same-(layer, fromStatus, toStatus)
+  // replacement: the documented re-review path, which carries its own
+  // independently reviewed install PR like any other record proposal.
+  // Trusted records otherwise appear verbatim (serialization is the
+  // comparison, so even key reordering fails closed).
+  for (const r of trusted.acceptance ?? []) {
+    const serialized = JSON.stringify(r);
+    const replaced = (candidate.acceptance ?? []).some((x) =>
+      x.layer === r.layer && x.fromStatus === r.fromStatus && x.toStatus === r.toStatus);
+    if (!(candidate.acceptance ?? []).some((x) => JSON.stringify(x) === serialized) && !replaced) {
+      errors.push(`ACCEPTANCE_TAMPER: ${r.layer} ${r.fromStatus} -> ${r.toStatus} trusted record is missing or altered; records are append-only — only a same-transition re-review replacement or an independently reviewed install may change them`);
+    }
+  }
   // Acceptance records a candidate installs are proposals until a
   // later trusted base carries them; verify their pinned contract and
   // evidence content at the candidate head so a record cannot cite
@@ -393,7 +437,13 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
     for (const r of candidate.acceptance ?? []) {
       if (trustedRecords.has(JSON.stringify(r))) continue;
       // Malformed records are already reported by validateState; skip
-      // them here rather than failing on missing fields twice.
+      // them here rather than failing on missing fields twice. New
+      // installs must name their install PR — trusted records predating
+      // the requirement are exempt only while inherited verbatim (#1453).
+      if (r.review !== undefined
+        && (!Number.isInteger(r.review.pr) || (r.review.pr as number) <= 0)) {
+        errors.push(`ACCEPTANCE_REVIEW_PR: ${r.layer} candidate record must name its install PR in review.pr`);
+      }
       for (const e of [r.contract, ...(Array.isArray(r.evidence) ? r.evidence : [])]) {
         if (!e || typeof e.path !== "string" || typeof e.sha256 !== "string") continue;
         let content: string;
