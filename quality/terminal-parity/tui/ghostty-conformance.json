@@ -41,9 +41,13 @@
         "super++"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253: font_size_for_key + host re-measure; offscreen tests pass, native chord delivery NOT_RUN"
+        "issue #1251 / PR #1253 merged @ 5d874c1f: font_size_for_key + feed_input/feed_keys interception; host font-size-aware probes + tick_frame re-measure; scope approvals PR #1256",
+        "crates/ui-cpui/src/terminal/input.rs:178 font_size_for_key",
+        "crates/ui-cpui/src/terminal/surface.rs:839 feed_input interception, :916 feed_keys",
+        "crates/ui-cpui/src/host/terminal.rs:1072 font_probes(size), :2063 measurement key includes font_size",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -53,9 +57,10 @@
         "super+-"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253"
+        "issue #1251 / PR #1253 merged @ 5d874c1f (same delivery as increase_font_size)",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -65,9 +70,10 @@
         "super+0"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1251 / PR #1253: resets to initial surface size"
+        "issue #1251 / PR #1253 merged @ 5d874c1f: resets to initial SurfaceConfig.font_size via initial_font_size",
+        "native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -84,10 +90,11 @@
         "shift+end"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -101,10 +108,11 @@
         "super+a"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -118,10 +126,11 @@
         "super+home"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -135,10 +144,11 @@
         "super+end"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -152,10 +162,11 @@
         "super+page_up"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -169,10 +180,11 @@
         "super+page_down"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -186,10 +198,11 @@
         "super+j"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
         "issue #1255 / PR #1269: SurfaceChord dispatch in key_down on both cores; ScrollViewportRequest -> pane.scroll; selection ops view-state; differential scenarios key-chords{,.mac} pass ts+rust; native chord delivery NOT_RUN",
-        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN"
+        "issue #1360 / PR #1361 (merged release 5351b72f): chord canonicalized into shared/keybinds.json terminal.* — dispatch resolves through the keybinds registry on all three legs (matchKeybindStroke / keybinds::match_keybind_os); native chord delivery NOT_RUN",
+        "PR #1269 merged release-0-9-0; native chord delivery NOT_RUN"
       ],
       "issue": 1255,
       "native_verdict": "NOT_RUN",
@@ -224,11 +237,12 @@
         "super+f"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1243: find chord suppresses input but no find UI exists; core search/search_step are implemented but unwired"
+        "issue #1243 / PR #1244 (merged release-0-9-0 @ 50bac952, impl 2eeb1c30; scope approvals PR #1413 @ 3e6124e9): ui-cpui find bar delivered — pane.find registry chord (macOS ⌘F / other Ctrl+Shift+F) opens a per-pane non-modal overlay (needle input + match count + ↑/↓ step + ×) backed by TerminalHost FindBar state and TerminalSurface search/search_step/clear_search passthroughs; needle edits re-query per frame; Electron leg already had searchOpen parity; herdr-ui leg has no find bar (GPUI leg gap, not CPUI-scoped); native chord/UI acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1243
     },
     {
       "id": "ghostty.action.search_selection",
@@ -236,11 +250,12 @@
         "super+e"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "depends on find UI (#1243) and selection text; no path"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.search_selection registry action (super+e, legs electron+ui-cpui) emits a search_selection effect carrying the resolved selection text; Electron onSearchSelection seeds+opens the find bar and runs surface.search; ui-cpui HostAction::SearchSelection -> AttachPump.find_requests -> TerminalHost::open_find_seeded (needle swap on open bar, seed+search on closed); selection-gated fall-through like Ghostty performable; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1414
     },
     {
       "id": "ghostty.action.end_search",
@@ -249,11 +264,12 @@
         "escape"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "depends on find UI (#1243)"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.end_search registry action (super+shift+f, legs electron+ui-cpui) emits end_search -> Electron closeSearch / ui-cpui close_find; × button and Escape close paths from #1243 unchanged; search-active-gated fall-through like Ghostty performed flag; escape remains Ghostty-internal (find-bar input focus) not a registry binding; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1414
     },
     {
       "id": "ghostty.action.navigate_search",
@@ -262,11 +278,12 @@
         "super+shift+g"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "depends on find UI (#1243)"
+        "issue #1414 / PR #1416 (merged release-0-9-0 @ cacda001, impl f7c875c3; scope approvals PR #1415 @ dbf2c149): terminal.navigate_search registry action (super+g next / super+shift+g previous via keyArgs, legs electron+ui-cpui) steps matches through the existing search_step path; gated on search_active mirroring Ghostty self.search != null (fall-through when inactive); direction verified against ScreenSearch.Select — next=older rows, previous=newer; native acceptance NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1414
     },
     {
       "id": "ghostty.action.write_screen_file",
@@ -276,9 +293,9 @@
         "super+alt+shift+j"
       ],
       "scope": "terminal",
-      "cpui_status": "MISSING_TRACKED",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1276: screen/scrollback/selection file-write family unimplemented; emit=copy minimal form proposed, scrollback dump path needs libghostty-vt dump API check"
+        "issue #1276 / PR #1412 (merged release-0-9-0 @ e3a54cb9, impl 3858028f; scope approvals PR #1411 @ 9974242d): emit=copy of the write_*_file family — terminal.write_screen_file bound to Ghostty's copy chord super+ctrl+shift+j (cross-platform); write_scrollback_file/write_selection_file registered unbound, reachable via keybinds.json user overrides (no Ghostty default exists); WriteFile chord resolves screen [scrollback,total) / scrollback [0,scrollback) / selection via canonical text_of and emits a write_file effect -> HostAction::CopyText clipboard write (ungated explicit copy, read_only-safe); empty dump/missing selection consumed like UNAVAILABLE; paste/open emits + vt/html formats unimplemented — super+shift+j keeps falling through; differential scenarios key-chords{,.mac}.json pass ts+rust; native chord delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1276
@@ -291,10 +308,10 @@
         "super+backspace->\\x15"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "CONFLICT_RECORDED",
       "evidence": [
-        "issue #1272 / PR #1274: super+backspace -> \\x15 kill-line via SurfaceChord::SendBytes (Darwin-only, read_only gated) — 1 of 3 triggers implemented",
-        "super+arrow_left/right (\\x01/\\x05) remain UNREACHABLE: bare super+arrow_* is claimed by pane.focus_direction at the app layer (Electron capture phase, CPUI pane_focus_chord) before the surface sees it; conflict is unresolved — no alternative chord established, product decision tracked as issue #1291"
+        "issue #1272 / PR #1274 (merged release-0-9-0 @ 6df7ed96, impl 808433f4; scope approvals PR #1409): super+backspace -> \\x15 kill-line via macOS-scoped terminal.send_text registry binding (read_only gated through emit)",
+        "super+arrow_left/right (\\x01/\\x05) remain UNREACHABLE: bare super+arrow_* is claimed by pane.focus_direction at the app layer (Electron capture phase, CPUI pane_focus_chord) before the surface sees it; conflict resolution tracked as issue #1291 — same class as ghostty.action.clear_screen"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1291
@@ -306,9 +323,9 @@
         "alt+arrow_right->esc:f"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1272 / PR #1274: engine check confirmed the unbound encoder emits \\x1b[1;3D/C; the chord now sends ESC b/f (1b62/1b66) via SendBytes on mac only — non-mac keeps \\x1b[1;3D/C"
+        "issue #1272 / PR #1274 (merged release-0-9-0 @ 6df7ed96, impl 808433f4; scope approvals PR #1409): alt+ArrowLeft/Right -> ESC b/f (1b62/1b66) via macOS-scoped terminal.send_text registry bindings; non-mac keeps encoder \\x1b[1;3D/C. Rescue note: initial SendBytes-classifier implementation superseded by the #1360 terminal.send_text registry path"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -318,9 +335,9 @@
         "super+shift+v"
       ],
       "scope": "terminal",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1275 / PR #1277: SurfaceChord::PasteSelection pastes the surface's own selection via the mode-aware paste path (mac super+shift+v, non-mac shift+insert); empty selection still consumes; differential scenarios pass ts+rust; native chord delivery NOT_RUN"
+        "issue #1275 / PR #1277 (merged release-0-9-0 @ 4c62248f, impl 8fa2ce66; scope approvals PR #1410 @ fd31142f): terminal.paste_selection registry bindings — macOS super+shift+v, other shift+Insert — plus middle-click primary-paste emit a host-side selection_paste request; app-global selection slot fed only by OSC 52 'selection' writes (standard->platform clipboard, primary dropped), persists until overwritten, empty slot no-ops like Ghostty's UNAVAILABLE read; delivered via deliverPanePaste (Electron), pane_send_input (herdr-ui), paste_text/pane.send_input (ui-cpui); read_only gates both paths; differential scenarios key-chords{,.mac}.json pass ts+rust; native chord/middle-click delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1275
@@ -360,9 +377,10 @@
         "super+shift+["
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.previous binds ctrl+shift+Tab (all OS) and super+shift+[/] (macOS); all three legs dispatch -> tab.focus wrap (Electron runAppChord, herdr-ui/ui-cpui dispatch_app_chord); native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.previous binds ctrl+shift+Tab (all OS) and super+shift+[/] (macOS); all three legs dispatch -> tab.focus wrap (Electron runAppChord, herdr-ui/ui-cpui dispatch_app_chord); native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -374,9 +392,10 @@
         "super+shift+]"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.next binds ctrl+Tab (all OS) and super+shift+]/} (macOS); all three legs dispatch -> tab.focus wrap; native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.next binds ctrl+Tab (all OS) and super+shift+]/} (macOS); all three legs dispatch -> tab.focus wrap; native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -388,9 +407,10 @@
         "super+1..8"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.goto binds super+digit_1..8 (macOS); all three legs dispatch -> tab.focus by index; native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.goto binds super+digit_1..8 (macOS); all three legs dispatch -> tab.focus by index; native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -401,9 +421,10 @@
         "super+9"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of tabs.last (last tab in snapshot order — NOT the previously focused tab); native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.last binds super+9 (macOS); all three legs dispatch -> tab.focus of tabs.last (last tab in snapshot order — NOT the previously focused tab); native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -414,9 +435,10 @@
         "super+t"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.create binds super+t (macOS); all three legs dispatch -> tab.create RPC; pointer '+' remains the non-macOS path; native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.create binds super+t (macOS); all three legs dispatch -> tab.create RPC; pointer '+' remains the non-macOS path; native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -427,9 +449,10 @@
         "super+alt+w"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry tab.close binds super+alt+w (macOS); all three legs dispatch -> tab.close RPC; native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry tab.close binds super+alt+w (macOS); all three legs dispatch -> tab.close RPC; native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -440,11 +463,12 @@
         "super+w"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: super+w IS bound — registry pane.close -> pane.close {pane_id: focused} on all three legs (explicit target, same RPC as the pointer close paths)",
+        "PR #1342 merged release-0-9-0 @28607b49: super+w IS bound — registry pane.close -> pane.close {pane_id: focused} on all three legs (explicit target, same RPC as the pointer close paths)",
         "cascade check vs Ghostty close_surface: herdr pane.close on the last pane cascades close_pane -> close_active_tab -> workspace close (src/workspace.rs; session keeps running, workspaces:[] is reachable per state.ts) — the Ghostty surface->tab->window tail bottoms out at workspace close because hoxay is a single-window client (close_window NOT_APPLICABLE); semantic tail difference recorded, not claimed equivalent",
-        "super+alt+w -> tab.close remains the explicit tab-close chord; native chord delivery NOT_RUN"
+        "super+alt+w -> tab.close remains the explicit tab-close chord; native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -493,9 +517,10 @@
         "super+shift+d"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down with explicit target_pane_id = routed focused pane + focus=true (pointer/menu contract); native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry pane.split_right binds super+d and pane.split_down binds super+shift+d (macOS); all three legs dispatch -> pane.split RPC direction Right/Down with explicit target_pane_id = routed focused pane + focus=true (pointer/menu contract); native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -508,10 +533,11 @@
         "super+alt+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: super+[/] split-cycle IS bound — registry pane.cycle keyArgs [ / ] fire UNSHIFTED super+[ / super+] (macOS) -> pane.focus wrap through tabPanes on all three legs (the earlier 'super+shift+[/] assigned to tab.previous/next' claim was wrong: those chords carry shift, pane.cycle does not)",
-        "super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers — legs: electron + ui-cpui only (keybinds.json legs field; herdr-ui has no pane_focus chord dispatch); native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: super+[/] split-cycle IS bound — registry pane.cycle keyArgs [ / ] fire UNSHIFTED super+[ / super+] (macOS) -> pane.focus wrap through tabPanes on all three legs (the earlier 'super+shift+[/] assigned to tab.previous/next' claim was wrong: those chords carry shift, pane.cycle does not)",
+        "super+alt+arrow_* covered via pane.focus_direction macOS meta+alt+Arrow triggers — legs: electron + ui-cpui only (keybinds.json legs field; herdr-ui has no pane_focus chord dispatch); native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -522,13 +548,10 @@
         "super+ctrl+arrow_*"
       ],
       "scope": "app",
-      "cpui_status": "MISSING",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "pane.resize is declared in shared/protocol.ts:619 and crates/protocol-codec/src/lib.rs:47 but has ZERO callers in either leg",
-        "no pane divider drag affordance (only sidebar/right-panel resize rails exist: chrome/shell.rs:3548,3634)",
-        "herdr TUI resize mode (prefix+r + hjkl -> Method::PaneResize, herdr src/client/shell/input.rs:1042-1068) has no hoxay equivalent; backend PaneResize exists (herdr src/api/schema.rs:167) — defect, see filed issue",
-        "native_verdict NOT_RUN",
-        "tracked as issue #1264"
+        "PR #1397 merged release-0-9-0 @18bd07f9 — pane.resize reachable via dedicated chords (macOS ⌃⌘⇧+Arrow / Ctrl+Alt+Shift+Arrow) + 4 palette rows on all legs; each press = one herdr pane.resize step",
+        "PRs #1400 @3726b6de (equalize_splits) + #1402 @20d7df09 (split-boundary drag -> layout.set_split_ratio, scope approvals #1401) complete the #1264 resize contract on all three legs; native acceptance NOT_RUN"
       ],
       "native_verdict": "NOT_RUN"
     },
@@ -538,13 +561,15 @@
         "super+ctrl+="
       ],
       "scope": "app",
-      "cpui_status": "MISSING",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "no equalize/balance path in either leg; no herdr equalize RPC (would need N x pane.resize, itself uncalled)",
-        "same defect class as resize_split",
-        "tracked as issue #1264"
+        "PRs #1399 (layer-state approvals) + #1400 merged release-0-9-0 @3726b6de: pane.equalize synthesized as correlated layout.export -> per-split layout.set_split_ratio (leaf-count weighted, herdr 0.1-0.9 clamp) — no dedicated herdr RPC exists",
+        "chord pane.equalize (context canvas): macOS ctrl+meta+= / other ctrl+alt+= via shared/keybinds.json; Electron workspace.tsx dispatch + CommandMenu row, herdr-ui palette row + eqz- rpc_with_id fan-out, ui-cpui pane_equalize_chord + product dispatch + PaneEqualize host on the rpc_result passthrough",
+        "tree walk shared as state_projections::pane_layout; TS mirror src/lib/model/paneLayout.ts",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
-      "native_verdict": "NOT_RUN"
+      "native_verdict": "NOT_RUN",
+      "issue": 1264
     },
     {
       "id": "ghostty.action.toggle_split_zoom",
@@ -552,9 +577,10 @@
         "super+shift+enter"
       ],
       "scope": "app",
-      "cpui_status": "FIX_IN_REVIEW",
+      "cpui_status": "IMPLEMENTED",
       "evidence": [
-        "issue #1278 / PR #1342: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC {pane_id: focused} mode=Toggle (explicit target, same RPC as the pointer Zoom path); native chord delivery NOT_RUN"
+        "PR #1342 merged release-0-9-0 @28607b49: registry pane.zoom binds super+shift+Enter (macOS); all three legs dispatch -> pane.zoom RPC {pane_id: focused} mode=Toggle (explicit target, same RPC as the pointer Zoom path); native chord delivery NOT_RUN",
+        "native chord-to-RPC delivery NOT_RUN"
       ],
       "native_verdict": "NOT_RUN",
       "issue": 1278
@@ -726,14 +752,16 @@
     {
       "id": "ghostty.action.write_scrollback_file",
       "effective_binding": null,
-      "cpui_status": "FAMILY_MISSING_DUMP",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "IMPLEMENTED",
+      "note": "No default binding in installed 1.4.0 — implemented emit=copy via PR #1412 (release-0-9-0 @ e3a54cb9): registry action exists unbound, reachable through keybinds.json user overrides on all three legs; dump via canonical text_of -> clipboard. Classified per #1250 comment 7645815827.",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.write_selection_file",
       "effective_binding": null,
-      "cpui_status": "FAMILY_MISSING_DUMP",
-      "note": "No default binding in installed 1.4.0; reachable only via custom keybind/CLI. Classified per #1250 comment 7645815827 — not left unadjudicated."
+      "cpui_status": "IMPLEMENTED",
+      "note": "No default binding in installed 1.4.0 — implemented emit=copy via PR #1412 (release-0-9-0 @ e3a54cb9): registry action exists unbound, reachable through keybinds.json user overrides on all three legs; dump via canonical text_of -> clipboard. Classified per #1250 comment 7645815827.",
+      "native_verdict": "NOT_RUN"
     },
     {
       "id": "ghostty.action.move_tab",
