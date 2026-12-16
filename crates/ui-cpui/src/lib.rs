@@ -112,5 +112,7 @@ pub mod tokens;
 pub mod usage;
 #[path = "chrome/window_state.rs"]
 pub mod window_state;
+#[path = "state/workspace_git.rs"]
+pub mod workspace_git;
 #[path = "plugins/code/worktrees.rs"]
 pub mod worktrees;
