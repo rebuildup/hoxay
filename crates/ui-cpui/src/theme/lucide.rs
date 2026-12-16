@@ -73,6 +73,7 @@ pub enum Icon {
     CircleCheck,
     TriangleAlert,
     Eraser,
+    FileDiff,
 }
 
 /// Lucide stroke width in grid units (lucide-react default).
@@ -1808,11 +1809,6 @@ static FOLDEROPEN_SEGMENTS: [f32; 296] = [
     19.97, 7.653, 20.0, 8.0, 20.0, 8.0, 20.0, 10.0,
 ];
 
-static TERMINAL_SEGMENTS: [f32; 12] = [
-    12.0, 19.0, 20.0, 19.0, 4.0, 17.0, 10.0, 11.0,
-    10.0, 11.0, 4.0, 5.0,
-];
-
 static SQUARETERMINAL_SEGMENTS: [f32; 156] = [
     7.0, 11.0, 9.0, 9.0, 9.0, 9.0, 7.0, 7.0,
     11.0, 13.0, 15.0, 13.0, 5.0, 3.0, 19.0, 3.0,
@@ -1834,6 +1830,11 @@ static SQUARETERMINAL_SEGMENTS: [f32; 156] = [
     3.337, 3.889, 3.586, 3.586, 3.586, 3.586, 3.889, 3.337,
     3.889, 3.337, 4.235, 3.152, 4.235, 3.152, 4.61, 3.038,
     4.61, 3.038, 5.0, 3.0,
+];
+
+static TERMINAL_SEGMENTS: [f32; 12] = [
+    12.0, 19.0, 20.0, 19.0, 4.0, 17.0, 10.0, 11.0,
+    10.0, 11.0, 4.0, 5.0,
 ];
 
 static CIRCLEALERT_SEGMENTS: [f32; 200] = [
@@ -1940,6 +1941,32 @@ static ERASER_SEGMENTS: [f32; 156] = [
     5.082, 11.09, 13.91, 19.918,
 ];
 
+static FILEDIFF_SEGMENTS: [f32; 180] = [
+    6.0, 22.0, 5.653, 21.97, 5.653, 21.97, 5.316, 21.879,
+    5.316, 21.879, 5.0, 21.732, 5.0, 21.732, 4.714, 21.532,
+    4.714, 21.532, 4.468, 21.286, 4.468, 21.286, 4.268, 21.0,
+    4.268, 21.0, 4.121, 20.684, 4.121, 20.684, 4.03, 20.347,
+    4.03, 20.347, 4.0, 20.0, 4.0, 20.0, 4.0, 4.0,
+    4.0, 4.0, 4.03, 3.653, 4.03, 3.653, 4.121, 3.316,
+    4.121, 3.316, 4.268, 3.0, 4.268, 3.0, 4.468, 2.714,
+    4.468, 2.714, 4.714, 2.468, 4.714, 2.468, 5.0, 2.268,
+    5.0, 2.268, 5.316, 2.121, 5.316, 2.121, 5.653, 2.03,
+    5.653, 2.03, 6.0, 2.0, 6.0, 2.0, 14.0, 2.0,
+    14.0, 2.0, 14.377, 2.029, 14.377, 2.029, 14.745, 2.117,
+    14.745, 2.117, 15.094, 2.262, 15.094, 2.262, 15.417, 2.46,
+    15.417, 2.46, 15.704, 2.706, 15.704, 2.706, 19.292, 6.294,
+    19.292, 6.294, 19.539, 6.581, 19.539, 6.581, 19.737, 6.904,
+    19.737, 6.904, 19.882, 7.254, 19.882, 7.254, 19.971, 7.622,
+    19.971, 7.622, 20.0, 8.0, 20.0, 8.0, 20.0, 20.0,
+    20.0, 20.0, 19.97, 20.347, 19.97, 20.347, 19.879, 20.684,
+    19.879, 20.684, 19.732, 21.0, 19.732, 21.0, 19.532, 21.286,
+    19.532, 21.286, 19.286, 21.532, 19.286, 21.532, 19.0, 21.732,
+    19.0, 21.732, 18.684, 21.879, 18.684, 21.879, 18.347, 21.97,
+    18.347, 21.97, 18.0, 22.0, 18.0, 22.0, 6.0, 22.0,
+    9.0, 10.0, 15.0, 10.0, 12.0, 13.0, 12.0, 7.0,
+    9.0, 17.0, 15.0, 17.0,
+];
+
 impl Icon {
     /// `(segments, stroke_width)`: segments are `[x0, y0, x1, y1, …]`
     /// pairs in 24-grid units.
@@ -2004,12 +2031,13 @@ impl Icon {
             Icon::Check => (CHECK_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::MapPin => (MAPPIN_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::FolderOpen => (FOLDEROPEN_SEGMENTS.as_slice(), STROKE_WIDTH),
-            Icon::Terminal => (TERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::SquareTerminal => (SQUARETERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::Terminal => (TERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleAlert => (CIRCLEALERT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleCheck => (CIRCLECHECK_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::TriangleAlert => (TRIANGLEALERT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::Eraser => (ERASER_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::FileDiff => (FILEDIFF_SEGMENTS.as_slice(), STROKE_WIDTH),
         }
     }
 }
