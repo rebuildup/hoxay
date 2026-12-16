@@ -62322,11 +62322,11 @@
         },
         {
           "path": "harness/story/evidence/eval/summary.json",
-          "sha256": "7b415efb87b5d0d096f0983b883c8364c1a595360650c612938c9766ff3bda88"
+          "sha256": "d4ec8f6e95d3f7a5bdd9b94baa5ac5fb4affcdfa7f9d41a9e65e34f779c197be"
         },
         {
           "path": "docs/migration/story/evaluation.md",
-          "sha256": "c0fae09ab710e62f89662a4b3e0fc13a61d35cc229f4a106d2bb7ce0c52e5354"
+          "sha256": "dbd65c6bbc42b824692699e035d844922be25b13463395ce4985e6e44816f5fc"
         }
       ],
       "review": {
