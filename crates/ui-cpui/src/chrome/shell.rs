@@ -1297,14 +1297,6 @@ impl ShellView {
         for (title, body) in self.inbox.take_notices() {
             self.toasts.push_error(&title, body);
         }
-        // Automations mutation/reconcile `pushNotice` outcomes.
-        for (kind, title, body) in self.panel.data.take_automations_notices() {
-            let kind = match kind {
-                "info" => state_projections::notices::NoticeKind::Info,
-                _ => state_projections::notices::NoticeKind::Error,
-            };
-            self.toasts.push_notice(kind, &title, body);
-        }
         // Context-card `runScript` `pushNotice` outcomes.
         for (kind, title, body) in self.panel.data.take_card_notices() {
             let kind = match kind {
@@ -5647,9 +5639,6 @@ fn right_panel(
                                         ui, panel, bridge, machine, snapshot, &pane_id,
                                     );
                                 }
-                                Some("mcp") => mcp_surface(ui, panel, machine),
-                                Some("usage") => usage_surface(ui, panel, machine),
-                                Some("automations") => automations_surface(ui, panel, machine),
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -5705,12 +5694,6 @@ fn right_panel(
                 now,
             );
         } else if false {
-        } else if active_kind == Some("mcp") {
-            panel.data.mcp_action(bridge, machine, &event, now);
-        } else if active_kind == Some("usage") {
-            panel.data.usage_action(bridge, machine, &event, now);
-        } else if active_kind == Some("automations") {
-            panel.data.automations_action(bridge, machine, &event, now);
         }
     }
 }
@@ -5905,28 +5888,8 @@ fn machines_surface(ui: &mut Ui<'_>, panel: &mut PanelState, bridge: &BridgeHost
     crate::components::machines_surface::render_fixture(ui, &props, &[], &mut panel.cx);
 }
 
-/// `mcp.surface` — build the live prop bag and render the ported
-/// `McpSurface` fixture component (canonical #454 diagnostics).
-fn mcp_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.mcp_props(machine);
-    crate::components::mcp_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
-/// `usage.surface` — build the live prop bag and render the ported
-/// `UsageSurface` fixture component (canonical #417 read-only plugin
-/// surface; data ensure ran in the keep-mounted pump).
-fn usage_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.usage_props(machine);
-    crate::components::usage_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
-/// `automations.surface` — build the live prop bag and render the
-/// ported `AutomationsSurface` fixture component (canonical #362
-/// plugin surface; data ensure ran in the keep-mounted pump).
-fn automations_surface(ui: &mut Ui<'_>, panel: &mut PanelState, machine: &str) {
-    let props = panel.data.automations_props(machine);
-    crate::components::automations_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
 
 
 

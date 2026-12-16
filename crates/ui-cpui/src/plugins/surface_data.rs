@@ -2667,22 +2667,6 @@ impl SurfaceDataHost {
         }
     }
 
-    /// `click:Refresh mcp` — the surface's manual refresh: canonical
-    /// sets `refreshing` for the promise's duration; the store dedup
-    /// returns the in-flight chain when one exists.
-    pub fn mcp_action(&mut self, bridge: &BridgeHost, machine: &str, event: &str, now_ms: u64) {
-        if event != "click:Refresh mcp" {
-            return;
-        }
-        self.mcp_refreshing.insert(machine.to_string());
-        // `refreshMcp` dedups on inflight — when a chain is already
-        // running the manual flag still clears at its settle via
-        // `mcp_settle`; otherwise start a fresh one.
-        if !self.mcp.is_refreshing(machine) {
-            self.start_mcp_refresh(bridge, machine, now_ms);
-        }
-    }
-
     /// Chain settle — release the store inflight slot and the
     /// surface's `refreshing` flag together (the TS `.finally`).
     fn mcp_settle(&mut self, machine: &str) {
@@ -2788,36 +2772,6 @@ impl SurfaceDataHost {
                 self.mcp_settle(machine);
             }
         }
-    }
-
-    /// `McpSurfaceFixture` props — the live store state plus the
-    /// manual `refreshing` flag, in the component's camelCase shape.
-    pub fn mcp_props(&self, machine: &str) -> Value {
-        let state = self.mcp.state(machine);
-        let status = match state.and_then(|s| s.status.as_ref()) {
-            None | Some(McpMachineStatus::Loading) => json!({ "kind": "loading" }),
-            Some(McpMachineStatus::Ready { contract, version }) => json!({
-                "kind": "ready",
-                "contract": contract,
-                "version": version,
-            }),
-            Some(McpMachineStatus::Unavailable { reason, detail }) => json!({
-                "kind": "unavailable",
-                "reason": reason.as_str(),
-                "detail": detail,
-            }),
-        };
-        let capability = state
-            .and_then(|s| s.capability.as_ref())
-            .map(mcp_capability_json);
-        json!({
-            "state": {
-                "status": status,
-                "capability": capability,
-                "capabilityError": state.and_then(|s| s.capability_error.clone()),
-            },
-            "refreshing": self.mcp_refreshing.contains(machine),
-        })
     }
 
     /* ------------------------------ usage (#417) ------------------------ */
@@ -2982,19 +2936,6 @@ impl SurfaceDataHost {
         self.usage_refreshing.retain(|m| keep.contains(m));
         for machine in transitions {
             self.start_usage_refresh(bridge, &machine, now_ms);
-        }
-    }
-
-    /// `click:Refresh usage` — canonical sets `refreshing` for the
-    /// promise's duration; the store dedup returns the in-flight
-    /// chain when one exists.
-    pub fn usage_action(&mut self, bridge: &BridgeHost, machine: &str, event: &str, now_ms: u64) {
-        if event != "click:Refresh usage" {
-            return;
-        }
-        self.usage_refreshing.insert(machine.to_string());
-        if !self.usage.is_refreshing(machine) {
-            self.start_usage_refresh(bridge, machine, now_ms);
         }
     }
 
@@ -3296,63 +3237,6 @@ impl SurfaceDataHost {
         }
     }
 
-    /// `UsageSurfaceFixture` props — live store state + dialog slots
-    /// serialized into the component's serde shape (`quotaError`
-    /// camelCase per `StateProps`; everything else snake_case).
-    pub fn usage_props(&self, machine: &str) -> Value {
-        let state = self.usage.state_or_loading(machine);
-        let status = match &state.status {
-            None | Some(UsageMachineStatus::Loading) => json!({ "kind": "loading" }),
-            Some(UsageMachineStatus::Ready { contract, version }) => json!({
-                "kind": "ready",
-                "contract": contract,
-                "version": version,
-            }),
-            Some(UsageMachineStatus::Unavailable { reason, detail }) => json!({
-                "kind": "unavailable",
-                "reason": reason.as_str(),
-                "detail": detail,
-            }),
-        };
-        let capability = self
-            .usage_dialogs
-            .get(machine)
-            .and_then(|d| match &d.capability {
-                UsageCapabilityProbe::Ready(cap) => Some(usage_capability_json(cap)),
-                _ => None,
-            });
-        let empty_dialog = UsageDialog::new(machine);
-        let dialog = self.usage_dialogs.get(machine).unwrap_or(&empty_dialog);
-        json!({
-            "machine": machine,
-            "state": {
-                "status": status,
-                "quota": state.quota.as_ref().map(usage_quota_report_json),
-                "quotaError": state.quota_error.as_ref().map(usage_error_info_json),
-            },
-            "capability": capability,
-            "refreshing": self.usage_refreshing.contains(machine),
-            "filters": {
-                "provider": dialog.provider,
-                "from": dialog.from,
-                "to": dialog.to,
-            },
-            "usage": {
-                "report": dialog.usage.report.as_ref().map(usage_report_json),
-                "error": dialog.usage.error.as_ref().map(usage_error_info_json),
-                "dimension": dialog.dimension.as_str(),
-            },
-            "cost": {
-                "report": dialog.cost.report.as_ref().map(usage_cost_report_json),
-                "error": dialog.cost.error.as_ref().map(usage_error_info_json),
-            },
-            "divergence": {
-                "report": dialog.divergence.report.as_ref().map(usage_divergence_report_json),
-                "error": dialog.divergence.error.as_ref().map(usage_error_info_json),
-            },
-        })
-    }
-
     /* ---------------------------- automations (#362) ------------------- */
 
     /// `AutomationsSurface` mount path — store refresh while loading
@@ -3512,103 +3396,6 @@ impl SurfaceDataHost {
         self.automations_refreshing.retain(|m| keep.contains(m));
         for machine in transitions {
             self.start_automations_refresh(bridge, &machine, now_ms);
-        }
-    }
-
-    /// Surface click routing — header Refresh/Reconcile, row
-    /// disclosure toggles, lifecycle action buttons, and the pending
-    /// confirm dialog. Event shapes: `click:{label}` for the two
-    /// header buttons (aria-label wins), `click:task-toggle:{id}`,
-    /// `click:{Disable|Enable|Run now|Delete}:{task_id}` (button
-    /// `eventId`), `:{pending-confirm}` / `:{pending-cancel}` on the
-    /// dialog footer.
-    pub fn automations_action(
-        &mut self,
-        bridge: &BridgeHost,
-        machine: &str,
-        event: &str,
-        now_ms: u64,
-    ) {
-        if event == "click:Refresh automations" {
-            self.automations_refreshing.insert(machine.to_string());
-            // `refreshAutomations` dedups on the inflight slot — when a
-            // chain is already running the manual flag still clears at
-            // its settle via `automations_settle`.
-            self.start_automations_refresh(bridge, machine, now_ms);
-            return;
-        }
-        if event == "click:Reconcile missed runs" {
-            if let Some(d) = self.automations_dialogs.get_mut(machine) {
-                d.reconcile_busy = true;
-            }
-            let id = self.call_id("auto-mutate");
-            self.pending.insert(
-                id.clone(),
-                PendingCall::AutomationsMutation {
-                    machine: machine.to_string(),
-                    command: "reconcile",
-                    task_id: None,
-                    enabled: None,
-                },
-            );
-            let _ = bridge.plugin_call(
-                machine,
-                PluginCallSpec {
-                    plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
-                    command: ("reconcile").to_string(),
-                    args: automations_reconcile_args(None),
-                    stdin: None,
-                    timeout_ms: None,
-                },
-                &id,
-            );
-            return;
-        }
-        if let Some(task_id) = event.strip_prefix("click:task-toggle:") {
-            if let Some(d) = self.automations_dialogs.get_mut(machine) {
-                if d.expanded.contains(task_id) {
-                    d.expanded.remove(task_id);
-                    // Collapse drops the runs entry — the in-flight
-                    // result is dropped by `apply_runs`' expanded
-                    // guard (the TS `cancelled` flag).
-                    d.end_runs(task_id);
-                } else {
-                    d.expanded.insert(task_id.to_string());
-                }
-            }
-            return;
-        }
-        if event.ends_with(":pending-confirm") {
-            // Capture the pending record BEFORE clearing — its kind +
-            // task id drive the mutation (`confirmPending`).
-            let pending = self
-                .automations_dialogs
-                .get(machine)
-                .and_then(|d| d.pending.clone());
-            if let Some(d) = self.automations_dialogs.get_mut(machine) {
-                d.pending = None;
-            }
-            if let Some(p) = pending {
-                self.automations_dispatch_pending(bridge, machine, p, now_ms);
-            }
-            return;
-        }
-        if event.ends_with(":pending-cancel") {
-            if let Some(d) = self.automations_dialogs.get_mut(machine) {
-                d.clear_pending();
-            }
-            return;
-        }
-        for (prefix, action) in [
-            ("click:Disable:", 0u8),
-            ("click:Enable:", 1),
-            ("click:Run now:", 2),
-            ("click:Delete:", 3),
-        ] {
-            if let Some(task_id) = event.strip_prefix(prefix) {
-                self.automations_row_action(bridge, machine, task_id, action, now_ms);
-                return;
-            }
         }
     }
 
@@ -4065,85 +3852,6 @@ impl SurfaceDataHost {
             self.start_automations_refresh(bridge, machine, now_ms);
         }
         let _ = task_id;
-    }
-
-    /// Drain queued `pushNotice` outcomes for the shell toast
-    /// pipeline (once per frame, beside `inbox.take_notices`).
-    pub fn take_automations_notices(&mut self) -> Vec<AutomationsNotice> {
-        std::mem::take(&mut self.automations_notices)
-    }
-
-    /// `AutomationsSurfaceFixture` props — live store state + dialog
-    /// slots serialized into the component's camelCase `FixtureProps`
-    /// shape (`state`/`cap`/`refreshing`/`reconcileBusy`/
-    /// `expandedTasks`/`runsByTask`/`pending`/`busyTaskId`).
-    pub fn automations_props(&self, machine: &str) -> Value {
-        let state = self.automations.state(machine);
-        let status = match state.and_then(|s| s.status.as_ref()) {
-            None | Some(AutomationsMachineStatus::Loading) => json!({ "kind": "loading" }),
-            Some(AutomationsMachineStatus::Ready { contract, version }) => json!({
-                "kind": "ready",
-                "contract": contract,
-                "version": version,
-            }),
-            Some(AutomationsMachineStatus::Unavailable { reason, detail }) => json!({
-                "kind": "unavailable",
-                "reason": reason.as_str(),
-                "detail": detail,
-            }),
-        };
-        let tasks = state
-            .map(|s| s.tasks.iter().map(automations_task_json).collect::<Vec<_>>())
-            .unwrap_or_default();
-        let empty_dialog = AutomationsDialog::new(machine);
-        let dialog = self.automations_dialogs.get(machine).unwrap_or(&empty_dialog);
-        let cap = match &dialog.capability {
-            AutomationsCapabilityProbe::Ready(cap) => json!({
-                "commands": cap.commands.iter().cloned().collect::<Vec<_>>(),
-            }),
-            _ => Value::Null,
-        };
-        let runs_by_task = dialog
-            .runs
-            .iter()
-            .map(|(task_id, runs)| {
-                let view = match runs {
-                    AutomationsRunsState::Loading => json!({ "status": "loading" }),
-                    AutomationsRunsState::Ready(runs) => json!({
-                        "status": "ready",
-                        "runs": runs.iter().map(automations_run_json).collect::<Vec<_>>(),
-                    }),
-                    AutomationsRunsState::Error(error) => json!({
-                        "status": "error",
-                        "error": error,
-                    }),
-                };
-                (task_id.clone(), view)
-            })
-            .collect::<serde_json::Map<_, _>>();
-        let pending = dialog.pending.as_ref().map(|p| {
-            json!({
-                "taskId": p.task_id,
-                "kind": match p.kind {
-                    PendingAutomationKind::Disable => "disable",
-                    PendingAutomationKind::RunNow => "run-now",
-                    PendingAutomationKind::Delete => "delete",
-                },
-            })
-        });
-        json!({
-            "state": {
-                "status": status,
-                "tasks": tasks,
-            },
-            "cap": cap,
-            "refreshing": self.automations_refreshing.contains(machine),
-            "reconcileBusy": dialog.reconcile_busy,
-            "expandedTasks": dialog.expanded.iter().cloned().collect::<Vec<_>>(),
-            "runsByTask": Value::Object(runs_by_task),
-            "pending": pending,
-            "busyTaskId": dialog.busy_task,
-        })
     }
 
     /* -------------------------- conversations (#422) ------------------ */

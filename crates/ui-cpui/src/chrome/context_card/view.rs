@@ -1103,23 +1103,6 @@ fn card_body(
                 panel.store.open_surface(&scope, surface);
             }
         }
-        if let Some(task_id) = run_now {
-            panel.data.automations_action(
-                bridge,
-                &machine,
-                &format!("click:Run now:{task_id}"),
-                now_ms,
-            );
-        }
-        if let Some((task_id, enabled)) = toggle {
-            let verb = if enabled { "Enable" } else { "Disable" };
-            panel.data.automations_action(
-                bridge,
-                &machine,
-                &format!("click:{verb}:{task_id}"),
-                now_ms,
-            );
-        }
     }
 
     /* ---- Agents: related live agents + past sessions ---- */
