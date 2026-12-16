@@ -213,6 +213,7 @@ describe("CPUI freeze scope", () => {
     expect(checkChanges(base, head, [], () => canonical, { readTrusted: readT, readHead: readH }).join()).toContain("ACCEPTANCE_CONTRACT_DRIFT");
     // Transition that drops the reviewed evidence from the layer entry.
     const bare = state();
+    bare.acceptance = [];
     bare.layers.L0 = { status: "accepted", issue: bare.layers.L0!.issue, evidence: [{ path: "docs/migration/other.json", sha256: digest("other") }] };
     const headContents2: Record<string, string> = { ...headContents, "docs/migration/other.json": "other" };
     const readH2 = (p: string) => { if (!(p in headContents2)) throw new Error("absent"); return headContents2[p]!; };
@@ -222,6 +223,7 @@ describe("CPUI freeze scope", () => {
   test("evidence-only layer updates verify artifacts at the candidate head", () => {
     const base = contract();
     const head = state();
+    head.acceptance = [];
     const evidence = { path: "docs/migration/evidence/l1c.json", sha256: digest("l1c evidence") };
     head.layers.L1c = { status: "partial", issue: head.layers.L1c!.issue, evidence: [evidence] };
     const readH = (p: string) => (p === evidence.path ? "l1c evidence" : (() => { throw new Error("absent"); })());
