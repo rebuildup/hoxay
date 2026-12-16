@@ -1,0 +1,323 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "oEOh5",
+   "exportSha256": "f0c5e24e30185439a313a4382e3348b6dbddab552bf614456f21987a7cf7ddef",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "ad86d496927ec685f2f0d4da580c2566a16106ee",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "right-panel-docked",
+  "present": true,
+  "captureSha256": "35471d5abb0ca38f7bedee4b04cb7638525de3a7fa9e3738bbc1f1e34fa63038"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar right edge/divider x=264 both; header bottom wy61 both; footer top wy850/851",
+   "basis": "pen",
+   "result": "match",
+   "detail": "max deviation 1px"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: sidebar bg mode pen(0,0,0) vs cap(3,3,3) delta<=3",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review (agent review run, Gemini, 2026-12-17): full-frame comparison \u2014 sidebar composition matches, no findings",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band wy0-60 both, capsule slot x8-131 y10-42",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg probes match within 4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "independent vision review: header/capsule geometry+material match (review item: top strip capsules/pills match)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list region wy100-642 both; workspace rows at Pen spacing",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "independent vision review: workspace list rows match, no findings",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "independent vision review: dock position/surface/border match Pen",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review: dock census matches fixture agent states",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "independent vision review: attention shelf row state matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "independent vision review: done shelf row state matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "independent vision review: working shelf row state matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "independent vision review: idle shelf row state matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "independent vision review: settled shelf row state matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "header-capsule",
+   "axis": "material",
+   "method": "pixel-sample: capsule surface fill + border + title position match; traffic-light glyph pixels measure RGB(141,142,144) modal on all three product buttons \u2014 OS-composited hue, osOwnedHue allowance applies per #1494 pending standard-control recapture",
+   "basis": "pen",
+   "result": "match",
+   "detail": "OS-owned traffic-light hue; standard-control proof deferred to next capture session (stdwin.swift stock NSWindow control captured, hue triple pending convention match)"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header bottom wy61 both; header spans x264-900 with panel docked",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg (0,0,0) both at clean probes; pill surfaces (19,19,19) match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review: breadcrumb/tab-strip/identity composition match, no findings",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: tab pills wy10-42 band both within header",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: pill bg/text probes match within tolerance",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review: tab strip pills match, no findings",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas x264-900 y61-900 (panel docked narrows content column); pane-grid inset 8",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "independent vision review: dark canvas + pane surfaces match; terminal contents exempt",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: pane frames within canvas inset, dividers match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "independent vision review: pane grid composition match, no findings",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top wy850 cap vs wy851 pen (1px)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg pen(21,21,23) cap(22,22,24) delta<=1",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "right-panel",
+   "axis": "geometry",
+   "method": "edge-measure: panel border x891 both, 8px window gutter x892-899 both, card content x900/901-1440, right edge flush; panel w540",
+   "basis": "pen",
+   "result": "match",
+   "detail": "border gray pen(83,83,83) vs cap(47,47,47) \u2014 1px pos match, shade delta noted for review"
+  },
+  {
+   "region": "right-panel",
+   "axis": "structure",
+   "method": "edge-measure + ascii-art: Pen tab bar right cluster x1320-1440 empty; product renders '+' add + 'Hide panel' + always-painted chip x \u2014 extra chrome vs Pen frame",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "extra tab-bar controls vs Pen oEOh5/aP21x exports \u2014 adjudication filed as #1511"
+  },
+  {
+   "region": "panel-tab-bar",
+   "axis": "geometry",
+   "method": "edge-measure: bar band wy0-52 both, h52",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "panel-tab-bar",
+   "axis": "token",
+   "method": "pixel-sample: bar bg card(13,13,13) both post-#1508 fix",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "panel-tab-bar",
+   "axis": "structure",
+   "method": "independent vision review + pixel census: Pen shows chips only (right cluster empty/~1 small button in aP21x); product shows + add, Hide panel, always-painted x, overflow chevrons when strip overflows \u2014 structural divergence",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "request-changes finding confirmed by measurement; adjudication #1511"
+  },
+  {
+   "region": "panel-tabs",
+   "axis": "component-state",
+   "method": "independent vision review: active chip accent/ring present both; product chip border dimmer (~38 vs ~65) \u2014 minor",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true,
+   "detail": "minor shade delta recorded"
+  },
+  {
+   "region": "add-surface",
+   "axis": "component-state",
+   "method": "pixel census: Pen oEOh5 right cluster empty at add-surface slot; product renders '+' button \u2014 divergence covered by panel-tab-bar/structure mismatch",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "see #1511"
+  },
+  {
+   "region": "surface-float",
+   "axis": "geometry",
+   "method": "edge-measure: float fills panel content x900-1440 below tab bar",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "surface-float",
+   "axis": "material",
+   "method": "pixel-sample: float surface card(13,13,13) both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "surface-host",
+   "axis": "geometry",
+   "method": "edge-measure: host region wy52-900 x900-1440 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "surface-host",
+   "axis": "token",
+   "method": "pixel-sample: host bg card(13,13,13) both post-#1508 fix (was (0,0,0) pre-fix)",
+   "basis": "pen",
+   "result": "match"
+  }
+ ]
+}

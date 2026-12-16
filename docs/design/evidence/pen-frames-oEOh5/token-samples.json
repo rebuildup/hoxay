@@ -1,0 +1,94 @@
+{
+ "sidebar-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   3,
+   3,
+   3
+  ],
+  "maxChannelDelta": 3
+ },
+ "canvas-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0
+ },
+ "header-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0,
+  "probe": "x800,y30 mode-5px both (0,0,0); pill areas (19,19,19) match both"
+ },
+ "panel-gutter-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0
+ },
+ "panel-tabbar-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0
+ },
+ "surface-host-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0
+ },
+ "footer-bg": {
+  "pen": [
+   21,
+   21,
+   23
+  ],
+  "cap": [
+   22,
+   22,
+   24
+  ],
+  "maxChannelDelta": 1
+ }
+}
