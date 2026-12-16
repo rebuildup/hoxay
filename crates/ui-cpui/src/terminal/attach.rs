@@ -1256,8 +1256,9 @@ mod tests {
     }
 
     /// Issue #1275: `SelectionPaste` resolves the app-global slot and
-    /// delivers through `paste_text` (`pane.send_input`); an empty
-    /// slot is a no-op like Ghostty's UNAVAILABLE clipboard read.
+    /// delivers through `paste_text` (the ordered `terminal_input`
+    /// attach frame, #938); an empty slot is a no-op like Ghostty's
+    /// UNAVAILABLE clipboard read.
     #[test]
     fn selection_paste_resolves_slot_through_send_input() {
         let slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(Some("picked".into())));
@@ -1297,12 +1298,13 @@ mod tests {
         );
 
         t.dispatch(HostAction::SelectionPaste, &mut AttachPump::default());
-        let rpc = f
+        let input = f
             .frames()
             .into_iter()
-            .find(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
-            .expect("pane.send_input rpc");
-        assert_eq!(rpc["params"]["text"], "picked");
+            .find(|fr| fr["type"] == "terminal_input")
+            .expect("terminal_input frame");
+        let bytes = herdr_bridge::base64_decode(input["data"].as_str().unwrap()).unwrap();
+        assert_eq!(bytes, b"\x1b[200~picked\x1b[201~");
 
         // empty slot: request resolves to nothing
         *slot.lock().unwrap() = None;
@@ -1310,7 +1312,7 @@ mod tests {
         assert_eq!(
             f.frames()
                 .iter()
-                .filter(|fr| fr["type"] == "rpc" && fr["method"] == "pane.send_input")
+                .filter(|fr| fr["type"] == "terminal_input")
                 .count(),
             1
         );
