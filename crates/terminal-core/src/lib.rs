@@ -9,6 +9,7 @@
 //! any other) front end can consume the same contract the Electron surface
 //! does today.
 
+pub mod awaiting_input;
 pub mod engine;
 pub mod ffi;
 pub mod layout;

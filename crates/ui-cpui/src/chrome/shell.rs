@@ -4479,6 +4479,43 @@ fn pane_frame(
         });
     }
 
+    // Awaiting-input badge (issue #1248 — the `awaitingPrompt` overlay
+    // of `PaneTerminal.tsx` / GPUI #686): top-center pill while the
+    // screen's bottom rows show a known input-wait prompt. Top edge,
+    // not bottom — the prompt itself lives on the screen's bottom
+    // rows, so a bottom overlay would cover the very text the badge
+    // exists to make visible (issue #651).
+    if let Some(prompt) = host.awaiting_prompt(&pane_key) {
+        let rect = frame.rect();
+        let t = tokens;
+        let pill_w = 420.0_f32.min((rect.w - 16.0).max(120.0));
+        let pill_x = rect.x + (rect.w - pill_w) / 2.0;
+        let key = pane_key.clone();
+        ui.overlay(cpui::Place::At(pill_x, rect.y + 8.0)).children(|ui| {
+            ui.row()
+                .w(pill_w)
+                .gap(8.0)
+                .items_center()
+                .px(10.0)
+                .py(6.0)
+                .rounded(6.0)
+                .border(1.0, t.border)
+                .bg(t.popover)
+                .children(|ui| {
+                    ui.text("Program is waiting for input — ")
+                        .text_size(11.0)
+                        .text_color(t.muted_foreground);
+                    ui.text(prompt)
+                        .text_size(11.0)
+                        .text_color(t.foreground)
+                        .truncate();
+                    if ui.button("Send Enter").small().clicked() {
+                        host.send_enter(&key);
+                    }
+                });
+        });
+    }
+
     frame.rect()
 }
 
@@ -4600,6 +4637,7 @@ fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
         *anchor = anchor.is_none().then(|| button.rect());
         ui.request_repaint();
     }
+
     // Capture uses the same dropdown state and waits for real trigger bounds.
     if cx.pane_menu.borrow().is_none()
         && cx.capture_action.borrow().as_deref() == Some("pane-menu")

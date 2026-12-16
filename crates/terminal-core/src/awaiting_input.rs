@@ -1,6 +1,6 @@
 //! "The program in this pane is waiting for a keypress" detection —
-//! the GPUI port of `src/lib/ghostty/input/awaiting.ts` (issue #651,
-//! ported for #686).
+//! the port of `src/lib/ghostty/input/awaiting.ts` shared by
+//! both legs (issue #651, GPUI port #686, CPUI port #1248).
 //!
 //! Full-screen apps print their startup warnings and input-wait prompts
 //! on the terminal screen itself — Vim/Neovim's hit-enter prompt after
@@ -16,7 +16,7 @@
 use std::sync::OnceLock;
 
 use regex::Regex;
-use terminal_core::{GhosttySession, ScreenPoint, ScreenRange};
+use crate::{GhosttySession, ScreenPoint, ScreenRange};
 
 /// Screen rows inspected, counting up from the bottom of the live
 /// screen — `TAIL_ROWS` in the TS module.
@@ -106,7 +106,7 @@ pub fn awaiting_input(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use terminal_core::{SessionOptions, SessionWidths};
+    use crate::{SessionOptions, SessionWidths};
 
     fn detect(text: &str) -> Option<String> {
         detect_awaiting_input(text)
