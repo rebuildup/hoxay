@@ -850,8 +850,6 @@ impl ShellView {
         } else {
             ""
         };
-        self.panel.data.worktrees_retain_scope(live_scope);
-        self.panel.cx.worktrees.retain(|k, _| k == live_scope);
         // #990 live-device proof hooks — both env-gated and inert in
         // normal runs. `HOXAY_CPUI_OPEN_SURFACE=sessions` docks the
         // sessions surface for the focused scope; `HOXAY_CPUI_
@@ -5649,12 +5647,6 @@ fn right_panel(
                                         }
                                     }
                                 }
-                                // `WorktreesSurface.load` — one `worktree.list`
-                                // per request key; the reload/inflight gates make
-                                // the per-frame keep-mounted call a no-op.
-                                "worktrees" => panel
-                                    .data
-                                    .ensure_worktrees(bridge, machine, scope, workspace, snapshot),
                                 // `McpSurface` mount effect — refresh while the
                                 // status reads `loading`; the store dedups.
                                 "mcp" => panel.data.ensure_mcp(bridge, machine, pump_now),
@@ -5784,15 +5776,7 @@ fn right_panel(
                 &event,
                 now,
             );
-        } else if active_kind == Some("worktrees") {
-            panel.data.worktrees_action(
-                bridge,
-                machine,
-                scope,
-                workspace.and_then(|w| w.workspace_id.as_deref()),
-                &event,
-                &panel.cx,
-            );
+        } else if false {
         } else if active_kind == Some("mcp") {
             panel.data.mcp_action(bridge, machine, &event, now);
         } else if active_kind == Some("usage") {
