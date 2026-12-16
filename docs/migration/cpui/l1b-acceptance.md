@@ -78,9 +78,12 @@ scenario region contains standard OS-rendered window controls (macOS
 and an evidence item may claim `osOwnedHueMatch` only with `osControl`
 proof — same machine, OS build, appearance and active state, measured
 hue equal to the platform's own standard control — plus independent
-review. Hue divergence from the standard control still rejects; every
-other axis and every app-drawn pixel remains bound to literal Pen
-canonical (`pen-canonical.md` §10.6, ADR-0042 amendment).
+review. The claim is artifact-bound: the verdict CLI byte-verifies the
+referenced standard-control capture and cross-checks the observed OS
+build and active state (`pen-canonical.md` §10.6, ADR-0042
+amendment). Hue divergence from the standard control still rejects;
+every other axis and every app-drawn pixel remains bound to literal
+Pen canonical.
 
 Same-state product captures additionally cover, at the candidate
 SHA/OS/viewport/DPI/theme against equivalent isolated snapshot/PTY

@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 
@@ -5,6 +6,7 @@ struct Window: Encodable {
     let width: Double
     let height: Double
     let onscreen: Bool
+    let active: Bool
 }
 
 struct Observation: Encodable {
@@ -21,7 +23,9 @@ func observe(_ id: CGWindowID, owner pid: Int) -> Window? {
           let width = bounds["Width"] as? Double, let height = bounds["Height"] as? Double,
           width > 0, height > 0
     else { return nil }
-    return Window(width: width, height: height, onscreen: w[kCGWindowIsOnscreen as String] as? Bool == true)
+    let active = NSRunningApplication(processIdentifier: pid_t(pid))?.isActive == true
+    return Window(width: width, height: height,
+                  onscreen: w[kCGWindowIsOnscreen as String] as? Bool == true, active: active)
 }
 
 guard CommandLine.arguments.count == 4,

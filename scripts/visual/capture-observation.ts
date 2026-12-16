@@ -6,6 +6,7 @@ interface WindowSample {
   width: number;
   height: number;
   onscreen: boolean;
+  active?: boolean;
 }
 
 export const PRESENTED_CAPTURE_TOOL = "scripts/capture22/cpui.sh";
@@ -21,6 +22,10 @@ export interface CaptureObservation {
   fixture?: { session: string; sha256: string } | null;
   theme?: "dark" | "light" | null;
   shell?: CaptureShell | null;
+  /** OS build identifier observed at capture time (`sw_vers -buildVersion`), when recorded. */
+  osBuild?: string | null;
+  /** Whether the captured app was active for both window samples; null when unobserved. */
+  active?: boolean | null;
 }
 
 const CANVAS_STATES = ["live", "settings", "stale", "down", "disabled", "error", "connecting", "loading", "empty-workspace", "empty-pane"] as const;
@@ -236,7 +241,7 @@ export function capturePixelSize(png: Buffer): { width: number; height: number }
 }
 
 export function observeCapture(
-  identity: { commit: string; host: string },
+  identity: { commit: string; host: string; osBuild?: string },
   { before, after }: { before: WindowSample; after: WindowSample },
   png: Buffer,
   fixtureSamples?: FixtureSamples,
@@ -265,6 +270,10 @@ export function observeCapture(
       : null,
     theme: frame?.theme ?? null,
     shell: frame?.shell ?? null,
+    osBuild: typeof identity.osBuild === "string" && identity.osBuild ? identity.osBuild : null,
+    active: typeof before.active === "boolean" && typeof after.active === "boolean"
+      ? before.active && after.active
+      : null,
   };
 }
 
