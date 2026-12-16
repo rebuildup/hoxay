@@ -1,5 +1,6 @@
 import type { PaneInfo, PaneLayoutSnapshot } from "../../../shared/protocol.ts";
 import { paneTitle } from "../model/workspace.ts";
+import { splitPathFromId } from "../model/paneLayout.ts";
 
 /*
  * Workspace-canvas pane model (issue #324): the pure derivation
@@ -32,11 +33,28 @@ export interface CanvasPaneView {
   emphasis: PaneFrameEmphasis;
 }
 
+/**
+ * One draggable split boundary (issue #1264): `frame` is the split
+ * node's normalized rect; the divider sits at `ratio` along the split
+ * axis (`right` → vertical line on x, `down` → horizontal on y).
+ * `path` is the decoded `layout.set_split_ratio` path — `null` when
+ * herdr's split id does not decode, making the boundary non-draggable.
+ */
+export interface CanvasSplitView {
+  id: string;
+  direction: string;
+  ratio: number;
+  path: boolean[] | null;
+  frame: PaneFrameGeometry;
+}
+
 export interface PaneCanvasView {
   zoomed: boolean;
   /** Drag-swap is only meaningful with 2+ visible panes and no zoom. */
   canDragPanes: boolean;
   panes: CanvasPaneView[];
+  /** Split boundaries for drag-resize; empty while zoomed. */
+  splits: CanvasSplitView[];
 }
 
 export function paneCanvasView(
@@ -70,9 +88,24 @@ export function paneCanvasView(
       zoomed || visible.length <= 1 ? "none" : focused ? "focused" : "unfocused";
     return { pane, title: paneTitle(pane), focused, frame, emphasis };
   });
+  const splits: CanvasSplitView[] = zoomed
+    ? []
+    : (layout?.splits ?? []).map((s) => ({
+        id: s.id,
+        direction: s.direction,
+        ratio: s.ratio,
+        path: splitPathFromId(s.id),
+        frame: {
+          x: s.rect.x / Math.max(area.width, 1),
+          y: s.rect.y / Math.max(area.height, 1),
+          width: s.rect.width / Math.max(area.width, 1),
+          height: s.rect.height / Math.max(area.height, 1),
+        },
+      }));
   return {
     zoomed,
     canDragPanes: !zoomed && panes.length > 1,
     panes,
+    splits,
   };
 }

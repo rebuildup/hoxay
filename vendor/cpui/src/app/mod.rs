@@ -14,6 +14,7 @@ use winit::event_loop::EventLoop;
 
 use crate::action::Keymap;
 use crate::locale::Locale;
+use crate::menu::MenuSpec;
 use crate::style::Length;
 use crate::theme::Theme;
 use crate::ui::{Bitmap, Ui};
@@ -242,6 +243,9 @@ pub struct Options {
     pub fonts: FontSet,
     /// Key bindings, shared by all windows. Only the main window's are used.
     pub keymap: Keymap,
+    /// The application menubar. Only the main window's is used; ignored
+    /// on platforms without a global menubar.
+    pub menus: Vec<MenuSpec>,
     /// Built-in text, such as alert dialog buttons.
     pub locale: Locale,
     /// `id` of the page's `<canvas>` to draw into (web only). See [`Options::canvas`].
@@ -264,6 +268,7 @@ impl Default for Options {
             themes: (Theme::light(), Theme::dark()),
             fonts: FontSet::default(),
             keymap: Keymap::new(),
+            menus: Vec::new(),
             locale: Locale::en(),
             #[cfg(target_arch = "wasm32")]
             canvas: None,
@@ -406,6 +411,24 @@ impl Options {
     #[must_use]
     pub fn fullscreen(mut self, fullscreen: bool) -> Options {
         self.fullscreen = fullscreen;
+        self
+    }
+
+    /// Sets the application menubar (menubar platforms only — today
+    /// macOS). Only the main window's list is used.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cpui::{MenuEntry, MenuSpec, Options};
+    ///
+    /// let menus = vec![MenuSpec::new("File", vec![MenuEntry::Separator])];
+    /// let options = Options::new("Notes").menus(menus);
+    /// assert_eq!(options.menus.len(), 1);
+    /// ```
+    #[must_use]
+    pub fn menus(mut self, menus: Vec<MenuSpec>) -> Options {
+        self.menus = menus;
         self
     }
 

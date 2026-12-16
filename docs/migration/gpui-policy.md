@@ -336,15 +336,26 @@ records the CPUI-specific boundary.
   contracts) are reused as-is and must not acquire a UI-framework
   dependency. `ui-kit`'s token/primitive semantics remain the spec both
   native targets implement.
-- **Canonical source stays Electron `src/`.** Appearance, structure
-  and behavior truth remains the Electron implementation; a CPUI
-  surface is not "correct" because it matches GPUI — it must match the
-  same canonical spec. `port-ledger.json` extends to a three-way
-  comparison (Electron canonical / GPUI current / CPUI target).
+- **Canonical source is split by axis (ADR-0043, #1309).** The
+  *visual/structural/information-placement* canonical for CPUI is the
+  Pen document — `docs/design/cpui/pen-canonical.md` maps its
+  node/variants onto tokens, primitives, composites, layout and
+  acceptance cases; a CPUI surface is not "correct" because it matches
+  GPUI **or** the old Electron appearance — it must match the
+  applicable Pen node/variant where Pen defines one. The Electron
+  `src/` tree plus `docs/design/ux/*` and `docs/migration/contracts/*`
+  remain the semantic/behavioral/compatibility canonical for states
+  Pen does not cover; T3 Code remains the reference for those
+  uncovered states. `port-ledger.json` keeps tracking implementation
+  provenance; visual acceptance evidence follows `pen-canonical.md`
+  §10 (Pen frame vs real CPUI capture at matched theme/viewport/DPI/
+  fixture/state).
 - **The #908 2026-12-04 revision takes precedence over milestone completion.**
   L1b is unestablished pending #1015 real-product re-acceptance. Rebuild the
-  canonical Electron sidebar/list, workspace header/tabs, multi-pane canvas,
-  right-panel dock/open/close/resize/overlay and simultaneous region layout.
+  canonical sidebar/list, workspace header/tabs, multi-pane canvas,
+  right-panel dock/open/close/resize/overlay and simultaneous region layout
+  (visual/structural target: Pen per ADR-0043; semantic contract:
+  Electron-derived).
   Formal lower components needed by that structure belong to L1b; the rest
   of L2/L3 follows later. Plugin-specific content and #1006 upper integration
   stay frozen. Preserve existing WIP without extending the remaining eight
@@ -383,8 +394,42 @@ records the CPUI-specific boundary.
   candidates keep independent approvals; product-input registrations
   upsert by path and are never dropped implicitly. A candidate cannot promote its own
   acceptance state or use gate edits, old PASS or port-ledger diffs to
-  unfreeze itself. Layer acceptance needs a separate reviewed procedure
-  with the #908 evidence; no automatic acceptance issuer exists.
+  unfreeze itself. Layer acceptance is a separate reviewed procedure
+  against the #908 evidence; no automatic acceptance issuer exists.
+  The executable contract is the `acceptance` record list in
+  `layer-state.json` (#1071): an independent review installs one
+  record pinning a single `(layer, fromStatus -> toStatus)` transition
+  plus content-hashed `contract` and `evidence` references; a later
+  candidate PR may then move exactly that layer/status pair, keep the
+  owning issue, and declare the reviewed evidence in the layer entry.
+  The gate re-verifies the record's contract and evidence against
+  trusted-base content (post-review drift stales the record), the
+  contract additionally against candidate-head content so the
+  transition PR cannot swap the reviewed contract, and every declared
+  layer evidence artifact against candidate-head content. Records are
+  append-only audit: a candidate can propose new records but cannot
+  silently modify or remove a trusted one — the single permitted
+  mutation is a same-`(layer, fromStatus, toStatus)` replacement, the
+  documented re-review path, which is itself an independently reviewed
+  install PR. On an `accepted` layer the trusted
+  evidence set is part of the review basis — status-preserving updates
+  may append artifacts but cannot remove or replace a trusted one
+  without a new acceptance record; on non-accepted layers evidence
+  updates pass the same head-content verification. Issue ownership
+  never moves without a record. Records authorize only transitions
+  already trusted at the base — a candidate cannot mint a record that
+  authorizes its own diff.
+  Install judgment is a reviewed procedure, not a formality: the
+  record-install PR diff must be exactly the record under review, an
+  independent reviewing session (never the candidate implementer)
+  examines that exact record — its pinned contract/evidence content
+  and the claimed transition — and `review` records that session
+  honestly: `reviewer` names the actual reviewer (an agent session
+  identity is recorded as such and is never passed off as human),
+  `date` the review date, `pr` the install PR number (required — the
+  record must point at the artifact it claims), and `note` may carry
+  the review basis. A record installed without that independent
+  exact-record review is invalid even if its hashes verify.
 - **Verification precedes porting.** Product UI migration starts only
   after the shared story/fixture manifest (#911) runs on the Web
   runner (#912) and the CPUI native runner (#913), with the multi-axis

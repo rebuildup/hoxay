@@ -768,3 +768,68 @@ fn stretch_fills_the_height_of_each_line_in_wrapping_rows_and_grids() {
     assert_eq!(rect(&t, stretched).3, 40.0);
     assert_eq!(rect(&t, fixed_height).3, 15.0);
 }
+
+#[test]
+fn shadow_safe_placement_preserves_anchor_and_prefers_full_effect() {
+    let style = Style::column().shadow(24.0, 8.0, crate::Color::hex(0).alpha(0.2)).avoid_shadow_clip();
+    let anchor = Rect::new(17.0, 236.0, 174.0, 28.0);
+    let card = Rect::new(0.0, 0.0, 238.0, 131.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 17.0 };
+    assert_eq!(float_origin(place, card, style, Rect::new(0.0, 0.0, 450.0, 320.0), 1.0), (25.0, 101.0));
+    assert_eq!(float_origin(place, card, style, Rect::new(0.0, 0.0, 471.0, 320.0), 1.0), (208.0, 156.0));
+    assert_eq!(float_origin(place, card, style, Rect::new(0.0, 0.0, 450.0, 320.0), 0.5), (26.0, 101.0));
+    let ordinary = Style::column().shadow(24.0, 8.0, crate::Color::hex(0).alpha(0.2));
+    assert_eq!(float_origin(place, card, ordinary, Rect::new(0.0, 0.0, 450.0, 320.0), 1.0), (208.0, 185.0));
+}
+
+#[test]
+fn shadow_safe_placement_respects_offset_gap_and_body_fallback() {
+    let style = Style::column().shadow(24.0, 8.0, crate::Color::hex(0).alpha(0.2)).avoid_shadow_clip();
+    let card = Rect::new(0.0, 0.0, 100.0, 100.0);
+    let anchor = Rect::new(300.0, 100.0, 100.0, 30.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 20.0 };
+    assert_eq!(float_origin(place, card, style, Rect::new(0.0, 0.0, 500.0, 400.0), 1.0), (180.0, 100.0));
+    let anchor = Rect::new(50.0, 260.0, 40.0, 20.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 4.0 };
+    assert_eq!(float_origin(place, card, style.offset(0.0, 5.0), Rect::new(0.0, 0.0, 800.0, 320.0), 1.0), (94.0, 187.0));
+    let card = Rect::new(0.0, 0.0, 238.0, 100.0);
+    let anchor = Rect::new(10.0, 115.0, 174.0, 28.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 4.0 };
+    assert_eq!(float_origin(place, card, style, Rect::new(0.0, 0.0, 300.0, 210.0), 1.0), (10.0, 11.0));
+    let degenerate = Style::column().shadow_spread(24.0, 8.0, -51.0, crate::Color::hex(0).alpha(0.2)).avoid_shadow_clip();
+    assert_eq!(float_origin(place, card, degenerate, Rect::new(0.0, 0.0, 300.0, 210.0), 1.0), (10.0, 11.0));
+}
+
+#[test]
+fn shadow_safe_placement_handles_rounding_without_panicking() {
+    let style = Style::column().shadow_spread(24.0, 8.0, -1.998, crate::Color::hex(0).alpha(0.2)).avoid_shadow_clip();
+    let anchor = Rect::new(30.0, 80.0, 30.0, 20.0);
+    let card = Rect::new(0.0, 0.0, 238.995_99, 40.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 4.0 };
+    let (x, y) = float_origin(place, card, style, Rect::new(0.0, 0.0, 285.0, 300.0), 1.0);
+    assert!(x.is_finite() && y.is_finite());
+}
+
+#[test]
+fn shadow_safe_placement_handles_invalid_and_transparent_shadow() {
+    let color = crate::Color::hex(0).alpha(0.2);
+    let anchor = Rect::new(10.0, 115.0, 174.0, 28.0);
+    let card = Rect::new(0.0, 0.0, 238.0, 100.0);
+    let window = Rect::new(0.0, 0.0, 300.0, 210.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 4.0 };
+    for style in [
+        Style::column().shadow(f32::NAN, 0.0, color),
+        Style::column().shadow(f32::MAX, 0.0, color),
+        Style::column().shadow_spread(24.0, 0.0, -150.0, color),
+    ] {
+        assert_eq!(float_origin(place, card, style.avoid_shadow_clip(), window, 2.0), (10.0, 11.0));
+    }
+    let anchor = Rect::new(17.0, 236.0, 174.0, 28.0);
+    let card = Rect::new(0.0, 0.0, 238.0, 131.0);
+    let window = Rect::new(0.0, 0.0, 450.0, 320.0);
+    let place = Place::Anchored { anchor, side: Side::Right, align: Align::Start, gap: 17.0 };
+    let transparent = Style::column().shadow(30.0, 0.0, color.alpha(0.0)).avoid_shadow_clip();
+    let infinite = Style::column().shadow(30.0, 0.0, color.alpha(f32::INFINITY)).avoid_shadow_clip();
+    assert_eq!(float_origin(place, card, transparent, window, 1.0), (208.0, 185.0));
+    assert_eq!(float_origin(place, card, infinite, window, 1.0), (31.0, 101.0));
+}

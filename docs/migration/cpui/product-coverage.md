@@ -1,0 +1,271 @@
+# CPUI 製品の設計・実装・検証対応台帳
+
+[#1381](https://github.com/rebuildup/hoxay/issues/1381) の受入作業に使う。release 基準は `4cf9c6682f7e9fc1be48f0dc2d8694d351144a28`。確認対象は [#1214](https://github.com/rebuildup/hoxay/pull/1214) の製品候補 `1652a69feaf206c82b3d0ee7a4fc342e47c8e42b` と、Windows 診断の [#1384](https://github.com/rebuildup/hoxay/pull/1384) `e917ff6a74d548d4f241bd87a17a9e4a852f92a6`。統合候補 SHA は未確定。
+
+設計と適用範囲は [ADR-0043](../../adr/ADR-0043.md)、[Pen 正本対応表](../../design/cpui/pen-canonical.md)、[参照マニフェスト](../../design/evidence/1303/reference.json)、[製品機能台帳](../capabilities.json)、[移植台帳](../ledger/port.json) に従う。Pen blob は `2145a83733c93029e6a9d749f31ba17ea1f2e6b8`。受入権限と解禁は [layer-state.json](layer-state.json) と [層ゲート](../layer-gates.md) が決める。表の実装・証跡は記載した候補の観測範囲を示す。受入はシナリオごとに同一 SHA・fixture・状態・テーマ・表示中画像・OS・viewport・DPR・独立判定を照合する。
+
+## 層と依存順
+
+| 層 | 正式状態 | 担当・適用契約 | 実装・既存証跡と残件 |
+| --- | --- | --- | --- |
+| L0 | partial | #908 / #1309 / #1318 / #1071、Pen capture、scope、各軸の判定 | 18参照と macOS 観測・Pen 判定器あり。Windows 診断と提示中の観測、全シナリオの結合、正式受入が残る。 |
+| L1a | partial | #1014 / #1045、OS メニュー・ウィンドウ・DPI・ライフサイクル | [window.md](../../design/cpui/window.md)、PR #1224 の macOS 操作、#1054 の Windows attach 実績は別 SHA。両 OS の通常導入候補で window mode・DPI・focus・復帰を再確認。 |
+| L1b | reacceptance-required | #1015 / #1212、正規シェル、正式な下位部品、sidebar・tabs・pane grid・panel・overlay | #1214 に一部の実画面と操作証跡。下表に列挙した Pen ケースと狭幅、スクロール、resize、drag、overlay の実操作を閉じる。 |
+| L1c | partial | #1016、Pen token・font・glyph・入力共通系 | #1214 の Inter / JetBrains Mono、描画回帰、枠線試験。両 OS の font fallback、明暗、IME、pointer capture、focus と accessibility を照合。 |
+| L1d | partial | #938、実 PTY・セル・キー・IME・clipboard・非干渉・復旧 | #1214 の macOS 隔離 PTY、描画性能・再接続は別 SHA。対象 Windows 11 と統合候補で同じ操作、負荷、切断・復帰、終了時資源回収を確認。 |
+| L2 | frozen | #908 / #931 / #935 / #954、L1 受入後に primitives を再受入 | `components/actions`、`fields`、`feedback`、`layout`、`overlays`。既存 story を活用し実製品で hover・focus・disabled・destructive と明暗を測定。 |
+| L3 | frozen | #908 / #937、L2 後に composites を再受入 | `components/nav`、`overlays` と製品の `chrome`。実データ、行選択、キーボード、スクロール、重なり順を照合。 |
+| L4 | frozen | #939 / #1084、L3 後に surfaces を再受入 | `components/surfaces` と下記パネル。L4 の fixture を実データ・正常/空/異常/復旧へ接続して検証。 |
+| L5 | frozen | #940 / #1006 / #1007 / #1081 / #1202 / #790、L1–L4 後に application integration | #1214 で macOS 配布用 bundle の署名・起動・表示、#1384 で Windows CI 診断。管理導入・更新・ロールバック、実 herdr/plugin/persistence、両 OS の操作・性能・復旧、統合 SHA が残る。 |
+
+## 18 の参照フレーム
+
+実装経路は `crates/ui-cpui/src/` からの相対表記。OS 指定のあるフレームは対象 OS で比較する。共通シェルと操作は macOS / Windows 11 で確認する。
+
+| Pen / 状態 | 実装経路と担当 | 現在の証跡・次の受入 |
+| --- | --- | --- |
+| `rQn7x` 暗テーマのシェル | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 の同一 SHA macOS 配布用バンドルを 1440×900 @2×・3ペインで提示。端末背景と外側の枠線の採取点が一致。内側ハイライト、右列 1 px、Git/Agent/Attention/Usage、完全な fixture、Windows、独立判定は継続。PNG `99fa7c15c19f06c834f44b77c365f1687f438a179c680f7a1ed014bb365d8299`。 |
+| `oEOh5` ドック右パネル | `chrome/{shell,right_panel}.rs`、#1015/#939 | #1214 の panel 操作と旧比較。ドック幅・tab switch・surface 内容を同じ状態で再撮影。 |
+| `u67fpV` 明テーマ・複数機器・ズーム | `chrome/{shell,sidebar}.rs`、#1015/#1016 | #1214 のズームによる可視ペイン照合と旧比較。機器状態、テーマ、ズーム解除の両 OS 走査が残る。 |
+| `TPVUE` 設定 overlay | `chrome/settings.rs`、`components/overlays/settings_modal.rs`、#1015/#1006 | #1214 の入り口の表示。設定カテゴリ・選択・保存・起動後復元は設定 surface 解禁後に検証。 |
+| `nuoTs` コマンドパレット | `chrome/shell.rs`、`components/overlays/command.rs`、#1015/#937 | overlay 観測あり。既定・検索・空、矢印、Enter、フォーカス復帰を表示中に確認。 |
+| `kFTd7` 機器オフライン | `chrome/{shell,sidebar}.rs`、`host/bridge.rs`、#1015/#938 | 状態分岐は製品経路にある。切断→復帰と入力ドラフトの非自動送信を状態つきで撮影。 |
+| `B1BIYI` Windows ウィンドウ＋ドック | `bin/hoxay-cpui.rs`、`chrome/window_state.rs`、#1014/#1015 | #1046 の実機証跡は別 SHA。現候補の提示中キャプチャ、caption、resize、dock が残る。 |
+| `IvaOi` Windows 最大化 | 同上、#1014 | 現候補の最大化・復元・DPI の実機提示が残る。 |
+| `Po1RF` Windows fullscreen | 同上、#1014 | 現候補の fullscreen 往復・メニュー/フォーカス挙動が残る。 |
+| `rN8DH` macOS fullscreen | `bin/hoxay-cpui.rs`、`chrome/{shell,window_state}.rs`、#1014 | #1224 の fullscreen 往復は別 SHA。現候補で header hover reveal とフォーカスの提示が残る。 |
+| `aP21x` sidebar 閉・thread details | `chrome/{shell,right_panel}.rs`、#1015/#939 | sidebar close と panel 開閉の操作あり。Thread Details の実データ・状態は担当範囲で再受入。 |
+| `JoPwB` Source Control clean | `components/surfaces/code/git.rs`、#939/#1006/#1315 | `100` と Commit 表示は clean の実データ契約と矛盾。データ契約を優先し、原本の扱いは #1315 の決定待ち。 |
+| `nhwoS` ワークスペースメニュー | `chrome/sidebar.rs`、`components/overlays/menu.rs`、#1015/#1217 | #1214 で実シェルの5操作・対象・起動／閉鎖／フォーカス復帰をオフスクリーン検証。両 OS の表示比較、Copy/Focus の実操作が残る。 |
+| `hNwFL` デバイスメニュー | 同上、#1015/#1217 | Connect/Disconnect とハイライトをオフスクリーン検証。実機接続動作と明テーマ画像が残る。 |
+| `d8olD` タブメニュー | `chrome/shell.rs`、`components/overlays/menu.rs`、#1015/#1217 | 無効項目・移動方向・ハイライト・keyboard をオフスクリーン検証。端のタブと中間タブの実操作・画像が残る。 |
+| `CyyNH` ペインメニュー | 同上、#1015/#1217 | overlay 対象と開閉を観測。項目 variant・各操作・フォーカス復帰と実画面比較が残る。 |
+| `FO9PY` Agent hover | `chrome/sidebar.rs`、`components/feedback/agent_status.rs`、#1015/#1016 | overlay kind/target を観測。実 Agent 状態と hover の表示比較・ポインタ離脱が残る。 |
+| `hg349` デバイス追加 tooltip | `chrome/sidebar.rs`、`components/overlays/tooltip.rs`、#1015 | #1214 で遅延・描画対象・離脱をオフスクリーン検証。表示位置と明暗の両 OS 比較が残る。 |
+
+## Panel Library
+
+カード ID は Pen 上の表示コンテナ。受入はカード内の製品状態を対象とする。OS 所有メニューバー・タスクバーは native 動作として確認する。
+
+| 担当領域・実装経路 | Pen のカードと追加 case | 既存証跡から残る経路 |
+| --- | --- | --- |
+| Sidebar / #1015、`chrome/sidebar.rs` | `ZULkU` workspace、`j1vaeo` multi-machine、`T3Fwca` search、`TDAlN` Agents Dock | `rQn7x` 部分証跡。選択・検索空・長い行・Agent 状態・棚の展開と件数を実データで比較。 |
+| 右パネル / #1015/#939、`chrome/right_panel.rs`、`components/surfaces` | `Lhs2W` Source Control、`xByPQ` clean、`lF4Qu` agent details、`mfxVq` worktrees、`A1FYju` add surface | L1b の chrome と L4/L5 内容。実データ・保留/エラー・mutation/recovery は凍結解除後に照合。 |
+| Settings / #939/#1006、`components/overlays/settings_modal.rs`、`chrome/settings.rs` | `Q9ebUq` nav default、`VO9T1` search、`xNKjd` empty、`ZOKDT` General、`QhD0F` Appearance、`ursG9` Connections、`dNH6Z` Terminal、`DGAYX` Diagnostics、`CEmWf` About | 一部の入り口と既存 UI はあり。設定別の適用・再起動後復元・異常値・暗明を解禁後に確認。 |
+| Usage / #939/#1006、`components/surfaces/platform/usage.rs` | `j8y7c` Limits、`mCUUz` Usage & cost | fixture は staged。実 usage、読み込み・空・エラーと復帰、開閉操作を解禁後に確認。 |
+| Overlays / #1015/#937/#939、`chrome/{shell,sidebar}.rs`、`components/overlays`、`components/feedback` | `iw5OX` pane context、`PhKl7` palette query、`Q7NITx` expanded toast、`IOXwQ` collapsed、`N54dW` machine menu、`YLoTk` Thread Details | overlay 観測と toast story を活用。実イベント、状態変化、重なり順、Esc/Enter、独立画像判定を確認。Thread Details 内容は解禁後。 |
+| Dialogs / #1015/#937、`components/overlays/dialogs.rs`、`chrome/{shell,sidebar}.rs` | `kgUMF` Add machine、`Q8vkn` error、`zDUjU` Rename、`Jnxoh` Remove、`gPFkZ` Prompt agent、`EpmwH` Send text、`pYsme` Close workspace | close の製品シェル操作は確認あり。実 RPC 成否、取消、フォーカス、内容と画像をケース別に結合。 |
+| Canvas states / #1015/#938、`chrome/shell.rs`、`host/bridge.rs` | `J9mjh` Connecting、`k65IOH` Loading、`Sq6Iu` Stale、`W3yW1c` Disabled、`uYkNu` Error、`c4zTf` No workspaces、`XLzyL` No panes | 観測型に canvas 状態あり。実接続の遷移、再試行、入力復旧と提示画像が残る。 |
+| OS / #1014、`chrome/window_state.rs`、`vendor/cpui/src/platform` | `n7w8Zt` macOS menu、`g3eW4Y` Windows Alt、`u5BVp` caption、`Dhg47` OS matrix | #1224 と #1046 の別 SHA 証跡。現在の候補で実ウィンドウ、OS キー、caption、move/resize/DPI を検証。 |
+
+## 変数から部品と製品状態への対応
+
+92 変数の具体値とテーマ差は [Pen token audit](../../design/conformance/pen-token-audit.md) と `crates/ui-cpui/src/theme/tokens.rs` を照合する。寸法は [geometry audit](../../design/conformance/pen-geometry-audit.md) と製品実測を使う。色・文字・寸法・状態の対応は [Pen 正本対応表 §3–8](../../design/cpui/pen-canonical.md) に沿い、下表の部品単位で局所判定を付ける。
+
+| 領域 | 担当 | CPUI 経路 | 製品の受入 case |
+| --- | --- | --- | --- |
+| Actions | L2 / #931 | `components/actions; chrome/shell.rs` | 押下・keyboard・disabled・destructive と panel toggle |
+| Fields | L2 / #931 | `components/fields; components/overlays/settings_modal.rs` | 空・入力中・focus・disabled・popover とキーボード |
+| Identity | L1c / #1016、L2 / #935 | `components/feedback/agent_status.rs; theme/lucide.rs` | 実 Agent の glyph/status、暗明と非色ラベル |
+| Navigation | L1b / #1015、L3 / #937 | `components/nav; chrome/shell.rs; chrome/right_panel.rs` | active/hover、switch、長いラベル、overflow と reorder |
+| Lists and shelves | L1b / #1015、L3 / #937 | `chrome/sidebar.rs; components/nav` | 選択、機器状態、検索、棚の展開と実件数 |
+| Panes and canvas | L1b / #1015、L1d / #938 | `chrome/shell.rs; components/layout/pane_grid.rs; host/terminal.rs` | 焦点・hover・split・zoom・empty/error と本物の PTY |
+| OS chrome | L1a / #1014 | `bin/hoxay-cpui.rs; chrome/window_state.rs; vendor/cpui/src/platform` | OS 管理の caption/menu、fullscreen、hover reveal と復元 |
+| Menus and overlays | L1b / #1015、L3 / #937 | `chrome/sidebar.rs; chrome/shell.rs; components/overlays` | アンカー、範囲、遅延、項目状態、dismiss と focus 復帰 |
+| Feedback | L2 / #954、L3 / #937 | `components/feedback; chrome/shell.rs` | メッセージ、空、toast 展開・自動終了・再入 |
+| Dialogs | L3 / #937 | `components/overlays/dialogs.rs; chrome/shell.rs; chrome/sidebar.rs` | 確認、破壊操作、validation、取消、focus 復帰 |
+| Right panel data | L4 / #939、L5 / #1006 | `chrome/right_panel.rs; components/surfaces` | パネルと実 mutation・empty/error・同状態再表示 |
+| Settings | L4 / #939、L5 / #1006 | `chrome/settings.rs; components/overlays/settings_modal.rs` | nav 検索、各設定状態、保存、復元、OS 差 |
+
+Pen の reusable 定義100件の索引。variant 行には実際に定義された子 ID を記載する。Variant 値の全組み合わせを補完して数えない。
+
+| Pen ID | 部品 | 領域 | Variant 子の ID と状態 |
+| --- | --- | --- | --- |
+| `Crfp4` | Button | Actions | `l88xyE` variant=primary, size=sm<br>`tKy1g` variant=primary, size=xs<br>`gerJN` variant=primary, size=micro<br>`OvOq0` variant=secondary, size=sm<br>`pNUdA` variant=secondary, size=xs<br>`if4AH` variant=secondary, size=micro<br>`bjKM1` variant=outline, size=sm<br>`B5kM3E` variant=outline, size=xs<br>`K7RNGp` variant=outline, size=micro<br>`U7dJDO` variant=ghost, size=sm<br>`T6Lrzf` variant=ghost, size=xs<br>`sGg3B` variant=ghost, size=micro<br>`LhgQn` variant=ghost-muted, size=sm<br>`I1T80` variant=ghost-muted, size=xs<br>`a4Hi5v` variant=ghost-muted, size=micro<br>`wXh2g` variant=destructive, size=sm<br>`BIiyQ` variant=destructive, size=xs<br>`Y4rVh` variant=destructive, size=micro |
+| `oN5L3` | Icon Button | Actions | `o30Bls` size=sm, state=default<br>`V0GPqz` size=sm, state=hover<br>`v4juA` size=sm, state=disabled<br>`LGlxg` size=xs, state=default<br>`r1WNUT` size=xs, state=hover<br>`T1A7y4` size=xs, state=disabled<br>`oNgGf` size=micro, state=default<br>`D09JD` size=micro, state=hover<br>`SiIlz` size=micro, state=disabled |
+| `H25yR` | Switch | Actions | `MsDvt` size=default, state=on<br>`x2Jro3` size=default, state=off<br>`cbQga` size=default, state=disabled<br>`rYCFn` size=sm, state=on<br>`L4d3lF` size=sm, state=off<br>`mRVEF` size=sm, state=disabled |
+| `XNiM9` | Segmented Item | Actions | `X2rGfW` state=default<br>`XRtRM` state=active<br>`dETJf` state=disabled |
+| `e8gUpQ` | Panel Control | Actions | `XWcl9` control=thread, state=default<br>`PK8af` control=thread, state=hover<br>`LpGF9` control=thread, state=active<br>`Pn9Qi` control=panel, state=default<br>`y1L9Eo` control=panel, state=hover<br>`Sp3dO` control=panel, state=active |
+| `Q0n6Z` | Kbd | Fields | `y1JYJM` variant=default<br>`wYCHF` variant=outline |
+| `UiiLt` | Input | Fields | `A2j2y` size=default, state=empty<br>`Q0GFZ` size=default, state=filled<br>`XCiaW` size=default, state=focus<br>`tMv7a` size=default, state=disabled<br>`nlDux` size=compact, state=empty<br>`ezsUi` size=compact, state=filled<br>`ZyHyB` size=compact, state=focus<br>`n6XTK` size=compact, state=disabled<br>`xg1cy` size=sm, state=empty<br>`V7gUFG` size=sm, state=filled<br>`AL46N` size=sm, state=focus<br>`uY38L` size=sm, state=disabled |
+| `LPkPq` | Select Trigger | Fields | `q2B7V6` state=default<br>`h99SAZ` state=open<br>`ohgil` state=disabled |
+| `GaLV0` | Textarea | Fields | `ZX319` state=empty<br>`L3NOr` state=filled<br>`OGrAT` state=focus |
+| `aiycQ` | Search Field | Fields | `JO3j9` state=empty<br>`qUAb3` state=filled<br>`R2JUw9` state=focus |
+| `DxM1U` | Status Badge | Identity | `gpTDL` status=ok, size=sm<br>`P2yQz` status=ok, size=default<br>`D1d1dC` status=info, size=sm<br>`FD8Cj` status=info, size=default<br>`cYr1P` status=warning, size=sm<br>`xcAGS` status=warning, size=default<br>`U0773c` status=error, size=sm<br>`uDlPW` status=error, size=default<br>`G7BTf6` status=neutral, size=sm<br>`O3L9g` status=neutral, size=default |
+| `Y4HkNH` | Status Text | Identity | `JHlHu` status=idle<br>`m69q05` status=working<br>`RYbDa` status=done<br>`DjFSz` status=blocked<br>`Im7JU` status=unknown |
+| `ae895` | Agent Icon | Identity | `C8dUQ` kind=claude<br>`IT6uW` kind=codex<br>`oXvi6` kind=generic |
+| `xTBxW` | AgentGlyph | Identity | `RaKLs` size=md, status=idle<br>`U1MRd` size=md, status=working<br>`coKTG` size=md, status=done<br>`JWEM0` size=md, status=blocked<br>`J3Dp1` size=md, status=unknown<br>`Tcty0` size=sm, status=idle<br>`jNPo3` size=sm, status=working<br>`qpZ94` size=sm, status=done<br>`mtuid` size=sm, status=blocked<br>`C8DO9` size=sm, status=unknown |
+| `DW6aa` | Agent Status Badge | Identity | `FhHV1` status=working<br>`y29tMY` status=blocked<br>`Yrq8z` status=done<br>`Z7YAO` status=idle<br>`j65yup` status=unknown |
+| `pQCaL` | AgentGlyph · md | Identity | — |
+| `cyPtS` | AgentGlyph · sm | Identity | — |
+| `qFaAN` | Tab | Navigation | `WAF3x` state=active, hover=rest<br>`wwCrr` state=inactive, hover=rest<br>`PX3Sc` state=active, hover=hover<br>`K5csw` state=inactive, hover=hover |
+| `gPOdF` | Panel Tab | Navigation | `roFFx` state=active, hover=rest<br>`M8z1C9` state=inactive, hover=rest<br>`rIVoG` state=active, hover=hover<br>`N9Lv8` state=inactive, hover=hover |
+| `lQR6N` | Tab Icon | Navigation | `h60OJi` kind=terminal, panes=single<br>`I4gYkn` kind=terminal, panes=double<br>`A9f6e` kind=terminal, panes=triple<br>`Dzgmn` kind=agent, panes=single<br>`ssqSk` kind=agent, panes=double<br>`Kr4xK` kind=agent, panes=triple |
+| `Mesd1` | Breadcrumb | Navigation | — |
+| `oXyGA` | Panel Tab Bar | Navigation | — |
+| `QNJRq` | Workspace Header | Navigation | — |
+| `KGigE` | Workspace Row | Lists and shelves | `ujBJW` state=default, inset=flat<br>`r9ttc` state=default, inset=folder<br>`paRcF` state=hover, inset=flat<br>`F4vIG` state=hover, inset=folder<br>`uGgRo` state=active, inset=flat<br>`q4pUGd` state=active, inset=folder |
+| `upFke` | Machine Folder Header | Lists and shelves | `TfaSM` status=online, collapsed=false<br>`Blk5R` status=online, collapsed=true<br>`TPnae` status=offline, collapsed=false<br>`BR11G` status=offline, collapsed=true |
+| `WSxli` | Agent Row | Lists and shelves | `Mre9G` state=default<br>`JNGR0` state=hover<br>`a9anlI` state=active |
+| `fs2Wu` | Shelf Header | Lists and shelves | `B7wz7` tone=muted, expanded=true<br>`UI81O` tone=muted, expanded=false<br>`Vhfyh` tone=attention, expanded=true<br>`ZCIgI` tone=attention, expanded=false |
+| `ESIWs` | Sidebar Header | Lists and shelves | `ejsqF` platform=macos-windowed<br>`Q5WZp6` platform=macos-fullscreen, reveal=hidden<br>`tEm92` platform=macos-fullscreen, reveal=hover<br>`D71fV` platform=windows-wco<br>`kgoP6` platform=windows-fullscreen, reveal=hidden<br>`VnYV0` platform=windows-fullscreen, reveal=hover |
+| `pUQkZ` | Sidebar Search Row | Lists and shelves | `p51uk` state=empty<br>`WV9TY` state=filled<br>`Hd8x8` state=focus |
+| `l82vJ1` | Agents Dock | Lists and shelves | `k9sWa` state=full<br>`ofJuy` state=attention<br>`Drf8K` state=working |
+| `r7BCX` | Sidebar Footer | Lists and shelves | — |
+| `g9rctj` | Workspace Sidebar | Lists and shelves | — |
+| `pQi4d` | Workspace Sidebar · Multi-machine | Lists and shelves | — |
+| `Wf65n` | Workspace Sidebar · Search | Lists and shelves | — |
+| `Q4slM` | Pane | Panes and canvas | `J9Fbf` focus=focused<br>`Q3EYG` focus=unfocused<br>`jGPiG` focus=hover |
+| `Q9w4i` | Pane Controls | Panes and canvas | — |
+| `VkInI` | Pane Grid | Panes and canvas | `LwkAH` layout=single<br>`yunMG` layout=split-right<br>`ajDLi` layout=split-down<br>`WSgXK` layout=three<br>`GE7sC` layout=zoomed |
+| `E4vnOh` | Canvas · Connecting | Panes and canvas | — |
+| `NE7Mo` | Canvas · Loading | Panes and canvas | — |
+| `f7u4Yw` | Canvas · Stale | Panes and canvas | — |
+| `wzc71` | Canvas · Disabled | Panes and canvas | — |
+| `U9Fopu` | Canvas · Error | Panes and canvas | — |
+| `bDP6H` | Canvas · No workspaces | Panes and canvas | — |
+| `o6MfXy` | Canvas · No panes | Panes and canvas | — |
+| `VuvfQ` | Traffic Lights | OS chrome | `VpGk3` state=active<br>`nHZcR` state=inactive |
+| `wcOq9` | Caption Buttons | OS chrome | `u0OVhP` state=windowed<br>`shO9k` state=maximized |
+| `s54V8w` | System Menu Item | OS chrome | `mftCP` state=default<br>`aILUw` state=highlighted<br>`JaPp3` state=disabled |
+| `T5Iqn` | System Menu | OS chrome | `oXjSm` menu=app<br>`BJ8BJ` menu=file<br>`FWaaK` menu=edit<br>`W1L6zg` menu=view<br>`w0z40l` menu=window<br>`l9KqlC` menu=help |
+| `IAByr` | System Menu Bar | OS chrome | `Rz10U` open=none<br>`NJFzl` open=app<br>`bjSb8` open=file<br>`U1cQr` open=edit<br>`dPzct` open=view<br>`Hvofr` open=window<br>`KmJ4E` open=help |
+| `m3Il7J` | Windows Menu Bar (Alt) | OS chrome | — |
+| `l2fYy` | Windows Taskbar | OS chrome | — |
+| `L7zyv` | Command Item | Menus and overlays | `SNCGQ` state=default, trailing=none<br>`ekade` state=default, trailing=shortcut<br>`xtWRL` state=default, trailing=drill-in<br>`II9Zi` state=highlighted, trailing=none<br>`fcqPg` state=highlighted, trailing=shortcut<br>`oVeZC` state=highlighted, trailing=drill-in |
+| `yHkZz` | Command Palette | Menus and overlays | `PDomE` state=default<br>`iY5Ru` state=query<br>`LrR8O` state=empty |
+| `NVin4` | Context Menu Item | Menus and overlays | `TeGfa` state=rest<br>`DjB75` state=highlighted<br>`j0rqH` state=disabled<br>`o22bB` state=destructive |
+| `caKhI` | Tooltip | Menus and overlays | — |
+| `HC7QF` | Machine Context Menu | Menus and overlays | — |
+| `Sno6l` | Workspace Context Menu | Menus and overlays | — |
+| `mN2PG` | Tab Context Menu | Menus and overlays | — |
+| `ijNkL` | Pane Context Menu | Menus and overlays | — |
+| `sokjy` | Agent Hover Card | Menus and overlays | — |
+| `h9AjQ` | Machine Row · Menu open | Menus and overlays | — |
+| `R4K01` | Pane Context Card | Menus and overlays | — |
+| `kQF1X` | Alert | Feedback | `T1qxTg` variant=error<br>`nM8op` variant=warning<br>`gY6zS` variant=info<br>`ZNWoz` variant=success |
+| `F3SyQ` | Toast | Feedback | `w8mwcY` type=attention-blocked<br>`VjgpD` type=attention-done<br>`mSLVc` type=warning<br>`o5wJn` type=success<br>`j2wR5D` type=info<br>`meNRF` type=error |
+| `ofgIW` | Surface Empty | Feedback | — |
+| `tUMGX` | Empty · compact | Feedback | — |
+| `aiOPH` | Toast Viewport · Expanded | Feedback | — |
+| `hu2Do` | Toast Viewport · Collapsed | Feedback | — |
+| `FHl55` | Dialog Footer | Dialogs | `XVsYp` confirm=default<br>`BfUo5` confirm=destructive |
+| `xHNsN` | Dialog Header | Dialogs | — |
+| `LJBnw` | Dialog · Add machine | Dialogs | — |
+| `BcyQI` | Dialog · Add machine · Error | Dialogs | — |
+| `duTKS` | Dialog · Rename machine | Dialogs | — |
+| `sDw3R` | Dialog · Remove machine | Dialogs | — |
+| `J3UoT` | Dialog · Prompt agent | Dialogs | — |
+| `q3mCO` | Dialog · Send text | Dialogs | — |
+| `urkvS` | Dialog · Close workspace | Dialogs | — |
+| `qLI0y` | File Row | Right panel data | `gX2nn` state=default, action=stage<br>`eV39s` state=default, action=unstage<br>`r3A6DI` state=default, action=none<br>`EmNCa` state=hover, action=stage<br>`q9oVuW` state=hover, action=unstage<br>`Zfouu` state=hover, action=none<br>`KyJ0m` state=selected, action=stage<br>`IEcWh` state=selected, action=unstage<br>`UKHhg` state=selected, action=none |
+| `ahr0R` | Thread Details | Right panel data | `kSzKl` density=full<br>`r3zOvf` density=compact<br>`CTGL7` density=essential |
+| `nSuoT` | Worktree Row | Right panel data | — |
+| `CiuQy` | Details Field | Right panel data | — |
+| `zGpFe` | Right Panel · Source Control | Right panel data | — |
+| `Y4kEX5` | Right Panel · Source Control · Clean | Right panel data | — |
+| `HTwOL` | Right Panel · Agent details | Right panel data | — |
+| `wRF4T` | Right Panel · Worktrees | Right panel data | — |
+| `ZUbBo` | Right Panel · Add surface | Right panel data | — |
+| `ZPi91` | Settings Nav Item | Settings | `A7Eop` state=default<br>`tmBtw` state=active |
+| `ytBss` | Settings Row | Settings | `SnXWK` control=switch-on<br>`aENdV` control=switch-off<br>`vzwoR` control=select<br>`E1lasV` control=input<br>`CKfGt` control=button<br>`yj90I` control=value<br>`pi1PI` control=badge<br>`LbvWE` control=machine |
+| `JkqSr` | Theme Tile | Settings | `rSkBG` mode=system, selected=true<br>`PSavj` mode=system, selected=false<br>`w0k6A` mode=light, selected=true<br>`fcHTC` mode=light, selected=false<br>`XBmOw` mode=dark, selected=true<br>`v1rvNz` mode=dark, selected=false |
+| `Fn2dM` | Settings Content Header | Settings | — |
+| `A61AeL` | Settings Section Header | Settings | — |
+| `ESAZ4` | Settings Nav · Default | Settings | — |
+| `dbxRs` | Settings Nav · Search | Settings | — |
+| `MOHJ2` | Settings Nav · Empty | Settings | — |
+| `zVf1F` | Settings · General | Settings | — |
+| `Bu2MQ` | Settings · Appearance | Settings | — |
+| `R6oW2s` | Settings · Connections | Settings | — |
+| `HXZfC` | Settings · Terminal | Settings | — |
+| `kcOBQ` | Settings · Diagnostics | Settings | — |
+| `w1qQS` | Settings · About | Settings | — |
+
+## 製品機能と移植状況
+
+[製品機能台帳](../capabilities.json) の72件を列挙する。うち2件は herdr の責務として適用外。製品機能台帳のシナリオ欄は再利用する検証の入口で、Web/GPUI 専用の経路も含む。CPUI 移植欄は既存の [移植台帳](../ledger/port.json) の状態。44件すべての現行比較状態は `pending` で、実製品の Pen 受入はフレーム・状態ごとに別途必要。未対応行の経路は調査起点を示す。
+
+| 機能 ID | 対象層 / 依存 | 製品実装の所在・調査起点 | シナリオ | CPUI 移植台帳 |
+| --- | --- | --- | --- | --- |
+| `protocol.codec` | L0/L1d | `crates/protocol-codec; crates/herdr-bridge` | `shared/protocol.test.ts`<br>`server/client/link.test.ts`<br>`shared/protocolWasm.test.ts` | 対応行なし |
+| `protocol.attach-codec` | L0/L1d | `crates/protocol-codec; crates/herdr-bridge` | `server/client/link.test.ts` | 対応行なし |
+| `bridge.connect` | L0/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/bridge/guard.test.ts` | 対応行なし |
+| `bridge.snapshot-stream` | L0/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/herdr/client.test.ts` | 対応行なし |
+| `bridge.reconnect-draft` | L0/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `docs/design/conformance/verification.md` | 対応行なし |
+| `bridge.machines` | L1d/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/machine/registry.test.ts`<br>`server/machine/manager.test.ts` | 対応行なし |
+| `bridge.ssh-transport` | L1d/L5 | `crates/ui-cpui/src/host/bridge.rs; crates/herdr-bridge` | `server/machine/manager.test.ts` | 対応行なし |
+| `bridge.plugin-boundary` | L0/L5 | `crates/herdr-bridge; crates/ui-cpui/src/host/bridge.rs` | `server/plugins/host.test.ts`<br>`server/machine/registry.test.ts`<br>`shared/protocol.test.ts`<br>`src/shell/plugins/code/projectScripts.test.ts` | 対応行なし |
+| `workspace.ops` | L1b/L5 | `crates/ui-cpui/src/chrome/sidebar.rs; crates/ui-cpui/src/host/bridge.rs` | `src/lib/model/workspace.test.ts` | 対応行なし |
+| `tab.ops` | L1b/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `src/lib/list/reorder.test.ts`<br>`docs/design/conformance/verification.md` | 対応行なし |
+| `pane.ops` | L1b/L1d/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `src/lib/pane/order.test.ts`<br>`src/lib/list/reorder.test.ts` | 対応行なし |
+| `pane.message` | L1b/L1d/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `docs/design/conformance/verification.md` | 対応行なし |
+| `pane.links` | L1b/L1d/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `shared/protocol.test.ts`<br>`crates/herdr-ui/tests/pane/terminal.rs`<br>`crates/ui-cpui/tests/terminal_live.rs` | 対応行なし |
+| `pane.process-info` | L1b/L1d/L5 | `crates/ui-cpui/src/chrome/shell.rs; crates/ui-cpui/src/host/bridge.rs` | `src/components/dialogs/PaneDetailsDialog.tsx` | 対応行なし |
+| `worktree.ops` | L4/L5 | `crates/ui-cpui/src/chrome/right_panel.rs` | `src/shell/git/worktrees.test.ts` | 対応行なし |
+| `agent.ops` | L1b/L5 | `crates/ui-cpui/src/chrome/sidebar.rs; crates/state-projections` | `src/shell/agents/logic.test.ts` | 対応行なし |
+| `agent.projection` | L1b/L5 | `crates/ui-cpui/src/chrome/sidebar.rs; crates/state-projections` | `src/shell/agents/logic.test.ts`<br>`src/lib/model/workspace.test.ts`<br>`src/shell/bridge/view.test.ts`<br>`harness/scenarios/projection/` | 対応行なし |
+| `inbox.organize` | L1b/L5 | `crates/ui-cpui/src/plugins/agent/inbox.rs` | `src/shell/agents/logic.test.ts` | `ported` |
+| `attention.notices` | L1b/L5 | `crates/ui-cpui/src/components/feedback/notice_toasts.rs`<br>`crates/ui-cpui/src/components/feedback/toast.rs`<br>`crates/state-projections/src/notices.rs` | `src/shell/notifications/attention.test.ts` | `ported` |
+| `git.surface` | L4/L5 | `crates/ui-cpui/src/plugins/code/git.rs`<br>`crates/ui-cpui/src/components/surfaces/code/git.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/code/git.test.ts`<br>`server/plugins/host.test.ts` | `ported` |
+| `projects.registry` | L4/L5 | `crates/ui-cpui/src/plugins/code/projects.rs`<br>`crates/ui-cpui/src/components/surfaces/code/projects.rs`<br>`crates/ui-cpui/src/components/fields/input.rs` | `src/shell/plugins/code/projects.test.ts` | `ported` |
+| `projects.scripts` | L4/L5 | `crates/ui-cpui/src/plugins/code/project_scripts.rs`<br>`crates/ui-cpui/src/components/surfaces/code/project_scripts_surface.rs`<br>`crates/ui-cpui/src/components/layout/surface.rs` | `src/shell/plugins/code/projectScripts.test.ts` | `ported` |
+| `checkpoints.surface` | L4/L5 | `crates/ui-cpui/src/plugins/activity/checkpoints.rs`<br>`crates/ui-cpui/src/components/surfaces/activity/checkpoints.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/activity/checkpoints.test.ts` | `ported` |
+| `automations.surface` | L4/L5 | `crates/ui-cpui/src/plugins/activity/automations.rs`<br>`crates/ui-cpui/src/components/surfaces/activity/automations.rs`<br>`crates/ui-cpui/src/components/actions/button.rs` | `src/shell/plugins/activity/automations.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `conversations.surface` | L4/L5 | `crates/ui-cpui/src/plugins/agent/conversations.rs`<br>`crates/ui-cpui/src/components/surfaces/agent/conversations.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/agent/conversations.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `usage.surface` | L4/L5 | `crates/ui-cpui/src/components/surfaces/platform/usage.rs`<br>`crates/ui-cpui/src/plugins/platform/usage.rs`<br>`crates/ui-cpui/src/components/layout/surface.rs` | `src/shell/plugins/platform/usage.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `artifacts.surface` | L4/L5 | `crates/ui-cpui/src/plugins/activity/artifacts.rs`<br>`crates/ui-cpui/src/components/surfaces/activity/artifacts.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/activity/artifacts.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `handoffs.surface` | L4/L5 | `crates/ui-cpui/src/plugins/agent/handoffs.rs`<br>`crates/ui-cpui/src/components/surfaces/agent/handoffs.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/agent/handoffs.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `controls.surface` | L4/L5 | `crates/ui-cpui/src/plugins/agent/controls.rs`<br>`crates/ui-cpui/src/components/surfaces/agent/controls.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/agent/controls.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `textgen.surface` | L4/L5 | `crates/ui-cpui/src/plugins/platform/textgen.rs`<br>`crates/ui-cpui/src/components/surfaces/platform/textgen.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/platform/textgen.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `secrets.surface` | L4/L5 | `crates/ui-cpui/src/plugins/platform/secrets.rs`<br>`crates/ui-cpui/src/components/surfaces/platform/secrets.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/platform/secrets.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `machines.surface` | L4/L5 | `crates/ui-cpui/src/plugins/platform/machines.rs`<br>`crates/ui-cpui/src/components/surfaces/platform/machines.rs` | `src/shell/plugins/platform/machines.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `mcp.surface` | L4/L5 | `crates/ui-cpui/src/plugins/platform/mcp.rs`<br>`crates/ui-cpui/src/components/surfaces/platform/mcp.rs` | `src/shell/plugins/platform/mcp.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+| `terminal.engine` | L1c/L1d | `crates/ui-cpui/src/host/terminal.rs; crates/terminal-core` | `shared/ghostty/engine.test.ts`<br>`src/lib/ghostty/session.test.ts` | 対応行なし |
+| `terminal.scene` | L1c/L1d | `crates/ui-cpui/src/terminal/painter.rs`<br>`crates/ui-cpui/src/terminal/style.rs`<br>`crates/ui-cpui/src/terminal/metrics.rs` | `src/lib/ghostty/canvas/scene.ts`<br>`crates/terminal-render/tests/scene.rs`<br>`harness/scenarios/terminal/scene/render.json`<br>`harness/scenarios/terminal/selection/scene-fx.json` | `ported` |
+| `terminal.input` | L1c/L1d | `crates/ui-cpui/src/terminal/input.rs` | `src/lib/ghostty/input/policy.test.ts`<br>`src/lib/ghostty/input/keys.test.ts`<br>`crates/terminal-input/tests.rs`<br>`harness/scenarios/terminal/input-policy.json`<br>`src/lib/ghostty/input/vt/wasm.test.ts` | `ported` |
+| `terminal.surface` | L1c/L1d | `crates/ui-cpui/src/terminal/surface.rs`<br>`crates/ui-cpui/src/terminal/canvas.rs` | `src/lib/ghostty/canvas/surfaceCore.ts`<br>`src/lib/ghostty/canvas/surfaceCore.test.ts`<br>`crates/terminal-surface/tests.rs`<br>`harness/scenarios/terminal/surface.json`<br>`harness/scenarios/terminal/surface-fresh.json`<br>`harness/scenarios/terminal/selection/surface-fx.json` | `ported` |
+| `terminal.attach` | L1c/L1d | `crates/ui-cpui/src/terminal/attach.rs`<br>`crates/ui-cpui/src/terminal/surface.rs` | `server/client/link.test.ts`<br>`src/lib/ghostty/session.test.ts`<br>`harness/scenarios/bridge/`<br>`src/lib/desktop/activity.test.ts` | `ported` |
+| `terminal.render` | L1c/L1d | `crates/ui-cpui/src/terminal/painter.rs`<br>`crates/ui-cpui/src/terminal/canvas.rs`<br>`crates/ui-cpui/src/terminal/images.rs` | `src/lib/ghostty/session.test.ts`<br>`shared/ghostty/engine.test.ts` | `ported` |
+| `terminal.input-keys` | L1c/L1d | `crates/ui-cpui/src/terminal/input.rs`<br>`crates/ui-cpui/src/terminal/surface.rs` | `src/lib/ghostty/session.test.ts`<br>`src/lib/ghostty/input/keys.test.ts`<br>`src/lib/ghostty/input/policy.test.ts` | `ported` |
+| `terminal.input-ime` | L1c/L1d | `crates/ui-cpui/src/terminal/surface.rs`<br>`crates/ui-cpui/src/terminal/attach.rs`<br>`crates/ui-cpui/src/host/terminal.rs` | `src/lib/ghostty/input/policy.test.ts`<br>`scripts/verify2/terminal-input.ts`<br>`docs/design/conformance/verification.md` | `ported` |
+| `terminal.mouse` | L1c/L1d | `crates/ui-cpui/src/terminal/input.rs`<br>`crates/ui-cpui/src/terminal/surface.rs`<br>`crates/ui-cpui/src/terminal/attach.rs` | `src/lib/ghostty/session.test.ts`<br>`src/lib/ghostty/input/policy.test.ts`<br>`server/client/link.test.ts` | `ported` |
+| `terminal.focus-report` | L1c/L1d | `crates/ui-cpui/src/terminal/surface.rs` | `src/lib/ghostty/input/policy.test.ts` | `ported` |
+| `terminal.clipboard` | L1c/L1d | `crates/ui-cpui/src/terminal/surface.rs`<br>`crates/ui-cpui/src/terminal/attach.rs` | `src/lib/ghostty/session.test.ts` | `ported` |
+| `terminal.resize-authority` | L1c/L1d | `crates/ui-cpui/src/terminal/attach.rs`<br>`crates/ui-cpui/src/terminal/surface.rs` | `docs/adr/ADR-0010.md`<br>`issue:214` | `ported` |
+| `terminal.mirror` | L1c/L1d | `crates/ui-cpui/src/host/terminal.rs; crates/terminal-core` | `AGENTS.md` | `not-started` |
+| `terminal.scheduling` | L1c/L1d | `crates/ui-cpui/src/terminal/surface.rs`<br>`crates/ui-cpui/src/terminal/attach.rs`<br>`crates/ui-cpui/src/terminal/canvas.rs` | `scripts/bench/perf-terminal.ts`<br>`issue:213` | `ported` |
+| `ui.sidebar` | L1b/L1c/L3 | `crates/ui-cpui/src/components/nav/workspace_sidebar.rs`<br>`crates/ui-cpui/src/components/feedback/agent_status.rs`<br>`crates/ui-cpui/src/components/actions/show_more.rs` | `docs/design/conformance/verification.md`<br>`scripts/evidence/capture.ts` | `ported` |
+| `ui.tabstrip` | L1b/L1c/L3 | `crates/ui-cpui/src/components/nav/tab_strip.rs` | `docs/design/conformance/verification.md`<br>`src/lib/list/reorder.test.ts` | `ported` |
+| `ui.panegrid` | L1b/L1c/L3 | `crates/ui-cpui/src/components/layout/pane_grid.rs`<br>`crates/state-projections/src/lib.rs` | `src/lib/pane/order.test.ts`<br>`src/lib/list/reorder.test.ts`<br>`src/lib/pane/canvas.test.ts`<br>`crates/state-projections/tests/canvas.rs`<br>`harness/scenarios/projection/canvas.json`<br>`docs/design/conformance/verification.md` | `ported` |
+| `ui.command-palette` | L1b/L1c/L3 | `crates/ui-cpui/src/components/overlays/command_menu.rs` | `src/shell/nav/goto.test.ts` | `ported` |
+| `ui.dialogs` | L1b/L1c/L3 | `crates/ui-cpui/src/components/overlays/dialogs.rs`<br>`crates/ui-cpui/src/components/layout/theme_tiles.rs` | `docs/design/conformance/verification.md` | `ported` |
+| `ui.theme-tokens` | L1b/L1c/L3 | `crates/ui-cpui/src/theme/tokens.rs` | `src/lib/prefs/settings.test.ts`<br>`docs/design/conformance/verification.md` | `ported` |
+| `ui.shortcuts` | L1b/L1c/L3 | `crates/ui-cpui/src/chrome/shortcuts.rs` | `src/lib/ghostty/input/policy.test.ts` | `ported` |
+| `ui.motion-a11y` | L1b/L1c/L3 | `crates/ui-cpui/src/theme/motion_a11y.rs` | `docs/design/conformance/verification.md` | `ported` |
+| `ui.icons` | L1b/L1c/L3 | `crates/ui-cpui/src/chrome; crates/ui-cpui/src/components` | `docs/design/conformance/verification.md` | `ported` |
+| `os.window-chrome` | L1a/L1c | `crates/ui-cpui/src/chrome/window_state.rs` | `docs/design/conformance/verification.md` | `ported` |
+| `os.native-theme` | L1a/L1c | `crates/ui-cpui/src/bin/hoxay-cpui.rs; vendor/cpui/src/platform` | `server/ghostty/theme.test.ts` | 対応行なし |
+| `os.diagnostics` | L1a/L1c | `crates/ui-cpui/src/bin/hoxay-cpui.rs; vendor/cpui/src/platform` | 要ケース定義 | 対応行なし |
+| `os.app-lifecycle` | L1a/L1c | `crates/ui-cpui/src/bin/hoxay-cpui.rs; vendor/cpui/src/platform` | `docs/development.md` | 対応行なし |
+| `settings.general` | L4/L5 | `crates/ui-cpui/src/chrome/settings.rs`<br>`crates/ui-cpui/src/components/overlays/settings_modal.rs` | `src/lib/prefs/settings.test.ts` | `ported` |
+| `settings.terminal` | L4/L5 | `crates/ui-cpui/src/chrome/settings.rs`<br>`crates/ui-cpui/src/components/overlays/settings_modal.rs` | `src/lib/prefs/settings.test.ts`<br>`src/lib/clipboard/selection.test.ts`<br>`src/lib/ghostty/canvas/surfaceCore.test.ts` | `ported` |
+| `settings.launch-login` | L4/L5 | `crates/ui-cpui/src/chrome/settings.rs`<br>`crates/ui-cpui/src/components/overlays/settings_modal.rs` | 要ケース定義 | `ported` |
+| `dist.packaging` | L5 | `scripts/build/native.ts; scripts/verify` | `issue:146` | 対応行なし |
+| `dist.pc-setup` | L5 | `scripts/build/native.ts; scripts/verify` | `docs/development.md`<br>`issue:146` | 対応行なし |
+| `planned.issues-pr` | L4/L5 | `crates/ui-cpui/src/components/surfaces/code/git.rs` | 要ケース定義 | 対応行なし |
+| `planned.usage` | L4/L5 | `crates/ui-cpui/src/components/surfaces/platform/usage.rs` | 要ケース定義 | 対応行なし |
+| `planned.agent-details` | L4/L5 | `crates/ui-cpui/src/chrome/right_panel.rs` | `src/shell/panels/rightPanelStore.test.ts` | 対応行なし |
+| `excluded.thread-lifecycle` | 適用外 | herdr が所有 | — | ADR の製品境界 |
+| `excluded.provider-execution` | 適用外 | herdr が所有 | — | ADR の製品境界 |
+| `ui.goto-picker` | L1b/L1c/L3 | `crates/ui-cpui/src/components/goto/picker.rs` | `src/shell/nav/goto.test.ts`<br>`crates/state-projections/tests/goto.rs`<br>`harness/scenarios/projection/goto.json`<br>`harness/ui/scenarios/shell/goto/picker.json` | `ported` |
+| `sessions.surface` | L4/L5 | `crates/ui-cpui/src/plugins/agent/sessions.rs`<br>`crates/ui-cpui/src/components/surfaces/agent/sessions.rs`<br>`crates/ui-cpui/src/components/mod.rs` | `src/shell/plugins/agent/sessions.test.ts`<br>`src/shell/panels/rightPanelStore.test.ts` | `ported` |
+
+## Pen にフルフレームがない製品検証
+
+| 契約 | 用いる既存証跡・担当 | 統合候補に必要な証跡 |
+| --- | --- | --- |
+| #640/#1250 の実作業 | [製品検証シナリオ](../../design/conformance/verification.md)、[#1250](https://github.com/rebuildup/hoxay/issues/1250) | windowed/maximized/fullscreen、明暗、狭幅、scroll、drag、reorder、hover/focus、keyboard、OS クリップボード、通常のデータ・空・異常・リカバリを合意した適用範囲で両 OS 実測。 |
+| herdr、PTY、plugin、設定の契約 | [契約一覧](../contracts/migration.status.json)、#938/#1006 | 実 PTY attach/mirror/input/IME/resize、RPC、失敗後の再試行、plugin capability/read/mutation、設定・ウィンドウ状態の再起動後復元。herdr の生存と入力非干渉、後片付け。 |
+| 性能・回収・復旧 | [性能契約](../../design/cpui/rendering-input.md)、#938/#1081/#1202 | macOS オフスクリーン旧候補のフレーム P95 と強制終了後 PTY 復旧を再利用。管理導入版で起動・提示中フレーム・リソース・複数負荷・障害復旧を同じ統合 SHA で計測する。 |
+| 管理導入と更新 | [distribution 契約](../contracts/distribution.md)、#1007/#1081/#1202 | macOS bundle と Windows CI の診断に加え、実機の通常導入、起動/更新/ロールバック、署名とバイナリ同一性。release→main は明示承認を要する。 |
