@@ -18,9 +18,7 @@
 //! remaining surfaces follow (per-surface store + step enum + props
 //! builder).
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
@@ -35,11 +33,8 @@ use crate::git::{
 };
 use crate::project_scripts::{
     classify_project_scripts_error, project_scripts_list_args, project_scripts_list_from_doc,
-    project_scripts_logs_args, project_scripts_results_args, project_scripts_run_args,
-    project_scripts_stop_args, projects_capability_from_doc, projects_list_args,
-    projects_list_from_doc, repo_ambiguous_repo_roots, script_logs_from_doc,
-    script_results_from_doc, script_run_result_from_doc, script_stop_from_doc,
-    ProjectScript, ProjectScriptsListResult, ProjectSummary, ProjectsCapability,
+    projects_list_args,
+    projects_list_from_doc, repo_ambiguous_repo_roots, script_run_result_from_doc, ProjectScript, ProjectScriptsListResult, ProjectSummary, ProjectsCapability,
     ProjectsCapabilityCache, ProjectsListResult, ScriptLogsResult, ScriptRun,
     PROJECTS_PLUGIN_ID,
 };
@@ -68,12 +63,10 @@ use crate::sessions::{
 };
 use crate::automations::{
     bad_output as automations_bad_output, automations_capability_from_doc,
-    automations_delete_args, automations_list_args, automations_list_from_doc,
-    automations_reconcile_args, automations_run_now_args, automations_runs_args,
-    automations_runs_from_doc, automations_set_enabled_args,
-    capability_ok as automations_capability_ok, classify_automations_error,
-    mutation_error_text, AutomationsCapabilityProbe, AutomationsDialog,
-    AutomationsMachineStatus, AutomationsRun, AutomationsRunsState, AutomationsStore,
+    automations_list_args, automations_list_from_doc,
+    automations_runs_args,
+    automations_runs_from_doc, capability_ok as automations_capability_ok, classify_automations_error,
+    AutomationsCapabilityProbe, AutomationsMachineStatus, AutomationsRun, AutomationsRunsState, AutomationsStore,
     AutomationsTask, AutomationsUnavailableReason, PendingAutomation, PendingAutomationKind,
     AUTOMATIONS_PLUGIN_ID, RUNS_LIMIT,
 };
@@ -81,9 +74,7 @@ use crate::conversations::{
     capability_from_doc as conversations_capability_from_doc,
     capability_ok as conversations_capability_ok, classify_conversations_error,
     error_text as conversations_error_text,
-    history_args, history_from_doc, index_from_doc, index_notice_text, search_args,
-    search_from_doc, sessions_args, sessions_from_doc, show_args, show_from_doc,
-    show_ref as model_show_ref, ConversationsDialog, ConversationsEvent,
+    sessions_args, sessions_from_doc, show_ref as model_show_ref, ConversationsEvent,
     ConversationsMachineStatus, ConversationsSearchResult, ConversationsSession,
     ConversationsShowPage, ConversationsShowState, ConversationsStore, ReadOptions,
     ConversationsUnavailableReason, SessionHistory, CONVERSATIONS_PLUGIN_ID,
@@ -91,9 +82,7 @@ use crate::conversations::{
 };
 use crate::secrets::{
     capability_ok as secrets_capability_ok, classify_secrets_error,
-    error_text as secrets_error_text, secrets_capability_from_doc, secrets_inject_args,
-    secrets_inject_from_doc, secrets_resolve_args, secrets_resolve_from_doc, secrets_run_args,
-    supports as secrets_supports, SecretsCapability, SecretsCapabilityCache, SecretsError,
+    error_text as secrets_error_text, secrets_capability_from_doc, secrets_inject_from_doc, secrets_resolve_from_doc, supports as secrets_supports, SecretsCapability, SecretsCapabilityCache, SecretsError,
     SecretsInjectOptions,
     SecretsInjectResult, SecretsMachineStatus, SecretsReachability, SecretsResolveReport,
     SecretsStore, SecretsUnavailableReason, SECRETS_PLUGIN_ID,
@@ -543,7 +532,6 @@ pub struct SurfaceDataHost {
     card_inflight: HashSet<String>,
     /// `busyScript` — script names with a `scripts run` in flight,
     /// keyed `{scope}\n{project_id}\n{name}`.
-    card_script_busy: HashSet<String>,
     /// `pushNotice` queue — `runScript` outcomes.
     card_notices: Vec<AutomationsNotice>,
 }
@@ -2627,11 +2615,6 @@ impl SurfaceDataHost {
         }
     }
 
-    /// `busyScript` — a `scripts run` is in flight for this script.
-    pub fn card_script_busy(&self, machine: &str, project_id: &str, name: &str) -> bool {
-        self.card_script_busy
-            .contains(&format!("{machine}\n{project_id}\n{name}"))
-    }
 
     /// Drain queued `pushNotice` outcomes for the shell toast
     /// pipeline.
@@ -3084,31 +3067,7 @@ mod tests {
 
     const CONV_CONTRACT: &str = "herdr-plugins.conversations/v1";
 
-    fn conv_session_json() -> Value {
-        json!({
-            "key": "claude:sess-1",
-            "provider": "claude",
-            "provider_status": "supported",
-            "session_id": "sess-1",
-            "cwd": "/repo/proj",
-            "status": "ok",
-            "error": null,
-            "identity": { "pane_id": "w1:p1" },
-            "live": null,
-            "stale": false,
-            "stale_reason": null,
-            "event_count": 2,
-            "last_event_at": "2026-01-01T00:00:05.000Z",
-            "transcript_present": true,
-        })
-    }
 
-    fn conv_sessions_doc() -> Value {
-        json!({
-            "contract": CONV_CONTRACT,
-            "sessions": [conv_session_json()],
-        })
-    }
 
 
 
