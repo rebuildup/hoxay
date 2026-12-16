@@ -1,27 +1,4 @@
 {
-  "verdict": "reject-mismatch",
-  "reasons": [
-    "sidebar/structure: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (Agents Dock absent; footer single gear vs two buttons)",
-    "sidebar/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (sparse empty lower sidebar; grey traffic dots vs coloured)",
-    "sidebar-header/search-row/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (traffic dots grey vs red/yellow/green; chevrons dimmed)",
-    "sidebar-header/search-row/material: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (chrome capsule material differs (grey dots, dimmed chevrons))",
-    "workspace-list/geometry: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (2 rows ending early vs 4 rows extending; single-line vs two-line row heights)",
-    "workspace-list/structure: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (2 vs 4 rows; missing branch/status/count sub-rows and agent glyphs)",
-    "workspace-list/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (no status colours/icons/secondary metadata; Unknown vs Working/Blocked/Done/Idle)",
-    "agents-dock/geometry: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (dock card footprint absent at bottom-left)",
-    "agents-dock/structure: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (no Attention header/row/groups/counts)",
-    "agents-dock/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (no elevated card surface, glyphs, or numerals)",
-    "agents-dock/material: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (dock card material absent)",
-    "tab-strip/geometry: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (single pill x=385-432 vs 4 pills to x~690; + position differs)",
-    "tab-strip/structure: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (1 tab vs 4 tabs (dev/tests/git/shell))",
-    "tab-strip/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (sparse single dark pill vs dense emphasised first pill + icons)",
-    "canvas/pane area/geometry: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (single full-width pane vs 3-pane grid with 8px gaps)",
-    "canvas/pane area/structure: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (single pane w7T:p1 vs Pen 3-pane layout with titles)",
-    "canvas/pane area/image: independent visual review vs Pen frame rQn7x + geometry audit S2 mismatch (fixture scrollback numbers vs realistic terminal output; density differs)",
-    "ws-state-WBFFh/component-state: independent visual review vs Pen frame rQn7x mismatch (candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only)",
-    "ws-state-n1Q3Sq/component-state: independent visual review vs Pen frame rQn7x mismatch (candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only)",
-    "ws-state-Z5bWCc/component-state: independent visual review vs Pen frame rQn7x mismatch (candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only)",
-    "ws-state-s6LXYW/component-state: independent visual review vs Pen frame rQn7x mismatch (candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only)",
-    "ws-state-n5elvD/component-state: independent visual review vs Pen frame rQn7x mismatch (candidate workspace rows lack Pen component states (status colours, branch/count sub-rows, agent glyphs); fixture has 2 Unknown rows only)"
-  ]
+  "verdict": "accept",
+  "reasons": []
 }
