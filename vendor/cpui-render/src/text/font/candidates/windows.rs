@@ -74,6 +74,9 @@ pub(super) fn font_for_char(c: char) -> Option<FontFile> {
         0x1780..0x1800 | 0x19E0..0x1A00 => &["leelawui.ttf"],
         // Mongolian.
         0x1800..0x18B0 => &["monbaiti.ttf"],
+        // CJK Unified Ideographs Extension B; the base SimSun/MingLiU faces
+        // carry none of it, only the -ExtB companions do.
+        0x20000..0x2A6E0 => &["simsunb.ttf", "mingliub.ttc"],
         _ => return None,
     };
     let fonts = windows_fonts();

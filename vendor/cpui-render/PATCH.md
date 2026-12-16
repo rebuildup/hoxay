@@ -168,6 +168,19 @@ blends the difference between the outer shape and the inset shape in one
 pass, preserving the existing fill and continuous corners when the
 stroke is translucent.
 
+## hoxay patch — Windows CJK Ext-B system fallback (issue #1341)
+
+`text/font/candidates/windows.rs`: `font_for_char` gains a CJK Unified
+Ideographs Extension B arm (`U+20000..=U+2A6DF`) returning
+`simsunb.ttf`/`mingliub.ttc`. The Windows fallback chain (msyh.ttc,
+simsun.ttc, segoeui, arial, seguisym, seguiemj) covers none of Ext-B —
+simsun.ttc carries zero Ext-B codepoints — so every Ext-B scalar
+rendered as .notdef on Windows while macOS found a system font via
+CoreText. `simsunb.ttf` (SimSun-ExtB, ~42.7k Ext-B codepoints) and
+`mingliub.ttc` ship with Windows and are picked first-present, same as
+the other script arms. CJK Compatibility Ideographs Supplement
+(`U+2F800..=U+2FA1F`) remains uncovered — neither companion font
+carries it.
 ## hoxay patch — `Frame::damage` per-pass repaint rect (issue #1236)
 
 `Frame` gains a `damage: Option<Rect>` field and a public `damage()`
@@ -181,3 +194,4 @@ can intersect `frame.damage()` with `frame.bounds()` to skip work —
 shaping, blits, opacity stacks — that cannot produce visible pixels.
 This is what lets hoxay's terminal painter skip off-band `fill_text`
 ops instead of paying shaping cost for rows that are not repainting.
+

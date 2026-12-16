@@ -539,13 +539,24 @@ fn install_fake_ssh(dir: &std::path::Path, mode: &str) -> String {
             "done\n"
         ),
     };
-    let path = dir.join("fake-ssh.sh");
-    // Write-then-rename: the exec target must never exist at its final
-    // path while still open for writing, or spawn can race the close and
-    // fail with ETXTBSY (os error 26, issue #1174).
-    let tmp = dir.join(format!("fake-ssh.sh.tmp-{}", std::process::id()));
-    std::fs::write(&tmp, script).unwrap();
-    std::fs::rename(&tmp, &path).unwrap();
+    // Unique path per install — never renamed over, never reused
+    // across installs or test runs, and never sharing an inode with a
+    // still-running fake-ssh process. Write+rename (#1174) closed the
+    // write-open window but left deterministic-name reuse: a leftover
+    // `fake-ssh.sh`/tmp from a panicked run (or a pid-reused dir) could
+    // still hand execve an inode with writecount > 0 — the #1245
+    // recurrence. A fresh name makes every install a brand-new inode.
+    static INSTALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = INSTALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let path = dir.join(format!(
+        "fake-ssh-{}-{nanos}-{n}-{mode}.sh",
+        std::process::id()
+    ));
+    std::fs::write(&path, script).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
     path.to_string_lossy().into_owned()
 }
