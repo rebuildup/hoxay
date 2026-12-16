@@ -62854,6 +62854,35 @@
         "pr": 1462,
         "note": "C1-C7 verified at 8ffb55b4 after #1451 evaluator reproducibility fix (recursive identity pairing, git_sha provenance, regenerated summaries); pixel UNVERIFIED from committed corpus (captures gitignored). Evidence narrowed 2026-12-16: layer-gates.md dropped (derived ledger checked by layer-gates.ts in CI; pinning it deadlocks the transition verdict update)."
       }
+    },
+    {
+      "layer": "L1a",
+      "fromStatus": "partial",
+      "toStatus": "accepted",
+      "contract": {
+        "path": "docs/design/cpui/window.md",
+        "sha256": "6e066b14b9c389b49094f7c938b6a9f65cf170c2b4671bc38b981d863008ffb1"
+      },
+      "evidence": [
+        {
+          "path": "docs/design/evidence/1014_window_smoke_darwin_arm64.json",
+          "sha256": "41832ab597283d2eb7956072df31df21d837acb62e71ec140a9ae1f5e6c6ed2f"
+        },
+        {
+          "path": "docs/design/evidence/938_windows_verify_1046_nccalcsize.json",
+          "sha256": "68ee10797daadadb7ab32901d746c38f6801d3f838fbb59c06b2bcaace75711f"
+        },
+        {
+          "path": "docs/design/evidence/938_macos_verify_traffic_light_fix.txt",
+          "sha256": "d6fdc5cbe01a076c276de1c0123d8d15259dc9be37966038f615d9251bce2db9"
+        }
+      ],
+      "review": {
+        "reviewer": "independent auditor (separate session ses_d835def73ffetlBXUkk1zfdHkH, L1a readiness audit)",
+        "date": "2026-12-16",
+        "pr": 1466,
+        "note": "L1a audit at 61df5651: window.md S7 criteria verified (ADR-0042 decision, re-scoped S3/S4 divergences, fresh macOS smoke, Windows CI+hardware legs); Pen window-mode presentation is L1b scope, fullscreen hosted buttons unproven on hardware (recorded residual)."
+      }
     }
   ]
 }
