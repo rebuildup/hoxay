@@ -632,6 +632,10 @@ pub struct TerminalHost {
     /// Host-side focused pane (click-to-focus); `None` = no terminal
     /// owns keys this frame.
     focused: Option<String>,
+    /// The layout-focused pane key the shell last reported — keyboard
+    /// focus follows it on change (issue #1225) while an explicit
+    /// `activate` between reports stays authoritative.
+    layout_focus: Option<String>,
     pub(crate) ctx_menu: Option<PaneMenu>,
     /// Pane drag-swap state (issue #111 parity, #1015) — press on a
     /// pane frame arms, 4px movement activates, the drop target is the
@@ -775,6 +779,7 @@ impl TerminalHost {
             selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
+            layout_focus: None,
             ctx_menu: None,
             pane_drag: None,
             hovered_pane_frame: None,
@@ -1489,8 +1494,22 @@ impl TerminalHost {
         ui: &mut Ui<'_>,
         bridge: &mut BridgeHost,
         link_results: Vec<RpcResultFrame>,
+        focus: Option<(String, String)>,
     ) {
         let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+
+        // Keyboard focus follows the layout-focused pane (issue #1225):
+        // workspace/tab switches, pane open/close and remote focus
+        // changes all surface here as a hint change, which adopts the
+        // new target. Between reports an explicit `activate` (click,
+        // context-menu Focus) stays authoritative, so the click→
+        // `pane.focus` snapshot round-trip never drops the user's
+        // first keystroke — DOM parity.
+        let focus_key = focus.map(|(m, p)| key(&m, &p));
+        if focus_key != self.layout_focus {
+            self.layout_focus = focus_key.clone();
+            self.focused = focus_key;
+        }
 
         // Appearance/Ghostty sync — `effective_palette` +
         // `sync_terminal_colors`/`sync_terminal_background` parity:
