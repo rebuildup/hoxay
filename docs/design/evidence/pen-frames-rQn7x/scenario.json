@@ -121,7 +121,14 @@
    "axes": [
     "material"
    ],
-   "requiresReview": true
+   "requiresReview": true,
+   "osOwnedHue": {
+    "control": "traffic-lights",
+    "platform": "macos",
+    "axes": [
+     "material"
+    ]
+   }
   },
   {
    "name": "workspace-header",
