@@ -3,9 +3,22 @@
   "authority": "#908:2026-12-04",
   "layers": {
     "L0": {
-      "status": "partial",
+      "status": "accepted",
       "issue": 908,
-      "evidence": []
+      "evidence": [
+        {
+          "path": "docs/migration/cpui/product-coverage.md",
+          "sha256": "e66dcc917f0804f4b6926d572abf43a95360c0fe1717a9e7ecf13e05c9813a9f"
+        },
+        {
+          "path": "harness/story/evidence/eval/summary.json",
+          "sha256": "d4ec8f6e95d3f7a5bdd9b94baa5ac5fb4affcdfa7f9d41a9e65e34f779c197be"
+        },
+        {
+          "path": "docs/migration/story/evaluation.md",
+          "sha256": "dbd65c6bbc42b824692699e035d844922be25b13463395ce4985e6e44816f5fc"
+        }
+      ]
     },
     "L1a": {
       "status": "partial",
