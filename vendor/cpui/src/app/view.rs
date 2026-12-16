@@ -215,7 +215,23 @@ impl View {
         match command {
             MenuCommand::Shortcut(shortcut) => {
                 self.ctx.input.shortcuts.push(shortcut);
+                // hoxay patch (#938): keep `key_text_ranges` index-aligned
+                // with `shortcuts` like the physical-key path does —
+                // surfaces that order committed text per key event
+                // (terminal paste/input ordering) otherwise see a
+                // shortcuts/ranges length mismatch and drop to the
+                // unordered path for the whole frame.
+                let text_start = self.ctx.input.text.len();
+                self.ctx.input.key_text_ranges.push(text_start..text_start);
                 self.ctx.input.key_text.push(String::new());
+                if shortcut.is_paste() {
+                    // Menu paste must deliver the clipboard payload the
+                    // same way a physical paste chord does: the text is
+                    // appended to `input.text` and the shortcut's range
+                    // extended over it, so ordered feeds slice exactly
+                    // the pasted bytes at the chord's position.
+                    append_clipboard_text(&mut self.ctx.input);
+                }
             }
             MenuCommand::Minimize => self.ctx.minimize_window = true,
             MenuCommand::Zoom => self.ctx.toggle_maximized = true,
