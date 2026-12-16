@@ -1,6 +1,6 @@
 {
   "tool": "scripts/capture22/cpui.sh",
-  "sha": "977ad05f057ff447ceebc78f8a28ee7e4054603c",
+  "sha": "858dd1a562817621ac4273f6f3f7d39aa4d59700",
   "viewport": {
     "width": 1440,
     "height": 900
@@ -28,5 +28,7 @@
     "sidebarOpen": true,
     "rightPanel": "closed",
     "overlays": []
-  }
+  },
+  "osBuild": "26B131",
+  "active": true
 }

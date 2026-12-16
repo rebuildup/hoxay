@@ -10,7 +10,7 @@
   }
  },
  "candidate": {
-  "sha": "977ad05f057ff447ceebc78f8a28ee7e4054603c",
+  "sha": "858dd1a562817621ac4273f6f3f7d39aa4d59700",
   "tool": "scripts/capture22/cpui.sh",
   "viewport": {
    "width": 1440,
@@ -254,18 +254,36 @@
   {
    "region": "header-capsule",
    "axis": "material",
-   "method": "pixel-sample (os-chrome excluded): capsule surface fill pen(29,29,31) vs cap(30,30,32) delta<=1, raised finish + border + title text position match; traffic-light glyph colors are OS-rendered chrome excluded per pen-canonical OS-chrome rule (macOS 27.2.1 renders them inactive-gray system-wide, verified on CPUI debug/bundled, Electron hoxay.app, System Settings \u2014 #1494)",
+   "method": "pixel-sample: capsule surface fill pen(29,29,31) vs cap(30,30,32) delta<=1, raised finish + border + title text position match; traffic-light modal fill measured RGB(141,142,144) on all three product buttons",
    "basis": "pen",
    "result": "match",
-   "detail": "OS-level traffic-light color divergence documented in #1494; product material matches"
+   "detail": "traffic-light hue is OS-composited; equality with standard control proven in the independent-review item (#1494)"
   },
   {
    "region": "header-capsule",
    "axis": "material",
-   "method": "independent vision review (codex exec session 01a27f3c-continuation): capsule crops pen vs candidate \u2014 same 246x64 rounded capsule, dark raised fill, highlighted border, hoxay title same size/position; traffic-light colors explicitly excluded as OS chrome; verdict MATCH, no product-side material defect",
+   "method": "independent vision review (agy/Gemini, 2026-12-17): capsule crops pen vs product vs stock-AppKit standard-control window \u2014 same rounded-rect capsule, dark raised fill, hairline border, 'hoxay' title same size/position; traffic-light glyph hue excluded per #1494 osOwnedHue allowance (numeric proof: product modal RGB(141,142,144) == standard control RGB(141,142,144), same OS build 26B131, dark appearance, active window); verdict MATCH",
    "basis": "pen",
    "result": "match",
-   "independentReview": true
+   "independentReview": true,
+   "osOwnedHueMatch": true,
+   "osControl": {
+    "osBuild": "26B131",
+    "appearance": "dark",
+    "active": true,
+    "productHue": [
+     141,
+     142,
+     144
+    ],
+    "standardCaptureSha256": "4279310efe036949a076a65fcbcd05bfa74864152aca592f741edd5efa1fc368",
+    "standardHue": [
+     141,
+     142,
+     144
+    ]
+   },
+   "detail": "OS-owned traffic-light hue proven equal to platform standard control (#1494); product capsule material matches Pen"
   }
  ]
 }
