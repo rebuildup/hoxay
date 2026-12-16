@@ -78,12 +78,7 @@ The reviewer still verifies the fixture, visible product state and
 regional comparisons. Library states outside the 18-export set
 require a verified reference and a scenario of their own.
 
-**Verdict: established — L0 acceptance issued via the #1071 record
-procedure (#1451): evaluator contract C1–C7 verified at `8ffb55b4`
-after the corpus-reproducibility fix (recursive identity pairing,
-provenance-bearing regenerated summaries); see
-`docs/migration/cpui/l0-evaluator-contract.md`. Remaining residuals
-below are per-surface diffs, not evaluator defects.**
+**Verdict: PARTIAL — mechanisms exist; full #908 acceptance is not issued.**
 The #936 font-metrics cascade is resolved — the
 vendored cpui-render stack (#984) loads the SF Pro variable font with
 `opsz`/`wght` axes and `FontSystem::measure` matches CTLine advances within
