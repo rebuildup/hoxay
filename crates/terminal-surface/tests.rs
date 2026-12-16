@@ -1006,6 +1006,54 @@ fn link_press_outside_region_selects_normally() {
 }
 
 #[test]
+fn cursor_blink_arms_toggles_and_disarms() {
+    let mut c = core(false, true, true);
+    measure(&mut c);
+    // att610 cursor-blink mode (?12) — the DOM `blink_arm` contract.
+    c.write(b"\x1b[5 qhello");
+    c.with_engine(|s| {
+        let _ = s.frame_all(false, |_, _| {});
+    });
+    let t = c.tick();
+    assert!(
+        t.effects
+            .iter()
+            .any(|e| matches!(e, SurfaceEffect::BlinkArm { .. })),
+        "blinking cursor did not arm the blink timer: {:?}",
+        t.effects
+    );
+    let visible = |effects: &[SurfaceEffect]| {
+        effects.iter().find_map(|e| match e {
+            SurfaceEffect::RenderSetCursorVisible { visible } => Some(*visible),
+            _ => None,
+        })
+    };
+    assert_eq!(visible(&t.effects), Some(true), "blink phase starts lit");
+
+    // Host timeout → phase flips → next tick hides the cursor and
+    // re-arms while the mode stays on.
+    c.blink_toggle();
+    let t2 = c.tick();
+    assert_eq!(visible(&t2.effects), Some(false));
+    assert!(t2
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::BlinkArm { .. })));
+
+    // Mode off → disarm and the phase resets to visible.
+    c.write(b"\x1b[0 q");
+    c.with_engine(|s| {
+        let _ = s.frame_all(false, |_, _| {});
+    });
+    let t3 = c.tick();
+    assert!(t3
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::BlinkDisarm)));
+    assert_eq!(visible(&t3.effects), Some(true));
+}
+
+#[test]
 fn hyperlink_uri_query_and_press_without_regions() {
     // OSC 8 cells carry no `pane.link.resolve` regions by design —
     // the local engine's hyperlink refs stand in for `in_link_region`
