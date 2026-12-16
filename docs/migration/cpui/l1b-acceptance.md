@@ -54,9 +54,16 @@ Visual/structural acceptance is **CPUI capture vs Pen frame** only
 semantic/diagnostic evidence only, never visual acceptance
 (Electron-only evidence is `invalid-old-basis`), and a Pen mismatch
 is FAIL even when the Electron leg matches. The verdict CLI must
-return `accept` for **all 18 committed Pen exports**
-(`docs/design/evidence/1303/`) plus every applicable unlisted Panel
-Library state:
+return `accept` for every committed Pen export
+(`docs/design/evidence/1303/`) **whose acceptance target is L1b-owned
+shell/chrome** — the §8 layer table in `pen-canonical.md` is the
+arbiter of applicability. Frames whose target is frozen content
+(Settings `TPVUE`, Source Control `JoPwB`, right-panel *contents*,
+usage modal, per §8) are evaluated for chrome composition only:
+their frozen-content regions are exempt exactly as C5 states, and
+their verdict must still `accept` on every L1b-owned region they
+contain. The same rule applies to every applicable unlisted Panel
+Library state. No frame subset may be cherry-picked.
 
 ```sh
 bun scripts/visual/verdict.ts evidence.json scenario.json capture.png "$candidate_sha" verdict.json
@@ -87,8 +94,13 @@ state (region- and element-level comparisons recorded):
 Verify: `scripts/matrix/capture-shell.sh` scenario matrix
 (`docs/design/evidence/shell-matrix*/`) for semantic same-state
 comparison, plus the Pen verdict runs above for visual acceptance.
-A capture without a reviewer verdict is existence evidence, not
-acceptance.
+States listed above that the current scenario set does not cover
+(panel overlay vs docked, hidden→reopened, sidebar vertical-scroll
+overflow, resize-within-clamps, tab-strip overflow chevrons) require
+new scenarios or equivalent real-window captures recorded with
+candidate SHA + fixture state — the existing matrix output is not by
+itself the complete evidence. A capture without a reviewer verdict
+is existence evidence, not acceptance.
 
 ### C4 — Real-operation proofs
 
@@ -113,9 +125,11 @@ L1b acceptance covers app-shell regions only. Formal composites
 and the panel host/store lifecycle that the shell composition
 exercises (context cards/menus, keep-mounted panel store) are
 C1/C2 blockers, not deferrable by layer name. Only plugin-specific
-surface *contents* and application wiring
-(`components/surfaces/**`, `plugins/**`) are L4/L5 scope: they must
-not be smuggled into the L1b record. The candidate
+surface *contents* and application wiring are L4/L5 scope: they must
+not be smuggled into the L1b record. The authoritative frozen set is
+`FROZEN_SCOPE_PATH` in `scripts/scope/check-cpui.ts` —
+`components/surfaces/**`, `components/worktrees_surface.rs`, and
+`plugins/**`. The candidate
 diff passes the trusted-base scope gate with every protected hunk
 covered by an independently reviewed exact-hunk approval admitted
 for L1b/foundation.
