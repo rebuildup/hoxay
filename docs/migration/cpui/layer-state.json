@@ -64964,6 +64964,66 @@
           "pr": 1222
         }
       ]
+    },
+    {
+      "path": "crates/terminal-core/tests.rs",
+      "baseBlob": "018639baf33f3bd59f72234c440c5a06b63e808a",
+      "hunkSha256": "cc1a08d2b7d9fcf3708b04d60fe83a009e253410c4bcff8c95e005e3a282bf6d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "DECSCUSR cursor-style regression coverage for terminal-core engine (#1229/#1016 residual) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "0106edd863fe9453072cc584ace05eaa78faefa9",
+        "head": "3e8d72318f65255b342bacfb17b5a9ef986c7540",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1230
+      },
+      "uses": [
+        {
+          "base": "0106edd863fe9453072cc584ace05eaa78faefa9",
+          "head": "3e8d72318f65255b342bacfb17b5a9ef986c7540",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1230
+        }
+      ]
+    },
+    {
+      "path": "crates/terminal-core/tests.rs",
+      "baseBlob": "018639baf33f3bd59f72234c440c5a06b63e808a",
+      "hunkSha256": "df845ad89f042f4392db392c9b10aeb257e6c9ef761596ef82bcc918bb987f1c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "DECSCUSR cursor-style regression coverage for terminal-core engine (#1229/#1016 residual) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "0106edd863fe9453072cc584ace05eaa78faefa9",
+        "head": "3e8d72318f65255b342bacfb17b5a9ef986c7540",
+        "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+        "pr": 1230
+      },
+      "uses": [
+        {
+          "base": "0106edd863fe9453072cc584ace05eaa78faefa9",
+          "head": "3e8d72318f65255b342bacfb17b5a9ef986c7540",
+          "mergeBase": "657b505b13d82186c8a57bdb2b4a9712ce3a1505",
+          "pr": 1230
+        }
+      ]
     }
   ],
   "quarantine": {
