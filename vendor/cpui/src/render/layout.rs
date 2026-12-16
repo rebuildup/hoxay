@@ -297,7 +297,7 @@ impl Tree {
     #[cfg(test)]
     pub(crate) fn layout(&mut self) {
         self.layout_widths();
-        self.layout_heights();
+        self.layout_heights(1.0);
     }
 
     /// Widths come first: the caller then wraps text and writes back its height.
@@ -309,10 +309,10 @@ impl Tree {
         self.grow(Axis::X);
     }
 
-    pub(crate) fn layout_heights(&mut self) {
+    pub(crate) fn layout_heights(&mut self, scale: f32) {
         self.fit(Axis::Y);
         self.grow(Axis::Y);
-        self.place();
+        self.place(scale);
     }
 
     /// Children follow parents, so reverse order is bottom-up.
@@ -748,7 +748,7 @@ impl Tree {
         (child, width, height, count)
     }
 
-    fn place_lines(&mut self, i: usize) {
+    fn place_lines(&mut self, i: usize, scale: f32) {
         let node = &self.nodes[i];
         let (style, rect) = (node.style, node.rect);
         let bw = border_w(style);
@@ -768,7 +768,7 @@ impl Tree {
             while child != end {
                 let c = &mut self.nodes[child as usize];
                 if let Some(place) = c.float {
-                    (c.rect.x, c.rect.y) = float_origin(place, c.rect, c.style.offset, window);
+                    (c.rect.x, c.rect.y) = float_origin(place, c.rect, c.style, window, scale);
                 } else if let Some(pin) = c.pin {
                     (c.rect.x, c.rect.y) = pin.origin(rect, c.rect);
                 } else {
@@ -787,14 +787,14 @@ impl Tree {
         self.nodes[i].extent = widest;
     }
 
-    fn place(&mut self) {
+    fn place(&mut self, scale: f32) {
         for i in 0..self.nodes.len() {
             let node = &self.nodes[i];
             if node.first == NONE {
                 continue;
             }
             if node.wraps() {
-                self.place_lines(i);
+                self.place_lines(i, scale);
                 continue;
             }
             let style = node.style;
@@ -814,7 +814,7 @@ impl Tree {
                 while child != NONE {
                     let c = &mut self.nodes[child as usize];
                     (c.rect.x, c.rect.y) = if let Some(place) = c.float {
-                        float_origin(place, c.rect, c.style.offset, window)
+                        float_origin(place, c.rect, c.style, window, scale)
                     } else if let Some(pin) = c.pin {
                         pin.origin(rect, c.rect)
                     } else {
@@ -875,7 +875,7 @@ impl Tree {
             while child != NONE {
                 let c = &mut self.nodes[child as usize];
                 if let Some(place) = c.float {
-                    (c.rect.x, c.rect.y) = float_origin(place, c.rect, c.style.offset, window);
+                    (c.rect.x, c.rect.y) = float_origin(place, c.rect, c.style, window, scale);
                     child = c.next;
                     continue;
                 }
@@ -908,7 +908,13 @@ impl Tree {
 
 /// Float origin kept inside the window, then moved by `(dx, dy)`; only the size of `rect` is
 /// used.
-fn float_origin(place: Place, rect: Rect, (dx, dy): (f32, f32), window: Rect) -> (f32, f32) {
+fn float_origin(place: Place, rect: Rect, style: Style, window: Rect, scale: f32) -> (f32, f32) {
+    let (dx, dy) = style.offset;
+    if style.avoid_shadow_clip {
+        if let Some(origin) = shadow_safe_origin(place, rect, style, window, scale) {
+            return origin;
+        }
+    }
     let (w, h) = (rect.w, rect.h);
     let (x, y) = match place {
         Place::Fill => return (window.x + dx, window.y + dy),
@@ -941,6 +947,80 @@ fn float_origin(place: Place, rect: Rect, (dx, dy): (f32, f32), window: Rect) ->
         clamp(x, w, window.x, window.w) + dx,
         clamp(y, h, window.y, window.h) + dy,
     )
+}
+
+/// Prefer a non-overlapping placement with the entire shadow inside the
+/// window. If that is impossible, try the body alone before normal fallback.
+fn shadow_safe_origin(place: Place, rect: Rect, style: Style, window: Rect, scale: f32) -> Option<(f32, f32)> {
+    let shadow = style.shadow?;
+    let (anchor, preferred, align, primary_gap) = match place {
+        Place::Below(anchor) => (anchor, Side::Bottom, Align::Start, FLOAT_GAP),
+        Place::Anchored { anchor, side, align, gap } => (anchor, side, align, gap),
+        _ => return None,
+    };
+    if shadow.color.a.is_nan() || shadow.color.a <= 0.0 { return None; }
+    if !scale.is_finite() || scale <= 0.0
+        || !style.offset.0.is_finite() || !style.offset.1.is_finite()
+        || !primary_gap.is_finite()
+        || ![rect.w, rect.h, anchor.x, anchor.y, anchor.w, anchor.h,
+             window.x, window.y, window.w, window.h].into_iter().all(f32::is_finite)
+        || rect.w < 0.0 || rect.h < 0.0
+    {
+        return None;
+    }
+    // Match Frame::shadow's conservative device-pixel reach.
+    let reach = (((shadow.blur.max(0.0) * scale).ceil() + 1.0) / scale + shadow.spread).max(0.0);
+    let body = (FLOAT_GAP, FLOAT_GAP, FLOAT_GAP, FLOAT_GAP);
+    let effect = if shadow.blur.is_finite() && shadow.offset.is_finite() && shadow.spread.is_finite()
+        && reach.is_finite() && rect.w + 2.0 * shadow.spread > 0.0
+        && rect.h + 2.0 * shadow.spread > 0.0 {
+        (FLOAT_GAP.max(reach), FLOAT_GAP.max(reach),
+         FLOAT_GAP.max(reach - shadow.offset), FLOAT_GAP.max(reach + shadow.offset))
+    } else {
+        body
+    };
+    let order = match preferred {
+        Side::Right => [Side::Right, Side::Left, Side::Top, Side::Bottom],
+        Side::Left => [Side::Left, Side::Right, Side::Top, Side::Bottom],
+        Side::Top => [Side::Top, Side::Bottom, Side::Right, Side::Left],
+        Side::Bottom => [Side::Bottom, Side::Top, Side::Right, Side::Left],
+    };
+    let along = |from: f32, len: f32, size: f32| match align {
+        Align::Center => from + (len - size) / 2.0,
+        Align::End => from + len - size,
+        _ => from,
+    };
+    for (inset_left, inset_right, inset_top, inset_bottom) in [effect, body] {
+        let left = window.x + inset_left;
+        let top = window.y + inset_top;
+        let max_x = window.right() - inset_right - rect.w;
+        let max_y = window.bottom() - inset_bottom - rect.h;
+        // Check the exact clamp arguments: subtraction can round differently
+        // than an equivalent width comparison near a float boundary.
+        if ![left, top, max_x, max_y].into_iter().all(f32::is_finite) || max_x < left || max_y < top {
+            continue;
+        }
+        for side in order {
+            let same_axis = matches!((preferred, side),
+                (Side::Right | Side::Left, Side::Right | Side::Left)
+                | (Side::Top | Side::Bottom, Side::Top | Side::Bottom));
+            let gap = if same_axis { primary_gap } else { FLOAT_GAP };
+            let (dx, dy) = style.offset;
+            let (x, y) = match side {
+                Side::Right => (anchor.right() + gap + dx, (along(anchor.y, anchor.h, rect.h) + dy).clamp(top, max_y)),
+                Side::Left => (anchor.x - gap - rect.w + dx, (along(anchor.y, anchor.h, rect.h) + dy).clamp(top, max_y)),
+                Side::Top => ((along(anchor.x, anchor.w, rect.w) + dx).clamp(left, max_x), anchor.y - gap - rect.h + dy),
+                Side::Bottom => ((along(anchor.x, anchor.w, rect.w) + dx).clamp(left, max_x), anchor.bottom() + gap + dy),
+            };
+            let within = x >= left && x <= max_x && y >= top && y <= max_y;
+            let separate = x >= anchor.right() || x + rect.w <= anchor.x
+                || y >= anchor.bottom() || y + rect.h <= anchor.y;
+            if within && separate {
+                return Some((x, y));
+            }
+        }
+    }
+    None
 }
 
 /// Origin of a float `(w, h)` `gap` pixels on `side` of `anchor`, or on the

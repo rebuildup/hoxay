@@ -17,6 +17,7 @@ pub enum Icon {
     Minimize2,
     PanelLeft,
     PanelLeftClose,
+    PanelRight,
     X,
     Plus,
     ScrollText,
@@ -57,6 +58,7 @@ pub enum Icon {
     KeyRound,
     Server,
     Plug,
+    RefreshCw,
     RotateCcw,
     CheckCheck,
     Moon,
@@ -66,6 +68,7 @@ pub enum Icon {
     MapPin,
     FolderOpen,
     SquareTerminal,
+    Terminal,
     CircleAlert,
     CircleCheck,
     TriangleAlert,
@@ -156,6 +159,28 @@ static PANELLEFTCLOSE_SEGMENTS: [f32; 156] = [
     4.235, 3.152, 4.61, 3.038, 4.61, 3.038, 5.0, 3.0,
     9.0, 3.0, 9.0, 21.0, 16.0, 15.0, 13.0, 12.0,
     13.0, 12.0, 16.0, 9.0,
+];
+
+static PANELRIGHT_SEGMENTS: [f32; 148] = [
+    5.0, 3.0, 19.0, 3.0, 19.0, 3.0, 19.39, 3.038,
+    19.39, 3.038, 19.765, 3.152, 19.765, 3.152, 20.111, 3.337,
+    20.111, 3.337, 20.414, 3.586, 20.414, 3.586, 20.663, 3.889,
+    20.663, 3.889, 20.848, 4.235, 20.848, 4.235, 20.962, 4.61,
+    20.962, 4.61, 21.0, 5.0, 21.0, 5.0, 21.0, 19.0,
+    21.0, 19.0, 20.962, 19.39, 20.962, 19.39, 20.848, 19.765,
+    20.848, 19.765, 20.663, 20.111, 20.663, 20.111, 20.414, 20.414,
+    20.414, 20.414, 20.111, 20.663, 20.111, 20.663, 19.765, 20.848,
+    19.765, 20.848, 19.39, 20.962, 19.39, 20.962, 19.0, 21.0,
+    19.0, 21.0, 5.0, 21.0, 5.0, 21.0, 4.61, 20.962,
+    4.61, 20.962, 4.235, 20.848, 4.235, 20.848, 3.889, 20.663,
+    3.889, 20.663, 3.586, 20.414, 3.586, 20.414, 3.337, 20.111,
+    3.337, 20.111, 3.152, 19.765, 3.152, 19.765, 3.038, 19.39,
+    3.038, 19.39, 3.0, 19.0, 3.0, 19.0, 3.0, 5.0,
+    3.0, 5.0, 3.038, 4.61, 3.038, 4.61, 3.152, 4.235,
+    3.152, 4.235, 3.337, 3.889, 3.337, 3.889, 3.586, 3.586,
+    3.586, 3.586, 3.889, 3.337, 3.889, 3.337, 4.235, 3.152,
+    4.235, 3.152, 4.61, 3.038, 4.61, 3.038, 5.0, 3.0,
+    15.0, 3.0, 15.0, 21.0,
 ];
 
 static X_SEGMENTS: [f32; 8] = [
@@ -1493,6 +1518,26 @@ static PLUG_SEGMENTS: [f32; 172] = [
     9.0, 8.0, 9.0, 2.0,
 ];
 
+static REFRESHCW_SEGMENTS: [f32; 136] = [
+    3.0, 12.0, 3.137, 10.437, 3.137, 10.437, 3.543, 8.922,
+    3.543, 8.922, 4.206, 7.5, 4.206, 7.5, 5.106, 6.215,
+    5.106, 6.215, 6.215, 5.106, 6.215, 5.106, 7.5, 4.206,
+    7.5, 4.206, 8.922, 3.543, 8.922, 3.543, 10.437, 3.137,
+    10.437, 3.137, 12.0, 3.0, 12.0, 3.0, 13.485, 3.119,
+    13.485, 3.119, 14.934, 3.464, 14.934, 3.464, 16.314, 4.025,
+    16.314, 4.025, 17.593, 4.789, 17.593, 4.789, 18.74, 5.74,
+    18.74, 5.74, 21.0, 8.0, 21.0, 3.0, 21.0, 8.0,
+    21.0, 8.0, 16.0, 8.0, 21.0, 12.0, 20.863, 13.563,
+    20.863, 13.563, 20.457, 15.078, 20.457, 15.078, 19.794, 16.5,
+    19.794, 16.5, 18.894, 17.785, 18.894, 17.785, 17.785, 18.894,
+    17.785, 18.894, 16.5, 19.794, 16.5, 19.794, 15.078, 20.457,
+    15.078, 20.457, 13.563, 20.863, 13.563, 20.863, 12.0, 21.0,
+    12.0, 21.0, 10.515, 20.881, 10.515, 20.881, 9.066, 20.536,
+    9.066, 20.536, 7.686, 19.975, 7.686, 19.975, 6.407, 19.211,
+    6.407, 19.211, 5.26, 18.26, 5.26, 18.26, 3.0, 16.0,
+    8.0, 16.0, 3.0, 16.0, 3.0, 16.0, 3.0, 21.0,
+];
+
 static ROTATECCW_SEGMENTS: [f32; 140] = [
     3.0, 12.0, 3.137, 13.563, 3.137, 13.563, 3.543, 15.078,
     3.543, 15.078, 4.206, 16.5, 4.206, 16.5, 5.106, 17.785,
@@ -1763,6 +1808,11 @@ static FOLDEROPEN_SEGMENTS: [f32; 296] = [
     19.97, 7.653, 20.0, 8.0, 20.0, 8.0, 20.0, 10.0,
 ];
 
+static TERMINAL_SEGMENTS: [f32; 12] = [
+    12.0, 19.0, 20.0, 19.0, 4.0, 17.0, 10.0, 11.0,
+    10.0, 11.0, 4.0, 5.0,
+];
+
 static SQUARETERMINAL_SEGMENTS: [f32; 156] = [
     7.0, 11.0, 9.0, 9.0, 9.0, 9.0, 7.0, 7.0,
     11.0, 13.0, 15.0, 13.0, 5.0, 3.0, 19.0, 3.0,
@@ -1904,6 +1954,7 @@ impl Icon {
             Icon::Minimize2 => (MINIMIZE2_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::PanelLeft => (PANELLEFT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::PanelLeftClose => (PANELLEFTCLOSE_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::PanelRight => (PANELRIGHT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::X => (X_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::Plus => (PLUS_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::ScrollText => (SCROLLTEXT_SEGMENTS.as_slice(), STROKE_WIDTH),
@@ -1944,6 +1995,7 @@ impl Icon {
             Icon::KeyRound => (KEYROUND_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::Server => (SERVER_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::Plug => (PLUG_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::RefreshCw => (REFRESHCW_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::RotateCcw => (ROTATECCW_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CheckCheck => (CHECKCHECK_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::Moon => (MOON_SEGMENTS.as_slice(), STROKE_WIDTH),
@@ -1952,6 +2004,7 @@ impl Icon {
             Icon::Check => (CHECK_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::MapPin => (MAPPIN_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::FolderOpen => (FOLDEROPEN_SEGMENTS.as_slice(), STROKE_WIDTH),
+            Icon::Terminal => (TERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::SquareTerminal => (SQUARETERMINAL_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleAlert => (CIRCLEALERT_SEGMENTS.as_slice(), STROKE_WIDTH),
             Icon::CircleCheck => (CIRCLECHECK_SEGMENTS.as_slice(), STROKE_WIDTH),

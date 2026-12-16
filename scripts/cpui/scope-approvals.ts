@@ -56,7 +56,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState } from "../scope/check-cpui";
+import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState, type Approval, type ContentApproval } from "../scope/check-cpui";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
@@ -92,110 +92,141 @@ const withPenCanonical = <T extends { category: Category; canonical: string[]; r
  * and the canonical sources (Electron semantics + Pen visuals,
  * ADR-0043). `null` category means the file
  * needs explicit reviewer classification — install refuses REVIEW rows.
+ * The fifth element is the admission layer (#1071 2026-12-16 P0):
+ * which layer contract admits the change, judged separately from the
+ * hunk's canonical provenance. `REVIEW` forces the reviewer to assign
+ * admission per record on mixed-layer files.
  */
-const CLASSIFICATION: [RegExp, Category, string[], string][] = [
+type Admission = "L0" | "L1a" | "L1b" | "L1c" | "L1d" | "L2" | "L3" | "L4" | "L5" | "foundation" | "REVIEW";
+const CLASSIFICATION: [RegExp, Category, string[], string, Admission][] = [
+  // --- frozen L4/L5 scope: surface components and plugin data paths.
+  //     Install refuses these while the owning layer is frozen; after
+  //     a formal unfreeze the same admission tag admits the work.
+  [/crates\/ui-cpui\/src\/components\/surfaces\//, "canonical-layout",
+    ["docs/design/cpui/pen-canonical.md"],
+    "Ported plugin surface component — frozen L4 scope until the L4 unfreeze", "L4"],
+  [/crates\/ui-cpui\/src\/components\/worktrees_surface\.rs$/, "canonical-layout",
+    ["docs/design/cpui/pen-canonical.md"],
+    "Ported worktrees surface component — frozen L4 scope until the L4 unfreeze", "L4"],
   // --- canonical product shell (L1b re-acceptance, #1015) ---
   [/crates\/ui-cpui\/src\/chrome\/shell.rs$/, "canonical-layout",
     ["src/AppShell.tsx", "src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/canvas/workspace.tsx", "src/shell/chrome/WorkspaceHeader.tsx", "src/shell/chrome/TabStrip.tsx"],
-    "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas"],
+    "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas", "L1b"],
   [/crates\/ui-cpui\/src\/chrome\/sidebar.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/chrome/sidebarFrame.tsx"],
-    "Canonical workspace sidebar structure and rows"],
+    "Canonical workspace sidebar structure and rows", "L1b"],
   [/crates\/ui-cpui\/src\/components\/nav\/shell_rows.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceRow.tsx", "src/shell/chrome/AgentRow.tsx"],
-    "Canonical workspace/agent row metrics and content"],
+    "Canonical workspace/agent row metrics and content", "L1b"],
   [/crates\/ui-cpui\/src\/components\/nav\/workspace_sidebar.rs$/, "canonical-layout",
     ["src/shell/chrome/WorkspaceSidebar.tsx"],
-    "Canonical workspace sidebar composition"],
+    "Canonical workspace sidebar composition", "L1b"],
   [/crates\/ui-cpui\/src\/chrome\/right_panel.rs$/, "canonical-layout",
     ["src/shell/panels/RightPanel.tsx"],
-    "Canonical right-panel surface registry, dock/resize/overlay structure"],
-  [/crates\/ui-cpui\/src\/plugins\/surface_data.rs$/, "canonical-layout",
-    ["src/shell/panels/RightPanel.tsx", "src/components/plugins/agents/AgentDetailsSurface.tsx"],
-    "Canonical agent-details (#922) diagnostics data path; no frozen #1006 surface wiring added"],
+    "Canonical right-panel surface registry, dock/resize/overlay structure", "L1b"],
   [/crates\/ui-cpui\/src\/app\/product.rs$/, "canonical-layout",
     ["src/AppShell.tsx"],
-    "Canonical product shell composition and shell-grain parity"],
+    "Canonical product shell composition and shell-grain parity", "L1b"],
   [/crates\/ui-cpui\/src\/state\/pane_duplicate.rs$/, "canonical-layout",
     ["src/components/dialogs/PaneDuplicateDialog.tsx"],
-    "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit)"],
+    "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit)", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/palette.rs$/, "canonical-layout",
     ["src/shell/overlays/CommandMenu.tsx"],
-    "Canonical command palette structure"],
+    "Canonical command palette structure", "L1b"],
   [/crates\/ui-cpui\/src\/plugins\/agent\/controls.rs$/, "canonical-layout",
     ["src/shell/plugins/agent/controls.ts"],
-    "Canonical controls helpers"],
+    "Canonical controls helpers", "L1b"],
   [/crates\/ui-cpui\/src\/infra\/mount.rs$/, "canonical-layout",
     ["src/AppShell.tsx"],
-    "Canonical shell mount composition"],
+    "Canonical shell mount composition", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/tokens.rs$/, "canonical-layout",
     ["src/index.css"],
-    "Canonical design tokens parity with src/index.css"],
+    "Canonical design tokens parity with src/index.css", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/grain.rs$/, "canonical-layout",
     ["src/index.css"],
-    "Canonical --surface-grain parity (src/index.css surface-grain utility)"],
+    "Canonical --surface-grain parity (src/index.css surface-grain utility)", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/lucide.rs$/, "canonical-layout",
     ["src/shell/panels/RightPanel.tsx", "src/components/ui/overlays/menu.tsx"],
-    "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts"],
+    "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts", "L1b"],
   [/crates\/ui-cpui\/src\/components\/feedback\/agent_status.rs$/, "canonical-layout",
     ["src/components/agent/statusBadge.tsx", "src/shell/chrome/AgentRow.tsx"],
-    "Canonical agent status badge parity"],
+    "Canonical agent status badge parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/menu.rs$/, "canonical-layout",
     ["src/components/ui/overlays/menu.tsx", "src/components/ui/overlays/context-menu.tsx"],
-    "Canonical MenuItem sm spec parity"],
+    "Canonical MenuItem sm spec parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/popover.rs$/, "canonical-layout",
     ["src/components/ui/overlays/popover.tsx"],
-    "Canonical popover surface contract"],
+    "Canonical popover surface contract", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/tooltip.rs$/, "canonical-layout",
     ["src/components/ui/overlays/tooltip.tsx"],
-    "Canonical tooltip parity"],
+    "Canonical tooltip parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/feedback\/toast.rs$/, "canonical-layout",
     ["src/components/ui/feedback/toast.tsx", "src/shell/overlays/NoticeToasts.tsx"],
-    "Canonical toast parity"],
+    "Canonical toast parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/settings_modal.rs$/, "canonical-layout",
     ["src/shell/overlays/SettingsModal.tsx"],
-    "Canonical settings modal token/metric parity"],
+    "Canonical settings modal token/metric parity", "L1b"],
   // --- foundation: engine, bridge, terminal, build ---
   [/crates\/ui-cpui\/src\/host\/bridge.rs$/, "foundation",
     ["docs/design/parity/herdr.md"],
-    "Bridge host plumbing for the CPUI shell (foundation, not surface work)"],
+    "Bridge host plumbing for the CPUI shell (foundation, not surface work)", "foundation"],
   [/crates\/ui-cpui\/src\/terminal\//, "foundation",
     ["docs/design/terminal-io.md"],
-    "Terminal attach/metrics/surface foundation (canonical terminal-io contract)"],
+    "Terminal attach/metrics/surface foundation (canonical terminal-io contract)", "L1d"],
   [/crates\/terminal-surface\//, "foundation",
     ["docs/design/terminal-io.md"],
-    "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract)"],
+    "Shared DOM-free terminal surface state machine — the differential-tested core every UI leg consumes (canonical terminal-io contract)", "L1d"],
   [/crates\/terminal-view\//, "foundation",
     ["docs/design/terminal-io.md"],
-    "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract)"],
+    "GPUI terminal view/surface foundation wrapping the shared terminal-surface core (canonical terminal-io contract)", "L1d"],
   [/crates\/ui-cpui\/src\/host\/terminal\.rs$/, "foundation",
     ["docs/design/terminal-io.md", "docs/design/cpui/window.md"],
-    "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938)"],
+    "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938)", "L1d"],
   [/crates\/ui-cpui\/src\/infra\/forensics\.rs$/, "foundation",
     ["src/lib/client/diagProbe.ts"],
-    "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification)"],
+    "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification)", "L1d"],
   [/crates\/ui-cpui\/src\/lib\.rs$/, "foundation",
     ["docs/design/cpui/app-shell-layout.md"],
-    "Crate surface/module wiring for the CPUI product"],
+    "Crate surface/module wiring for the CPUI product", "foundation"],
   [/crates\/ui-cpui\/src\/bin\//, "foundation",
     ["docs/design/cpui/window.md"],
-    "CPUI binary targets (product entry, paint repro diagnostic)"],
+    "CPUI binary targets (product entry, paint repro diagnostic)", "L1a"],
   [/crates\/ui-cpui\/tests\//, "foundation",
     ["docs/design/terminal-io.md"],
-    "CPUI test targets (font probe)"],
+    "CPUI test targets (font probe)", "foundation"],
   [/crates\/state-projections\//, "foundation",
     ["docs/design/parity/herdr.md", "docs/design/ux/report-copy.md"],
-    "State projection foundation shared by UI surfaces (report_copy move + conversations history doc port)"],
+    "State projection foundation shared by UI surfaces (report_copy move + conversations history doc port)", "foundation"],
   [/crates\/herdr-bridge\//, "foundation",
     ["docs/design/parity/herdr.md"],
-    "Bridge foundation fixes required by the CPUI shell"],
+    "Bridge foundation fixes required by the CPUI shell", "foundation"],
   [/vendor\/cpui(?:-render)?\//, "foundation",
     ["docs/design/cpui/rendering-input.md"],
-    "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping)"],
+    "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping)", "foundation"],
   [/^Cargo\.(toml|lock)$|^\.cargo\//, "foundation",
     ["docs/design/cpui/app-shell-layout.md"],
-    "Workspace manifest changes for the CPUI product crate"],
+    "Workspace manifest changes for the CPUI product crate", "foundation"],
 ];
+
+/**
+ * Mixed-layer files that carry both admitted L1b work and frozen
+ * L4/L5 surface/plugin hunks (#1071 2026-12-16 P0: `shell.rs`,
+ * `surface_data.rs`, `product.rs`, `sidebar.rs`, `right_panel.rs`,
+ * `mount.rs`, `controls.rs` all did). Path-level auto-classification
+ * cannot see inside a hunk, so proposals on these paths emit
+ * `admission: "REVIEW"` — install refuses until the reviewer assigns
+ * the admitting layer per record. Single-domain files keep their
+ * table admission.
+ */
+const MIXED_PATHS: RegExp[] = [
+  /crates\/ui-cpui\/src\/chrome\/shell\.rs$/,
+  /crates\/ui-cpui\/src\/chrome\/sidebar\.rs$/,
+  /crates\/ui-cpui\/src\/chrome\/right_panel\.rs$/,
+  /crates\/ui-cpui\/src\/app\/product\.rs$/,
+  /crates\/ui-cpui\/src\/infra\/mount\.rs$/,
+  /crates\/ui-cpui\/src\/plugins\/agent\/controls\.rs$/,
+];
+const isMixedPath = (path: string) => MIXED_PATHS.some((re) => re.test(path));
 
 /** Declared indirect product inputs (trusted-base contract content). */
 const DECLARED_INPUTS: { path: string; reason: string; canonical: string[] }[] = [
@@ -216,6 +247,11 @@ const CONTENT_CLASSIFICATION: [RegExp, Category, string[], string][] = [
     "Generation source for crates/ui-cpui/src/theme/lucide.rs (declared product input)"],
 ];
 
+/** Admission ids a proposal record may carry; install maps them onto
+ * the trusted state's `{layer, issue}` shape (#1071). `REVIEW` is a
+ * proposal-only sentinel — install and the gate both refuse it. */
+const ADMISSION_IDS = ["L0", "L1a", "L1b", "L1c", "L1d", "L2", "L3", "L4", "L5", "foundation"] as const;
+
 function canonicalAt(rev: string, paths: string[]): Canon[] {
   return paths.map((path) => {
     if (!CANON_ROOT.test(path)) throw new Error(`canonical evidence outside src//docs/design/: ${path}`);
@@ -223,16 +259,21 @@ function canonicalAt(rev: string, paths: string[]): Canon[] {
   });
 }
 
-function classify(path: string): { category: Category; canonical: string[]; reason: string } | null {
-  for (const [re, category, canonical, reason] of CLASSIFICATION) {
-    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
+function classify(path: string): { category: Category; canonical: string[]; reason: string; admission: Admission } | null {
+  for (const [re, category, canonical, reason, admission] of CLASSIFICATION) {
+    if (re.test(path)) {
+      const cls = withPenCanonical({ category, canonical, reason });
+      // Mixed-layer files cannot be admitted by path alone (#1071 P0):
+      // every record on them requires the reviewer's per-hunk layer.
+      return { ...cls, admission: isMixedPath(path) ? "REVIEW" : admission };
+    }
   }
   return null;
 }
 
-function contentClassify(path: string): { category: Category; canonical: string[]; reason: string } | null {
+function contentClassify(path: string): { category: Category; canonical: string[]; reason: string; admission: Admission } | null {
   for (const [re, category, canonical, reason] of CONTENT_CLASSIFICATION) {
-    if (re.test(path)) return withPenCanonical({ category, canonical, reason });
+    if (re.test(path)) return { ...withPenCanonical({ category, canonical, reason }), admission: "foundation" };
   }
   return null;
 }
@@ -248,8 +289,8 @@ type Proposal = {
   /** Owning PR number and review proof stamped onto every installed record (#1144). */
   pr?: number;
   reviewRef?: string;
-  scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
-  contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string }[];
+  scopeApprovals: { path: string; baseBlob: string; hunkSha256: string; category: Category | "REVIEW"; canonical: Canon[]; reason: string; admission: Admission }[];
+  contentApprovals: { path: string; baseBlob: string | null; headBlob: string | null; category: Category | "REVIEW"; canonical: Canon[]; reason: string; admission: Admission }[];
   productInputs: { path: string; reason: string; canonical: Canon[]; replace?: boolean }[];
   review: string[];
 };
@@ -280,20 +321,21 @@ function propose(base: string, head: string, meta: { pr?: number; reviewRef?: st
           category: cls.category,
           canonical: canonicalAt(mergeBase, cls.canonical),
           reason: `${cls.reason} (#1015 L1b re-acceptance)`,
+          admission: cls.admission,
         });
         continue;
       }
       const cls = classify(change.path);
       if (!cls) {
-        proposal.review.push(`${change.path}: no classification rule — reviewer must assign category/canonical/reason`);
+        proposal.review.push(`${change.path}: no classification rule — reviewer must assign category/canonical/reason/admission`);
         for (const h of change.hunks) {
-          proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PATH" });
+          proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PATH", admission: "REVIEW" });
         }
         continue;
       }
       const canonical = canonicalAt(mergeBase, cls.canonical);
       for (const h of change.hunks) {
-        proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: cls.category, canonical, reason: `${cls.reason} (#1015 L1b re-acceptance)` });
+        proposal.scopeApprovals.push({ path: change.path, baseBlob: change.baseBlob, hunkSha256: digest(h), category: cls.category, canonical, reason: `${cls.reason} (#1015 L1b re-acceptance)`, admission: cls.admission });
       }
       continue;
     }
@@ -305,7 +347,7 @@ function propose(base: string, head: string, meta: { pr?: number; reviewRef?: st
         path: change.path,
         baseBlob: change.baseBlob === ZERO ? null : change.baseBlob,
         headBlob: change.headBlob,
-        category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PRODUCT INPUT",
+        category: "REVIEW", canonical: [], reason: "UNCLASSIFIED PRODUCT INPUT", admission: "REVIEW",
       });
       continue;
     }
@@ -316,6 +358,7 @@ function propose(base: string, head: string, meta: { pr?: number; reviewRef?: st
       category: cls.category,
       canonical: canonicalAt(mergeBase, cls.canonical),
       reason: `${cls.reason} (#1015 L1b re-acceptance)`,
+      admission: cls.admission,
     });
   }
 
@@ -350,6 +393,9 @@ function verifyProposal(proposal: Proposal): string[] {
   for (const a of proposal.scopeApprovals) {
     const key = hunkKey(a);
     if (a.category === "REVIEW") errors.push(`REVIEW_REQUIRED: ${a.path} hunk=${a.hunkSha256}`);
+    if (a.admission === "REVIEW" || !(ADMISSION_IDS as readonly string[]).includes(a.admission)) {
+      errors.push(`ADMISSION_REQUIRED: ${a.path} hunk=${a.hunkSha256} needs an installable admission layer (L0-L5/foundation)`);
+    }
     if (!actualHunks.has(key)) errors.push(`STALE_APPROVAL: ${a.path} hunk=${a.hunkSha256} baseBlob=${a.baseBlob} matches no diff hunk`);
     if (seen.has(key)) errors.push(`DUPLICATE_APPROVAL: ${a.path} hunk=${a.hunkSha256}`);
     seen.add(key);
@@ -386,6 +432,9 @@ function verifyProposal(proposal: Proposal): string[] {
   for (const a of proposal.contentApprovals) {
     const key = contentKey(a);
     if (a.category === "REVIEW") errors.push(`REVIEW_REQUIRED: content ${a.path}`);
+    if (a.admission === "REVIEW" || !(ADMISSION_IDS as readonly string[]).includes(a.admission)) {
+      errors.push(`ADMISSION_REQUIRED: content ${a.path} needs an installable admission layer (L0-L5/foundation)`);
+    }
     if (!actualInputs.has(key)) errors.push(`STALE_CONTENT_APPROVAL: ${a.path} base=${a.baseBlob} head=${a.headBlob}`);
     if (seenContent.has(key)) errors.push(`DUPLICATE_CONTENT_APPROVAL: ${a.path}`);
     seenContent.add(key);
@@ -499,15 +548,55 @@ function install(proposalPath: string, statePath: string): void {
       process.exitCode = 1;
       return;
     }
-    const merged = mergeInstallations(state, {
-      scopeApprovals: proposal.scopeApprovals.map((a) => ({
+    // Admission (#1071 2026-12-16 P0): every installed record carries
+    // the layer contract that admits it, resolved against the trusted
+    // state's layer inventory. An admission naming a frozen layer is
+    // refused — frozen scope stays frozen until the layer-state
+    // transition itself is accepted; provenance can never outrank it.
+    const resolveAdmission = (a: { path: string; admission: Admission }, kind: string): { layer: string; issue?: number } | null => {
+      if (!(ADMISSION_IDS as readonly string[]).includes(a.admission)) {
+        console.error(`cpui-approvals: ${kind} ${a.path}: admission must be one of ${ADMISSION_IDS.join("/")} (got ${a.admission})`);
+        return null;
+      }
+      if (a.admission === "foundation") return { layer: "foundation" };
+      const entry = state.layers[a.admission];
+      if (entry === undefined) {
+        console.error(`cpui-approvals: ${kind} ${a.path}: admission layer ${a.admission} is not in the trusted layer inventory`);
+        return null;
+      }
+      if (entry.status === "frozen") {
+        console.error(`cpui-approvals: ${kind} ${a.path}: admission ${a.admission} is frozen in the trusted state — wait for the layer's formal unfreeze (#1071)`);
+        return null;
+      }
+      return { layer: a.admission, issue: entry.issue };
+    };
+    const scopeBatch: Approval[] = [];
+    const contentBatch: ContentApproval[] = [];
+    let admissionErrors = 0;
+    for (const a of proposal.scopeApprovals) {
+      const admission = resolveAdmission(a, "scope approval");
+      if (admission === null) { admissionErrors++; continue; }
+      scopeBatch.push({
         path: a.path, baseBlob: a.baseBlob, hunkSha256: a.hunkSha256,
-        category: a.category as Category, canonical: a.canonical, reason: a.reason,
-      })),
-      contentApprovals: proposal.contentApprovals.map((a) => ({
+        category: a.category as Category, canonical: a.canonical, reason: a.reason, admission,
+      });
+    }
+    for (const a of proposal.contentApprovals) {
+      const admission = resolveAdmission(a, "content approval");
+      if (admission === null) { admissionErrors++; continue; }
+      contentBatch.push({
         path: a.path, baseBlob: a.baseBlob, headBlob: a.headBlob,
-        category: a.category as Category, canonical: a.canonical, reason: a.reason,
-      })),
+        category: a.category as Category, canonical: a.canonical, reason: a.reason, admission,
+      });
+    }
+    if (admissionErrors) {
+      console.error(`cpui-approvals: FAIL (${admissionErrors} admission problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const merged = mergeInstallations(state, {
+      scopeApprovals: scopeBatch,
+      contentApprovals: contentBatch,
       productInputs: proposal.productInputs.map((p) => ({
         path: p.path, reason: p.reason, canonical: p.canonical,
         ...(p.replace === true ? { replace: true } : {}),
@@ -528,6 +617,55 @@ function install(proposalPath: string, statePath: string): void {
 }
 
 /**
+ * Surgical revocation for individually mis-admitted approvals (#1071
+ * 2026-12-16 P0): removes exactly the records named in a keys file —
+ * JSONL of `{"path","baseBlob","hunkSha256"}` for scope approvals or
+ * `{"path","baseBlob","headBlob"}` for content approvals — and leaves
+ * every other record, including approvals owned by the same candidate,
+ * untouched. This is the corrective path for越境 approvals admitted
+ * under pre-contract provenance; it never rewrites hunk content.
+ */
+function revokeByKeys(statePath: string, keysPath: string): void {
+  const keys = readFileSync(keysPath, "utf8").split("\n").filter((l) => l.trim()).map((l, i) => {
+    try { return JSON.parse(l) as Record<string, unknown>; }
+    catch { console.error(`cpui-approvals: keys file line ${i + 1} is not JSON`); process.exit(2); }
+  });
+  const scopeKeys = new Set(keys.filter((k) => typeof k.hunkSha256 === "string").map((k) => `${k.path} ${k.baseBlob} ${k.hunkSha256}`));
+  const contentKeys = new Set(keys.filter((k) => "headBlob" in k).map((k) => `${k.path} ${k.baseBlob ?? "-"} ${k.headBlob ?? "-"}`));
+  if (!scopeKeys.size && !contentKeys.size) {
+    console.error("cpui-approvals: keys file names no scope or content approval keys");
+    process.exit(2);
+  }
+  withStateLock(statePath, () => {
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as LayerState;
+    const preErrors = validateState(state);
+    if (preErrors.length) {
+      for (const e of preErrors) console.error(`cpui-approvals: ${e}`);
+      console.error("cpui-approvals: FAIL (existing state invalid; refusing to revoke)");
+      process.exitCode = 1;
+      return;
+    }
+    const before = state.scopeApprovals.length + (state.contentApprovals ?? []).length;
+    state.scopeApprovals = state.scopeApprovals.filter((a) => !scopeKeys.has(`${a.path} ${a.baseBlob} ${a.hunkSha256}`));
+    state.contentApprovals = (state.contentApprovals ?? []).filter((a) => !contentKeys.has(`${a.path} ${a.baseBlob ?? "-"} ${a.headBlob ?? "-"}`));
+    const removed = before - state.scopeApprovals.length - (state.contentApprovals ?? []).length;
+    const unmatched = keys.length - removed;
+    if (unmatched > 0) console.error(`cpui-approvals: warning: ${unmatched} key(s) matched no record`);
+    const stateErrors = validateState(state);
+    if (stateErrors.length) {
+      for (const e of stateErrors) console.error(`cpui-approvals: ${e}`);
+      console.error(`cpui-approvals: FAIL (${stateErrors.length} problem(s))`);
+      process.exitCode = 1;
+      return;
+    }
+    const tmp = `${statePath}.tmp-${process.pid}`;
+    writeFileSync(tmp, JSON.stringify(state, null, 2) + "\n");
+    renameSync(tmp, statePath);
+    console.log(`cpui-approvals: revoked ${removed} approval record(s) by exact key -> ${statePath}`);
+  });
+}
+
+/**
  * Explicit reclamation for consumed/closed/revoked installs (#1144).
  * Removes the matched usage bases (`--head` and/or `--pr`, ANDed) from
  * every approval record: a record shared by several candidates loses
@@ -542,21 +680,28 @@ function revoke(args: string[]): void {
   const [statePath, ...rest] = args;
   let head: string | undefined;
   let pr: number | undefined;
+  let keysPath: string | undefined;
   let includeInputs = false;
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]!;
     if (arg === "--head" && rest[i + 1] !== undefined) head = rest[++i];
     else if (arg === "--pr" && rest[i + 1] !== undefined) pr = Number(rest[++i]);
+    else if (arg === "--keys" && rest[i + 1] !== undefined) keysPath = rest[++i];
     else if (arg === "--include-inputs") includeInputs = true;
     else {
       console.error(`cpui-approvals: unknown revoke argument ${arg}`);
       process.exit(2);
     }
   }
-  if (statePath === undefined || (head === undefined && pr === undefined)) {
-    console.error("usage: bun scripts/cpui/scope-approvals.ts revoke <state-file> --head <40-hex-sha> [--pr <n>] [--include-inputs]");
+  if (statePath === undefined || (keysPath === undefined && head === undefined && pr === undefined)) {
+    console.error("usage: bun scripts/cpui/scope-approvals.ts revoke <state-file> (--head <40-hex-sha> [--pr <n>] | --keys <keys.jsonl>) [--include-inputs]");
     process.exit(2);
   }
+  if (keysPath !== undefined && (head !== undefined || pr !== undefined)) {
+    console.error("cpui-approvals: --keys is mutually exclusive with --head/--pr");
+    process.exit(2);
+  }
+  if (keysPath !== undefined) { revokeByKeys(statePath, keysPath); return; }
   if (head !== undefined && !/^[0-9a-f]{40}$/.test(head)) {
     console.error(`cpui-approvals: --head must be a full 40-char SHA (got: ${head})`);
     process.exit(2);
@@ -631,6 +776,6 @@ if (cmd === "propose" && args.length >= 3) {
 } else if (cmd === "revoke") {
   revoke(args);
 } else {
-  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> [--pr <n>] [--review <ref>] | install <proposal.json> <state-file> | revoke <state-file> --head <sha> [--pr <n>] [--include-inputs]");
+  console.error("usage: bun scripts/cpui/scope-approvals.ts propose <base> <head> <out.json> [--pr <n>] [--review <ref>] | install <proposal.json> <state-file> | revoke <state-file> (--head <sha> [--pr <n>] | --keys <keys.jsonl>) [--include-inputs]");
   process.exit(2);
 }

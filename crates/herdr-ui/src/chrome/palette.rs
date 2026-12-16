@@ -192,6 +192,16 @@ pub enum PaletteCommand {
         pane_id: String,
         direction: PaneDirection,
     },
+    /// `pane.resize` `{ pane_id, direction }` — one herdr resize step
+    /// per invocation (issue #1264; the GPUI leg has no canvas chord,
+    /// the palette is its reachable path like swap/focus).
+    PaneResize {
+        pane_id: String,
+        direction: PaneDirection,
+    },
+    /// `equalize_splits` synthesis (issue #1264) — `layout.export` +
+    /// per-split `layout.set_split_ratio`; herdr has no dedicated RPC.
+    PaneEqualize { pane_id: String },
     /// Last-pane jump (issue #1286) — resolves the session-tracked
     /// `previous_pane_id` at dispatch; no pane_id is bound here because
     /// the target lives in the bridge session, not the canvas model.
@@ -208,6 +218,11 @@ pub enum PaletteCommand {
     /// `GitSurface` changes+commit workflow for the pane's repo —
     /// the `panel-git` right-panel surface rendered as a dialog.
     OpenGit { pane_id: String },
+    /// `rebuildup.git/project` — refresh the pane's
+    /// git_branch/git_changes/git_ahead_behind metadata tokens for
+    /// other herdr clients (issue #1267; the TS CommandMenu
+    /// `git-project-metadata` row).
+    ProjectGitMetadata { pane_id: String },
     /// `WorktreesSurface` — the `panel-worktrees` surface rendered as
     /// a dialog.
     OpenWorktrees,
@@ -679,7 +694,34 @@ pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<Pal
                     );
                     focus.refocus_pane = true;
                     list.push(focus);
+                    let mut resize = action(
+                        &format!("pane-resize-{}", direction.as_str()),
+                        format!("Resize pane {}", direction.as_str()),
+                        PaletteGroup::Actions,
+                        "pane resize split boundary size",
+                        PaletteCommand::PaneResize {
+                            pane_id: pane_id.clone(),
+                            direction,
+                        },
+                    );
+                    resize.refocus_pane = true;
+                    list.push(resize);
                 }
+                // Equalize synthesizes Ghostty equalize_splits
+                // (issue #1264): layout.export -> per-split
+                // layout.set_split_ratio. Same >1-pane gate as the
+                // resize rows.
+                let mut equalize = action(
+                    "pane-equalize",
+                    "Equalize pane sizes",
+                    PaletteGroup::Actions,
+                    "pane equalize balance split sizes even",
+                    PaletteCommand::PaneEqualize {
+                        pane_id: pane_id.clone(),
+                    },
+                );
+                equalize.refocus_pane = true;
+                list.push(equalize);
             }
         }
 
@@ -753,6 +795,20 @@ pub fn build_palette_actions(model: &ShellModel, has_last_pane: bool) -> Vec<Pal
                     pane_id: pane_id.clone(),
                 },
             ));
+            // `git-project-metadata` — the TUI pane-context action
+            // "Git: project pane metadata"; on-demand token projection,
+            // never an automatic side effect (issue #1267).
+            let mut project = action(
+                "git-project-metadata",
+                "Git: project pane metadata",
+                PaletteGroup::Actions,
+                "git branch changes ahead behind pane metadata tokens plugin project",
+                PaletteCommand::ProjectGitMetadata {
+                    pane_id: pane_id.clone(),
+                },
+            );
+            project.refocus_pane = true;
+            list.push(project);
         }
         // `panel-projects`/`panel-scripts` — machine-scoped like
         // conversations (the registry is host-global).
@@ -1122,6 +1178,12 @@ mod tests {
             "pane-focus-right",
             "pane-focus-up",
             "pane-focus-down",
+            "git-project-metadata",
+            "pane-resize-left",
+            "pane-resize-right",
+            "pane-resize-up",
+            "pane-resize-down",
+            "pane-equalize",
             "ws-local-w1",
             "ws-local-w2",
             "mc-local",

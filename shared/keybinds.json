@@ -62,6 +62,23 @@
       ]
     },
     {
+      "id": "sidebar.search",
+      "label": "Focus sidebar search",
+      "group": "navigation",
+      "keywords": "sidebar filter workspaces",
+      "context": "shell",
+      "legs": ["ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "/", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "/", "other": "/" }
+        }
+      ]
+    },
+    {
       "id": "app.right_panel",
       "label": "Toggle right panel",
       "group": "general",
@@ -268,6 +285,58 @@
               "keyArgs": { "[": "previous", "]": "next" } }
           ],
           "hint": { "mac": "⌘[ ⌘]", "other": "" }
+        }
+      ]
+    },
+    {
+      "id": "pane.resize",
+      "label": "Resize pane in a direction",
+      "group": "panes",
+      "keywords": "arrow resize pane split boundary size",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": true },
+              "keyArgs": { "ArrowLeft": "left", "ArrowRight": "right", "ArrowUp": "up", "ArrowDown": "down" }
+            }
+          ],
+          "hint": { "mac": "⌃⌘⇧← ⌃⌘⇧→ ⌃⌘⇧↑ ⌃⌘⇧↓", "other": "Ctrl+Alt+Shift+← Ctrl+Alt+Shift+→ Ctrl+Alt+Shift+↑ Ctrl+Alt+Shift+↓" }
+        }
+      ]
+    },
+    {
+      "id": "pane.equalize",
+      "label": "Equalize pane sizes",
+      "group": "panes",
+      "keywords": "equalize balance pane split sizes even",
+      "context": "canvas",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            {
+              "os": "macos",
+              "mods": { "meta": true, "ctrl": true, "alt": false, "shift": false },
+              "key": "="
+            },
+            {
+              "os": "other",
+              "mods": { "ctrl": true, "alt": true, "meta": false, "shift": false },
+              "key": "="
+            }
+          ],
+          "hint": { "mac": "⌃⌘=", "other": "Ctrl+Alt+=" }
         }
       ]
     },
@@ -515,7 +584,134 @@
       "keywords": "terminal send text bytes escape",
       "context": "terminal",
       "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowLeft", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bb" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "ArrowRight", "os": "macos", "mods": { "meta": false, "ctrl": false, "alt": true, "shift": false } }
+          ],
+          "send": { "text": "\u001bf" }
+        },
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "Backspace", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "send": { "text": "\u0015" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.paste_selection",
+      "label": "Paste terminal selection",
+      "group": "terminal",
+      "keywords": "terminal paste selection clipboard",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "v", "os": "macos", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } },
+            { "key": "Insert", "os": "other", "mods": { "meta": false, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘V", "other": "Shift+Insert" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_screen_file",
+      "label": "Copy terminal screen",
+      "group": "terminal",
+      "keywords": "terminal screen dump copy file write scrollback",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "j", "mods": { "meta": true, "ctrl": true, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⌃⇧⌘J", "other": "Ctrl+Shift+Super+J" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.write_scrollback_file",
+      "label": "Copy terminal scrollback",
+      "group": "terminal",
+      "keywords": "terminal scrollback dump copy file write history",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
       "bindings": []
+    },
+    {
+      "id": "terminal.write_selection_file",
+      "label": "Copy terminal selection",
+      "group": "terminal",
+      "keywords": "terminal selection dump copy file write",
+      "context": "terminal",
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
+      "bindings": []
+    },
+    {
+      "id": "terminal.search_selection",
+      "label": "Find selection in terminal",
+      "group": "terminal",
+      "keywords": "terminal find search selection text",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "e", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false } }
+          ],
+          "hint": { "mac": "⌘E", "other": "Super+E" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.navigate_search",
+      "label": "Navigate terminal search matches",
+      "group": "terminal",
+      "keywords": "terminal find search next previous match",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true }, "keyArgs": { "g": "previous" } },
+            { "mods": { "meta": true, "ctrl": false, "alt": false, "shift": false }, "keyArgs": { "g": "next" } }
+          ],
+          "hint": { "mac": "⇧⌘G ⌘G", "other": "Shift+Super+G Super+G" }
+        }
+      ]
+    },
+    {
+      "id": "terminal.end_search",
+      "label": "Close terminal find",
+      "group": "terminal",
+      "keywords": "terminal find search close end",
+      "context": "terminal",
+      "legs": ["electron", "ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": "f", "mods": { "meta": true, "ctrl": false, "alt": false, "shift": true } }
+          ],
+          "hint": { "mac": "⇧⌘F", "other": "Shift+Super+F" }
+        }
+      ]
     }
   ]
 }

@@ -40,11 +40,61 @@ pub const RADIUS_FULL: f32 = 9999.0;
 pub const PANE_GRID_INSET_PX: f32 = 8.0;
 
 /// Pen `font-ui` / `font-mono` — CPUI typeface canonical
-/// (`pen-canonical.md` §3, ADR-0043). Registered on the product
-/// `cpui::Options` (`hoxay-cpui`); unresolvable families fall through
-/// to the platform chain per `FontSet` semantics.
+/// (`pen-canonical.md` §3, ADR-0043).
 pub const FONT_UI: &str = "Inter";
 pub const FONT_MONO: &str = "JetBrains Mono";
+
+/// The shipped font stacks used for both window paint and terminal metrics.
+/// Glyphs outside the bundled faces use the platform fallback chain.
+pub fn product_fonts() -> cpui::FontSet {
+    use cpui::FontSpec::Bytes;
+    let mut fonts = cpui::FontSet::default();
+    fonts.ui = vec![Bytes(include_bytes!("fonts/InterVariable.ttf"))];
+    fonts.mono = vec![
+        Bytes(include_bytes!("fonts/JetBrainsMono-Variable.ttf")),
+        Bytes(include_bytes!("fonts/JetBrainsMono-VariableItalic.ttf")),
+    ];
+    fonts
+}
+
+#[cfg(test)]
+mod font_tests {
+    use super::product_fonts;
+    use cpui_render::{Color, Font, FontSystem, Renderer};
+
+    #[test]
+    fn packaged_fonts_load_without_a_system_installation() {
+        let fonts = product_fonts();
+        for face in fonts.ui.iter().chain(&fonts.mono) {
+            face.check().expect("embedded Pen font must load");
+        }
+        let system = FontSystem::new(&fonts).unwrap();
+        let ui = Font::ui(20.0);
+        let mono = Font::mono(20.0);
+        assert!(system.measure(ui, "iii") < system.measure(ui, "WWW"));
+        for face in [mono, mono.italic(), mono.bold()] {
+            assert!((system.measure(face, "iii") - 36.0).abs() < 0.01);
+            assert!((system.measure(face, "WWW") - 36.0).abs() < 0.01);
+        }
+        assert!(system.measure(ui, "日本語") > 0.0);
+
+        // The primary italic outline is the reference for the renderer's
+        // ordinary italic request. Both use the same monospace advance.
+        let paint = |fonts: &cpui::FontSet, font| {
+            let mut renderer =
+                Renderer::offscreen_with(100.0, 40.0, 1.0, Color::hex(0xffffff), fonts).unwrap();
+            renderer.draw(|frame| {
+                frame.text(font, (10.0, 25.0), "Jet", Color::hex(0), frame.bounds());
+            });
+            renderer.snapshot().unwrap().pixels.clone()
+        };
+        let mut reference = fonts.clone();
+        reference.mono = vec![fonts.mono[1].clone()];
+        let actual = paint(&fonts, mono.italic());
+        assert_eq!(actual, paint(&reference, mono));
+        assert_ne!(actual, paint(&fonts, mono));
+    }
+}
 
 /// Resolved T3 tokens for one theme. Field names mirror the CSS custom
 /// properties they come from so the #914 Token axis can diff them
@@ -63,6 +113,8 @@ pub struct Tokens {
     /// `dropdown-glass` border — `--contrast-foreground` (= `--foreground`)
     /// at 10%, not the opaque `--border` mix.
     pub dropdown_glass_border: Color,
+    /// Pen `border` for glass overlays, retaining alpha over the glass fill.
+    pub overlay_border: Color,
     pub primary: Color,
     pub primary_foreground: Color,
     pub secondary: Color,
@@ -201,6 +253,39 @@ pub struct Tokens {
     pub agent_codex: Color,
 }
 
+/// Outer shadow depths of Pen's raised materials.
+#[derive(Clone, Copy)]
+pub(crate) enum Raised {
+    Tab,
+    ListRow,
+    Surface,
+    StaleCanvas,
+}
+
+impl Raised {
+    pub(crate) fn effects(self, style: cpui::Style, tokens: Tokens) -> cpui::Style {
+        let (near_blur, far_blur, far_offset) = match self {
+            Self::Tab => (1.0, 4.0, 2.0),
+            Self::ListRow => (1.0, 8.0, 3.0),
+            Self::Surface => (2.0, 16.0, 6.0),
+            Self::StaleCanvas => (2.0, 28.0, 10.0),
+        };
+        style
+            .ambient_shadow(far_blur, far_offset, tokens.raised_shadow)
+            .shadow(near_blur, 1.0, tokens.raised_shadow)
+            .top_inset(1.0, tokens.raised_highlight)
+    }
+
+    pub(crate) fn surface(self, style: cpui::Style, tokens: Tokens) -> cpui::Style {
+        self.effects(
+            style
+                .bg_vertical(tokens.raised_top, tokens.raised_bottom)
+                .border(1.0, tokens.raised_border),
+            tokens,
+        )
+    }
+}
+
 fn hex(v: u32) -> Color {
     Color::hex(v)
 }
@@ -240,6 +325,7 @@ pub fn tokens(dark: bool) -> Tokens {
             // Pen `glass` #0D0D0DE6 = card at 230/255 alpha.
             dropdown_glass: card.alpha(230.0 / 255.0),
             dropdown_glass_border: fg.alpha(0.10),
+            overlay_border: hex(0xffffff).alpha(20.0 / 255.0),
             primary: hex(0x346bf1),
             primary_foreground: hex(0xffffff),
             secondary: secondary_a,
@@ -344,6 +430,7 @@ pub fn tokens(dark: bool) -> Tokens {
             // Pen `glass` #FFFFFFF2 = white at 242/255 alpha.
             dropdown_glass: hex(0xffffff).alpha(242.0 / 255.0),
             dropdown_glass_border: hex(0x18181b).alpha(0.10),
+            overlay_border: hex(0xe4e4e7),
             primary: hex(0x1b4ed8),
             primary_foreground: hex(0xffffff),
             secondary: hex(0xfafafa), // Pen `secondary` #FAFAFA
@@ -563,4 +650,65 @@ pub fn tokens_json(dark: bool) -> serde_json::Value {
     // Pen `pane-grid-inset` (numeric variable, px).
     m.insert("pane_grid_inset".to_string(), "8px".into());
     serde_json::Value::Object(m)
+}
+
+#[cfg(test)]
+mod raised_tests {
+    use super::{product_fonts, tokens, Raised};
+    use cpui::{App, Color, Context, Offscreen, Style, Ui};
+
+    struct RaisedPanel(Style);
+
+    impl App for RaisedPanel {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.stack()
+                .w_fill()
+                .h_fill()
+                .bg(Color::hex(0x909090))
+                .children(|ui| {
+                    ui.container(self.0).children(|_| {});
+                });
+        }
+    }
+
+    #[test]
+    fn raised_surface_paints_each_effect_in_both_themes_and_scales() {
+        for dark in [true, false] {
+            for scale in [1.0, 2.0] {
+                let mut target = Offscreen::with_fonts(120.0, 92.0, scale, &product_fonts()).unwrap();
+                let mut context = Context::new(crate::story_app::cpui_theme(dark));
+                let style = Raised::Surface.surface(
+                    Style::column().w(72.0).h(32.0).offset(24.0, 20.0).rounded(12.0),
+                    tokens(dark),
+                );
+                let mut panel = RaisedPanel(style);
+                context.frame(&mut target, &mut panel);
+                let full = target.snapshot().pixels.to_vec();
+                assert_ne!(style.background, style.background_end);
+
+                let mut without_short_shadow = style;
+                without_short_shadow.shadow = None;
+                let mut without_long_shadow = style;
+                without_long_shadow.ambient_shadow = None;
+                let mut without_highlight = style;
+                without_highlight.top_inset = None;
+                for (effect, candidate) in [
+                    ("short shadow", without_short_shadow),
+                    ("long shadow", without_long_shadow),
+                    ("highlight", without_highlight),
+                ] {
+                    panel.0 = candidate;
+                    context.frame(&mut target, &mut panel);
+                    let partial = target.snapshot().pixels.to_vec();
+                    assert_ne!(partial, full, "missing {effect}: dark={dark}, scale={scale}");
+                    target.invalidate();
+                    context.frame(&mut target, &mut panel);
+                    assert_eq!(target.snapshot().pixels, partial, "damage for {effect}");
+                    panel.0 = style;
+                    context.frame(&mut target, &mut panel);
+                    assert_eq!(target.snapshot().pixels, full, "restoring {effect}");
+                }
+            }
+        }
+    }
 }

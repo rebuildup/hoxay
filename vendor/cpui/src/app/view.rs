@@ -17,11 +17,23 @@ use super::touch::Touch;
 use super::{App, Appearance, Options, Waker};
 use crate::context::{Context, FrameOutput};
 use crate::id::Id;
-use crate::input::{CursorIcon, Key, KeyCode, Shortcut};
+use crate::input::{CursorIcon, Input, Key, KeyCode, Shortcut};
 use crate::locale::Locale;
+use crate::menu::MenuCommand;
 use crate::platform::{self, Instant, MOBILE, Native};
 use crate::theme::Theme;
 use crate::window::Window;
+
+fn append_clipboard_text(input: &mut Input) {
+    if let Some(text) = platform::clipboard_text() {
+        input.text.push_str(&text);
+        input
+            .key_text_ranges
+            .last_mut()
+            .expect("recorded paste shortcut")
+            .end = input.text.len();
+    }
+}
 
 /// Logical pixels per wheel line.
 const LINE_SCROLL: f32 = 40.0;
@@ -95,6 +107,8 @@ pub(super) struct View {
     pub(super) key: Window,
     pub(super) options: Options,
     pub(super) ctx: Context,
+    #[cfg(target_os = "macos")]
+    fullscreen_buttons: Option<platform::FullscreenWindowButtons>,
     pub(super) surface: Option<Surface>,
     /// Cursor last sent to the window.
     pub(super) cursor: CursorIcon,
@@ -149,6 +163,8 @@ impl View {
             options,
             ctx,
             surface: None,
+            #[cfg(target_os = "macos")]
+            fullscreen_buttons: None,
             cursor: CursorIcon::Default,
             dialog_open: None,
             appearance,
@@ -189,6 +205,44 @@ impl View {
         self.ctx.set_system_dark(platform::system_dark(&window));
         window.set_theme(window_theme(self.appearance));
         window.request_redraw();
+    }
+
+    /// A native menu item was chosen. Window operations set the same
+    /// output flags the caption buttons do; a [`MenuCommand::Shortcut`]
+    /// enters the next frame's input exactly like a physical key press,
+    /// so app chords handle it unchanged.
+    pub(super) fn menu_command(&mut self, command: MenuCommand) {
+        match command {
+            MenuCommand::Shortcut(shortcut) => {
+                self.ctx.input.shortcuts.push(shortcut);
+                // hoxay patch (#938): keep `key_text_ranges` index-aligned
+                // with `shortcuts` like the physical-key path does —
+                // surfaces that order committed text per key event
+                // (terminal paste/input ordering) otherwise see a
+                // shortcuts/ranges length mismatch and drop to the
+                // unordered path for the whole frame.
+                let text_start = self.ctx.input.text.len();
+                self.ctx.input.key_text_ranges.push(text_start..text_start);
+                self.ctx.input.key_text.push(String::new());
+                if shortcut.is_paste() {
+                    // Menu paste must deliver the clipboard payload the
+                    // same way a physical paste chord does: the text is
+                    // appended to `input.text` and the shortcut's range
+                    // extended over it, so ordered feeds slice exactly
+                    // the pasted bytes at the chord's position.
+                    append_clipboard_text(&mut self.ctx.input);
+                }
+            }
+            MenuCommand::Minimize => self.ctx.minimize_window = true,
+            MenuCommand::Zoom => self.ctx.toggle_maximized = true,
+            MenuCommand::Close => self.ctx.close_window = true,
+            MenuCommand::Quit => self.ctx.quit = true,
+            MenuCommand::Fullscreen => {
+                if let Some(window) = self.window() {
+                    platform::toggle_fullscreen(window);
+                }
+            }
+        }
     }
 
     pub(super) fn has_frame_clock(&self) -> bool {
@@ -266,7 +320,20 @@ impl View {
         // Custom caption controls (`Ui::is_maximized`) read the state the
         // OS reported since the last frame.
         ctx.window_maximized = window.is_maximized();
+        ctx.set_window_fullscreen(window.fullscreen().is_some());
         let mut output = ctx.draw(&mut surface.renderer, app);
+        #[cfg(target_os = "macos")]
+        {
+            if ctx.window_fullscreen {
+                platform::FullscreenWindowButtons::sync(
+                    &mut self.fullscreen_buttons,
+                    &window,
+                    ctx.fullscreen_button_origin,
+                );
+            } else {
+                self.fullscreen_buttons = None;
+            }
+        }
         self.last_frame = Instant::now();
         #[cfg(target_arch = "wasm32")]
         platform::web::frame_drawn(started.elapsed(), output.drawn, output.damaged);
@@ -551,6 +618,14 @@ impl View {
                     ElementState::Pressed => (input.pressed, input.down) = (true, true),
                     ElementState::Released => (input.released, input.down) = (true, false),
                 }
+                // hoxay patch (#1181): record the edge with the pointer
+                // position it happened at — later CursorMoved events in
+                // the same frame must not move the press/release anchor.
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Primary,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 self.touched = true;
                 self.redraw();
             }
@@ -567,6 +642,11 @@ impl View {
                         (input.secondary_released, input.secondary_down) = (true, false)
                     }
                 }
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Secondary,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 if trace {
                     eprintln!("cpui: secondary press at {:?}", self.ctx.input.pointer);
                 }
@@ -589,6 +669,11 @@ impl View {
                         (input.middle_released, input.middle_down) = (true, false)
                     }
                 }
+                input.pointer_edges.push(crate::input::PointerEdge {
+                    button: crate::input::PointerButton::Middle,
+                    down: state == ElementState::Pressed,
+                    pos: input.pointer,
+                });
                 self.touched = true;
                 self.redraw();
             }
@@ -704,9 +789,10 @@ impl View {
                 }
                 // On Windows all windows of a thread share one input context: place the
                 // candidates again, as another window may have moved them.
-                if focused && self.ime_area.take().is_some() {
-                    self.redraw();
+                if focused {
+                    self.ime_area = None;
                 }
+                self.redraw();
             }
             WindowEvent::Occluded(occluded) => {
                 if let Some(surface) = &mut self.surface {
@@ -765,6 +851,8 @@ impl View {
                 key,
             };
             input.shortcuts.push(shortcut);
+            let text_start = input.text.len();
+            input.key_text_ranges.push(text_start..text_start);
             // hoxay patch: keep the key event's committed text
             // index-aligned with `shortcuts` — `KeyCode::Char` is the
             // unshifted char, so shifted symbols are unrecoverable
@@ -778,10 +866,8 @@ impl View {
                     .unwrap_or_default(),
             );
             editing = shortcut.editing();
-            if shortcut.mods.command() && key == KeyCode::Char('v') {
-                if let Some(text) = platform::clipboard_text() {
-                    input.text.push_str(&text);
-                }
+            if shortcut.is_paste() {
+                append_clipboard_text(input);
                 return;
             }
         }
@@ -797,6 +883,13 @@ impl View {
         {
             // IME composed text arrives through `Ime::Commit`.
             input.text.push_str(text);
+        }
+        if code.is_some() {
+            input
+                .key_text_ranges
+                .last_mut()
+                .expect("recorded shortcut")
+                .end = input.text.len();
         }
     }
 
@@ -903,6 +996,7 @@ fn named_key(key: NamedKey) -> Option<Key> {
         NamedKey::Tab => Key::Tab,
         NamedKey::Space => Key::Space,
         NamedKey::Escape => Key::Escape,
+        NamedKey::ContextMenu => Key::ContextMenu,
         NamedKey::PageUp => Key::PageUp,
         NamedKey::PageDown => Key::PageDown,
         NamedKey::F1 => Key::F1,

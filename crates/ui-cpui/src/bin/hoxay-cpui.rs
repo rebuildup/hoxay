@@ -27,7 +27,144 @@ fn instance_guard() -> Option<(InstanceState, std::path::PathBuf, String)> {
     Some((state, state_dir, session))
 }
 
+/// The standard macOS menubar, mirroring what Electron's
+/// `autoHideMenuBar` leaves in place (issue #1014). `Command` items
+/// route back into the app: chord items re-enter the input pipeline as
+/// shortcuts so the existing copy/paste/select-all handling applies,
+/// and window items use the same output flags as the caption buttons.
+/// Only installed on macOS; other platforms have no global menubar.
+#[cfg(target_os = "macos")]
+fn app_menus() -> Vec<cpui::MenuSpec> {
+    use cpui::{Key, KeyCode, MenuCommand, MenuEntry, MenuSpec, Mods, NativeMenuAction, Shortcut};
+
+    let cmd = Mods {
+        cmd: true,
+        ..Mods::default()
+    };
+    let chord = |key: char, mods: Mods| {
+        MenuCommand::Shortcut(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        })
+    };
+    let command = |title: &str, key: Option<Shortcut>, command: MenuCommand| MenuEntry::Command {
+        title: title.to_string(),
+        key,
+        command,
+    };
+    let sc = |key: char, mods: Mods| {
+        Some(Shortcut {
+            key: KeyCode::Char(key),
+            mods,
+        })
+    };
+
+    vec![
+        // The first menu's title is replaced by the app name.
+        MenuSpec::new(
+            "hoxay",
+            vec![
+                MenuEntry::Native {
+                    title: "About hoxay".into(),
+                    key: None,
+                    action: NativeMenuAction::About,
+                },
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Services".into(),
+                    key: None,
+                    action: NativeMenuAction::Services,
+                },
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Hide hoxay".into(),
+                    key: sc('h', cmd),
+                    action: NativeMenuAction::Hide,
+                },
+                MenuEntry::Native {
+                    title: "Hide Others".into(),
+                    key: sc('h', Mods { alt: true, ..cmd }),
+                    action: NativeMenuAction::HideOthers,
+                },
+                MenuEntry::Native {
+                    title: "Show All".into(),
+                    key: None,
+                    action: NativeMenuAction::ShowAll,
+                },
+                MenuEntry::Separator,
+                command("Quit hoxay", sc('q', cmd), MenuCommand::Quit),
+            ],
+        ),
+        MenuSpec::new(
+            "Edit",
+            vec![
+                command("Undo", sc('z', cmd), chord('z', cmd)),
+                command(
+                    "Redo",
+                    sc('z', Mods { shift: true, ..cmd }),
+                    chord('z', Mods { shift: true, ..cmd }),
+                ),
+                MenuEntry::Separator,
+                command("Cut", sc('x', cmd), chord('x', cmd)),
+                command("Copy", sc('c', cmd), chord('c', cmd)),
+                command("Paste", sc('v', cmd), chord('v', cmd)),
+                command(
+                    "Paste and Match Style",
+                    sc('v', Mods { alt: true, shift: true, ..cmd }),
+                    chord('v', Mods { alt: true, shift: true, ..cmd }),
+                ),
+                command(
+                    "Delete",
+                    None,
+                    MenuCommand::Shortcut(Shortcut {
+                        key: KeyCode::Named(Key::Delete),
+                        mods: Mods::default(),
+                    }),
+                ),
+                MenuEntry::Separator,
+                command("Select All", sc('a', cmd), chord('a', cmd)),
+            ],
+        ),
+        MenuSpec::new(
+            "View",
+            vec![command(
+                "Enter Full Screen",
+                sc('f', Mods { ctrl: true, ..cmd }),
+                MenuCommand::Fullscreen,
+            )],
+        ),
+        MenuSpec::window_menu(
+            "Window",
+            vec![
+                command("Minimize", sc('m', cmd), MenuCommand::Minimize),
+                command("Zoom", None, MenuCommand::Zoom),
+                MenuEntry::Separator,
+                MenuEntry::Native {
+                    title: "Bring All to Front".into(),
+                    key: None,
+                    action: NativeMenuAction::ArrangeInFront,
+                },
+            ],
+        ),
+    ]
+}
+
+#[cfg(not(target_os = "macos"))]
+fn app_menus() -> Vec<cpui::MenuSpec> {
+    Vec::new()
+}
+
 fn main() -> Result<(), cpui::Error> {
+    let cli_args: Vec<String> = std::env::args().skip(1).collect();
+    if cli_args.iter().any(|arg| arg == "--font-licenses") {
+        println!(
+            "{}\n{}",
+            include_str!("../theme/fonts/Inter-LICENSE.txt"),
+            include_str!("../theme/fonts/JetBrainsMono-LICENSE.txt"),
+        );
+        return Ok(());
+    }
+
     // Issue #609 parity: anchor the startup clock at the earliest Rust
     // point, then mark each phase so spawn→operable stays measurable on
     // the CPUI shell like it is on Electron/GPUI.
@@ -44,7 +181,6 @@ fn main() -> Result<(), cpui::Error> {
     // print the canonical identity JSON and exit before the instance
     // guard, window or bridge — no session is touched, nothing is
     // written but stdout.
-    let cli_args: Vec<String> = std::env::args().skip(1).collect();
     if cli_args
         .iter()
         .any(|a| a == "--version" || a == "-V" || a == "--diagnose")
@@ -99,15 +235,12 @@ fn main() -> Result<(), cpui::Error> {
     } else {
         (960.0_f32, 600.0_f32)
     };
+    let fonts = ui_cpui::tokens::product_fonts();
     let options = cpui::Options::new("hoxay")
         .size(win_w, win_h)
         .min_size(min_w.min(win_w), min_h.min(win_h))
         .themes(cpui_theme(false), cpui_theme(true))
-        // Pen `font-ui`/`font-mono` canonical (ADR-0043, #1016):
-        // Inter for UI text, JetBrains Mono for mono. Missing families
-        // fall through to the platform chain per FontSet semantics.
-        .font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_UI.into()))
-        .mono_font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_MONO.into()));
+        .fonts(fonts.clone());
 
     // ADR-0042 / #1018: macOS `titleBarStyle: "hiddenInset"` — the
     // transparent titlebar with the traffic lights at the Electron
@@ -124,23 +257,31 @@ fn main() -> Result<(), cpui::Error> {
     // `.window_drag()` header strips and min/max/close are app-drawn
     // caption buttons (`shell::caption_buttons`) calling
     // `Ui::minimize_window`/`toggle_maximized`/`close_window`.
-    // `height` matches the 52px topbar the shell already reserves.
+    // The Windows overlay and the Pen topbar both use 40 logical pixels.
     // `None` colors make the DWM caption attributes follow the live
     // theme's surface/foreground on every apply and `ThemeChanged`
     // sync — the Electron `titleBarOverlay` colors are the theme's own
     // tokens here, so an appearance flip re-tints them for free.
     #[cfg(windows)]
     let options = options.title_bar(cpui::TitleBarStyle::HiddenOverlay {
-        height: ui_cpui::window_state::TOPBAR_HEIGHT,
+        height: ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT,
         color: None,
         symbol_color: None,
     });
+
+    // Issue #1014 (2026-12-12 real-use report): the macOS menubar must
+    // carry the standard App/Edit/View/Window menus. winit's built-in
+    // menu only has the app menu, so the Window menu was empty and
+    // Enter Full Screen / Minimize / Zoom had no command path.
+    // `autoHideMenuBar` on the Electron leg means the standard macOS
+    // menu set *is* the contract — no app-specific items.
+    let options = options.menus(app_menus());
 
     // cpui::run owns event-loop + window creation; the mark lands
     // immediately before it so `window.open→view.firstFrame` stays a
     // meaningful delta.
     startup::mark("window.open");
-    let result = cpui::run(options, ProductApp::new());
+    let result = cpui::run(options, ProductApp::with_fonts(fonts));
     // Release the session lock (issue #1085) so the next launch is not
     // held back by this instance's lock. A lock whose owner died is
     // reclaimed by the liveness check anyway, so this is a courtesy, not
