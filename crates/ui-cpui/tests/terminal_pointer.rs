@@ -547,6 +547,53 @@ fn tab_switch_cancels_in_flight_gesture() {
     }));
 }
 
+/// Issue #1236: scene dirty rows flow into `damage_pending`, become
+/// declared band rects at `mount_element`, and drain once the paint
+/// they fed has run — while an unchanged frame keeps the bands stable
+/// so damage tracking still skips the mount (#1180).
+#[test]
+fn damage_bands_track_dirty_rows_across_frames() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump(4);
+    assert_eq!(
+        rig.probe(PANE_A).damage_pending_rows,
+        0,
+        "pending rows did not drain after settling"
+    );
+
+    // New output on a far row: bands declared this pass were computed
+    // from the *previous* render's dirty rows, so a row outside that
+    // prediction stays pending for the next pass.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[30;1Hfirst\r\n")
+        .expect("feed pane data");
+    rig.frame(None);
+    rig.frame(None);
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[10;1Hsecond\r\n")
+        .expect("feed pane data");
+    rig.frame(None);
+    let pending = rig.probe(PANE_A).damage_pending_rows;
+    assert!(pending > 0, "surprise dirty rows never became pending");
+
+    // Next pass: `mount_element` declares bands for exactly the
+    // pending rows; `frame` then drains them.
+    rig.frame(None);
+    let p = rig.probe(PANE_A);
+    assert_eq!(p.damage_pending_rows, 0, "declared rows stayed pending");
+    assert!(p.damage_bands > 0, "no band rects were declared");
+
+    // Settled: pending stays empty and the declared bands are stable,
+    // so the paint-entry hash keeps skipping unchanged frames.
+    rig.pump(3);
+    let p = rig.probe(PANE_A);
+    assert_eq!(p.damage_pending_rows, 0);
+    assert!(p.damage_bands > 0);
+}
+
 /// Contract 4: widget-level clicks (the tab strip) keep working while
 /// a terminal gesture is in flight — pointer capture is a terminal
 /// routing concern, not a window grab.
@@ -637,6 +684,46 @@ fn awaiting_prompt_flows_through_host() {
         .expect("feed redraw");
     rig.pump(2);
     assert_eq!(rig.app.host.awaiting_prompt(PANE_A), None);
+}
+
+/// Issue #1240: a blinking cursor (DECSCUSR 5) arms
+/// `blink_deadline_ms` through the real attach stream; once the arm
+/// expires the host flips the phase and the core re-arms — the idle
+/// `request_repaint_after` wake keeps the cycle alive. A steady style
+/// (DECSCUSR 0) disarms and clears the deadline.
+#[test]
+fn cursor_blink_arms_fires_and_disarms() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump(2);
+
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[5 qhello")
+        .expect("feed pane data");
+    // cursor_state reads the last frame's render state — one pass
+    // renders the new style, the next tick reports BlinkArm.
+    rig.pump(3);
+    let armed = rig.probe(PANE_A).blink_deadline_ms;
+    assert!(armed.is_some(), "BlinkArm never reached the host deadline");
+
+    // Wait out the 530 ms arm: the deadline firing flips the phase
+    // and the core re-arms, so the deadline stays populated.
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    rig.frame(None);
+    rig.frame(None);
+    assert!(
+        rig.probe(PANE_A).blink_deadline_ms.is_some(),
+        "blink cycle did not re-arm after the phase flip"
+    );
+
+    // Steady block cursor → BlinkDisarm → deadline clears for good.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\x1b[0 q")
+        .expect("feed pane data");
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).blink_deadline_ms, None);
 }
 
 /* --------------------- keyboard focus routing (#1225) ------------------ */
