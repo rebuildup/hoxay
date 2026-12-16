@@ -62332,6 +62332,7 @@
       "review": {
         "reviewer": "independent reviewer (separate session ses_d83f800a4ffe2ifoYwYeY6bNqk, C1-C7 re-verification)",
         "date": "2026-12-16",
+        "pr": 1462,
         "note": "C1-C7 verified at 8ffb55b4 after #1451 evaluator reproducibility fix (recursive identity pairing, git_sha provenance, regenerated summaries); pixel UNVERIFIED from committed corpus (captures gitignored). Evidence narrowed 2026-12-16: layer-gates.md dropped (derived ledger checked by layer-gates.ts in CI; pinning it deadlocks the transition verdict update)."
       }
     }
