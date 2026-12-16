@@ -792,13 +792,6 @@ impl ShellView {
         // `initSessions` lifecycle — machine-list prune + online
         // transitions (sessions.ts), once per frame beside the pump.
         self.panel.data.sessions_sync_machines(bridge, now);
-        // `initMcp` lifecycle — prune departed machines, refresh on
-        // online transitions / first sight (mcp.ts).
-        self.panel.data.mcp_sync_machines(bridge, now);
-        // `initUsage` lifecycle — same shape (usage.ts, #417).
-        self.panel.data.usage_sync_machines(bridge, now);
-        // `initAutomations` lifecycle — same shape (automations.ts, #362).
-        self.panel.data.automations_sync_machines(bridge, now);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -5602,21 +5595,6 @@ fn right_panel(
                                             }
                                         }
                                     }
-                                }
-                                // `McpSurface` mount effect — refresh while the
-                                // status reads `loading`; the store dedups.
-                                "mcp" => panel.data.ensure_mcp(bridge, machine, pump_now),
-                                // `UsageSurface` mount path — filter readback,
-                                // capability probe, store refresh, lazy sections.
-                                "usage" => panel.data.ensure_usage(
-                                    bridge,
-                                    machine,
-                                    pump_now,
-                                ),
-                                // `AutomationsSurface` mount path — store refresh
-                                // heartbeat, capability probe, lazy runs.
-                                "automations" => {
-                                    panel.data.ensure_automations(bridge, machine, pump_now)
                                 }
                                 _ => {}
                             }
