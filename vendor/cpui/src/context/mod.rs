@@ -243,6 +243,9 @@ pub struct Context {
     /// Window maximized state as last seen by the window layer; read by
     /// `Ui::is_maximized` so custom caption controls can pick a glyph.
     pub(crate) window_maximized: bool,
+    pub(crate) window_fullscreen: bool,
+    #[cfg(target_os = "macos")]
+    pub(crate) fullscreen_button_origin: Option<(f32, f32, f32)>,
     pub(crate) waker: Waker,
     /// Interactive widgets of this frame.
     pub(crate) widgets: Vec<(Id, u32)>,
@@ -282,6 +285,8 @@ pub struct Context {
     scroll_hits_x: Vec<(Id, Rect, u16)>,
     /// Previous pass: window-drag regions, hit-tested like `scroll_hits`.
     pub(crate) drag_hits: Vec<(Id, Rect, u16)>,
+    /// Non-interactive regions and their hover state during the last UI pass.
+    pub(crate) watched_hover: Vec<(Rect, bool)>,
     pub(crate) scroll: IdMap<Id, ScrollState>,
     /// `Ui::set_scroll_offset` requests awaiting the area's next open
     /// (hoxay #1015 patch).
@@ -444,6 +449,9 @@ impl Context {
             minimize_window: false,
             toggle_maximized: false,
             window_maximized: false,
+            window_fullscreen: false,
+            #[cfg(target_os = "macos")]
+            fullscreen_button_origin: None,
             waker: Waker::new(|| {}),
             widgets: Vec::new(),
             selectables: Vec::new(),
@@ -466,6 +474,7 @@ impl Context {
             scroll_hits: Vec::new(),
             scroll_hits_x: Vec::new(),
             drag_hits: Vec::new(),
+            watched_hover: Vec::new(),
             scroll: IdMap::default(),
             scroll_pending: IdMap::default(),
             inertia: Inertia::default(),
@@ -587,6 +596,12 @@ impl Context {
         f(&mut self.input);
     }
 
+    /// Sets the fullscreen state reported by the host window.
+    #[doc(hidden)]
+    pub fn set_window_fullscreen(&mut self, fullscreen: bool) {
+        self.window_fullscreen = fullscreen;
+    }
+
     pub(crate) fn draw<A: App>(&mut self, renderer: &mut Renderer, app: &mut A) -> FrameOutput {
         self.scale = renderer.scale();
         self.begin();
@@ -653,11 +668,15 @@ impl Context {
         self.build(renderer, app);
         self.tree.layout_widths();
         self.wrap_texts(renderer);
-        self.tree.layout_heights();
+        self.tree.layout_heights(self.scale);
         let ime_area = self.after_layout();
         self.select_text(renderer);
         self.touch_end_pass();
         ime_area
+    }
+
+    pub(crate) fn request_rebuild(&mut self) {
+        self.settle = true;
     }
 
     fn unsettled(&self) -> bool {
@@ -714,7 +733,23 @@ impl Context {
         self.wake = None;
         self.cursor = CursorIcon::Default;
         self.clicked = None;
-        self.secondary = self.hot.filter(|_| self.input.secondary);
+        // Secondary press target follows its own edge position, same
+        // batching rule as the primary press (hoxay #1181).
+        let secondary_pos = self
+            .input
+            .pointer_edges
+            .iter()
+            .rev()
+            .find(|e| {
+                e.button == crate::input::PointerButton::Secondary && e.down
+            })
+            .and_then(|e| e.pos);
+        self.secondary = if self.input.secondary {
+            self.topmost_at(&self.hits, secondary_pos.or(self.input.pointer))
+                .map(|(id, _)| id)
+        } else {
+            None
+        };
         self.touch_begin();
         self.focus_claimed = false;
         self.ime = None;
@@ -738,21 +773,43 @@ impl Context {
             || self.access_selection.is_some();
         self.last_pointer = input.pointer;
         // Press and release in one frame: release first if still held, else it is a full click.
+        // Edge positions (hoxay #1181): when the adapter batches
+        // several OS events into one frame, `input.pointer` is the
+        // *latest* position — a press anchor or release target must be
+        // the position the edge itself happened at, or a batched
+        // press+move activates/clicks the widget under the wrong point.
+        // Synthetic input without `pointer_edges` falls back to the
+        // aggregate pointer, preserving the flag-only contract.
+        let edge_pos = |button: crate::input::PointerButton, down: bool| {
+            self.input
+                .pointer_edges
+                .iter()
+                .rev()
+                .find(|e| e.button == button && e.down == down)
+                .and_then(|e| e.pos)
+        };
+        let press_pos = edge_pos(crate::input::PointerButton::Primary, true);
+        let release_pos = edge_pos(crate::input::PointerButton::Primary, false);
+        let frame_pointer = input.pointer;
+        let release_target = release_pos.or(frame_pointer);
         let release_first = input.pressed && input.released && input.down;
         if release_first {
-            self.release();
+            self.release(release_target);
         }
         if self.input.pressed {
-            self.count_click(now);
+            // The press target is the widget under the *press*
+            // position, not wherever the pointer ended the frame.
+            let press_hot = self.topmost_at(&self.hits, press_pos.or(frame_pointer));
+            self.count_click(now, press_pos);
             // A press that stops a fling is not a click.
             let caught = self.inertia.catch();
-            self.active = self.hot.filter(|_| !caught);
+            self.active = press_hot.map(|(id, _)| id).filter(|_| !caught);
         }
         if self.input.cancel {
             self.active = None;
         }
         if self.input.released && !release_first {
-            self.release();
+            self.release(release_target);
         }
         if let Some(id) = self.access_click.take() {
             self.clicked = Some(id);
@@ -779,6 +836,11 @@ impl Context {
         self.editables.clear();
         self.menu_items.clear();
         self.measured.clear();
+        self.watched_hover.clear();
+        #[cfg(target_os = "macos")]
+        {
+            self.fullscreen_button_origin = None;
+        }
         self.culled.clear();
         self.closers.clear();
         std::mem::swap(&mut self.tree_lines, &mut self.last_tree_lines);

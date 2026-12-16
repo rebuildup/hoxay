@@ -27,13 +27,14 @@ use serde_json::{Map, Number, Value};
 
 /// Mirror of `RPC_METHODS` in shared/protocol.ts — order and membership
 /// are part of the contract.
-pub const RPC_METHODS: [&str; 39] = [
+pub const RPC_METHODS: [&str; 46] = [
     "session.snapshot",
     "workspace.create",
     "workspace.focus",
     "workspace.close",
     "workspace.rename",
     "workspace.move",
+    "workspace.move_block",
     "tab.create",
     "tab.focus",
     "tab.close",
@@ -49,6 +50,8 @@ pub const RPC_METHODS: [&str; 39] = [
     "pane.swap",
     "pane.scroll",
     "pane.clear",
+    "pane.edit_scrollback",
+    "layout.export",
     "layout.set_split_ratio",
     "pane.send_text",
     "pane.send_input",
@@ -67,6 +70,10 @@ pub const RPC_METHODS: [&str; 39] = [
     "worktree.create",
     "worktree.open",
     "worktree.remove",
+    "integration.list",
+    "integration.install",
+    "integration.uninstall",
+    "server.reload_config",
 ];
 
 pub fn is_rpc_method(method: &str) -> bool {
@@ -77,14 +84,16 @@ pub fn is_rpc_method(method: &str) -> bool {
 /// methods that cannot mutate session state — a successful call never
 /// schedules a snapshot refetch. Unknown/future methods default to
 /// refreshing (conservative), matching the TS predicate.
-pub const READ_ONLY_RPC_METHODS: [&str; 7] = [
+pub const READ_ONLY_RPC_METHODS: [&str; 9] = [
     "session.snapshot",
     "agent.get",
     "agent.read",
     "agent.explain",
     "pane.process_info",
     "pane.link.resolve",
+    "layout.export",
     "worktree.list",
+    "integration.list",
 ];
 
 pub fn is_read_only_rpc_method(method: &str) -> bool {
@@ -233,6 +242,8 @@ pub fn is_client_frame(value: &Value) -> bool {
                 && frame
                     .get("history")
                     .is_none_or(history_options_ok)
+                && opt_non_neg_safe_int(frame.get("cellWidthPx"))
+                && opt_non_neg_safe_int(frame.get("cellHeightPx"))
         }
         Some("terminal_history") => {
             // C3 (issue #597): AttachHistoryRead — read-only scrollback page.
@@ -252,6 +263,8 @@ pub fn is_client_frame(value: &Value) -> bool {
             pane_id_ok()
                 && frame.get("cols").is_some_and(is_finite_number)
                 && frame.get("rows").is_some_and(is_finite_number)
+                && opt_non_neg_safe_int(frame.get("cellWidthPx"))
+                && opt_non_neg_safe_int(frame.get("cellHeightPx"))
                 && machine_ok(frame)
         }
         Some("terminal_mouse") => {
@@ -866,6 +879,13 @@ pub enum ClientFrame {
         /// C3 (issue #597): initial history page request.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         history: Option<TerminalHistoryOptions>,
+        /// #1423: terminal cell pixel size forwarded to herdr's
+        /// `TerminalHello`/`Resize` so the server enables kitty graphics
+        /// and pixel mouse (`cell_size.is_known()` gate). Absent = 0.
+        #[serde(default, skip_serializing_if = "Option::is_none", rename = "cellWidthPx")]
+        cell_width_px: Option<Number>,
+        #[serde(default, skip_serializing_if = "Option::is_none", rename = "cellHeightPx")]
+        cell_height_px: Option<Number>,
         #[serde(flatten)]
         extra: JsonMap,
     },
@@ -907,6 +927,11 @@ pub enum ClientFrame {
         rows: Number,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         machine: Option<String>,
+        /// #1423: cell pixel size — see `SubscribeTerminal::cell_width_px`.
+        #[serde(default, skip_serializing_if = "Option::is_none", rename = "cellWidthPx")]
+        cell_width_px: Option<Number>,
+        #[serde(default, skip_serializing_if = "Option::is_none", rename = "cellHeightPx")]
+        cell_height_px: Option<Number>,
         #[serde(flatten)]
         extra: JsonMap,
     },
@@ -1149,6 +1174,18 @@ pub enum ServerFrame {
         #[serde(rename = "paneId")]
         pane_id: String,
         enabled: bool,
+        machine: String,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
+    /// herdr `DirectTerminalKeyboardProtocol` (issue #1429): the pane's
+    /// kitty keyboard `flags` bitmask and `modifyOtherKeys` level.
+    TerminalKeyboardProtocol {
+        #[serde(rename = "paneId")]
+        pane_id: String,
+        flags: u64,
+        #[serde(rename = "modifyOtherKeysLevel")]
+        modify_other_keys_level: u64,
         machine: String,
         #[serde(flatten)]
         extra: JsonMap,

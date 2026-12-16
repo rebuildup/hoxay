@@ -90,36 +90,10 @@ impl LocalStorage {
     }
 }
 
-/// Same profile-dir resolution as `startup::config_dir` /
-/// `herdr-ui::persist::config_dir`.
+/// Profile-dir resolution — delegates to `keybinds::config_dir`,
+/// the single resolver every Rust leg shares (#1279).
 fn config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("HERDR_T3_CONFIG_DIR") {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            return Some(PathBuf::from(trimmed));
-        }
-    }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    {
-        Some(home.join("Library").join("Application Support").join("herdr-t3"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Some(PathBuf::from(appdata).join("herdr-t3"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(PathBuf::from(local).join("herdr-t3"));
-        }
-        Some(home.join("AppData").join("Roaming").join("herdr-t3"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        Some(home.join(".config").join("herdr-t3"))
-    }
+    keybinds::config_dir()
 }
 
 #[cfg(test)]

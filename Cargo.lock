@@ -2819,6 +2819,7 @@ dependencies = [
  "ghostty-config",
  "gpui",
  "herdr-bridge",
+ "keybinds",
  "libc",
  "objc",
  "protocol-codec",
@@ -2830,6 +2831,7 @@ dependencies = [
  "terminal-surface",
  "terminal-view",
  "ui-kit",
+ "unicode-segmentation",
  "windows-sys 0.60.2",
 ]
 
@@ -3334,6 +3336,14 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "keybinds"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -6393,6 +6403,8 @@ dependencies = [
 name = "terminal-surface"
 version = "0.1.0"
 dependencies = [
+ "keybinds",
+ "regex",
  "serde",
  "serde_json",
  "terminal-core",
@@ -6405,6 +6417,7 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "image",
+ "keybinds",
  "regex",
  "serde",
  "serde_json",
@@ -6792,10 +6805,12 @@ dependencies = [
  "ghostty-config",
  "herdr-bridge",
  "image",
+ "keybinds",
  "libc",
  "objc",
  "png 0.17.16",
  "protocol-codec",
+ "resvg",
  "serde",
  "serde_json",
  "state-projections",

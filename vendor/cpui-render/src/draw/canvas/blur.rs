@@ -7,6 +7,28 @@
 
 use crate::parallel;
 
+use super::IRect;
+
+/// Half-width of the odd box kernel whose three passes approximate sigma.
+pub(crate) fn box_radius(sigma: f32) -> Option<usize> {
+    if !(sigma >= 0.5) {
+        return None;
+    }
+    let width = ((4.0 * sigma * sigma + 1.0).sqrt().round() as usize).clamp(3, 255);
+    Some(width / 2)
+}
+
+/// The support of the three box passes extends three radii beyond the write.
+pub(crate) fn sample_rect(write: IRect, kernel: usize) -> IRect {
+    let reach = (3 * kernel) as i32;
+    IRect {
+        x0: write.x0.saturating_sub(reach),
+        y0: write.y0.saturating_sub(reach),
+        x1: write.x1.saturating_add(reach),
+        y1: write.y1.saturating_add(reach),
+    }
+}
+
 /// `floor(s / n)` for the sums this module produces (`s < 2^24`):
 /// `magic = ceil(2^32 / n)` makes `s * magic >> 32` exact — the
 /// libdivide-style invariant holds since `s < 2^32 / n` keeps the
