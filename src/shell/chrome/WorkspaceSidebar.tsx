@@ -86,7 +86,10 @@ import {
   useInboxOrganize,
   useInboxStates,
 } from "../plugins/agent/inbox.ts";
-import { workspaceTitle } from "~/lib/model/workspace.ts";
+import {
+  workspaceDropDecision,
+  workspaceTitle,
+} from "~/lib/model/workspace.ts";
 import { moveInsertIndex } from "~/lib/list/reorder.ts";
 import { awaitingFirstSnapshots, machineStale, useRouteWorkspace } from "../bridge/view.ts";
 import { openSurface } from "../panels/rightPanelStore.ts";
@@ -339,9 +342,30 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
       // appends). Adjacent drops are no-ops. Verified on herdr 0.9.5.
       const insertIndex = moveInsertIndex(from, index, side);
       if (insertIndex === null) return;
+      // Worktree blocks (issue #1283): a workspace with
+      // `worktree.repo_key` drags its whole block via
+      // `workspace.move_block`; linked worktrees and drops inside the
+      // block are no-ops — see `workspaceDropDecision`.
+      const decision = workspaceDropDecision(
+        orderedIds,
+        workspacesByMachine.get(machineId) ?? [],
+        drag.id,
+        orderedIds[index],
+        insertIndex,
+      );
+      if (decision.kind === "none") return;
+      if (decision.kind === "move_block") {
+        void callRpc(machineId, "workspace.move_block", {
+          workspace_ids: decision.workspace_ids,
+          ...(decision.before_workspace_id
+            ? { before_workspace_id: decision.before_workspace_id }
+            : {}),
+        });
+        return;
+      }
       void callRpc(machineId, "workspace.move", {
-        workspace_id: drag.id,
-        insert_index: insertIndex,
+        workspace_id: decision.workspace_id,
+        insert_index: decision.insert_index,
       });
     },
     onDragEnd: () => {

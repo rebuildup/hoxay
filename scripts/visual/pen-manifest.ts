@@ -117,6 +117,13 @@ export function diffReference(stored: PenReference, fresh: PenReference): string
   return diffs;
 }
 
+export function loadVerifiedReference(path = join(REPO, DEFAULT_OUT)): PenReference {
+  const stored = JSON.parse(readFileSync(path, "utf8")) as PenReference;
+  const diffs = diffReference(stored, buildReference());
+  if (diffs.length) throw new Error(diffs.join("\n"));
+  return stored;
+}
+
 if (import.meta.main) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === "build") {
@@ -126,14 +133,13 @@ if (import.meta.main) {
     console.log(`pen-manifest: wrote ${out} (${ref.exports.length} exports, blob ${ref.pen.blob.slice(0, 12)})`);
   } else if (cmd === "verify") {
     if (!arg) { console.error("usage: pen-manifest.ts verify <manifest.json>"); process.exit(2); }
-    const stored = JSON.parse(readFileSync(arg, "utf8")) as PenReference;
-    const diffs = diffReference(stored, buildReference());
-    if (diffs.length) {
-      for (const d of diffs) console.error(`pen-manifest: DRIFT ${d}`);
-      console.error(`pen-manifest: FAIL (${diffs.length} drift(s))`);
+    try {
+      const stored = loadVerifiedReference(arg);
+      console.log(`pen-manifest: PASS (${stored.exports.length} exports, blob ${stored.pen.blob.slice(0, 12)})`);
+    } catch (error) {
+      console.error(`pen-manifest: FAIL — ${error}`);
       process.exit(1);
     }
-    console.log(`pen-manifest: PASS (${stored.exports.length} exports, blob ${stored.pen.blob.slice(0, 12)})`);
   } else {
     console.error("usage: pen-manifest.ts <build [out.json]|verify <manifest.json>>");
     process.exit(2);

@@ -184,7 +184,7 @@ fn rewrapping_after_edits_matches_wrapping_from_scratch() {
             let b = at(&mut next, &text).max(a);
             let inserted: String = (0..next(4)).map(|_| piece(&mut next)).collect();
             text.replace_range(a..b, &inserted);
-            wrapped.rewrap(&text, width, (0, 0), w, &mut kept);
+            wrapped.rewrap(&text, width, (Font::ui(12.0), 0), w, &mut kept);
             let mut fresh = Vec::new();
             break_lines(&text, width, w, |r| fresh.push((r.start, r.end)));
             assert_eq!(kept, fresh, "{text:?} at {width}");

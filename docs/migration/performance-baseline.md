@@ -9,6 +9,18 @@ and is not covered.
 
 ## What exists today
 
+- CPUI offscreen live PTY repaint probe. Run
+  `HERDR_UI_LIVE_SESSION=<fixture> HERDR_UI_LIVE_EVIDENCE_DIR=<out> cargo test --release --locked -p ui-cpui --test terminal_live live_terminal_repaint_profile -- --ignored --nocapture`
+  against a disposable herdr fixture admitted by the same guard as the
+  terminal integration test. It drives the product at 60 Hz with three
+  visible panes, sampling ten seconds at idle and ten seconds with
+  numbered PTY output. `terminal-repaint-profile.json` records the source
+  SHA, platform, build mode, viewport, delivered bytes, frame times
+  (including a separate distribution for terminal paints), missed slots,
+  process CPU and sampled peak RSS. The probe measures the product's
+  update and rendering paths with an offscreen target. Use native-window
+  samples for compositor timing and installation acceptance.
+
 - `scripts/bench/perf-terminal.ts` (#231): microbenchmark — 400 ticks of
   ANSI streaming decode + base64 bridge hop + engine frame on a
   120x40 grid, fixed LCG seed 42. Measures decode/frame throughput.

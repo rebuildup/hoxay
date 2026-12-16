@@ -250,6 +250,49 @@ fn palette_query_resets_on_reopen() {
 }
 
 #[test]
+fn palette_git_project_metadata_issues_plugin_call() {
+    // Issue #1267: the TUI pane-context action "Git: project pane
+    // metadata" maps to a `rebuildup.git/project` plugin_call against
+    // the focused pane — result state lands in the Plugins panel.
+    let mut cx = TestAppContext::single();
+    let (view, vcx) = mount(&mut cx);
+    redraw(vcx);
+
+    vcx.simulate_keystrokes(palette_chord());
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        assert!(v
+            .palette_row_ids()
+            .contains(&"git-project-metadata".to_string()));
+    });
+
+    // "metadata" is unique to this row's keywords — Enter selects it
+    // without needing to scroll the row into the click viewport.
+    vcx.simulate_input("metadata");
+    redraw(vcx);
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(
+            v.palette_row_ids(),
+            vec!["git-project-metadata".to_string()]
+        );
+    });
+    vcx.simulate_keystrokes("enter");
+    redraw(vcx);
+
+    view.read_with(&vcx.cx, |v, _| {
+        assert!(!v.palette_open());
+        let frames = v.plugin_requests();
+        let call = frames
+            .iter()
+            .find(|f| f["type"] == "plugin_call" && f["command"] == "project")
+            .unwrap_or_else(|| panic!("no project plugin_call in {frames:?}"));
+        assert_eq!(call["plugin"], "rebuildup.git");
+        assert_eq!(call["machine"], "local");
+        assert_eq!(call["args"], json!(["w1:p1"]));
+    });
+}
+
+#[test]
 fn palette_pane_tab_lifecycle_rows_present() {
     // Issue #684: the pane/tab op rows the corpus OP_STEPS drives —
     // split down, close pane/tab, rename pane/tab — must be listed so

@@ -15,6 +15,9 @@ mod file_dialog;
 #[path = "apple/inserted.rs"]
 mod inserted;
 #[cfg(target_os = "macos")]
+#[path = "apple/menu.rs"]
+mod menu;
+#[cfg(target_os = "macos")]
 #[path = "apple/quit.rs"]
 mod quit;
 #[cfg(target_os = "ios")]
@@ -31,11 +34,13 @@ pub(crate) use file_dialog::show as show_file_dialog;
 #[cfg(target_os = "macos")]
 pub(crate) use inserted::{capture_inserted_text, with_inserted_text};
 #[cfg(target_os = "macos")]
+pub(crate) use menu::{install_menus, toggle_fullscreen};
+#[cfg(target_os = "macos")]
 pub(crate) use quit::ask_before_quit;
 #[cfg(target_os = "ios")]
 pub(crate) use text_field::{focus as focus_text_field, take_events as take_text_events};
 #[cfg(target_os = "macos")]
-pub(crate) use title_bar::{apply_title_bar, sync_title_bar};
+pub(crate) use title_bar::{FullscreenWindowButtons, apply_title_bar, sync_title_bar};
 
 use std::ffi::{CStr, c_char};
 

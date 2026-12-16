@@ -237,6 +237,12 @@ pub struct Image {
 }
 
 impl<'a> Ui<'a> {
+    /// Draws a decorative image that leaves pointer and accessibility ownership to its parent.
+    pub fn decorative_image(&mut self, bitmap: &Bitmap, width: f32, height: f32) {
+        let style = Style::default().w(width).h(height);
+        self.leaf(style, (width, height), Content::Image(bitmap.clone()));
+    }
+
     /// Shows `bitmap`, one logical pixel per pixel unless sized.
     ///
     /// # Examples

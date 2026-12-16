@@ -479,7 +479,9 @@ impl Fonts {
                 chain.push(slot);
             }
         }
-        let italic = monospaced.then(|| self.italic_of(primary)).flatten();
+        let italic = monospaced
+            .then(|| self.italic_of(primary, own.iter().chain(after)))
+            .flatten();
         self.families.push(Family {
             primary,
             chain,
@@ -543,7 +545,11 @@ impl Fonts {
 
     /// Returns the slot for the own italic of the font in `slot`, unmapped unless a family asked
     /// before; `None` when no candidate is found.
-    fn italic_of(&mut self, slot: u8) -> Option<u8> {
+    fn italic_of<'a>(
+        &mut self,
+        slot: u8,
+        listed: impl Iterator<Item = &'a FontFile>,
+    ) -> Option<u8> {
         if let Some(&(italic, _)) = self.italics.iter().find(|(_, upright)| *upright == slot) {
             return Some(italic);
         }
@@ -551,7 +557,22 @@ impl Fonts {
             return None;
         };
         let (file, shift) = loaded.origin.clone()?;
-        let candidates = italic_candidates(&file, &loaded.face);
+        let candidates = if file.path.starts_with("\0built-in") {
+            let family = family_name(&loaded.face.font())?;
+            listed
+                .filter(|candidate| *candidate != &file && candidate.path.starts_with("\0built-in"))
+                .filter_map(|candidate| {
+                    let data = load(&candidate.path)?;
+                    let selected = select(&data, candidate.postscript.as_deref(), candidate.index)?;
+                    let (_, _, style) = selected.font.attributes().parts();
+                    (style != swash::Style::Normal
+                        && family_name(&selected.font).as_deref() == Some(family.as_str()))
+                    .then(|| candidate.clone())
+                })
+                .collect()
+        } else {
+            italic_candidates(&file, &loaded.face)
+        };
         if candidates.is_empty() || self.slots.len() >= usize::from(u8::MAX) {
             return None;
         }

@@ -245,16 +245,18 @@ pub enum SettingsSection {
     Connections,
     Terminal,
     Diagnostics,
+    Integrations,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [SettingsSection; 6] = [
+    pub const ALL: [SettingsSection; 7] = [
         SettingsSection::General,
         SettingsSection::Appearance,
         SettingsSection::Connections,
         SettingsSection::Terminal,
         SettingsSection::Diagnostics,
+        SettingsSection::Integrations,
         SettingsSection::About,
     ];
 
@@ -266,6 +268,7 @@ impl SettingsSection {
             SettingsSection::Connections => "Connections",
             SettingsSection::Terminal => "Terminal",
             SettingsSection::Diagnostics => "Diagnostics",
+            SettingsSection::Integrations => "Integrations",
             SettingsSection::About => "About",
         }
     }
@@ -278,6 +281,7 @@ impl SettingsSection {
             SettingsSection::Connections => "connections",
             SettingsSection::Terminal => "terminal",
             SettingsSection::Diagnostics => "diagnostics",
+            SettingsSection::Integrations => "integrations",
             SettingsSection::About => "about",
         }
     }
@@ -403,6 +407,12 @@ pub const SETTING_SEARCH: &[SettingSearchEntry] = &[
         label: "Motion visibility gate",
         section: SettingsSection::Diagnostics,
         terms: "animation spinner working motion visibility reduced report",
+    },
+    SettingSearchEntry {
+        anchor: "setting-integrations",
+        label: "Integrations",
+        section: SettingsSection::Integrations,
+        terms: "agent cli install integrations pi claude codex",
     },
     SettingSearchEntry {
         anchor: "setting-about-app",

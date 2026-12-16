@@ -67,6 +67,7 @@ case "$SOCK" in
 esac
 command -v screencapture >/dev/null || { echo "capture-cpui: screencapture missing (macOS only)" >&2; exit 1; }
 command -v osascript >/dev/null || { echo "capture-cpui: osascript missing" >&2; exit 1; }
+HERDR_CLI="$(command -v herdr)" || { echo "capture-cpui: herdr missing" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || { echo "capture-cpui: macOS leg only" >&2; exit 1; }
 
 DIAG_DIR="$(mktemp -d -t cpui-capture-diag)"
@@ -201,9 +202,16 @@ json.dump(data, open(dst, "w"))
 PY
 fi
 
+env HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" HERDR_T3_STARTUP_DIAG=0 \
+  "$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
+CAPTURE_ID="$(uuidgen | tr -d '-')" || fail "could not allocate a CPUI capture ID"
+PROFILE_LOG="$ISO_STATE/herdr-t3-config/logs/hoxay-cpui.log"
+
 env HERDR_SOCKET="$SOCK" \
 XDG_STATE_HOME="$ISO_STATE" \
 HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" \
+HERDR_T3_STARTUP_DIAG=1 \
+HOXAY_CPUI_CAPTURE_ID="$CAPTURE_ID" \
 HOXAY_CPUI_READY_FILE="$READY_FILE" \
 HOXAY_CPUI_SURFACE_READY_FILE="$SURFACE_READY_FILE" \
 HOXAY_CPUI_SURFACE_STATE_FILE="$SURFACE_STATE_FILE" \
@@ -211,13 +219,9 @@ ${WIN_SIZE_ENV[@]+"${WIN_SIZE_ENV[@]}"} \
 "$APP_BIN" >"$APP_LOG" 2>&1 &
 APP_PID=$!
 record_pid "$APP_PID" hoxay-cpui
-# The CGWindowList/AX probes are host-side: under a sandboxed shell the
-# job pid is translated and never matches kCGWindowOwnerPID. Resolve the
-# newest instance's real pid from the process table; keep the job pid
-# for lifecycle (kill -0/kill translate fine).
-APP_HOST_PID="$(pgrep -n -x "$(basename "$APP_BIN")" 2>/dev/null || true)"
-[[ "$APP_HOST_PID" =~ ^[0-9]+$ ]] || APP_HOST_PID="$APP_PID"
-echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID BIN=$APP_BIN" >"$DIAG_DIR/app-pids.txt"
+# AX and WindowServer must both resolve the process this run launched.
+# Matching by executable name can select another running hoxay window.
+echo "APP_PID=$APP_PID BIN=$APP_BIN" >"$DIAG_DIR/app-pids.txt"
 
 # Settle for frames + first paint + bridge connect, then verify the
 # process is still alive before raising.
@@ -229,7 +233,8 @@ kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited during settle; log: $A
 # but the AX application element works on any pid with windows
 # (same mechanism as scripts/verify/cpui-macos.swift).
 ax_raise() {
-  AX_PID="$APP_HOST_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
+  kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before AX raise; log: $APP_LOG"
+  AX_PID="$APP_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
 import Cocoa
 import ApplicationServices
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -264,7 +269,7 @@ for i in $(seq 1 12); do
   # live for windows parked on another Space, and the on-screen filter
   # made captures flaky whenever the active Space differed. The product
   # window dwarfs accessory surfaces, and list order is not stable.
-  WIN_ID="$(swift - "$APP_HOST_PID" <<'SWIFT' | head -1
+  WIN_ID="$(swift - "$APP_PID" <<'SWIFT' | head -1
 import CoreGraphics
 import Foundation
 guard CommandLine.arguments.count > 1, let pid = Int(CommandLine.arguments[1]) else { exit(2) }
@@ -290,13 +295,10 @@ SWIFT
   sleep 1
 done
 if [[ ! "$WIN_ID" =~ ^[0-9]+$ ]]; then
-  # Diagnostics: dump every CGWindowList entry owned by the resolved host
-  # pid (on-screen AND off-screen) so a pid-mismatch vs off-screen-window
-  # failure is distinguishable from the log alone.
+  # Dump the launched process's windows to diagnose visibility and PID resolution.
   {
-    echo "APP_PID=$APP_PID APP_HOST_PID=$APP_HOST_PID"
-    for p in "$APP_HOST_PID" "$APP_PID"; do
-      AX_PID="$p" swift - <<'SWIFT' 2>&1 || true
+    echo "APP_PID=$APP_PID"
+    AX_PID="$APP_PID" swift - <<'SWIFT' 2>&1 || true
 import CoreGraphics
 import Foundation
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -310,13 +312,31 @@ for (label, opts) in [
   }
 }
 SWIFT
-    done
   } >"$DIAG_DIR/window-probe.log" 2>&1 || true
   fail "could not resolve hoxay-cpui window id (probe log: $DIAG_DIR/window-probe.log)"
 fi
 shot() {
   local name="$1"
-  screencapture -o -x -l"$WIN_ID" "$OUT/$name.png" || fail "screencapture failed for $name"
+  kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before capture; log: $APP_LOG"
+  local image="$OUT/$name.png"
+  local samples="$DIAG_DIR/window-samples.json"
+  local fixture_before="$DIAG_DIR/$name.fixture-before.json"
+  local fixture_after="$DIAG_DIR/$name.fixture-after.json"
+  local fixture_session=""
+  local frame_before="$DIAG_DIR/$name.frame-before.jsonl"
+  local frame_after="$DIAG_DIR/$name.frame-after.jsonl"
+  rm -f "$image.json"
+  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || true
+  swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || true
+  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
+  if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
+    fixture_session="$SESSION"
+  fi
+  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" \
+    "$fixture_session" "$fixture_before" "$fixture_after" "$CAPTURE_ID" "$APP_PID" "$frame_before" "$frame_after" \
+    || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"
 }
 

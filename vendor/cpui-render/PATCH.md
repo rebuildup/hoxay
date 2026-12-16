@@ -141,6 +141,33 @@ at 13px Menlo. Styles share the upright face's box, matching a browser
 font string measured without a weight; `(0, 0)` when the face or
 glyphs have no outlines.
 
+## hoxay patch — rounded backdrop blur for Pen context menus (#1381)
+
+`Frame::rounded_backdrop_blur` applies the existing Gaussian approximation
+within the rounded shape. `Renderer::backdrop_blur_next_frame` registers
+the sampling region for damage, including when presentation switches
+buffers. Redraws that touch the sampling region repaint it together,
+so the filter samples the current backdrop instead of the previous
+frame's glass or text.
+
+## hoxay patch — bundled monospace italic (#1016)
+
+For an embedded monospace primary, choose a same-family italic from its
+configured embedded font list. The existing advance check still applies
+before the renderer uses the italic in terminal cells.
+
+## Raised shell materials (#1403)
+
+Reuse the #1015 rounded top inset renderer and shadow span blender.
+The inset blends the mask difference at the top edge without drawing
+outside the rounded rectangle. The shadow body uses constant-opacity
+spans where the distance to the rounded edge cannot vary along the row.
+
+`Frame::inner_border` paints a border with a distinct bottom width. It
+blends the difference between the outer shape and the inset shape in one
+pass, preserving the existing fill and continuous corners when the
+stroke is translucent.
+
 ## hoxay patch — Windows CJK Ext-B system fallback (issue #1341)
 
 `text/font/candidates/windows.rs`: `font_for_char` gains a CJK Unified
