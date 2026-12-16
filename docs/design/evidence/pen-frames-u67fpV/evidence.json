@@ -1,0 +1,270 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "u67fpV",
+   "exportSha256": "eb72bb7a41a2f5595ff64bc563dd568f67b3476c00c3e5c4880c211ac3ed202f",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "ab515c4daae6ea8323dda3caf51c112deb245ae6",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "light",
+  "fixture": "ht3pen",
+  "state": "multi-machine-zoomed",
+  "present": true,
+  "captureSha256": "1d8f39f1a7c7e46eee5b8a8b378068a9ddc7015cc388f7ac63f184d62955c095"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar right edge pen x=305 vs cap x=306 (1px, 296 spec + rail); header bottom y=60/61",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: sidebar bg modal pen~248-250 vs cap~248-250, maxChannelDelta<=4",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review: multi-machine folder grouping/order matches \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 pen / y0-61 cap; capsule slot x8-131 y10-42 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg modal ~248 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "independent vision review: header capsule + wordmark + controls placement match \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "header-capsule",
+   "axis": "geometry",
+   "method": "edge-measure: capsule bounds x8-131 y10-42 both (right-edge transitions pen 123-127 / cap 124-128); scoped geometry+token \u2014 light-theme traffic-light hue is OS-owned, material axis deferred pending light standard-control capture (nuoTs precedent)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "header-capsule",
+   "axis": "token",
+   "method": "pixel-sample: capsule surface fill modal ~248 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "search-row",
+   "axis": "geometry",
+   "method": "edge-measure: search row band y52-100 both within 296 sidebar",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "search-row",
+   "axis": "token",
+   "method": "pixel-sample: search field bg modal 248 both, maxChannelDelta<=4",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list region y100-dockTop(~672) both; machine folder + workspace row pitch ~32px aligned",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "independent vision review: folder headers omit workspace counts (Pen shows 4/2/1), herdr(Lab) row missing ahead git badge \u21911 (repo is ahead 1), Ubuntu (WSL) collapsed folder shows down chevron with no rows \u2014 agy/Gemini 0c7edfef-08c5-45ad-8e0c-4adca1e66fa9 ws-list crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "pen: counts+\u21911+right-chevron; cap: no counts, no \u21911, down-chevron"
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "edge-measure+pixel-sample: dock card x8-288 y676-855 pen / y675-851 cap; card bg modal 252-254 both \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review: shelf census diverges \u2014 product Done=5 vs Pen 3, Working collapsed vs Pen expanded(ui-a), Attention expanded(ui-b) vs Pen, Snoozed+Settled shelves absent (inbox_state tokens on remote agents not classified) \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "12 agents both; product folds snoozed/settled into Done"
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "independent vision review: product shows Attention expanded with ui-b row; Pen dock composition differs (census/expansion mismatch) \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "independent vision review: product Done count=5 collapsed; Pen Done count=3 \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "product counts remote done agents whose inbox_state=snoozed/settled as plain done"
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "independent vision review: product Working count=1 collapsed; Pen Working expanded showing ui-a row \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "independent vision review: Idle count=5 collapsed both \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-snoozed",
+   "axis": "component-state",
+   "method": "independent vision review: Pen shows Snoozed(1 collapsed); product has no Snoozed shelf (herdr w4:p4 inbox_state=snoozed unclassified) \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "independent vision review: Pen shows Settled(1 collapsed); product has no Settled shelf (win-build w5:p1 inbox_state=settled unclassified) \u2014 agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top y~851-856 both; footer band to y900",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg modal 248 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60/61, x296-1440 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg modal ~250 both, maxChannelDelta<=8 at text probes / <=4 bg",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review: Local/ui-a breadcrumb selector + right-side controls match \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: tab pills y8-42 both; dev/tests/git/shell + add control row aligned",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: tab strip bg modal 248 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review: dev active + tests/git/shell tabs + add control match \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas x~305-1440 y60-900 pen / x~306-1440 y61-900 cap (1px)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "independent vision review: light canvas + zoomed single-pane surface, spacing, borders match \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: single zoomed pane fills grid both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "observation sidecar: visiblePaneIds=[w2B:p1], zoomed=true, tabId w2B:t1; independent vision review: zoomed pane composition match \u2014 agy/Gemini ac3563df-3834-4b71-b360-99a5f41ada6a (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  }
+ ]
+}

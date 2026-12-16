@@ -1,0 +1,156 @@
+{
+ "sidebar": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 296,
+   "h": 900
+  }
+ },
+ "sidebar-header": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 296,
+   "h": 52
+  }
+ },
+ "header-capsule": {
+  "pen": {
+   "x": 8,
+   "y": 10,
+   "w": 123,
+   "h": 32
+  }
+ },
+ "search-row": {
+  "pen": {
+   "x": 0,
+   "y": 52,
+   "w": 296,
+   "h": 48
+  }
+ },
+ "workspace-list": {
+  "pen": {
+   "x": 0,
+   "y": 100,
+   "w": 296,
+   "h": 572
+  }
+ },
+ "agents-dock": {
+  "pen": {
+   "x": 8,
+   "y": 676,
+   "w": 280,
+   "h": 180
+  }
+ },
+ "shelf-attention": {
+  "pen": {
+   "x": 16,
+   "y": 708,
+   "w": 264,
+   "h": 36
+  }
+ },
+ "shelf-done": {
+  "pen": {
+   "x": 16,
+   "y": 744,
+   "w": 264,
+   "h": 40
+  }
+ },
+ "shelf-working": {
+  "pen": {
+   "x": 16,
+   "y": 784,
+   "w": 264,
+   "h": 36
+  }
+ },
+ "shelf-idle": {
+  "pen": {
+   "x": 16,
+   "y": 820,
+   "w": 264,
+   "h": 32
+  }
+ },
+ "shelf-settled": {
+  "pen": {
+   "x": 16,
+   "y": 840,
+   "w": 264,
+   "h": 12
+  }
+ },
+ "sidebar-footer": {
+  "pen": {
+   "x": 0,
+   "y": 856,
+   "w": 296,
+   "h": 44
+  }
+ },
+ "workspace-header": {
+  "pen": {
+   "x": 296,
+   "y": 0,
+   "w": 1144,
+   "h": 52
+  }
+ },
+ "tab-strip": {
+  "pen": {
+   "x": 360,
+   "y": 8,
+   "w": 380,
+   "h": 36
+  }
+ },
+ "canvas": {
+  "pen": {
+   "x": 296,
+   "y": 52,
+   "w": 1144,
+   "h": 848
+  }
+ },
+ "pane-grid": {
+  "pen": {
+   "x": 296,
+   "y": 52,
+   "w": 1144,
+   "h": 848
+  }
+ },
+ "_m": {
+  "pen": {
+   "sidebarRightEdge_y450": 305,
+   "headerBottom_x700": 60,
+   "dockTop_x150": 676,
+   "dockBottom_x150": 855,
+   "footerTop_x150": 856,
+   "canvasTop_x700": 60
+  },
+  "cap": {
+   "sidebarRightEdge_y450": 306,
+   "headerBottom_x700": 61,
+   "dockTop_x150": 675,
+   "dockBottom_x150": 851,
+   "footerTop_x150": 851,
+   "canvasTop_x700": 61
+  }
+ },
+ "shelf-snoozed": {
+  "pen": {
+   "x": 16,
+   "y": 828,
+   "w": 264,
+   "h": 12
+  }
+ }
+}

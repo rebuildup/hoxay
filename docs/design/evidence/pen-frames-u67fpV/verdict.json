@@ -1,0 +1,12 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "workspace-list/structure: independent vision review: folder headers omit workspace counts (Pen shows 4/2/1), herdr(Lab) row missing ahead git badge ↑1 (repo is ahead 1), Ubuntu (WSL) collapsed folder shows down chevron with no rows — agy/Gemini 0c7edfef-08c5-45ad-8e0c-4adca1e66fa9 ws-list crop (2026-12-17) mismatch (pen: counts+↑1+right-chevron; cap: no counts, no ↑1, down-chevron)",
+    "agents-dock/structure: independent vision review: shelf census diverges — product Done=5 vs Pen 3, Working collapsed vs Pen expanded(ui-a), Attention expanded(ui-b) vs Pen, Snoozed+Settled shelves absent (inbox_state tokens on remote agents not classified) — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch (12 agents both; product folds snoozed/settled into Done)",
+    "shelf-attention/component-state: independent vision review: product shows Attention expanded with ui-b row; Pen dock composition differs (census/expansion mismatch) — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch",
+    "shelf-done/component-state: independent vision review: product Done count=5 collapsed; Pen Done count=3 — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch (product counts remote done agents whose inbox_state=snoozed/settled as plain done)",
+    "shelf-working/component-state: independent vision review: product Working count=1 collapsed; Pen Working expanded showing ui-a row — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch",
+    "shelf-snoozed/component-state: independent vision review: Pen shows Snoozed(1 collapsed); product has no Snoozed shelf (herdr w4:p4 inbox_state=snoozed unclassified) — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch",
+    "shelf-settled/component-state: independent vision review: Pen shows Settled(1 collapsed); product has no Settled shelf (win-build w5:p1 inbox_state=settled unclassified) — agy/Gemini 1ef6e468-41b0-4f0e-9a6b-e2dca79ebb82 dock crop (2026-12-17) mismatch"
+  ]
+}
