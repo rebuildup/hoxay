@@ -5,8 +5,8 @@
 use std::ops::Range;
 
 use accesskit::{
-    Action, ActionData, ActionRequest, Affine, Node, NodeId, Rect, Role, Toggled, TreeId, TreeInfo,
-    TreeUpdate,
+    Action, ActionData, ActionRequest, Affine, Node, NodeId, Rect, Role, TextPosition, TextSelection,
+    Toggled, TreeId, TreeInfo, TreeUpdate,
 };
 
 use crate::context::Context;
@@ -54,6 +54,11 @@ pub(crate) struct Access {
     pub(crate) size_of_set: Option<usize>,
     /// For a list item: its index among all, from 0.
     pub(crate) position_in_set: Option<usize>,
+    /// Text selection as (anchor, focus) character ordinals into the
+    /// text run's `character_lengths` — the accesskit `TextSelection`
+    /// shape without node ids, which the tree build supplies. `None`
+    /// for non-text roles.
+    pub(crate) text_selection: Option<(usize, usize)>,
 }
 
 impl Access {
@@ -83,6 +88,7 @@ impl Access {
             level: None,
             size_of_set: None,
             position_in_set: None,
+            text_selection: None,
         }
     }
 
@@ -96,6 +102,15 @@ impl Access {
 
 fn node_id(id: Id) -> NodeId {
     NodeId(id.0)
+}
+
+/// Roles whose editable text is exposed as a TextRun child with
+/// selectable character ranges.
+fn text_ranges(role: Role) -> bool {
+    matches!(
+        role,
+        Role::TextInput | Role::MultilineTextInput | Role::PasswordInput
+    )
 }
 
 /// Roles whose text children form their name or value and are not listed.
@@ -306,7 +321,43 @@ impl Context {
             for action in a.actions() {
                 node.add_action(action);
             }
-            node.set_children(std::mem::take(&mut children[i]));
+            // Editable text gets a TextRun child so assistive technology
+            // can address selection ranges (`AXSelectedTextRange`,
+            // `text_selection`); `character_lengths` counts UTF-8 bytes
+            // per selectable character, the accesskit contract. An
+            // empty value still gets a run — the caret at index 0 is a
+            // valid degenerate selection.
+            let mut kids = std::mem::take(&mut children[i]);
+            if text_ranges(a.role) {
+                let run_text = text(&a.value);
+                let run_id = node_id(a.id.with("ax-text-run"));
+                let mut run = Node::new(Role::TextRun);
+                run.set_bounds(Rect {
+                    x0: f64::from(r.x),
+                    y0: f64::from(r.y),
+                    x1: f64::from(r.right()),
+                    y1: f64::from(r.bottom()),
+                });
+                run.set_value(run_text);
+                run.set_character_lengths(
+                    run_text.chars().map(|c| c.len_utf8() as u8).collect::<Vec<_>>(),
+                );
+                if let Some((anchor, focus)) = a.text_selection {
+                    node.set_text_selection(TextSelection {
+                        anchor: TextPosition {
+                            node: run_id,
+                            character_index: anchor,
+                        },
+                        focus: TextPosition {
+                            node: run_id,
+                            character_index: focus,
+                        },
+                    });
+                }
+                kids.push(run_id);
+                update.push((run_id, run));
+            }
+            node.set_children(kids);
             update.push((node_id(a.id), node));
         }
         let mut root = Node::new(Role::Window);
@@ -332,7 +383,8 @@ impl Context {
 
     /// Performs an action requested by assistive technology and returns whether it is supported.
     ///
-    /// Supports click, focus, setting input text and stepping a slider, applied next frame.
+    /// Supports click, focus, setting input text and selection, and
+    /// stepping a slider, applied next frame.
     ///
     /// # Examples
     ///
@@ -396,6 +448,21 @@ impl Context {
                 };
                 self.access_value = Some((target.id, value));
             }
+            Action::SetTextSelection => {
+                let selection = match request.data {
+                    Some(ActionData::SetTextSelection(selection)) => selection,
+                    _ => return false,
+                };
+                // Character ordinals into the input's single text run;
+                // the widget converts them to byte offsets next frame.
+                self.access_selection = Some((
+                    target.id,
+                    (
+                        selection.anchor.character_index,
+                        selection.focus.character_index,
+                    ),
+                ));
+            }
             Action::Increment | Action::Decrement => {
                 self.focus = Some(target.id);
                 // Sliders and number inputs step with Up and Down; Left and Right move the caret.
@@ -429,7 +496,7 @@ fn actions(role: Role) -> &'static [Action] {
         Role::Table => &[Action::Focus],
         Role::ComboBox => &[Action::Click, Action::Focus],
         Role::TextInput | Role::MultilineTextInput | Role::PasswordInput => {
-            &[Action::Focus, Action::SetValue]
+            &[Action::Focus, Action::SetValue, Action::SetTextSelection]
         }
         Role::Slider => &[Action::Focus, Action::Increment, Action::Decrement],
         Role::SpinButton => &[
