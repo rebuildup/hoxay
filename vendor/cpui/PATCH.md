@@ -434,3 +434,168 @@ index-aligned with `shortcuts`, holding each key event's committed
 text (empty when the event produced no insertable text; control chars
 filtered). `end_frame` clears it with `shortcuts`. Shortcut identity is
 unchanged — matching still sees the unshifted char.
+
+Thirtieth addition — `Resizable::reset_to` (hoxay #1015 L1b
+sidebar-rail parity): the canonical `SidebarRail` double-click resets
+the sidebar to its default width (`onDoubleClick={resetSidebarWidth}`),
+but the engine divider swallowed clicks without exposing them. The
+builder carries an optional reset size; when the divider response
+reports `double_clicked` (already computed by `Ui::respond`), the
+first-pane value resets before the keyboard/pointer math so a same-frame
+drag still wins. Default (`None`) preserves stock behavior.
+
+Thirty-first addition — `Ui::stroke_icon` draws the generated stroke table
+as a passive leaf, like built-in icons. An interactive Canvas used as a
+glyph became the topmost hit, so clicking its center bypassed its parent
+button. The L1b shell/sidebar use the passive primitive for decorative
+glyphs, with the sidebar center click exercised by `shell_ops`.
+
+Thirty-second addition — pointer-edge positions (`Input::pointer_edges`,
+hoxay #1181): the winit adapter batches OS events per frame, so
+`pressed`/`released`/`down` flags plus the single `pointer` position
+cannot express "pressed at A, moved to B, released at C" when it all
+lands in one frame — press/release anchors collapsed onto the latest
+cursor position (terminal selection anchored at the wrong cell,
+widget clicks activating the widget under the drifted point).
+`Input` gains `pointer_edges: Vec<PointerEdge>` —
+`{button, down, pos}` recorded in `WindowEvent::MouseInput` handlers
+(`src/app/view.rs`) at event time, before later `CursorMoved` events
+overwrite `pointer`. `Input::release_edges` forwards only release
+edges (a press arriving while an overlay owns the pointer stays
+suppressed); `end_frame` clears the vec. Consumers keep a
+flag-based fallback when the vec is empty (synthetic/test input):
+`Context::begin` resolves the press target (`active`), the release
+target (`clicked`) and the secondary press target via
+`topmost_at(hits, pos)` at the edge positions
+(`src/context/mod.rs`, `src/context/pointer.rs` — `topmost` gained a
+position parameter, `release`/`count_click` take the edge positions),
+and `TerminalSurface::feed_pointer` replays edges in delivery order —
+stepping a `pointer_move` to each edge point first because the core
+derives the drag's moving end from moves, not the up edge's
+coordinates — then delivers the aggregated move once at the latest
+position. `PointerButton`/`PointerEdge` are exported from the crate
+root. Regression coverage: `terminal_pointer.rs`
+`batched_gesture_keeps_edge_positions` and
+`batched_press_release_clicks_press_position_widget`.
+
+## Pen shell fills and decorative agent marks (#1212, #1381)
+
+`Style::bg_vertical` adds a two-stop vertical gradient using the rounded
+rectangle rasterizer in `cpui-render`. The gradient participates in interaction
+styles and damage hashing, and bypasses the solid background hoisting path.
+`Ui::decorative_image` mounts a bitmap without installing an independent pointer
+or accessibility target, so the enclosing row still owns activation.
+
+Tab status glyphs use `Ui::decorative_drawing` for stacked, pointer-transparent
+vector art. `Painter::arc` records the renderer's existing circular stroke with
+its geometry and color in the damage key.
+
+`Ui::system_dark` exposes the platform theme hint independently of the selected
+window appearance, so Ghostty can resolve its own light and dark palettes.
+
+`Text::fade_out` draws a clipped, unwrapped label with an alpha ramp across its
+natural text width. The renderer applies the same physical-pixel mask to
+monochrome and color glyphs, without painting over the underlying surface.
+
+`Ui::tooltip_content` lets hoxay supply the Pen device-add tooltip's style,
+placement and content and reports whether CPUI built it in the current pass. It
+shares the delay, warm-hover and press handling with `Ui::tooltip`.
+
+Application-owned context menus can use `Ui::context_menu_content` and
+`Ui::menu_item_content` for the native menu focus order, keyboard
+activation, dismissal, scroll bounds and accessibility roles with Pen
+styling. The window adapter also maps the dedicated context menu key.
+
+`Style::backdrop_blur` paints through the rounded box before its shadow,
+border and fill. CPUI registers the clipped blur area with the renderer
+so the underlying paint is available when the frame draws only damaged
+regions.
+
+For an opaque solid fill, the flat box painter composites translucent
+borders over the fill before drawing the rounded edge. This matches
+the Pen pane stroke and keeps the fill visible through the stroke.
+
+`Container::aria_expanded` exposes the live state of application-owned
+disclosure controls, including the agent shelf headers (#1403). The
+container retains the same hit and focus identity through state changes.
+
+## Raised shell materials (#1403)
+
+Reuse the pane renderer's `Style::top_inset` and `Style::ambient_shadow`
+from the #1015 candidate. The paint and damage passes account for the
+second outer shadow, the inset band, and the full effect footprint.
+Both effects participate in interaction looks.
+
+`Style::halo` adds a centered outer glow above both drop shadows. It
+shares their rounded clipping and damage accounting, and can be applied
+through a focus look without changing the box geometry.
+
+An unstyled text input also drops its default focus frame and fill when
+it has a clear button or other accessories. The outer field provides
+the focus treatment while the input group retains its hit targets.
+
+`Style::border_bottom` overrides the bottom width of an existing inner
+border. The search keycap uses it for a 2 px bottom edge with 1 px on the
+other three edges. The override participates in interaction looks and
+damage tracking.
+
+Search uses `TextInput::text_style` for the same font and colors in
+measurement, caret placement and rendering, and
+`TextInput::clear_button_size` for the independent clear target and glyph
+size.
+
+`Style::centered_stroke` paints a single rounded path on the box
+boundary without reserving layout space. It participates in interaction
+looks and extends the paint and damage bounds by half the stroke width.
+The command palette clips its contents separately from the glass
+decoration, so the outer half of the stroke and the shadow can paint
+outside the card.
+
+`Style::bottom_fill` tints a band inside the rounded box, behind
+content and the centered stroke. The palette footer uses this fill to
+reach the inside of the lower stroke without clipping the stroke or
+painting over it.
+
+`Ui::anchored_menu_content` uses the same menu item traversal as
+`Ui::context_menu_content`, with a named menu and an anchor button.
+Escape and item activation restore focus to the button. hoxay's Add
+Surface menu uses this path and a scrollbar for short viewports.
+
+## Fullscreen window chrome (#1403)
+
+The CPUI view publishes the host fullscreen state to layout.
+`Ui::pointer_in_region` observes a window-space reveal area without
+claiming pointer clicks or focus. Crossing its boundary invalidates
+the frame even where there is no interactive widget.
+
+On macOS the fullscreen sidebar can request AppKit standard traffic
+lights at its capsule origin. The native view hides them with the
+sidebar header and releases them on fullscreen exit. The OS titlebar
+keeps ownership of its own controls.
+
+
+`Ui::dialog_content` uses the same modal layers, Escape and scrim
+dismissal, and focus restoration as `Ui::dialog` with application-provided
+panel styling and an accessible name. The Pen command palette uses that
+path with an unstyled `TextInput`. Its `caret_style` sets the caret ink,
+height and gap before the focused placeholder. Those settings participate
+in the damage key. `Ui::take_key_presses`
+keeps command selection arrows out of the editor, and
+`Ui::request_rebuild` settles the card layout when the query changes its
+variant without replaying typing.
+
+`Ui::focused_control` reports whether the current render pass registered
+the focused widget or menu item. The terminal host uses it to keep a
+previously selected pane from receiving input owned by another control;
+removed widget IDs do not retain keyboard ownership.
+
+`Ui::tooltip_at` lets a read-only tooltip choose its own anchor placement
+while using the same pointer-transparent layer as standard tooltips.
+The live agent hover card uses it to retain row hit ownership when
+viewport clamping places the card over the trigger (#1404).
+
+Custom tooltips also support visible keyboard focus. Escape or a pointer
+press dismisses the tooltip for the current hover/focus visit. Sidebar
+device-add controls stay available while their group owns keyboard focus.
+`Container::keyboard_button` opts these custom-layout buttons into the
+same Tab, focus ring, and Enter/Space behavior as regular CPUI buttons.

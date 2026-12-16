@@ -51,18 +51,26 @@ the Electron `titleBarStyle`/`app-region` contract made native.
 
 | Requirement | CPUI (`hoxay-cpui`) | Status |
 | --- | --- | --- |
-| macOS `hiddenInset` + traffic lights at (16,19) | `Options::title_bar(HiddenInset{traffic_light_position:(16,19)})` → NSWindow `FullSizeContentView` + transparent titlebar + button repositioning (`vendor/cpui/src/platform/apple/title_bar.rs`); `hoxay-cpui` sets it under `cfg(macos)` | established (darwin; smoke re-run pending below) |
-| Drag regions (`-webkit-app-region: drag`) | `Container::window_drag()`; press inside the region with no widget claim calls `Window::drag_window()` during the mouse-down event. Wired on both 52 px header strips in `shell.rs` | established (darwin-verified build; behavior check pending) |
-| Traffic-light re-centering on zoom/theme | `platform::sync_title_bar` re-places the buttons on `Resized`/`ScaleFactorChanged`/`ThemeChanged` (Electron `syncMacosWindowButtons`/`syncWindowChrome` analogue) | established (darwin; re-place verified by code path, visual check pending) |
-| Windows `hidden` + `titleBarOverlay` | `HiddenOverlay` keeps `WS_CAPTION`/`WS_THICKFRAME`/`WS_SYSMENU` (DWM frame, snap, resize hit-testing survive) and a `GWLP_WNDPROC` subclass intercepts `WM_NCCALCSIZE` so the client area covers the whole window — zero caption inset (`vendor/cpui/src/platform/windows/title_bar.rs`). DWM glass + theme-following caption/text colors (`Option<Color>` → live `Theme` surface/foreground); caption buttons are app-drawn in `shell.rs` (`Ui::minimize_window`/`toggle_maximized`/`is_maximized`/`close_window`). `hoxay-cpui` sets `HiddenOverlay{height:52, color:None, symbol_color:None}` under `cfg(windows)` | **verified on real hardware** — device-lab-win (DESKTOP-C61FV95, Windows 11 26320.10022) interactive probe `cpui-windows-verify.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`: **13/13 PASS** — `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu styles kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window. Defect history: #1045 (native 31px caption bar — post-creation `WS_CAPTION` clearing ignored by winit's `MARKER_DECORATIONS`→`DefWindowProc` NCCALCSIZE path; fixed by the subclass, #1046) |
+| macOS `hiddenInset` + traffic lights at (16,19) | `Options::title_bar(HiddenInset{traffic_light_position:(16,19)})` → NSWindow `FullSizeContentView` + transparent titlebar + button repositioning (`vendor/cpui/src/platform/apple/title_bar.rs`); `hoxay-cpui` sets it under `cfg(macos)` | established (darwin; fresh smoke at HEAD 2026-12-16 + Dec-4 interactive probe, §6) |
+| Drag regions (`-webkit-app-region: drag`) | `Container::window_drag()`; press inside the region with no widget claim calls `Window::drag_window()` during the mouse-down event. Wired on the native-height titlebar strips outside fullscreen | established (darwin-verified — Dec-4 interactive probe: drag_region_move PASS) |
+| Traffic-light re-centering on zoom/theme | `platform::sync_title_bar` re-places the buttons on `Resized`/`ScaleFactorChanged`/`ThemeChanged` (Electron `syncMacosWindowButtons`/`syncWindowChrome` analogue) | established (darwin-verified — Dec-4 probe: zoom/restore traffic-light re-centering PASS) |
+| Windows `hidden` + `titleBarOverlay` | `HiddenOverlay` keeps `WS_CAPTION`/`WS_THICKFRAME`/`WS_SYSMENU` (DWM frame, snap, resize hit-testing survive) and a `GWLP_WNDPROC` subclass intercepts `WM_NCCALCSIZE` so the client area covers the whole window — zero caption inset (`vendor/cpui/src/platform/windows/title_bar.rs`). DWM glass + theme-following caption/text colors (`Option<Color>` → live `Theme` surface/foreground); caption buttons are app-drawn in `shell.rs` (`Ui::minimize_window`/`toggle_maximized`/`is_maximized`/`close_window`). `hoxay-cpui` sets `HiddenOverlay{height:40, color:None, symbol_color:None}` under `cfg(windows)` | **verified on real hardware** — device-lab-win (DESKTOP-C61FV95, Windows 11 26320.10022) interactive probe `cpui-windows-verify.ps1` → `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`: **13/13 PASS** — `no_caption_inset` (client origin == window origin), thick-frame/minmax/sysmenu styles kept, DWM immersive dark, app-drawn maximize/restore/minimize all fire, header drag region moves the window. Defect history: #1045 (native 31px caption bar — post-creation `WS_CAPTION` clearing ignored by winit's `MARKER_DECORATIONS`→`DefWindowProc` NCCALCSIZE path; fixed by the subclass, #1046) |
 | Theme-change overlay color sync | `platform::sync_title_bar` fires on `ThemeChanged`; `HiddenOverlay.color`/`symbol_color` are `Option<Color>` — `None` resolves `theme.surface`/`theme.foreground` at apply time, so an appearance flip re-tints the DWM caption attributes with no app-side work (the Electron `titleBarOverlay` colors *are* the theme tokens here). macOS re-places traffic lights on the same event | established (code path + compile-verified both targets; Windows runtime check rides the CI smoke) |
 
 `crates/ui-cpui/src/chrome/window_state.rs` computes the geometry half (topbar
 height, control insets, titlebar-content-left); its `OverlayGeometry`
 producer stays unpopulated — on Windows the overlay band is entirely
-client-drawn and `HiddenOverlay.height` is the app's own constant
-(`TOPBAR_HEIGHT`), so there is no OS-reported rect to feed it; on macOS
+client-drawn and `HiddenOverlay.height` follows the product constant
+(`PRODUCT_TOPBAR_HEIGHT`), so there is no OS-reported rect to feed it; on macOS
 the traffic-light position is supplied natively.
+
+The Pen window-mode work retains 52 px for macOS and uses 40 px for the
+Windows product topbar. Fullscreen keeps the workspace header visible and
+reveals the sidebar controls on pointer entry. Windows keeps the caption
+reachable across the revealed top row. The earlier native smoke and hardware
+evidence above covers the window mechanism. Native presentation of the new
+window-mode states is L1b presentation scope (#1015); L1a claims the
+window mechanism only.
 
 ## 3. Window operations
 
@@ -80,8 +88,8 @@ the traffic-light position is supplied natively.
 | Requirement | Electron | CPUI | Status |
 | --- | --- | --- | --- |
 | System dark/light | `nativeTheme.shouldUseDarkColors` + `ThemeChanged` → `syncWindowChrome` | `Appearance::System` default + `watch_appearance`/`ThemeChanged` auto-switch (`platform.rs`) | established |
-| App-level appearance modes | settings appearance incl. non-system modes | `settings.rs` `appearance_mode` exists as state; not wired to `ui.set_themes`/`set_appearance` | open (L1c/L5 scope — recorded, not an L1a blocker) |
-| Focus / blur events | `BrowserWindow` focus/blur | framework tracks occlusion/focus internally; **not exposed to `App`** | open — needed only if a contract requires focus-reactive UI; terminal wake/IMD re-place is framework-internal |
+| App-level appearance modes | settings appearance incl. non-system modes | persisted `appearance_mode` wired through `apply_window_appearance` → `ui.set_appearance` (`product.rs`, 2026-12-13) | established |
+| Focus / blur events | `BrowserWindow` focus/blur | framework tracks occlusion/focus internally; **not exposed to `App`** | deferred (L1c; basis: needed only if a contract requires focus-reactive UI; terminal wake/IMD re-place is framework-internal) |
 | Multi-window | single `BrowserWindow` | single `Window::MAIN`; `open_window` API unused | established for current scope (product is single-window; recorded so a second window is a deliberate future contract change) |
 
 ## 5. DPI / scale
@@ -98,7 +106,8 @@ the traffic-light position is supplied natively.
   `target/debug/hoxay-cpui`, asserts the ordered startup marks
   (`app.init` → `window.open` → `view.firstFrame`) on stderr, keeps the
   process alive, then terminates it. Latest run record:
-  `docs/design/evidence/1014-window/smoke-macos-arm64.json`.
+  `docs/design/evidence/1014_window_smoke_darwin_arm64.json`
+  (fresh run at `61df5651`, 2026-12-16: ordered marks, scale 2.0).
 - Framework facts cited from `cpui-0.1.2` sources
   (`app.rs` Options/App trait, `app/runner.rs` create/resize,
   `app/view.rs` Resized/Focused/Occluded/Ime handling, `ui.rs`

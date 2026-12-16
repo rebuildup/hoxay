@@ -28,6 +28,16 @@ fn instance_guard() -> Option<(InstanceState, std::path::PathBuf, String)> {
 }
 
 fn main() -> Result<(), cpui::Error> {
+    let cli_args: Vec<String> = std::env::args().skip(1).collect();
+    if cli_args.iter().any(|arg| arg == "--font-licenses") {
+        println!(
+            "{}\n{}",
+            include_str!("../theme/fonts/Inter-LICENSE.txt"),
+            include_str!("../theme/fonts/JetBrainsMono-LICENSE.txt"),
+        );
+        return Ok(());
+    }
+
     // Issue #609 parity: anchor the startup clock at the earliest Rust
     // point, then mark each phase so spawn→operable stays measurable on
     // the CPUI shell like it is on Electron/GPUI.
@@ -44,7 +54,6 @@ fn main() -> Result<(), cpui::Error> {
     // print the canonical identity JSON and exit before the instance
     // guard, window or bridge — no session is touched, nothing is
     // written but stdout.
-    let cli_args: Vec<String> = std::env::args().skip(1).collect();
     if cli_args
         .iter()
         .any(|a| a == "--version" || a == "-V" || a == "--diagnose")
@@ -99,15 +108,12 @@ fn main() -> Result<(), cpui::Error> {
     } else {
         (960.0_f32, 600.0_f32)
     };
+    let fonts = ui_cpui::tokens::product_fonts();
     let options = cpui::Options::new("hoxay")
         .size(win_w, win_h)
         .min_size(min_w.min(win_w), min_h.min(win_h))
         .themes(cpui_theme(false), cpui_theme(true))
-        // Pen `font-ui`/`font-mono` canonical (ADR-0043, #1016):
-        // Inter for UI text, JetBrains Mono for mono. Missing families
-        // fall through to the platform chain per FontSet semantics.
-        .font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_UI.into()))
-        .mono_font(cpui::FontSpec::Name(ui_cpui::tokens::FONT_MONO.into()));
+        .fonts(fonts.clone());
 
     // ADR-0042 / #1018: macOS `titleBarStyle: "hiddenInset"` — the
     // transparent titlebar with the traffic lights at the Electron
@@ -124,14 +130,14 @@ fn main() -> Result<(), cpui::Error> {
     // `.window_drag()` header strips and min/max/close are app-drawn
     // caption buttons (`shell::caption_buttons`) calling
     // `Ui::minimize_window`/`toggle_maximized`/`close_window`.
-    // `height` matches the 52px topbar the shell already reserves.
+    // The Windows overlay and the Pen topbar both use 40 logical pixels.
     // `None` colors make the DWM caption attributes follow the live
     // theme's surface/foreground on every apply and `ThemeChanged`
     // sync — the Electron `titleBarOverlay` colors are the theme's own
     // tokens here, so an appearance flip re-tints them for free.
     #[cfg(windows)]
     let options = options.title_bar(cpui::TitleBarStyle::HiddenOverlay {
-        height: ui_cpui::window_state::TOPBAR_HEIGHT,
+        height: ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT,
         color: None,
         symbol_color: None,
     });
@@ -140,7 +146,7 @@ fn main() -> Result<(), cpui::Error> {
     // immediately before it so `window.open→view.firstFrame` stays a
     // meaningful delta.
     startup::mark("window.open");
-    let result = cpui::run(options, ProductApp::new());
+    let result = cpui::run(options, ProductApp::with_fonts(fonts));
     // Release the session lock (issue #1085) so the next launch is not
     // held back by this instance's lock. A lock whose owner died is
     // reclaimed by the liveness check anyway, so this is a courtesy, not

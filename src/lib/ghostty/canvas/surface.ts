@@ -80,6 +80,30 @@ export interface GhosttySurfaceOptions {
    * copy-on-select and other commit-time actions.
    */
   onSelectionCommit?(text: string): void;
+  /**
+   * `paste_from_selection` chord (issue #1275): the host resolves its
+   * app-global selection clipboard and delivers the text through the
+   * same mode-aware paste channel as `onPasteText`. An empty slot is a
+   * no-op like Ghostty's UNAVAILABLE clipboard read.
+   */
+  onSelectionPaste?(): void;
+  /**
+   * `write_*_file` emit=copy chord (issue #1276): the resolved
+   * screen/scrollback/selection dump text. The host writes it to the
+   * clipboard — an explicit user copy, ungated like a yank.
+   */
+  onWriteFile?(text: string): void;
+  /**
+   * `search_selection` chord (issue #1414): the resolved selection
+   * text — the host opens its find bar seeded with it (Ghostty's
+   * `start_search{needle}` apprt action).
+   */
+  onSearchSelection?(text: string): void;
+  /**
+   * `end_search` chord (issue #1414): the host closes its find bar
+   * (Ghostty's `end_search` apprt action).
+   */
+  onEndSearch?(): void;
   /** the local scroll position changed (rows above the bottom); 0 is the newest rows */
   onScroll?(rowsAboveBottom: number): void;
   /**
@@ -409,6 +433,17 @@ export class GhosttySurface {
   }
 
   /**
+   * Apply the pane's keyboard encoding state (herdr
+   * `DirectTerminalKeyboardProtocol`, issue #1429): kitty keyboard
+   * `flags` bitmask and `modifyOtherKeys` level. The rendered attach
+   * stream cannot carry these sequences, so the bridge pushes the
+   * authoritative state out-of-band.
+   */
+  setKeyboardProtocol(flags: number, modifyOtherKeysLevel: number): void {
+    this.core.setKeyboardProtocol(flags, modifyOtherKeysLevel);
+  }
+
+  /**
    * The host's clipboard write for a selection succeeded (issue #441):
    * play the copy response on the current selection. Hosts call this only
    * on success — copy-on-select reports through `onSelectionCommit` →
@@ -487,6 +522,18 @@ export class GhosttySurface {
           break;
         case "selection_commit":
           this.options.onSelectionCommit?.(effect.text);
+          break;
+        case "selection_paste":
+          this.options.onSelectionPaste?.();
+          break;
+        case "write_file":
+          this.options.onWriteFile?.(effect.text);
+          break;
+        case "search_selection":
+          this.options.onSearchSelection?.(effect.text);
+          break;
+        case "end_search":
+          this.options.onEndSearch?.();
           break;
         case "render_selection_fx":
           if (effect.kind === "cancel") {

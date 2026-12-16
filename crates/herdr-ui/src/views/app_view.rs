@@ -40,7 +40,7 @@ use std::time::{Duration, Instant};
 use gpui::prelude::*;
 use gpui::AnimationExt;
 use gpui::{
-    div, px, AnyElement, App, ClickEvent, Context, CursorStyle, Div, DragMoveEvent, Entity,
+    div, px, AnyElement, App, Bounds, ClickEvent, Context, CursorStyle, Div, DragMoveEvent, Entity,
     FocusHandle, Hsla,
     DispatchPhase, KeyDownEvent, MouseButton, MouseDownEvent, Point, Pixels, Render, ScrollHandle,
     ScrollWheelEvent, relative,
@@ -91,8 +91,8 @@ use crate::dialogs::{
     MachineDialogMode, PaneCopyDialog, RenameKind, RenameTarget,
 };
 use crate::drag::{
-    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, SidebarResize, TabDrag,
-    WorkspaceDrag,
+    self, DragGhost, DropSide, PaneDrag, PanelResize, PanelTabDrag, ScrollbarDrag, SidebarResize,
+    SplitResize, SplitResizeAxis, TabDrag, WorkspaceDrag,
 };
 use crate::forensics::{self, Forensics};
 use crate::git::{self, GitStatusState};
@@ -100,7 +100,7 @@ use crate::model::{
     agent_shelf_default_expanded, agent_shelf_initial_limit, agent_shelf_page,
     agent_shelf_uncapped, build_shell_model, resolve_canvas_session, shelf_rows, status_label,
     status_tone, AgentRow, AgentShelf, CanvasPane, CanvasSessionInput, CanvasSessionState,
-    PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
+    ContentModel, ContentSplit, PaneTerminalState, ShellModel, ShellModelInput, StatusTone,
 };
 use crate::ghostty_theme::{self, GhosttyPalette};
 use crate::help::{self, HelpEntry};
@@ -232,6 +232,11 @@ pub struct AppView {
     /// [`AppView::sync_terminals`] each render — panes that leave the
     /// canvas (close, workspace switch, summary downgrade) detach.
     terminals: HashMap<String, PaneTerminal>,
+    /// App-global selection clipboard (issue #1275) — Ghostty's named
+    /// selection NSPasteboard equivalent, shared by every mounted
+    /// pane: OSC 52 `selection` writes land here and
+    /// `paste_from_selection` resolves it, including across panes.
+    selection_clipboard: Arc<Mutex<Option<String>>>,
     /// Shared scrollback copy-mode owner cell (issue #1265): one clone
     /// goes to every mounted [`TerminalView`] so entering copy mode on
     /// a new pane exits the previous owner's mode first (herdr
@@ -393,6 +398,10 @@ pub struct AppView {
     /// `cfg-N` `rpc_with_id` correlation consumed by `poll_bridge`.
     config_reload: ConfigReloadView,
     config_reload_id: Option<String>,
+    /// `equalize_splits` correlation (issue #1264) — `eqz-N` id →
+    /// `(machine, pane_id)`; the `layout.export` result walks the tree
+    /// and fans out `layout.set_split_ratio` calls.
+    equalize_pending: HashMap<String, (String, String)>,
     /// URLs `pane.link.activate` returned — `poll_bridge` has no `cx`,
     /// so the poll callers (`spawn_poll`, `poll_once`) drain this and
     /// open each through `App::open_url` (the TS `window.open`).
@@ -568,6 +577,24 @@ pub struct AppView {
     /// persisted on the first render after gpui clears `active_drag`
     /// (the `useResizeDrag` `finish(commit)` analogue).
     sidebar_resize: Option<SidebarResizeSession>,
+    /// In-flight split-boundary drag session (issue #1264) — reset by
+    /// each `SplitResize` `on_drag` constructor, consumed by the
+    /// canvas `on_drag_move` listener.
+    split_resize: Option<SplitResizeSession>,
+    /// In-flight pane-scrollbar drag session (issue #1398) — armed by
+    /// each `ScrollbarDrag` `on_drag` constructor, consumed by the
+    /// canvas `on_drag_move` listener.
+    scrollbar_drag: Option<ScrollbarDragSession>,
+    /// Pane key whose last scrollbar press landed on the *track* —
+    /// herdr jumps immediately (`scrollbar_offset_from_row`) and must
+    /// not arm a thumb drag (`PaneScrollbar` arm condition). Cleared
+    /// by the next thumb press or consumed by the drag constructor.
+    scrollbar_press_track: Option<String>,
+    /// Window-space bounds of each rendered scrollbar strip, keyed by
+    /// `terminal_key` — recorded by a `canvas` prepaint inside the
+    /// strip so press/drag handlers can map pointer Y to a track
+    /// fraction without a layout query.
+    scrollbar_bounds: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Insertion-indicator hover targets while a reorder drag is
     /// active (issue #749) — written by each pill/row's
     /// capture-phase `on_drag_move` when the pointer is inside its
@@ -742,6 +769,32 @@ struct SidebarResizeSession {
     start_width: f32,
 }
 
+/// In-flight split-boundary drag bookkeeping (issue #1264) — the
+/// `grab_offset` (`divider pos - pointer`, canvas fractions) is
+/// captured on the first `on_drag_move` because gpui's ~2px drag
+/// threshold already moved the pointer off the press point;
+/// `last_sent` throttles `layout.set_split_ratio` writes to herdr's
+/// ~30fps cadence (mouse.rs 33ms).
+#[derive(Debug, Clone, Copy, Default)]
+struct SplitResizeSession {
+    grab_offset: Option<f64>,
+    last_sent: Option<std::time::Instant>,
+}
+
+/// In-flight pane-scrollbar drag bookkeeping (issue #1398) — the
+/// `ClientChromeDrag::PaneScrollbar` port. `grab` is the press offset
+/// inside the thumb as a track fraction; `None` means the press was
+/// suppressed (track press already jumped — herdr arms `PaneScrollbar`
+/// only inside the thumb). `last_sent` throttles `pane.scroll` writes
+/// to herdr's 33ms cadence; `last_offset` dedupes repeat targets.
+#[derive(Debug, Clone)]
+struct ScrollbarDragSession {
+    pane_key: String,
+    grab: Option<f64>,
+    last_sent: Option<Instant>,
+    last_offset: Option<i64>,
+}
+
 /// Which drop target a reorder drag currently hovers (issue #749) —
 /// the TS `tabDrop`/`wsDrop` `useState` port. `id` is the tab_id
 /// (tab strip) or workspace_id (sidebar row); `side` picks the
@@ -853,6 +906,10 @@ enum IntegrationPending {
 /// `rpc_result` id prefix for the integrations section — routed in
 /// `poll_bridge` ahead of the worktree index like `lnk-`/`plg-`.
 const INTEGRATION_PREFIX: &str = "intg-";
+
+/// `rpc_result` id prefix for pane equalize (issue #1264) — routed in
+/// `poll_bridge` ahead of the worktree index like `intg-`/`cfg-`.
+const EQUALIZE_PREFIX: &str = "eqz-";
 
 /// `server.reload_config` probe state (issue #1281) — the GPUI
 /// counterpart of the TS `ConfigReloadState` in `SettingsModal.tsx`.
@@ -1337,6 +1394,7 @@ impl AppView {
             sidebar_scroll: ScrollHandle::new(),
             _appearance_sub: None,
             terminals: HashMap::new(),
+            selection_clipboard: Arc::new(Mutex::new(None)),
             scrollback_owner: Rc::new(RefCell::new(None)),
             detached_outboxes: HashMap::new(),
             memory_host: MemoryHost::for_platform(),
@@ -1394,6 +1452,7 @@ impl AppView {
             link_resolve_pending: HashMap::new(),
             config_reload: ConfigReloadView::default(),
             config_reload_id: None,
+            equalize_pending: HashMap::new(),
             link_open_urls: Vec::new(),
             dialog_field: 0,
             pending_refocus: false,
@@ -1435,6 +1494,10 @@ impl AppView {
             hover_card: None,
             sidebar_width: SIDEBAR_DEFAULT_WIDTH,
             sidebar_resize: None,
+            split_resize: None,
+            scrollbar_drag: None,
+            scrollbar_press_track: None,
+            scrollbar_bounds: Rc::new(RefCell::new(HashMap::new())),
             tab_drag_hover: None,
             panel_tab_drag_hover: None,
             workspace_drag_hover: None,
@@ -3031,6 +3094,12 @@ impl AppView {
                 self.handle_config_reload_result(&result);
                 continue;
             }
+            // `equalize_splits` correlation (issue #1264): `eqz-`
+            // `layout.export` results fan out `set_split_ratio` calls.
+            if result.id.starts_with(EQUALIZE_PREFIX) {
+                self.handle_equalize_result(result);
+                continue;
+            }
             // Only `ok` results feed the worktree cache — failures are
             // already surfaced via `machine_errors` (non-git cwds are a
             // normal miss, matching the TS `.catch` parity).
@@ -3223,6 +3292,20 @@ impl AppView {
                     let key = terminal_key(&machine, &pane_id);
                     if let Some(t) = self.terminals.get(&key) {
                         let _ = t.surface.borrow_mut().set_mouse_capture(Some(enabled));
+                    }
+                }
+                TerminalInbound::KeyboardProtocol {
+                    machine,
+                    pane_id,
+                    flags,
+                    modify_other_keys_level,
+                } => {
+                    let key = terminal_key(&machine, &pane_id);
+                    if let Some(t) = self.terminals.get(&key) {
+                        let _ = t
+                            .surface
+                            .borrow_mut()
+                            .set_keyboard_protocol(flags, modify_other_keys_level);
                     }
                 }
                 TerminalInbound::ScrollChanged {
@@ -3460,6 +3543,67 @@ impl AppView {
             ..ConfigReloadView::default()
         };
         cx.notify();
+    }
+
+    /// `pane.equalize` (issue #1264) — send a correlated
+    /// `layout.export`; `handle_equalize_result` walks the returned
+    /// tree and fans out `layout.set_split_ratio` per unbalanced split.
+    /// Fixture mounts record the same `eqz-N` envelope so tests can
+    /// assert the export request.
+    fn start_pane_equalize(&mut self, pane_id: &str) {
+        self.dialog_seq += 1;
+        let id = format!("{}{}", EQUALIZE_PREFIX, self.dialog_seq);
+        let machine = self.content_machine();
+        self.equalize_pending
+            .insert(id.clone(), (machine.clone(), pane_id.to_string()));
+        match &mut self.data {
+            DataSource::Live(bridge) => {
+                let _ = bridge.rpc_with_id(
+                    &machine,
+                    "layout.export",
+                    serde_json::json!({ "pane_id": pane_id }),
+                    &id,
+                );
+            }
+            DataSource::Fixture(f) => {
+                f.rpc_requests.push(serde_json::json!({
+                    "type": "rpc",
+                    "id": id,
+                    "method": "layout.export",
+                    "params": { "pane_id": pane_id },
+                    "machine": machine,
+                }));
+            }
+        }
+    }
+
+    /// Route one `eqz-N` `rpc_result`: on success walk the exported
+    /// layout and issue `layout.set_split_ratio` for every split whose
+    /// ratio differs from its equal leaf share (clamped to herdr's
+    /// [0.1, 0.9] like the TS `equalizePaneLayout`). Failures are a
+    /// designed no-op — the palette row simply does nothing, matching
+    /// the TS `.catch` → error notice parity gap noted on #1264.
+    fn handle_equalize_result(&mut self, result: crate::bridge_host::RpcResultFrame) {
+        let Some((machine, pane_id)) = self.equalize_pending.remove(&result.id) else {
+            return;
+        };
+        if !result.ok {
+            return;
+        }
+        let Some(payload) = result.result else {
+            return;
+        };
+        for target in state_projections::pane_layout::equalize_targets(&payload) {
+            self.bridge_rpc_mut(
+                &machine,
+                "layout.set_split_ratio",
+                serde_json::json!({
+                    "pane_id": pane_id,
+                    "path": target.path,
+                    "ratio": target.ratio,
+                }),
+            );
+        }
     }
 
     /// Route one `cfg-N` `rpc_result` into the Diagnostics probe state
@@ -4022,6 +4166,7 @@ impl AppView {
                 bells: &bells,
                 scrollback_lines,
                 cursor_text: cursor_text.as_deref(),
+                selection_clipboard: &self.selection_clipboard,
                 scrollback_owner: Some(Rc::clone(&self.scrollback_owner)),
             },
             cx,
@@ -7755,6 +7900,221 @@ impl AppView {
         );
     }
 
+    /// Split-boundary drag move (issue #1264) — the canvas
+    /// `on_drag_move` listener. Converts the window-space pointer to a
+    /// canvas fraction, applies herdr's `pane_split_ratio` math
+    /// (`state_projections::pane_layout::split_drag_ratio`) and streams
+    /// `layout.set_split_ratio` at herdr's ~30fps cadence. The scope
+    /// guard mirrors `pane_split_target_is_current` (mouse.rs): a
+    /// machine/workspace/tab change — or the split leaving the layout
+    /// — cancels the stream instead of writing into the wrong tree.
+    fn handle_split_drag_move(
+        &mut self,
+        payload: &SplitResize,
+        bounds: Bounds<Pixels>,
+        position: Point<Pixels>,
+    ) {
+        let (scope_current, split_present) = match self.model.content.as_ref() {
+            Some(content) => (
+                content.machine == payload.machine
+                    && content.workspace_id == payload.workspace_id
+                    && content.active_tab_id.as_deref() == Some(payload.tab_id.as_str()),
+                content.splits.iter().any(|s| s.id == payload.split_id),
+            ),
+            None => return,
+        };
+        if !scope_current || !split_present {
+            self.split_resize = None;
+            return;
+        }
+        let (origin_px, span_px, pointer_px) = match payload.axis {
+            SplitResizeAxis::X => (
+                f32::from(bounds.origin.x),
+                f32::from(bounds.size.width),
+                f32::from(position.x),
+            ),
+            SplitResizeAxis::Y => (
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.height),
+                f32::from(position.y),
+            ),
+        };
+        if span_px.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+            return;
+        }
+        let pointer = ((pointer_px - origin_px) / span_px) as f64;
+        let session = self
+            .split_resize
+            .get_or_insert_with(SplitResizeSession::default);
+        let grab_offset = *session.grab_offset.get_or_insert(payload.pos - pointer);
+        let now = Instant::now();
+        if session
+            .last_sent
+            .is_some_and(|last| now.duration_since(last) < Duration::from_millis(33))
+        {
+            return;
+        }
+        session.last_sent = Some(now);
+        let ratio = state_projections::pane_layout::split_drag_ratio(
+            payload.origin,
+            payload.length,
+            pointer,
+            grab_offset,
+        );
+        self.bridge_rpc_mut(
+            &payload.machine,
+            "layout.set_split_ratio",
+            serde_json::json!({
+                "tab_id": payload.tab_id,
+                "path": payload.path,
+                "ratio": ratio,
+            }),
+        );
+    }
+
+    /// Live scrollbar metrics for one pane (issue #1398) — the
+    /// `ScrollMetrics` triple from `PaneIo.scroll` (`pane.scroll`
+    /// replies / `scroll_changed` events / snapshot seed) plus the
+    /// measured grid rows, the same fallback the `ScrollChanged`
+    /// handler uses for `viewport_rows`.
+    fn scrollbar_metrics(
+        &self,
+        machine: &str,
+        pane_id: &str,
+    ) -> Option<state_projections::scrollbar::ScrollbarMetrics> {
+        let t = self.terminals.get(&terminal_key(machine, pane_id))?;
+        let io = t.io.borrow();
+        Some(state_projections::scrollbar::ScrollbarMetrics {
+            offset_from_bottom: io.scroll.offset as f64,
+            max_offset_from_bottom: io.scroll.max as f64,
+            viewport_rows: io.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+        })
+    }
+
+    /// Scrollbar strip press (issue #1398) — herdr `mouse.rs`
+    /// `PaneScrollbar` arm: inside the thumb arms a drag (the gpui
+    /// `on_drag` constructor picks the grab offset up from
+    /// `cursor_offset`), on the track jumps immediately via
+    /// `scrollbar_offset_from_row` and suppresses the drag.
+    fn handle_scrollbar_press(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+        position: Point<Pixels>,
+    ) {
+        let key = terminal_key(machine, pane_id);
+        let (bounds, metrics) = match (
+            self.scrollbar_bounds.borrow().get(&key).copied(),
+            self.scrollbar_metrics(machine, pane_id),
+        ) {
+            (Some(b), Some(m)) => (b, m),
+            _ => return,
+        };
+        if !(bounds.size.height > px(0.0)) {
+            return;
+        }
+        let pos_frac = f64::from((position.y - bounds.origin.y) / bounds.size.height);
+        if metrics.grab_offset(pos_frac).is_some() {
+            // Thumb press — clear any stale track suppression so the
+            // drag constructor arms normally.
+            self.scrollbar_press_track = None;
+            return;
+        }
+        self.scrollbar_press_track = Some(key);
+        if let Some(target) = metrics.offset_at(pos_frac, None) {
+            self.scrollbar_scroll_to(machine, pane_id, target);
+        }
+    }
+
+    /// `ScrollbarDrag` `on_drag` constructor hook (issue #1398) —
+    /// decides whether this press armed a thumb drag. A track press
+    /// (`scrollbar_press_track`) suppresses; otherwise the grab offset
+    /// is `press_pos - thumb_top` in track fractions, computed from
+    /// the drag source's `cursor_offset` (press position relative to
+    /// the strip origin) — the `grab_row_offset` analogue.
+    fn arm_scrollbar_drag(&mut self, payload: &ScrollbarDrag, cursor_offset: Point<Pixels>) {
+        let key = terminal_key(&payload.machine, &payload.pane_id);
+        let suppressed = self.scrollbar_press_track.as_deref() == Some(key.as_str());
+        let grab = if suppressed {
+            None
+        } else {
+            let bounds = self.scrollbar_bounds.borrow().get(&key).copied();
+            let thumb = self
+                .scrollbar_metrics(&payload.machine, &payload.pane_id)
+                .and_then(|m| m.thumb());
+            match (bounds, thumb) {
+                (Some(b), Some((top, _))) if b.size.height > px(0.0) => {
+                    Some(f64::from(cursor_offset.y / b.size.height) - top)
+                }
+                _ => None,
+            }
+        };
+        self.scrollbar_drag = Some(ScrollbarDragSession {
+            pane_key: key,
+            grab,
+            last_sent: None,
+            last_offset: None,
+        });
+    }
+
+    /// Canvas `on_drag_move` for `ScrollbarDrag` (issue #1398) — maps
+    /// the window-space pointer through the strip's recorded bounds to
+    /// a track fraction, resolves the absolute `offset_from_bottom`
+    /// via `ScrollbarMetrics::offset_at` (herdr
+    /// `scrollbar_offset_from_drag_row`) and streams `pane.scroll` at
+    /// herdr's 33ms cadence with offset dedupe.
+    fn handle_scrollbar_drag_move(&mut self, payload: &ScrollbarDrag, position: Point<Pixels>) {
+        let key = terminal_key(&payload.machine, &payload.pane_id);
+        let grab = match self.scrollbar_drag.as_ref() {
+            Some(s) if s.pane_key == key => s.grab,
+            _ => return,
+        };
+        let Some(grab) = grab else {
+            return;
+        };
+        let Some(bounds) = self.scrollbar_bounds.borrow().get(&key).copied() else {
+            return;
+        };
+        if !(bounds.size.height > px(0.0)) {
+            return;
+        }
+        let pos_frac = f64::from((position.y - bounds.origin.y) / bounds.size.height);
+        let Some(metrics) = self.scrollbar_metrics(&payload.machine, &payload.pane_id) else {
+            return;
+        };
+        let Some(target) = metrics.offset_at(pos_frac, Some(grab)) else {
+            return;
+        };
+        let target = target.round() as i64;
+        let now = Instant::now();
+        {
+            let Some(session) = self.scrollbar_drag.as_mut() else {
+                return;
+            };
+            if session.pane_key != key
+                || session.last_offset == Some(target)
+                || session
+                    .last_sent
+                    .is_some_and(|last| now.duration_since(last) < Duration::from_millis(33))
+            {
+                return;
+            }
+            session.last_sent = Some(now);
+            session.last_offset = Some(target);
+        }
+        self.scrollbar_scroll_to(&payload.machine, &payload.pane_id, target as f64);
+    }
+
+    /// Send one absolute `pane.scroll` target for the pane scrollbar
+    /// (issue #1398) — `push_pane_scroll_offset` analogue; the link's
+    /// `pane_scroll_to` frames it as an `rpc` call exactly like the
+    /// observe-mode wheel path.
+    fn scrollbar_scroll_to(&self, machine: &str, pane_id: &str, target: f64) {
+        if let Some(t) = self.terminals.get(&terminal_key(machine, pane_id)) {
+            t.link.pane_scroll_to(target.round() as i64);
+        }
+    }
+
     /// Machine row semantics (`Machine: <label>`): bring the session
     /// up, then select the machine's herdr-focused (or first)
     /// workspace — the palette `run` closure's ensureMachine+select
@@ -7953,6 +8313,24 @@ impl AppView {
                     }),
                 );
             }
+            PaletteCommand::PaneResize { pane_id, direction } => {
+                // Issue #1264 — one herdr `pane.resize` step per row;
+                // the layout_updated event carries the new snapshot.
+                self.bridge_rpc(
+                    &content_machine,
+                    "pane.resize",
+                    serde_json::json!({
+                        "pane_id": pane_id,
+                        "direction": direction.as_str(),
+                    }),
+                );
+            }
+            PaletteCommand::PaneEqualize { pane_id } => {
+                // Issue #1264 — synthesizes Ghostty equalize_splits:
+                // correlated `layout.export`, then per-split
+                // `layout.set_split_ratio` once the tree lands.
+                self.start_pane_equalize(pane_id);
+            }
             PaletteCommand::FocusLastPane => {
                 self.jump_to_last_pane(cx);
             }
@@ -7980,6 +8358,21 @@ impl AppView {
                         PaletteCommand::OpenGit { .. } => self.open_git_dialog(&pane, window),
                         _ => unreachable!(),
                     }
+                }
+            }
+            // `rebuildup.git/project` (issue #1267) — a `plugin_call`,
+            // not an `rpc`: the result lands in the Plugins panel's call
+            // state like any other `begin_call` invocation.
+            PaletteCommand::ProjectGitMetadata { pane_id } => {
+                let machine = content_machine.clone();
+                if let Some(frame) = self.plugins.begin_call(
+                    &machine,
+                    git::GIT_PLUGIN_ID,
+                    "project",
+                    std::slice::from_ref(pane_id),
+                    None,
+                ) {
+                    self.issue_plugin_frame(frame);
                 }
             }
             PaletteCommand::OpenWorktrees => self.open_worktrees_dialog(window),
@@ -27254,7 +27647,40 @@ impl AppView {
                 // edge. GPUI `relative()` offsets resolve against the
                 // padding box, so the same two-level structure is
                 // required here.
-                let mut frames = div().relative().size_full();
+                // Split-boundary drag (issue #1264): the `frames`
+                // container registers the capture-phase
+                // `on_drag_move` so `ev.bounds` is exactly the box the
+                // split fractions resolve against — the same space
+                // `WorkspaceCanvas.tsx` pointer math uses. The strip
+                // children below are the drag sources.
+                let split_move_view = cx.entity().downgrade();
+                let scroll_move_view = cx.entity().downgrade();
+                let mut frames = div()
+                    .relative()
+                    .size_full()
+                    .on_drag_move::<SplitResize>(
+                        move |ev: &DragMoveEvent<SplitResize>, _window, cx| {
+                            let payload = ev.drag(cx).clone();
+                            let bounds = ev.bounds;
+                            let position = ev.event.position;
+                            let _ = split_move_view.update(cx, |view, _cx| {
+                                view.handle_split_drag_move(&payload, bounds, position);
+                            });
+                        },
+                    )
+                    // Pane-scrollbar thumb drag (issue #1398): same
+                    // canvas-level capture listener — the strip's own
+                    // bounds come from `scrollbar_bounds`, recorded by
+                    // a canvas prepaint inside each strip.
+                    .on_drag_move::<ScrollbarDrag>(
+                        move |ev: &DragMoveEvent<ScrollbarDrag>, _window, cx| {
+                            let payload = ev.drag(cx).clone();
+                            let position = ev.event.position;
+                            let _ = scroll_move_view.update(cx, |view, _cx| {
+                                view.handle_scrollbar_drag_move(&payload, position);
+                            });
+                        },
+                    );
                 for pane in &content.canvas {
                     frames = frames.child(self.render_pane(
                         p,
@@ -27263,6 +27689,16 @@ impl AppView {
                         content.can_drag_panes,
                         cx,
                     ));
+                }
+                // Invisible hit strips on each draggable split boundary
+                // — herdr's `PaneSurfaceSplit.hit_rect` analogue. Only
+                // boundaries whose id decoded to a `set_split_ratio`
+                // path become drag sources; others still render so the
+                // resize cursor shows (the Electron leg does the same).
+                for split in &content.splits {
+                    if let Some(handle) = self.render_split_handle(split, content, cx) {
+                        frames = frames.child(handle);
+                    }
                 }
                 // Pinned context card (issue #805) — last child so it
                 // paints above the pane frames.
@@ -27273,6 +27709,169 @@ impl AppView {
             }
         }
         canvas
+    }
+
+    /// Split-boundary hit strip (issue #1264) — an invisible ~9px
+    /// strip centered on the divider inside the split node's frame,
+    /// the GUI analogue of herdr's `PaneSurfaceSplit.hit_rect`. The
+    /// strip becomes a `SplitResize` drag source only when the
+    /// snapshot id decoded to a `layout.set_split_ratio` path and the
+    /// active tab is known; the resize cursor applies either way.
+    fn render_split_handle(
+        &self,
+        split: &ContentSplit,
+        content: &ContentModel,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let axis = match split.direction.as_str() {
+            "right" => SplitResizeAxis::X,
+            "down" => SplitResizeAxis::Y,
+            _ => return None,
+        };
+        let (fx, fy, fw, fh) = split.frame;
+        let (origin, length) = match axis {
+            SplitResizeAxis::X => (fx, fw),
+            SplitResizeAxis::Y => (fy, fh),
+        };
+        if length.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+            return None;
+        }
+        // herdr lays the first child out at round(area * ratio)
+        // (layout.rs `split_rect`), so the divider sits at
+        // origin + length * ratio along the axis.
+        let pos = origin + length * split.ratio;
+        const HIT_PX: f32 = 9.0;
+        let draggable = split.path.is_some() && content.active_tab_id.is_some();
+        let mut el = div()
+            .id(SharedString::from(format!("canvas.split.{}", split.id)))
+            .debug_selector({
+                let id = split.id.clone();
+                move || format!("canvas.split.{id}")
+            })
+            .absolute()
+            .cursor(match axis {
+                SplitResizeAxis::X => CursorStyle::ResizeLeftRight,
+                SplitResizeAxis::Y => CursorStyle::ResizeUpDown,
+            });
+        el = match axis {
+            SplitResizeAxis::X => el
+                .left(gpui::relative(pos as f32))
+                .top(gpui::relative(fy as f32))
+                .w(px(HIT_PX))
+                .h(gpui::relative(fh as f32))
+                .ml(px(-HIT_PX / 2.0)),
+            SplitResizeAxis::Y => el
+                .left(gpui::relative(fx as f32))
+                .top(gpui::relative(pos as f32))
+                .w(gpui::relative(fw as f32))
+                .h(px(HIT_PX))
+                .mt(px(-HIT_PX / 2.0)),
+        };
+        if draggable {
+            let payload = SplitResize {
+                split_id: split.id.clone(),
+                path: split.path.clone().unwrap_or_default(),
+                tab_id: content.active_tab_id.clone().unwrap_or_default(),
+                machine: content.machine.clone(),
+                workspace_id: content.workspace_id.clone(),
+                axis,
+                origin,
+                length,
+                pos,
+            };
+            let ghost_view = cx.entity().downgrade();
+            let session_view = cx.entity().downgrade();
+            el = el.on_drag(payload, move |_p, _o, window, cx| {
+                // Fresh session per drag — `grab_offset` anchors on the
+                // first move, `last_sent` re-arms the 33ms throttle.
+                let _ = session_view.update(cx, |view, _cx| {
+                    view.split_resize = Some(SplitResizeSession::default());
+                });
+                make_drag_ghost(&ghost_view, window, cx)
+            });
+        }
+        Some(el.into_any_element())
+    }
+
+    /// Pane scrollbar strip (issue #1398) — the GUI analogue of herdr's
+    /// `render_pane_scrollbar`: a ~6px track on the terminal's right
+    /// edge with the thumb positioned by `ScrollbarMetrics::thumb`.
+    /// Reveal is hover-driven (`pane.scroll.*` group on the pane
+    /// frame) plus `stick` for scrolled-off-live-edge and armed drags.
+    /// Press resolves through `handle_scrollbar_press` (thumb arms,
+    /// track jumps); thumb drag streams through `ScrollbarDrag` →
+    /// `handle_scrollbar_drag_move`. The `canvas` child records the
+    /// strip's window bounds into `scrollbar_bounds` so the handlers
+    /// can map pointer Y to a track fraction.
+    fn render_pane_scrollbar(
+        &self,
+        p: &Palette,
+        machine: &str,
+        pane_id: &str,
+        thumb: (f64, f64),
+        stick: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let pane_key = terminal_key(machine, pane_id);
+        let group = SharedString::from(format!("pane.scroll.{pane_key}"));
+        let bounds_map = Rc::clone(&self.scrollbar_bounds);
+        let map_key = pane_key.clone();
+        let press_machine = machine.to_string();
+        let press_pane = pane_id.to_string();
+        let ghost_view = cx.entity().downgrade();
+        let arm_view = cx.entity().downgrade();
+        let payload = ScrollbarDrag {
+            machine: machine.to_string(),
+            pane_id: pane_id.to_string(),
+        };
+        let mut strip = div()
+            .id(SharedString::from(format!("pane.scrollbar.{pane_id}")))
+            .debug_selector({
+                let id = pane_id.to_string();
+                move || format!("pane.scrollbar.{id}")
+            })
+            .absolute()
+            .right(px(0.0))
+            .top(px(0.0))
+            .bottom(px(0.0))
+            .w(px(6.0))
+            .cursor(CursorStyle::ResizeUpDown)
+            .opacity(if stick { 1.0 } else { 0.0 })
+            .group_hover(group, |s| s.opacity(1.0))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, ev: &MouseDownEvent, _win, _cx| {
+                    view.handle_scrollbar_press(&press_machine, &press_pane, ev.position);
+                }),
+            )
+            // Bounds probe — records the strip's window-space rect
+            // every prepaint; painted before the thumb so it never
+            // occludes it (it draws nothing).
+            .child(
+                gpui::canvas(
+                    move |bounds, _window, _cx| {
+                        bounds_map.borrow_mut().insert(map_key.clone(), bounds);
+                    },
+                    |_, _, _, _| {},
+                )
+                .size_full(),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(0.0))
+                    .right(px(0.0))
+                    .top(gpui::relative(thumb.0 as f32))
+                    .h(gpui::relative(thumb.1 as f32))
+                    .bg(p.muted_foreground.opacity(0.55)),
+            );
+        strip = strip.on_drag(payload.clone(), move |drag_payload, cursor_offset, window, cx| {
+            let _ = arm_view.update(cx, |view, _cx| {
+                view.arm_scrollbar_drag(drag_payload, cursor_offset);
+            });
+            make_drag_ghost(&ghost_view, window, cx)
+        });
+        Some(strip.into_any_element())
     }
 
     fn render_pane(
@@ -27357,6 +27956,31 @@ impl AppView {
         } else {
             None
         };
+        // Pane scrollbar (issue #1398) — herdr `render_pane_scrollbar`:
+        // a hover-revealed track+thumb on the terminal's right edge.
+        // `stick` keeps the bar up while the pane sits off the live
+        // edge or a thumb drag is armed for it; hover reveal comes
+        // from the `pane.scroll.*` group on the pane body.
+        let scrollbar = term_entry.and_then(|t| {
+            let io = t.io.borrow();
+            let metrics = state_projections::scrollbar::ScrollbarMetrics {
+                offset_from_bottom: io.scroll.offset as f64,
+                max_offset_from_bottom: io.scroll.max as f64,
+                viewport_rows: io.grid.map(|(_, rows)| f64::from(rows)).unwrap_or(0.0),
+            };
+            if !metrics.visible() {
+                return None;
+            }
+            let thumb = metrics.thumb()?;
+            let drag_armed = self
+                .scrollbar_drag
+                .as_ref()
+                .is_some_and(|s| s.pane_key == pane_key && s.grab.is_some());
+            Some((thumb, io.scroll.offset > 0 || drag_armed))
+        });
+        let scrollbar_el = scrollbar.and_then(|(thumb, stick)| {
+            self.render_pane_scrollbar(p, machine, &pane.pane_id, thumb, stick, cx)
+        });
 
         div()
             .id(SharedString::from(format!("pane.{}", pane.pane_id)))
@@ -27365,6 +27989,10 @@ impl AppView {
                 move || format!("canvas.pane.{id}")
             })
             .absolute()
+            // Hover group for the scrollbar reveal (issue #1398) —
+            // the strip's `group_hover` lights while the pointer is
+            // anywhere on this pane body.
+            .group(SharedString::from(format!("pane.scroll.{pane_key}")))
             .left(gpui::relative(x as f32))
             .top(gpui::relative(y as f32))
             .w(gpui::relative(w as f32))
@@ -27397,7 +28025,8 @@ impl AppView {
                                 // absolute overlay (issue #750).
                                 .relative()
                                 .child(view)
-                                .when_some(find_bar, |el, bar| el.child(bar)),
+                                .when_some(find_bar, |el, bar| el.child(bar))
+                                .when_some(scrollbar_el, |el, bar| el.child(bar)),
                         )
                     })
                     .when(!has_terminal, |el| {

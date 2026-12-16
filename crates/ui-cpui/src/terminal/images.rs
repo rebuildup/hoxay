@@ -13,8 +13,9 @@
 //!   the GPUI leg, where the app decodes the image and the resolver
 //!   only crops/alpha-bakes it.
 //!
-//! `repeat` (tiled `background-image`) is a painter concern and is
-//! skipped upstream in [`super::painter`], counted in `PaintStats`.
+//! `repeat` (tiled `background-image`) is painted by the painter's
+//! tile loop in [`super::painter`], same CSS `background-repeat`
+//! semantics as the GPUI leg.
 
 use std::cell::RefCell;
 use std::rc::Rc;

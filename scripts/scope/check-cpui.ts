@@ -25,9 +25,13 @@ import { execFileSync, spawnSync } from "node:child_process";
  *    or deleted product inputs — binary or text — require an exact
  *    base/head blob content approval; relocating an asset outside the
  *    protected paths is not an escape.
- *  - Layer acceptance cannot be changed by a candidate at all; it is a
- *    separately reviewed procedure against #908 evidence. Old PASS,
- *    ledger diffs and gate edits are not unfreeze grounds.
+ *  - Layer acceptance changes only through `acceptance` records already
+ *    trusted at the base: a record pins one (layer, from -> to)
+ *    transition plus content-hashed contract/evidence, installed by an
+ *    independently reviewed PR; the transition PR then declares the
+ *    reviewed evidence. Old PASS, ledger diffs and gate edits are not
+ *    unfreeze grounds, and candidates cannot mint records that
+ *    authorize their own diff (only trusted records are consulted).
  *  - Introduced states (base has no state file) bootstrap with zero
  *    approvals and may not declare any L0–L1d layer accepted.
  *
@@ -59,6 +63,20 @@ export type InstallProvenance = {
   /** Reference to the independent review that authorized the install. */
   review?: string;
 };
+/**
+ * Which layer contract admits an approved change (#1071 2026-12-16
+ * P0). Provenance binds *what* was reviewed; admission binds *whether*
+ * the reviewed scope is permitted while its owning layer is not
+ * frozen — an exact-hunk `canonical-layout` approval alone never
+ * admits frozen L4/L5 surface content or plugin command/mutation
+ * wiring. `layer` is a layer id (`L0`–`L5`) or `foundation` for
+ * cross-cutting engine/bridge/test work no single product layer
+ * owns. Records installed before this contract carry no tag; they
+ * stay valid only outside frozen-scope paths (see
+ * `FROZEN_SCOPE_PATH`), and every new install must carry one.
+ */
+export type Admission = { layer: string; issue?: number };
+const ADMISSION_LAYERS = [...LAYERS, "foundation"] as const;
 export type Approval = {
   path: string;
   baseBlob: string;
@@ -67,6 +85,7 @@ export type Approval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  admission?: Admission;
   /**
    * Every reviewed install whose candidate legitimately consumes this
    * exact approval key (#1144 2026-12-13). A shared hunk/blob approved
@@ -95,6 +114,7 @@ export type ContentApproval = {
   canonical: Evidence[];
   reason: string;
   provenance?: InstallProvenance;
+  admission?: Admission;
   /** Same shared-usage contract as `Approval.uses` (#1144). */
   uses?: InstallProvenance[];
 };
@@ -118,6 +138,41 @@ export type ProductInput = {
    */
   replace?: boolean;
 };
+/**
+ * One independently reviewed layer-acceptance decision (#1071). A
+ * record is installed into the trusted base state by an ordinary
+ * reviewed PR; a later candidate may then move the named layer from
+ * `fromStatus` to `toStatus` — and only that transition — because the
+ * trusted record authorizes it. `contract` pins the applicable
+ * contract document and `evidence` the review artifacts by content
+ * hash at the trusted base; `review` records who accepted the
+ * transition and on what basis. `review.pr` names the pull request
+ * that installed the record — the reviewable artifact an independent
+ * reviewer must have examined — and `review.reviewer` names the actual
+ * reviewing session or person, never the candidate implementer and
+ * never falsified as human (#1453). Records are append-only audit: a
+ * re-review replaces the (layer, fromStatus, toStatus) record rather
+ * than adding a conflicting duplicate. A candidate can never silently
+ * modify or remove a trusted record — the single permitted mutation is
+ * a same-(layer, fromStatus, toStatus) re-review replacement (#1453).
+ */
+export type AcceptanceRecord = {
+  layer: string;
+  fromStatus: string;
+  toStatus: string;
+  contract: Evidence;
+  evidence: Evidence[];
+  review: {
+    reviewer: string;
+    /** ISO 8601 date (YYYY-MM-DD). */
+    date: string;
+    /** Install PR number. Optional only on records trusted before the
+     * #1453 requirement; every candidate-installed record must carry it
+     * (enforced in checkChanges, not the state schema). */
+    pr?: number;
+    note?: string;
+  };
+};
 export type LayerState = {
   schemaVersion: number;
   authority: string;
@@ -125,6 +180,7 @@ export type LayerState = {
   scopeApprovals: Approval[];
   contentApprovals?: ContentApproval[];
   productInputs?: ProductInput[];
+  acceptance?: AcceptanceRecord[];
   quarantine: { issue: number; status: string; remainingSurfaces: number; preservedHeads: string[]; wipCheckpoint: string; integrationEvidence: boolean };
 };
 export type Change = { path: string; baseBlob: string; headBlob: string | null; hunks: string[]; binary: boolean; productInput?: boolean };
@@ -132,6 +188,20 @@ export const digest = (text: string) => createHash("sha256").update(text).digest
 const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?:-render)?\/|spikes\/cpui\/)/.test(path)
   || /(^|\/)Cargo\.(toml|lock)$/.test(path) || path.startsWith(".cargo/")
   || (path.endsWith(".rs") && !path.startsWith("crates/herdr-ui/"));
+/**
+ * Paths whose entire purpose is frozen L4/L5 scope: ported surface
+ * components and per-plugin surface data stores (#908 2026-12-15/16 —
+ * surface content and plugin command/mutation wiring wait for the
+ * owning layer's formal unfreeze). `plugins/surface_data.rs` is
+ * included even though it also hosts the L1b-adjudicated
+ * agent-details path: untagged legacy records there fail closed, and
+ * legitimate agent-details work re-earns admission-tagged approvals.
+ * Mixed files that also carry admitted L1b work (`chrome/shell.rs`,
+ * primitives, …) are deliberately NOT listed: their per-hunk
+ * admission tag is the classification, and untagged legacy records
+ * there keep pre-contract semantics.
+ */
+export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/(components\/surfaces\/|components\/worktrees_surface\.rs$|plugins\/)/;
 
 export function validateState(state: LayerState, options: { bootstrap?: boolean } = {}): string[] {
   const errors: string[] = [];
@@ -184,6 +254,34 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
         || (p as { replace?: unknown }).replace !== undefined) errors.push(`STATE_INPUTS: invalid product input ${p?.path}`);
     }
   }
+  if (state.acceptance !== undefined) {
+    if (!Array.isArray(state.acceptance)) errors.push("STATE_ACCEPTANCE: acceptance must be an array");
+    else {
+      const validEvidence = (e: unknown) => e && typeof e === "object"
+        && typeof (e as Evidence).path === "string" && (e as Evidence).path.length > 0
+        && /^[a-f0-9]{64}$/.test((e as Evidence).sha256);
+      const seenTransition = new Set<string>();
+      for (const r of state.acceptance) {
+        const key = `${r?.layer} ${r?.fromStatus} ${r?.toStatus}`;
+        if (!r || !LAYERS.includes(r.layer as (typeof LAYERS)[number])
+          || !STATUSES.includes(r.fromStatus as (typeof STATUSES)[number])
+          || !STATUSES.includes(r.toStatus as (typeof STATUSES)[number])
+          || r.fromStatus === r.toStatus
+          || !validEvidence(r.contract) || !Array.isArray(r.evidence) || r.evidence.length === 0 || r.evidence.some((e) => !validEvidence(e))
+          || typeof r.review?.reviewer !== "string" || !r.review.reviewer.trim()
+          || typeof r.review?.date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(r.review.date)
+          || (r.review.pr !== undefined && (!Number.isInteger(r.review.pr) || r.review.pr <= 0))
+          || (r.review.note !== undefined && (typeof r.review.note !== "string" || r.review.note.length > 500))) {
+          errors.push(`STATE_ACCEPTANCE: invalid acceptance record for ${r?.layer}`);
+          continue;
+        }
+        // One authoritative decision per (layer, from, to): a re-review
+        // replaces the record instead of leaving ambiguous duplicates.
+        if (seenTransition.has(key)) errors.push(`STATE_ACCEPTANCE: duplicate transition record ${key}`);
+        seenTransition.add(key);
+      }
+    }
+  }
   if (state.quarantine?.issue !== 1006 || state.quarantine.status !== "blocked" || state.quarantine.integrationEvidence !== false) errors.push("STATE_QUARANTINE: #1006 is blocked, not integration evidence");
   if (state.quarantine && (!Array.isArray(state.quarantine.preservedHeads) || state.quarantine.preservedHeads.some((h) => !/^[a-f0-9]{40}$/.test(h)))) errors.push("STATE_QUARANTINE: preserved heads must be full commit SHAs");
   const validProvenance = (p: unknown) => {
@@ -211,12 +309,154 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   };
   for (const a of state.scopeApprovals) validUses(a, `STATE_SCOPE: ${a.path}`);
   for (const a of state.contentApprovals ?? []) validUses(a, `STATE_CONTENT: ${a?.path}`);
+  // Admission tags (#1071 2026-12-16): optional on legacy records,
+  // schema-checked when present. `layer` names the contract that
+  // admits the change; `foundation` covers engine/bridge/test work no
+  // single product layer owns.
+  const validAdmission = (a: { admission?: Admission }, label: string) => {
+    if (a.admission === undefined) return;
+    const adm = a.admission;
+    if (!adm || typeof adm !== "object" || !ADMISSION_LAYERS.includes(adm.layer as (typeof ADMISSION_LAYERS)[number])
+      || (adm.issue !== undefined && (!Number.isInteger(adm.issue) || adm.issue <= 0))) {
+      errors.push(`${label}: invalid admission`);
+    }
+  };
+  for (const a of state.scopeApprovals) validAdmission(a, `STATE_SCOPE: ${a.path}`);
+  for (const a of state.contentApprovals ?? []) validAdmission(a, `STATE_CONTENT: ${a?.path}`);
   return errors;
 }
 
-export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], readBase: (path: string) => string, options: { bootstrap?: boolean; readTrusted?: (path: string) => string } = {}): string[] {
+/**
+ * Layer transitions are authorized only by acceptance records already
+ * trusted at the base (#1071): the candidate may move exactly the
+ * recorded (layer, fromStatus -> toStatus) pair, keep the layer's
+ * owning issue, and declare the reviewed evidence. The review basis —
+ * the contract document and every evidence artifact — is re-verified
+ * against trusted-base content so post-review drift stales the
+ * record, the contract is additionally re-verified against
+ * candidate-head content so the transition PR cannot swap the
+ * reviewed contract for an unreviewed revision (#1453), and the
+ * layer's declared evidence is re-verified against candidate-head
+ * content so an accepted state cannot point at artifacts the diff
+ * does not contain. A status-preserving evidence update is a
+ * legitimate state edit (#1071: 正当な更新/撤回も通せる) and passes
+ * when every declared artifact verifies at the head — except on an
+ * `accepted` layer, where every artifact trusted at the base must
+ * remain declared with identical content: the acceptance basis cannot
+ * be swapped for unrelated files without a new acceptance record
+ * (#1453). Issue ownership never moves without a record.
+ */
+function checkLayerTransitions(trusted: LayerState, candidate: LayerState, options: { readTrusted?: (path: string) => string; readHead?: (path: string) => string }): string[] {
+  const errors: string[] = [];
+  const verify = (evidence: Evidence, read: ((path: string) => string) | undefined, label: string) => {
+    if (read === undefined) return;
+    let content: string;
+    try {
+      content = read(evidence.path);
+    } catch {
+      errors.push(`${label}: ${evidence.path}: absent`);
+      return;
+    }
+    if (digest(content) !== evidence.sha256) errors.push(`${label}: ${evidence.path}: content hash mismatch`);
+  };
+  for (const layer of LAYERS) {
+    const t = trusted.layers[layer];
+    const c = candidate.layers[layer];
+    if (JSON.stringify(t) === JSON.stringify(c)) continue;
+    if (t === undefined || c === undefined) {
+      errors.push(`SELF_ACCEPTANCE: ${layer} entry cannot be added or removed`);
+      continue;
+    }
+    if (t.issue !== c.issue) {
+      errors.push(`SELF_ACCEPTANCE: ${layer} owning issue cannot change (${t.issue} -> ${c.issue})`);
+      continue;
+    }
+    if (t.status === c.status) {
+      // Evidence-only update: every declared artifact must exist with
+      // the claimed content at the candidate head.
+      for (const e of c.evidence) verify(e, options.readHead, `STATE_EVIDENCE: ${layer}`);
+      if (t.status === "accepted") {
+        // An accepted layer's review basis is not editable state:
+        // every artifact trusted at the base must remain declared
+        // with identical content. Additions are fine; removal or
+        // replacement requires a new acceptance record (#1453).
+        for (const e of t.evidence) {
+          if (!c.evidence.some((x) => x.path === e.path && x.sha256 === e.sha256)) {
+            errors.push(`ACCEPTANCE_EVIDENCE: ${layer} is accepted; trusted evidence ${e.path} cannot be removed or replaced without a new acceptance record (#1071)`);
+          }
+        }
+      }
+      continue;
+    }
+    const record = (trusted.acceptance ?? []).find((r) => r.layer === layer && r.fromStatus === t.status && r.toStatus === c.status);
+    if (record === undefined) {
+      errors.push(`SELF_ACCEPTANCE: ${layer} ${t.status} -> ${c.status} has no trusted acceptance record; layer transitions require an independently reviewed record installed in the base state (#1071), never scope diffs or old PASS`);
+      continue;
+    }
+    verify(record.contract, options.readTrusted, `ACCEPTANCE_CONTRACT_DRIFT: ${layer}`);
+    verify(record.contract, options.readHead, `ACCEPTANCE_CONTRACT_DRIFT: ${layer}`);
+    for (const e of record.evidence) verify(e, options.readTrusted, `ACCEPTANCE_EVIDENCE_DRIFT: ${layer}`);
+    for (const e of record.evidence) {
+      if (!c.evidence.some((x) => x.path === e.path && x.sha256 === e.sha256)) {
+        errors.push(`ACCEPTANCE_EVIDENCE: ${layer} does not declare reviewed evidence ${e.path}`);
+      }
+    }
+    for (const e of c.evidence) verify(e, options.readHead, `ACCEPTANCE_EVIDENCE: ${layer}`);
+  }
+  return errors;
+}
+
+export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], readBase: (path: string) => string, options: { bootstrap?: boolean; readTrusted?: (path: string) => string; readHead?: (path: string) => string } = {}): string[] {
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
-  if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers) || trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change layer acceptance; use an independently reviewed acceptance procedure, never scope diffs or old PASS");
+  if (trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change the state authority");
+  if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers)) errors.push(...checkLayerTransitions(trusted, candidate, options));
+  // Acceptance records are append-only audit (#1071, #1453): a
+  // candidate may propose new records but cannot silently modify or
+  // remove a trusted one — rewriting a trusted record would silently
+  // change the review basis that authorized earlier transitions. The
+  // single permitted mutation is a same-(layer, fromStatus, toStatus)
+  // replacement: the documented re-review path, which carries its own
+  // independently reviewed install PR like any other record proposal.
+  // Trusted records otherwise appear verbatim (serialization is the
+  // comparison, so even key reordering fails closed).
+  for (const r of trusted.acceptance ?? []) {
+    const serialized = JSON.stringify(r);
+    const replaced = (candidate.acceptance ?? []).some((x) =>
+      x.layer === r.layer && x.fromStatus === r.fromStatus && x.toStatus === r.toStatus);
+    if (!(candidate.acceptance ?? []).some((x) => JSON.stringify(x) === serialized) && !replaced) {
+      errors.push(`ACCEPTANCE_TAMPER: ${r.layer} ${r.fromStatus} -> ${r.toStatus} trusted record is missing or altered; records are append-only — only a same-transition re-review replacement or an independently reviewed install may change them`);
+    }
+  }
+  // Acceptance records a candidate installs are proposals until a
+  // later trusted base carries them; verify their pinned contract and
+  // evidence content at the candidate head so a record cannot cite
+  // artifacts the diff does not actually contain (#1071). Records
+  // identical to a trusted record are inherited state, not proposals.
+  if (options.readHead !== undefined) {
+    const trustedRecords = new Set((trusted.acceptance ?? []).map((r) => JSON.stringify(r)));
+    for (const r of candidate.acceptance ?? []) {
+      if (trustedRecords.has(JSON.stringify(r))) continue;
+      // Malformed records are already reported by validateState; skip
+      // them here rather than failing on missing fields twice. New
+      // installs must name their install PR — trusted records predating
+      // the requirement are exempt only while inherited verbatim (#1453).
+      if (r.review !== undefined
+        && (!Number.isInteger(r.review.pr) || (r.review.pr as number) <= 0)) {
+        errors.push(`ACCEPTANCE_REVIEW_PR: ${r.layer} candidate record must name its install PR in review.pr`);
+      }
+      for (const e of [r.contract, ...(Array.isArray(r.evidence) ? r.evidence : [])]) {
+        if (!e || typeof e.path !== "string" || typeof e.sha256 !== "string") continue;
+        let content: string;
+        try {
+          content = options.readHead(e.path);
+        } catch {
+          errors.push(`ACCEPTANCE_EVIDENCE: ${r.layer} record cites absent ${e.path}`);
+          continue;
+        }
+        if (digest(content) !== e.sha256) errors.push(`ACCEPTANCE_EVIDENCE: ${r.layer} record cites mismatched content ${e.path}`);
+      }
+    }
+  }
   // In bootstrap mode the trusted contract does not exist yet, so no
   // approval can be trusted — every protected hunk fails closed until
   // the state file itself is accepted into the base.
@@ -235,6 +475,30 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
   const usedContent = new Set<ContentApproval>();
   const usedInputs = new Set<string>();
   const ZERO = "0".repeat(40);
+  /**
+   * Admission is judged separately from provenance (#1071 2026-12-16
+   * P0): a matching exact-hunk/content approval proves the change was
+   * reviewed, but only an admission tag proves the reviewed scope is
+   * permitted. A tag naming a frozen layer fails; frozen-scope paths
+   * (`FROZEN_SCOPE_PATH`) additionally reject untagged legacy records
+   * — surface content and plugin command/mutation wiring cannot ride
+   * pre-contract `canonical-layout` approvals. Untagged records on
+   * mixed files keep legacy semantics until re-installed with a tag.
+   */
+  const admissionViolation = (a: { admission?: Admission }, path: string): string | null => {
+    if (a.admission !== undefined) {
+      const layer = a.admission.layer;
+      if (layer !== "foundation" && (LAYERS as readonly string[]).includes(layer)
+        && trusted.layers[layer]?.status === "frozen") {
+        return `ADMISSION_FROZEN: ${path} admission=${layer} but ${layer} is frozen in the trusted state`;
+      }
+      return null;
+    }
+    if (FROZEN_SCOPE_PATH.test(path)) {
+      return `ADMISSION_REQUIRED: ${path} is frozen-scope (L4/L5 surface/plugin); an approval without an admission tag cannot admit it — install an admission-classified approval or wait for the owning layer's unfreeze`;
+    }
+    return null;
+  };
   const contentApproved = (change: Change) => {
     const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
     const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
@@ -245,6 +509,8 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       errors.push(`NOT_REMOVAL: ${change.path}`);
       return true;
     }
+    const violation = admissionViolation(approval, change.path);
+    if (violation !== null) errors.push(violation);
     return true;
   };
   for (const change of changes) {
@@ -279,6 +545,8 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
         if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
           errors.push(`NOT_REMOVAL: ${change.path}`);
         }
+        const violation = admissionViolation(approval, change.path);
+        if (violation !== null) errors.push(violation);
       }
     }
   }
@@ -423,12 +691,16 @@ export function mergeInstallations(
         errors.push(`INSTALL_CONFLICT: ${label} ${key} approved with differing content`);
         continue;
       }
-      // Identical reviewed content on an unowned legacy record: the
-      // approval is already justified by the legacy review, so this
-      // install must not convert it into candidate-owned state — a
-      // later revoke of this candidate would otherwise delete an
-      // approval it does not solely own (#1144 2026-12-13 review).
-      if (prev.uses === undefined && prev.provenance === undefined) continue;
+      // Admission is reviewed metadata, not hunk content (#1071
+      // 2026-12-16 P0): on identical reviewed content a re-install may
+      // correct the admitting layer — including upgrading an untagged
+      // legacy record — so越境 fixes need one reviewed PR, not a
+      // revoke-then-install pair. The record stays unowned when the
+      // standing record is unowned: stamping uses/provenance onto it
+      // would let the last tracked basis' revoke delete an approval
+      // the legacy review still justifies.
+      const upgraded = { ...prev, admission: a.admission ?? prev.admission } as T;
+      if (prev.uses === undefined && prev.provenance === undefined) { byKey.set(key, upgraded); continue; }
       // Identical reviewed content: union the usage bases — the shared
       // exact key now belongs to every candidate that independently
       // approved it, and survives until the last basis is revoked.
@@ -437,7 +709,7 @@ export function mergeInstallations(
       // recorded twice for one candidate.
       const uses = effectiveUses(prev).filter((u) => !sameCandidate(u));
       uses.push(provenance);
-      byKey.set(key, withUses(prev, uses));
+      byKey.set(key, withUses(upgraded, uses));
     }
     return [...byKey.values()];
   };
@@ -653,7 +925,7 @@ export function run(base: string, head: string): string[] {
     // the only state, but its approvals are inert and it may not declare
     // acceptance (see validateState bootstrap rules) — fail closed.
     bootstrap = true;
-    trusted = { ...candidate, scopeApprovals: [], contentApprovals: [], productInputs: [] };
+    trusted = { ...candidate, scopeApprovals: [], contentApprovals: [], productInputs: [], acceptance: [] };
   }
   const mergeBase = (() => {
     ensureCompleteHistory();
@@ -668,6 +940,7 @@ export function run(base: string, head: string): string[] {
   return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), (path) => git("show", `${mergeBase}:${path}`), {
     bootstrap,
     readTrusted: (path) => git("show", `${baseSha}:${path}`),
+    readHead: (path) => git("show", `${headSha}:${path}`),
   });
 }
 

@@ -635,6 +635,19 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         self.apply(r)
     }
 
+    /// Pane keyboard encoding state from `terminal_keyboard_protocol`
+    /// server frames (herdr `DirectTerminalKeyboardProtocol`).
+    pub fn set_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        let r = self
+            .core
+            .set_keyboard_protocol(flags, modify_other_keys_level);
+        self.apply(r)
+    }
+
     pub fn blink_toggle(&mut self) -> Result<(), String> {
         let r = self.core.blink_toggle();
         self.apply(r)
