@@ -433,6 +433,7 @@ impl BridgeHost {
         bridge
     }
 
+
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
     /// probe/connect worker spawns — issue #609) must not block the UI

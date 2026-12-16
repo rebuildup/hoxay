@@ -34,6 +34,7 @@ use crate::components::agent_status;
 use crate::components::overlay::{aria_row as aria_el, glass_surface, surface};
 use crate::components::shell_rows;
 
+use crate::inbox_view::{InboxAction, InboxView};
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
 use crate::router::{HistoryDirection, Router};
@@ -221,6 +222,10 @@ pub struct SidebarView {
     /// the `MachineFolderHeader` `ContextMenu` port (#1015).
     folder_menu: Option<DeviceMenu>,
     agent_menu: Option<AgentMenuTarget>,
+    /// Organize mutations queued by agent-menu item closures — the
+    /// shell drains them into `InboxView::organize` after render
+    /// (`inboxOrganize` parity; closures can't hold `&mut`).
+    inbox_actions: Rc<RefCell<Vec<InboxAction>>>,
     /// Hovered agent row's `(anchor rect, AgentHoverCard props)` —
     /// reset each frame before the shelves render and re-set by the
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
@@ -262,6 +267,7 @@ impl SidebarView {
             confirm_close: Rc::new(RefCell::new(None)),
             folder_menu: None,
             agent_menu: None,
+            inbox_actions: Rc::new(RefCell::new(Vec::new())),
             hover_card: None,
             pending_nav: Rc::new(RefCell::new(None)),
             cx: MountCx::new(tokens(true), true),
@@ -308,6 +314,7 @@ impl SidebarView {
         machine: &str,
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
+        inbox: &InboxView,
         sidebar_width: f32,
         confirm_close_ws: bool,
         header_visible: bool,
@@ -345,6 +352,7 @@ impl SidebarView {
                     machine,
                     active,
                     worktrees,
+                    inbox,
                     if header_visible { TOPBAR_H } else { 0.0 },
                     rendered.as_deref_mut(),
                 );
@@ -373,7 +381,16 @@ impl SidebarView {
             }
         }
         if let Some(menu) = self.agent_menu.take() {
-            if agent_context_menu(ui, bridge, machine, &menu, self.cx.tokens, &self.pending_nav) {
+            if agent_context_menu(
+                ui,
+                bridge,
+                machine,
+                &menu,
+                self.cx.tokens,
+                &self.pending_nav,
+                self.inbox_actions.clone(),
+                inbox,
+            ) {
                 if let Some(shell) = rendered.as_deref_mut() {
                     shell.overlay(CaptureOverlayKind::AgentMenu, Some(&menu.machine), Some(&menu.pane));
                 }
@@ -408,6 +425,13 @@ impl SidebarView {
         if let Some(hash) = self.pending_nav.borrow_mut().take() {
             router.navigate(&hash);
         }
+    }
+
+    /// Drain queued agent-menu organize mutations — the shell calls
+    /// this after `render` and forwards each action to
+    /// `InboxView::organize`.
+    pub fn take_inbox_actions(&self) -> Vec<InboxAction> {
+        std::mem::take(&mut *self.inbox_actions.borrow_mut())
     }
 
     /// Drain pending `herdr-t3:sidebar:agents:{section}` writes —
@@ -684,6 +708,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    inbox: &InboxView,
     header_height: f32,
     mut rendered: Option<&mut CaptureShell>,
 ) {
@@ -737,7 +762,7 @@ fn body(
         .iter()
         .any(|m| !machine_stale(m.status.as_deref()) && !bridge.snapshots.contains_key(mid(m)));
 
-    let model = agent_model(&machines, bridge, worktrees, active);
+    let model = agent_model(&machines, bridge, worktrees, active, inbox);
     let tokens = view.cx.tokens;
     let (_, win_h) = ui.window_size();
     let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
@@ -1583,13 +1608,14 @@ impl<'a> AgentModel<'a> {
 
 /// `collectAgentEntries` + `partitionAgents` + signature counts +
 /// `routeAgentKey`, mirroring `WorkspaceSidebarBody`. The organize map
-/// stays empty while the inbox plugin boundary is frozen — shelves
-/// render their default grouping.
+/// is the live `InboxView` projection (plugin-backed per ADR-0011 —
+/// empty until each machine's inbox plugin reports `ready`).
 fn agent_model<'a>(
     machines: &'a [MachineInfo],
     bridge: &'a BridgeHost,
     worktrees: &WorktreeIndex,
     active: Option<(&str, &str)>,
+    inbox: &InboxView,
 ) -> AgentModel<'a> {
     let stale: HashSet<String> = machines
         .iter()
@@ -1632,7 +1658,7 @@ fn agent_model<'a>(
     } else {
         Some(unresolved)
     };
-    let organize = Map::new();
+    let organize = inbox.merged_organize_map();
     let (sections, organize_out) = partition_agents(entries, &organize, unresolved_opt.as_ref())
         .map(|p| (p.sections, p.organize))
         .unwrap_or_else(|_| (AgentSections::default(), Map::new()));
@@ -2094,7 +2120,15 @@ fn agent_hover_card(
     );
 }
 
-/// Real agent actions share the shell context-menu material and interaction path.
+/// Real agent actions share the shell context-menu material and
+/// interaction path. Canonical `AgentRow.tsx` items: Focus, Details…
+/// (only when the entry resolves a pane), separator, the plugin-backed
+/// organize section (Restore/Settle/Snooze presets or the
+/// unavailable-reason row), separator, Copy pane ID, Copy workspace
+/// ID. The organize section reads `InboxView` readiness/reason/shelf
+/// and queues `InboxAction`s the shell drains into
+/// `InboxView::organize`.
+#[allow(clippy::too_many_arguments)]
 fn agent_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -2102,41 +2136,132 @@ fn agent_context_menu(
     menu: &AgentMenuTarget,
     tokens: crate::tokens::Tokens,
     pending_nav: &RefCell<Option<String>>,
+    inbox_actions: Rc<RefCell<Vec<InboxAction>>>,
+    inbox: &InboxView,
 ) -> bool {
     #[derive(Clone, Copy)]
     enum Action {
         Focus,
         Details,
+        Restore,
+        Settle,
+        Snooze1h,
+        Snooze1d,
+        Snooze1w,
         CopyPane,
         CopyWorkspace,
     }
 
     let Some(trigger) = &menu.trigger else { return false };
     let has_pane = !menu.pane.is_empty();
+    let mid = menu.machine.clone();
+    let pid = menu.pane.clone();
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
     let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), trigger, |ui| {
         let mut selected = None;
-        for (action, label, glyph) in [
-            (Action::Focus, "Focus", Icon::MousePointerClick),
-            (Action::Details, "Details…", Icon::Info),
-            (Action::CopyPane, "Copy pane ID", Icon::Copy),
-            (Action::CopyWorkspace, "Copy workspace ID", Icon::Copy),
-        ] {
-            if matches!(action, Action::Details | Action::CopyPane) && !has_pane {
-                continue;
+        if context_action(ui, tokens, "Focus", Icon::MousePointerClick, true, false)
+            .0
+            .clicked()
+        {
+            selected = Some(Action::Focus);
+        }
+        if has_pane
+            && context_action(ui, tokens, "Details…", Icon::Info, true, false)
+                .0
+                .clicked()
+        {
+            selected = Some(Action::Details);
+        }
+        context_menu_separator(ui, tokens);
+        // Organize section — canonical `AgentRow.tsx`: when the host's
+        // inbox plugin isn't usable the section collapses to one
+        // disabled reason row; otherwise Restore (shelved rows),
+        // Settle (not snoozed) and Snooze presets (not settled).
+        // Canonical nests presets in a `ContextMenuSub` — CPUI menus
+        // are flat, so the three presets render as sibling items
+        // (recorded approximation).
+        if !inbox.ready(&mid) {
+            let reason = inbox
+                .unavailable_reason(&mid)
+                .map(|r| r.as_str())
+                .unwrap_or("error");
+            let label = match reason {
+                "not_installed" => "inbox plugin not installed",
+                "disabled" => "inbox plugin disabled",
+                "incompatible" => "inbox contract incompatible",
+                "unreachable" => "inbox host unreachable",
+                _ => "inbox unavailable",
+            };
+            context_action(ui, tokens, label, Icon::CircleAlert, false, false);
+        } else {
+            let shelf = inbox.shelf_of(&mid, &pid);
+            let shelved = matches!(
+                shelf,
+                Some(crate::inbox::AgentOrganizeKind::Settled)
+                    | Some(crate::inbox::AgentOrganizeKind::Snoozed)
+            );
+            let snoozed = shelf == Some(crate::inbox::AgentOrganizeKind::Snoozed);
+            let settled = shelf == Some(crate::inbox::AgentOrganizeKind::Settled);
+            if shelved
+                && context_action(ui, tokens, "Restore", Icon::RotateCcw, true, false)
+                    .0
+                    .clicked()
+            {
+                selected = Some(Action::Restore);
             }
-            if matches!(action, Action::CopyPane) || (!has_pane && matches!(action, Action::CopyWorkspace)) {
-                context_menu_separator(ui, tokens);
+            if !snoozed
+                && context_action(ui, tokens, "Settle", Icon::Check, true, false)
+                    .0
+                    .clicked()
+            {
+                selected = Some(Action::Settle);
             }
-            if context_action(ui, tokens, label, glyph, true, false).0.clicked() {
-                selected = Some(action);
+            if !settled {
+                for (label, glyph, action) in [
+                    ("Snooze — 1 hour", Icon::Moon, Action::Snooze1h),
+                    ("Snooze — 1 day", Icon::Moon, Action::Snooze1d),
+                    ("Snooze — 1 week", Icon::Moon, Action::Snooze1w),
+                ] {
+                    if context_action(ui, tokens, label, glyph, true, false)
+                        .0
+                        .clicked()
+                    {
+                        selected = Some(action);
+                    }
+                }
             }
+        }
+        context_menu_separator(ui, tokens);
+        if has_pane
+            && context_action(ui, tokens, "Copy pane ID", Icon::Copy, true, false)
+                .0
+                .clicked()
+        {
+            selected = Some(Action::CopyPane);
+        }
+        if context_action(ui, tokens, "Copy workspace ID", Icon::Copy, true, false)
+            .0
+            .clicked()
+        {
+            selected = Some(Action::CopyWorkspace);
         }
         selected
     });
     let Some((selected, closed)) = popup else { return false };
+    // Organize selections queue `InboxAction`s — the shell drains
+    // `take_inbox_actions` into `InboxView::organize` after render
+    // (`inboxOrganize` parity; the `FnOnce` popup closure can't hold
+    // `&mut`).
+    let organize = |action: &str, spec: Option<&str>| {
+        inbox_actions.borrow_mut().push(InboxAction {
+            machine: mid.clone(),
+            pane_id: pid.clone(),
+            action: action.to_string(),
+            snooze_spec: spec.map(str::to_string),
+        });
+    };
     match selected {
         Some(Action::Focus) => {
             bridge.select_workspace(&menu.machine, &menu.workspace, current_machine);
@@ -2148,6 +2273,11 @@ fn agent_context_menu(
         Some(Action::Details) => {
             *bridge.open_surface.borrow_mut() = Some(crate::right_panel::RightPanelSurface::agent_details(&menu.pane));
         }
+        Some(Action::Restore) => organize("restore", None),
+        Some(Action::Settle) => organize("settle", None),
+        Some(Action::Snooze1h) => organize("snooze", Some("+1h")),
+        Some(Action::Snooze1d) => organize("snooze", Some("+1d")),
+        Some(Action::Snooze1w) => organize("snooze", Some("+7d")),
         Some(Action::CopyPane) => ui.copy_text(menu.pane.clone()),
         Some(Action::CopyWorkspace) => ui.copy_text(menu.workspace.clone()),
         None => {}

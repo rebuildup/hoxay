@@ -991,6 +991,7 @@ mod tests {
         );
         app.first_frame = true;
         let mut bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let observed_frames = bridge.record_client_frames();
         bridge.set_forensics(forensics.clone());
         bridge.machines = serde_json::from_value(json!([
             { "id": "local", "label": "Local", "status": "online" },
@@ -1029,12 +1030,16 @@ mod tests {
 
         cx.inject_input(|input| input.keys.push(cpui::Key::Enter));
         cx.frame(&mut window, &mut app);
-        let requests = forensics.lock().unwrap().dump_json("palette");
-        let creates: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
-            .filter(|rpc| rpc["method"] == "workspace.create")
-            .map(|rpc| &rpc["peer"])
-            .collect();
-        assert_eq!(creates, [&json!("local")]);
+        // The forensics `pendingRpcs` dump is capped at the oldest
+        // entries, and surface auto-ensure fills it before this pick —
+        // assert on the recorded client frames instead.
+        let creates: Vec<_> = observed_frames.borrow().iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::Rpc { method, machine, .. } if method == "workspace.create" => {
+                Some(machine.clone().unwrap_or_else(|| "local".into()))
+            }
+            _ => None,
+        }).collect();
+        assert_eq!(creates, ["local".to_string()]);
 
         open(&mut cx);
         cx.frame(&mut window, &mut app);
@@ -1059,12 +1064,13 @@ mod tests {
             machine: Some("lab".into()),
             workspace_id: Some("win-build".into()),
         });
-        let requests = forensics.lock().unwrap().dump_json("palette");
-        let focus: Vec<_> = requests["pendingRpcs"].as_array().unwrap().iter()
-            .filter(|rpc| rpc["method"] == "workspace.focus")
-            .map(|rpc| &rpc["peer"])
-            .collect();
-        assert_eq!(focus, [&json!("lab")]);
+        let focus: Vec<_> = observed_frames.borrow().iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::Rpc { method, machine, .. } if method == "workspace.focus" => {
+                Some(machine.clone().unwrap_or_else(|| "local".into()))
+            }
+            _ => None,
+        }).collect();
+        assert_eq!(focus, ["lab".to_string()]);
 
         open(&mut cx);
         cx.frame(&mut window, &mut app);
