@@ -13,6 +13,8 @@
 #   GUARD_CACHE_DIR         rules/binary cache root (default: .guard-cache)
 #   GUARD_ASKILLS_REF       aude-skills ref for the common catalog
 #   GUARD_DOTFILES_REF      dotfiles ref for the personal catalog
+#   GUARD_BASELINE_BASE     ref/sha the baseline-additions gate compares
+#                           against (default: PR base branch, else HEAD^)
 set -euo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,6 +26,21 @@ GUARD_DOTFILES_REF="${GUARD_DOTFILES_REF:-edd7e3f4fc804c07fee2f3f5e466958c140b27
 CACHE_DIR="${GUARD_CACHE_DIR:-$REPO_ROOT/.guard-cache}"
 
 die() { echo "guard-check: $*" >&2; exit 1; }
+
+# --- baseline additions gate (issue #1232) ---------------------------------
+# `.guard/baseline.json` grandfathers external findings; #1080 banned new
+# exemptions, but `guard check` trusts whatever the file contains, so
+# baseline growth was self-authorizing (e94b95bd, aa4178f3, ab2b2822).
+# The trusted base is the authority: candidate findings must be a subset
+# of the base revision's plus what the merge-base already had (inherited,
+# not introduced). Removals pass; any addition fails closed.
+# Runs first so an unapproved baseline fails before the expensive checks.
+if command -v bun >/dev/null 2>&1; then
+  bun "$REPO_ROOT/scripts/guard/check-baseline.ts" \
+    || die "baseline additions are not approved (issue #1232)"
+else
+  die "bun is required for the baseline additions gate"
+fi
 
 # --- guard binary ---------------------------------------------------------
 guard_bin="${GUARD_BIN:-}"

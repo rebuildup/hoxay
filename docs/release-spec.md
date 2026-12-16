@@ -1,55 +1,46 @@
-# Release spec — next train after v0.9.0 (program #1081)
+# Release spec — v0.10.0 CPUI Core workflow (program #1081)
 
 - Canonical program: issue #1081
-- Status: **frozen baseline** — this document is the R0 deliverable and
-  the source of truth for the OS × backend × distribution matrix, the
-  shipping status of each path, and the acceptance contract of the
-  candidate.
+- Status: **reconciled R0 baseline** — this document is the source of
+  truth for the v0.10.0 release scope, the OS × backend × distribution
+  matrix, the shipping status of each path, and the acceptance contract
+  of the candidate. Reconciled per the #1081 2026-12-16 release-boundary
+  decision (issue #1481); earlier "practical coexistence" drafts and
+  their freeze evidence do not carry over.
+- Release boundary: **one functional unit — CPUI Core workflow**
+  (#1081 2026-12-16). Full CPUI migration (#1381) is a multi-release
+  program; this spec does not gate on it.
 - Authority: `AGENTS.md`, ADR-0041 (CPUI target, GPUI canonical until
-  equivalence), ADR-0039 (herdr auto-start), ADR-0040 (native macOS
-  canonical), `docs/design/migration-policy.md`, ADR-0036 (tiered
-  verification), `organization/profiles/release-driven-solo.md`.
+  equivalence), ADR-0043 (Pen visual canonical), ADR-0039 (herdr
+  auto-start), ADR-0040 (native macOS canonical),
+  `docs/design/migration-policy.md`, ADR-0036 (tiered verification),
+  `organization/profiles/release-driven-solo.md`, issue #1117 (Core
+  workflow practical contract), issue #1474 (L1b acceptance contract).
 - Companion ledger: issue #1081 comments carry the per-stage progress.
 
-## 1. Current state (verified at R0, 2026-12-07)
+## 1. Current state (verified at R0 restart, 2026-12-16+)
 
 | Fact | Value | How verified |
 | --- | --- | --- |
 | Released source state (`main`) | `14898d74` = tag `v0.9.0` | `git rev-parse main v0.9.0` |
 | Published release | `hoxay v0.9.0`, 2026-11-29 | `gh release view v0.9.0` |
-| Active integration branch | `release-0-9-0` @ `e48190dc` | `git rev-parse release-0-9-0` |
-| Post-v0.9.0 delta on the branch | 816 commits | `git rev-list --count v0.9.0..release-0-9-0` |
+| Active integration branch | `release-0-10-0` @ `657b505b` | `git rev-parse release-0-10-0` |
+| Train handoff | `release-0-10-0` cut at the `release-0-9-0` head `657b505b` — identical tree, zero content delta; all open ticket PRs retargeted; `release-0-9-0` preserved but no longer receives merges | #1081 2026-12-16 trigger 1, PR #1480 |
+| Post-v0.9.0 delta | 1,713 commits ahead / 2 behind `main` | `git rev-list --count` |
+| Package version | `0.10.0` on the train, `0.9.0` on `main` | `package.json` both refs |
 | Published tag | `v0.9.0` — **must not move** | program constraint |
-| Open PRs against the branch | #1079 (#1071), #1060 (#938), #906 (#809) | `gh pr list` |
-| Open CPUI product tickets | #1003 #1004 #1005 #1006 #1007, #938 #1014 #1015 #1016, #940 #954 | `gh issue list` |
-| CPUI layer ledger | L0/L1a/L1c/L1d `partial`, L1b `reacceptance-required`, L2–L5 `frozen` | `docs/migration/cpui-layer-state.json` |
+| Release PR | #1480 (`release-0-10-0 → main`, draft; supersedes #1115) | `gh pr view 1480` |
+| CPUI layer ledger | L0/L1a `accepted`, L1b `reacceptance-required`, L1c/L1d `partial`, L2–L5 `frozen` | `docs/migration/cpui/layer-state.json` |
 
-**Train decision.** `release-0-9-0` was already published as v0.9.0 —
-`main` and the `v0.9.0` tag point at the same commit, and the branch has
-since advanced 816 commits *past* the published release. Per the
-release profile ("1 release train = 1 version = 1 integration branch";
-a train is cut from `main` at train start), the correct next train is a
-**new** branch cut from the published baseline, with the 816-commit
-delta carried forward — **not** a re-use or a rename of
-`release-0-9-0`. The train number itself is settled at R5 (freeze), once
-the shipped delta's version bump is known; this document fixes the
-*rules* the number must satisfy, and R0 forbids inventing a competing
-parallel train or renaming the existing one.
-
-Version-bump rules for the next train (ADR-0018 semver, "version is
-decided by the contract / release intent of the change being published",
-not by the calendar):
-
-- The candidate adds a **new opt-in backend** (CPUI) and a **new
-  install flavor** — additive, no removal, no incompatible contract
-  change → at least **minor**.
-- The shipped baseline's default path is unchanged (GPUI stays
-  canonical on macOS, Electron stays canonical on Windows 11) → **not**
-  major.
-- No bugfix-only release → **not** patch.
-
-→ the next train is a **minor** bump. The exact triple is fixed at R5
-and recorded in this section.
+**Train decision (settled).** The 2026-12-16 user decision fixed the
+release as **v0.10.0** on a correctly versioned integration line. Per
+the release profile ("1 release train = 1 version = 1 integration
+branch"), `release-0-10-0` is the single integration line; the stale
+`release-0-9-0` name is preserved for history but is not a competing
+train. Version bump rules (ADR-0018): the candidate ships a new
+explicit-selection backend path (CPUI) as its feature unit — additive,
+no removal, no incompatible contract change → **minor** → `0.10.0`,
+already reflected in the branch's `package.json`.
 
 ## 2. OS × backend × distribution matrix
 
@@ -60,104 +51,68 @@ change; "not shipped" = must not appear in public install instructions.
 
 | OS | Backend | Distribution path | Status in candidate | Admission requirement |
 | --- | --- | --- | --- | --- |
-| macOS (arm64) | **GPUI** (`crates/herdr-ui` → `native-dist.noindex/hoxay.app`) | pc-setup `install.sh --flavor native` | **stable** — default since v0.9.0 | R5 real-machine leg on the frozen SHA |
-| macOS (arm64) | **Electron** (`desktop/main.ts` → `release.noindex/mac-arm64/hoxay.app`) | pc-setup `install.sh --flavor electron` | **explicit opt-in** (web fallback) | R5 packaged leg on the frozen SHA |
-| macOS (arm64) | **CPUI** (`crates/ui-cpui` → `native-dist.noindex/hoxay-cpui.app`) | pc-setup CPUI flavor (pc-setup #394) | **explicit opt-in** — candidate only | ADR-0041 equivalence evidence **or** a narrowed, explicitly-labelled subset; must never be presented as the default |
-| Windows 11 | **Electron** | pc-setup `install.ps1` | **stable** — unchanged since v0.9.0 | R5 Windows leg on the frozen SHA |
+| macOS (arm64) | **GPUI** (`crates/herdr-ui` → `native-dist.noindex/hoxay.app`) | pc-setup `install.sh --flavor native` | **stable** — default since v0.9.0, must not regress | R5 real-machine leg on the frozen SHA |
+| macOS (arm64) | **Electron** (`desktop/main.ts` → `release.noindex/mac-arm64/hoxay.app`) | pc-setup `install.sh --flavor electron` | **explicit opt-in** (web fallback / recovery path) | R5 packaged leg on the frozen SHA |
+| macOS (arm64) | **CPUI** (`crates/ui-cpui` → `native-dist.noindex/hoxay-cpui.app` via `scripts/build/native.ts --ui cpui`) | pc-setup `install.sh --flavor cpui` (pc-setup #394, merged; Windows `install.ps1` cpui flavor per #503) | **explicit opt-in — the v0.10.0 feature unit**: the CPUI Core workflow ships as an explicitly selectable path; it is never the silent default | All §3 contracts PASS on the frozen SHA **and** the managed install/update/rollback leg verified on that SHA (#1007/#1202 evidence); support matrix names it explicitly |
+| Windows 11 | **Electron** | pc-setup `install.ps1` | **stable** — unchanged since v0.9.0, must not regress | R5 Windows leg on the frozen SHA |
+| Windows 11 | **CPUI** | — | **candidate, inclusion conditional** — converges independently on the same core contract (#1202/#1341); ships in v0.10.0 only with same-candidate core + managed-distribution evidence; otherwise deferred to the next train and the existing Windows Electron path carries Windows | core contracts + managed install/update/rollback on real Windows hardware |
 | Windows 11 | GPUI | — | **not shipped** (#744 open) | toolchain/bundle/install.ps1 legs + real device |
-| Windows 11 | CPUI | — | **not shipped** | #1007 Windows leg |
 | macOS (Intel) | any | — | **not verified** — no Intel device | must be declared as a known limitation, not implied |
 
 Backends per OS are **mutually exclusive within one install**: a managed
 install records exactly one flavor, and update/rollback follow the
-recorded flavor rather than switching it.
+recorded flavor rather than switching it. A CPUI launch must never be
+counted as a GPUI/Electron success, and vice versa.
 
-## 3. Acceptance contract
+## 3. Acceptance contract — CPUI Core workflow
 
-A candidate qualifies for release only when all of the following hold.
-Failure, non-execution and "not applicable" are three distinct
-outcomes; only the first blocks.
+A candidate qualifies for release only when all of the following hold
+for every path the §2 matrix marks as shipped. Failure, non-execution
+and "not applicable" are three distinct outcomes; only the first
+blocks. Contracts that do not apply to a shipped path are named as
+such — they are not silently skipped.
 
-### 3.1 Product-path usability (per OS × backend)
+The shipped feature unit is the **Core workflow** (#1117): from a
+normal hoxay launch, connect to the current herdr session, operate
+workspace/tab/pane, run real terminal work (Neovim, agents) without
+returning to the Ghostty/herdr TUI, check and intervene on agent
+status/blocked prompts, and return to the same work after
+disconnect/restart.
+
+### 3.1 Product-path usability (per shipped OS × backend)
 
 - The app reaches an operable state within the existing **spawn →
   operable 5 s** contract, measured on the real packaged artifact, not
   on a debug build. "Operable" is the product's own signal: `observe()`
   answers with a route **and** the health path responds — the same
-  `OPERABLE_PROBE` the `#640` harness uses.
-  - Measured at `e48190dc`, spawn-anchored, the same method on every
-    leg:
-
-    | Path | Host | spawn → operable | 5 s contract |
-    | --- | --- | --- | --- |
-    | Electron (packaged) | Windows 11 | **not measured** | **undetermined** |
-    | Electron (packaged) | macOS arm64 | 17,334 ms | FAIL |
-    | GPUI native | macOS arm64 | 1,863 ms | PASS |
-    | CPUI native | macOS arm64 | 185 ms | PASS |
-
-    The macOS Electron miss is reproducible: it still fails at loadavg
-    20, and the phase breakdown shows the time is spent before the
-    product's own code can answer (Chromium process spawn).
-
-    **Windows 11 is unmeasured, not passing.** One run measured
-    986 ms with herdr reachable, but the same probe does not reproduce:
-    the packaged app stops binding its CDP port (the GPU process crashes
-    with exit code 34 on every run, and the app binds no TCP port at
-    all). Until the reproduction condition is found, Windows startup is
-    recorded as **not measured** — neither a pass nor a fail — and the
-    Windows corpus legs are likewise unmeasured. See issues #1083 and
-    #1090.
-  - A backend that cannot meet the contract on the candidate's OS is
-    **not published as the recommended path on that OS**. The measured
-    matrix is consistent with the §2 matrix: macOS native is the
-    default and Electron is an explicit opt-in that carries the macOS
-    startup limitation; Windows 11 Electron meets the contract.
-  - **Windows 11 is unmeasured across the board.** Two independent
-    blockers were found and neither is resolved:
-    (a) the corpus fixture sent a POSIX `sh -c` command, so on Windows
-    the pane (PowerShell) never produced scrollback — now
-    platform-aware, and the Windows seed succeeds with 365 rows of
-    scrollback per workspace, verified on the real device (issue
-    #1089); and (b) the packaged app stops binding its CDP port —
-    the GPU process crashes with exit code 34 on every run and the app
-    binds no TCP port at all, so no leg can be driven and the one
-    startup measurement that succeeded does not reproduce (issue
-    #1090). The workspace-switch, terminal-scroll and workflow corpus
-    legs are therefore **not measured**. Windows IME and clipboard are
-    likewise unmeasured. These are recorded as unverified, not as
-    passes.
-
-  - **Amendment (2026-12-08, `1081-release` @ `f91b5cad`):** the
-    unmeasured/FAIL cells above are superseded by clean re-measurement.
-    Both earlier anomalies were environmental, not product defects:
-    (a) the Windows "CDP won't bind" / ~6 s boot was a zombie packaged
-    instance holding the `hoxay-dev` profile storage lock — first
-    `localStorage` access stalled ~5 s (#1083, #1099); (b) the macOS
-    17,334 ms figure was recorded at loadavg ~50. Clean results:
-    Windows 11 installed NSIS build, isolated session → operable
-    **1,077–2,001 ms** (bootprobe, spawn-anchored); macOS arm64
-    packaged `run.ts gui` leg → **PASS**, operable **3,818 ms**,
-    switch 314/490 ms, scroll 50 ms, input 101 ms at loadavg ~13.5
-    (`docs/design/evidence/tui-parity/652faf12/`). Windows corpus legs
-    (`seed`, `gui`, `seed-workflow`, `workflow --side gui`) PASS on
-    device-windows (#1089,
-    `docs/design/evidence/rc-1081/windows-corpus-1089/`). Still
-    unverified: Windows IME/clipboard, `tui`/`workflow --side tui`
-    and `--side native` on Windows (POSIX-only harness paths),
-    `agents.blocked.prompt` nondeterminism on Windows.
-- Terminal input, IME, paste, scroll and selection work in a real
-  editor session (Neovim) in a real agent session — the `#640` corpus.
-- workspace / tab / pane create, switch, move, split, zoom and close
-  work; the workspace switch reflects within the existing responsiveness
-  bound.
-- agent status, intervention and prompt answer work; prompt answers go
-  through the prompt-answer API, never guessed digit keys.
-- in-scope plugins are readable and mutable on the paths the candidate
-  claims; a generic argv panel is **not** a substitute for a dedicated
-  surface, and a surface the candidate does not claim is declared as an
-  Electron-only path.
-- Connect, reconnect and settings persistence survive an app restart;
-  a reconnect must not lose settings, drafts or running herdr sessions.
+  `OPERABLE_PROBE` the `#640` harness uses. Timeout handling follows the
+  existing contract: on timeout, only the verification target is
+  collected; herdr is never stopped; unmeasurable/unresponsive results
+  are never recorded as PASS.
+- Terminal contract (L1c/L1d applicable scope, #938/#1016/#640): real
+  PTY cell-grid rendering, keyboard input and ordering, IME, paste,
+  selection/copy, scrollback and mouse; attach/resize/mirror semantics
+  preserve the live session.
+- Workspace contract: workspace/tab/pane create, select, move, split,
+  zoom and close work through the real product path; the workspace
+  switch reflects within the existing responsiveness bound.
+- Agent contract: agent status display, intervention and prompt answers
+  work; prompt answers go through the prompt-answer API (`agent.prompt`
+  / prompt-answer API), never guessed digit keys. Agent status must not
+  depend on a dedicated plugin surface being ported.
+- Connection contract: local and remote connect, herdr auto-start
+  (ADR-0039), reconnect and settings persistence survive an app
+  restart; a reconnect must not lose settings, drafts or running herdr
+  sessions. Input typed by the user is never sent automatically after a
+  disconnect (bridge invariant).
+- Daily-use evaluation: operability, visibility and operation efficiency
+  are assessed as real use, not by bridge_ready or internal state alone
+  (#1117 acceptance list).
+- Historical baseline (not candidate proof): spawn-anchored measurements
+  at `e48190dc` recorded CPUI macOS arm64 operable at 185 ms and GPUI
+  native at 1,863 ms (PASS); packaged Electron legs and Windows legs
+  were re-measured clean under #1089/#1099. All shipped paths are
+  re-measured on the frozen SHA — prior PASS does not transfer.
 
 ### 3.2 Distribution contract
 
@@ -170,8 +125,9 @@ outcomes; only the first blocks.
   accident; double-launch and port/lock collisions are prevented.
 - herdr auto-start (ADR-0039) still works from a cold start, and the
   herdr session and its work state survive the app's exit.
-- The CPUI candidate is reachable by explicit selection only. A CPUI
-  launch must not be counted as a GPUI/Electron success.
+- The CPUI path is reachable by explicit selection only, and only where
+  §2 marks it shipped. Interim/personal deployments follow #1117's
+  managed-path rules and are not public-shipping evidence.
 
 ### 3.3 Evidence contract
 
@@ -181,8 +137,9 @@ outcomes; only the first blocks.
   the actual image and records defects in structure, icons, density,
   typography, placement and operability versus the canonical reference —
   the Pen frames for CPUI visual acceptance (ADR-0043,
-  `docs/design/cpui/pen-canonical.md`), the Electron/T3 reference for
-  the web leg and for states Pen does not define.
+  `docs/design/cpui/pen-canonical.md`), scoped to the regions the
+  candidate actually ships per #1474 contract C3, the Electron/T3
+  reference for the web leg and for states Pen does not define.
 - Measurements are recorded with the measured SHA, the method and the
   raw artifact path.
 - Every cell in §2 that is not shipped or not verified is named
@@ -193,25 +150,32 @@ outcomes; only the first blocks.
 - Only CPUI results that passed the applicable `#908` layer gate are
   included. Un-established functionality is **not** substituted by
   approximate UI, and a placeholder UI is not a completed surface.
-- The CPUI scope gate (`scripts/check-cpui-scope.ts`) runs against the
-  trusted base on every CPUI-affecting PR. It is never bypassed, and
-  the candidate is not frozen with a failing gate.
-- Measured at `e48190dc`: **no layer is `accepted`** (L0/L1a/L1c/L1d
-  `partial`, L1b `reacceptance-required`, L2–L5 `frozen`). Of the daily
-  -use contracts, 14 of 16 plugin surface kinds render a literal
-  placeholder, the settings route is a placeholder, the settings model is
-  read-only at runtime, the agent organize section is not wired, and IME
-  is unverified on a real OS input method (issue #1084). Therefore the
-  CPUI candidate's public scope must be **reduced to the contracts that
-  are actually established**, and every reduced item must be declared
-  as not-supported — never approximated with substitute UI.
+- The CPUI scope gate (`scripts/scope/check-cpui.ts` + trusted
+  `scope-approvals` state) runs against the trusted base on every
+  CPUI-affecting PR. It is never bypassed, and the candidate is not
+  frozen with a failing gate.
+- Layer ledger at R0 restart: L0/L1a `accepted`; L1b
+  `reacceptance-required` — its evidence scope for this release is the
+  **L1b-owned regions** of the Pen frames per #1474 contract C3 (the
+  2026-12-16 ruling), not every Pen export; L1c/L1d `partial` — the
+  terminal/input contracts above apply; L2–L5 `frozen`.
+- Dedicated plugin surfaces (Projects Registry, Project Scripts, Git,
+  Worktrees, Conversations, Handoffs, Artifacts, Checkpoints, Usage,
+  Automations, Controls, MCP, Secrets, TextGen and the remaining Pen
+  content/variants the Core workflow does not use) are **out of scope
+  for v0.10.0** — deferred to later function-complete trains per #1381.
+  They are not release blockers, but no shipped core feature may render
+  a placeholder or claim unestablished functionality.
 
-## 4. Explicit non-goals for this program
+## 4. Explicit non-goals for this release
 
-- Switching the default backend to CPUI.
-- Removing the GPUI or Electron path.
-- Completing the full CPUI parity work — the program converges a
-  *practical* candidate, not a finished port.
+- Switching the default backend to CPUI; removing the GPUI or Electron
+  path; removing the Electron/Web fallback.
+- Completing the full CPUI parity work or any dedicated plugin surface —
+  next-train vertical slices per #1381 (each with real UI → real
+  data/operations → state/errors → Pen → local/RC proof).
+- Windows CPUI inclusion without the same-candidate evidence defined in
+  §2; an unevidenced Windows CPUI path must not be advertised.
 - Guard, CI or scope-gate relaxation. A ticket whose only way forward is
   a relaxed gate is blocked, not waived.
 - Merging `release-* → main`, tagging or publishing without explicit
@@ -221,10 +185,10 @@ outcomes; only the first blocks.
 
 | Stage | Deliverable | Where the evidence lives |
 | --- | --- | --- |
-| R0 | This spec + train rules + matrix + acceptance contract | this file, issue #1081 |
+| R0 | This spec + train rules + matrix + acceptance contract | this file, issue #1081, #1481 |
 | R1 | Shipping-path blocker triage with measurements | issue #1081, `docs/design/evidence/` |
-| R2 | CPUI accepted-vs-missing classification against the daily-use contracts | issue #1081, `docs/migration/cpui-layer-state.json` |
-| R3 | Distribution convergence (install/update/rollback/flavor) | issue #1081, pc-setup #394 |
-| R4 | README / release notes / screenshots + independent visual review | `README.md`, release notes, `docs/design/evidence/` |
+| R2 | CPUI accepted-vs-missing classification against the Core workflow contracts | issue #1081, #1474, `docs/migration/cpui/layer-state.json` |
+| R3 | Distribution convergence (install/update/rollback/flavor) | issue #1081, pc-setup #394/#1007 |
+| R4 | README / release notes / screenshots + independent visual review | `README.md`, `docs/release-notes.md`, `docs/design/evidence/` |
 | R5 | Frozen candidate + full real-machine verification | frozen SHA, `docs/design/evidence/` |
-| R6 | Release PR ready for review | `release-* → main` PR |
+| R6 | Release PR ready for review | #1480 (`release-0-10-0 → main`) |
