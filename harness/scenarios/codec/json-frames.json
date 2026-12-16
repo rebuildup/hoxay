@@ -1225,6 +1225,25 @@
     {
       "op": "json_decode_server_frame",
       "input": {
+        "json": "{\"type\":\"terminal_keyboard_protocol\",\"paneId\":\"w1:p1\",\"flags\":15,\"modifyOtherKeysLevel\":2,\"machine\":\"local\"}"
+      },
+      "note": "keyboard protocol",
+      "expect": {
+        "ok": true,
+        "value": {
+          "frame": {
+            "type": "terminal_keyboard_protocol",
+            "paneId": "w1:p1",
+            "flags": 15,
+            "modifyOtherKeysLevel": 2,
+            "machine": "local"
+          }
+        }
+      }
+    },
+    {
+      "op": "json_decode_server_frame",
+      "input": {
         "json": "{\"type\":\"terminal_closed\",\"paneId\":\"w1:p1\",\"reason\":\"exited\",\"machine\":\"local\"}"
       },
       "note": "terminal_closed",

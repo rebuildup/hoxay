@@ -57,7 +57,11 @@ export function loadSavedMachines(env: Record<string, string | undefined> = proc
   const path = endpointsPath(env);
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(path, "utf8"));
+    const text = readFileSync(path, "utf8");
+    // PowerShell 5.1 `Set-Content -Encoding utf8` emits a BOM that
+    // JSON.parse rejects; tolerate it so edited registries stay visible
+    // (issue #1268).
+    raw = JSON.parse(text.startsWith("\uFEFF") ? text.slice(1) : text);
   } catch {
     return [];
   }

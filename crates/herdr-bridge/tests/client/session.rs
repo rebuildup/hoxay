@@ -213,7 +213,7 @@ fn write_line(end: &mut MemEnd, frame: &Value) {
 #[derive(Debug, Clone, PartialEq)]
 enum Op {
     Input(Vec<u8>),
-    Resize(u16, u16),
+    Resize(u16, u16, u32, u32),
     Scroll(ScrollDirection, u16),
 }
 
@@ -239,8 +239,11 @@ impl TerminalLink for FakeLink {
     fn write(&self, data: &[u8]) {
         self.ops.lock().unwrap().push(Op::Input(data.to_vec()));
     }
-    fn resize(&self, cols: u16, rows: u16) {
-        self.ops.lock().unwrap().push(Op::Resize(cols, rows));
+    fn resize(&self, cols: u16, rows: u16, cell_width_px: u32, cell_height_px: u32) {
+        self.ops
+            .lock()
+            .unwrap()
+            .push(Op::Resize(cols, rows, cell_width_px, cell_height_px));
     }
     fn scroll(
         &self,
@@ -412,7 +415,7 @@ fn session_emits_ready_then_routes_subscribe_input_promote_demote_detach() {
     session
         .handle_json(r#"{"type":"terminal_resize","paneId":"p1","cols":120,"rows":40}"#)
         .unwrap();
-    assert_eq!(observe.ops(), vec![Op::Resize(120, 40)]);
+    assert_eq!(observe.ops(), vec![Op::Resize(120, 40, 0, 0)]);
 
     // terminal_data flows from the link to the wire base64-encoded.
     factory.emit(
@@ -701,6 +704,36 @@ fn window_inactive_without_operator_is_a_noop() {
     session.set_window_active(true);
     assert_eq!(factory.count(), 0);
     assert!(!session.is_operator("p1"));
+
+    session.close();
+}
+
+#[test]
+fn last_pane_tracks_the_pane_that_lost_focus() {
+    let fake = FakeHerdr::start();
+    fake.push_snapshot(snapshot());
+    let factory = Arc::new(FakeFactory::default());
+    let (session, _frames) = start_session(&fake, &factory, SnapshotDetail::Full);
+
+    // The initial snapshot seeds the focus baseline — nothing is
+    // "previous" until a real pane loses focus (herdr `state.rs`).
+    assert_eq!(session.last_pane(), None);
+
+    session.focus_changed(Some("p2"));
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
+
+    session.focus_changed(Some("p1"));
+    assert_eq!(session.last_pane().as_deref(), Some("p2"));
+
+    // A change to "no focus" still records the pane that lost it.
+    session.focus_changed(None);
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
+
+    // A null previous focus stores nothing — `last_pane` keeps its
+    // last recorded value, exactly like herdr's `previous_pane_id`
+    // (never cleared except on reconnect/boot).
+    session.focus_changed(Some("p2"));
+    assert_eq!(session.last_pane().as_deref(), Some("p1"));
 
     session.close();
 }

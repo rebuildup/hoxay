@@ -116,11 +116,21 @@ impl<'a> Ui<'a> {
         Element::new(self, icon)
     }
 
+    /// Draw a stroke-table icon without taking the parent control's pointer hit.
+    pub fn stroke_icon(&mut self, data: &'static [f32], width: f32, size: f32, color: Color) {
+        let rect = Rect::new(0.0, 0.0, size, size);
+        self.icon_drawing(Cmd::IconStrokes { data, width, rect, color }, size);
+    }
+
     /// An icon node that ignores the pointer.
     pub(super) fn icon_leaf(&mut self, name: IconName, size: f32, color: Color) -> u32 {
-        let start = self.ctx.cmds.len() as u32;
         let rect = Rect::new(0.0, 0.0, size, size);
-        self.ctx.cmds.push(Cmd::Icon { name, rect, color });
+        self.icon_drawing(Cmd::Icon { name, rect, color }, size)
+    }
+
+    fn icon_drawing(&mut self, command: Cmd, size: f32) -> u32 {
+        let start = self.ctx.cmds.len() as u32;
+        self.ctx.cmds.push(command);
         let cmds = start..self.ctx.cmds.len() as u32;
         let style = Style::default().w(size).h(size);
         let element = Content::Drawing {
