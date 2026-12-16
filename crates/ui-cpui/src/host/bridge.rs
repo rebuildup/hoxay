@@ -1192,10 +1192,14 @@ impl BridgeHost {
                 // link-less pane or an older herdr is the designed inert
                 // fallback (the TS `.catch(() => {})`), not machine
                 // ill-health.
+                // Workspace badge requests (`wsg-`) are exempt the same
+                // way: a `rebuildup.git status` miss on a non-git cwd is
+                // the designed silent fallback, not machine ill-health.
                 if v.get("ok").and_then(Value::as_bool) == Some(false)
                     && !id.starts_with(PLUGIN_ID_PREFIX)
                     && !id.starts_with(LINK_ID_PREFIX)
                     && !id.starts_with(WT_ID_PREFIX)
+                    && !id.starts_with(crate::workspace_git::WSG_ID_PREFIX)
                 {
                     let msg = v
                         .pointer("/error/message")

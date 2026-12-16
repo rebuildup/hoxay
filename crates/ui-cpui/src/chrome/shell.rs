@@ -151,6 +151,10 @@ pub struct ShellView {
     /// feeds attention notice context lines today; header/goto/command
     /// surfaces read it as they port.
     worktrees: WorktreeIndex,
+    /// Workspace-row git badges (Pen KGigE ahead/behind/diff items) —
+    /// `rebuildup.git status` per workspace repo, `wsg-` frames through
+    /// the same passthrough partition as `wt-`.
+    workspace_git: crate::workspace_git::WorkspaceGitIndex,
     /// `equalize_splits` correlation host (issue #1264) — `eqz-`
     /// `layout.export` results fan out `layout.set_split_ratio` calls;
     /// frames arrive through the rpc_result passthrough partition
@@ -670,6 +674,7 @@ impl ShellView {
             panel,
             toasts: ToastState::new(),
             worktrees: WorktreeIndex::new(),
+            workspace_git: crate::workspace_git::WorkspaceGitIndex::new(),
             pane_equalize: crate::pane_equalize::PaneEqualize::default(),
             sidebar_view,
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
@@ -811,12 +816,16 @@ impl ShellView {
         let (cpc_results, rest): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|f| f.id.starts_with(crate::pane_copy::CPC_ID_PREFIX));
-        let (eqz_results, link_results): (Vec<_>, Vec<_>) = rest
+        let (eqz_results, rest): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|f| f.id.starts_with(crate::pane_equalize::EQZ_ID_PREFIX));
+        let (wsg_results, link_results): (Vec<_>, Vec<_>) = rest
+            .into_iter()
+            .partition(|f| f.id.starts_with(crate::workspace_git::WSG_ID_PREFIX));
         for frame in eqz_results {
             self.pane_equalize.handle_frame(&frame, bridge);
         }
+        self.workspace_git.handle_results(&wsg_results);
         for frame in cpc_results {
             let mut guard = bridge.copy_session.borrow_mut();
             if let Some(session) = guard.as_mut() {
@@ -825,6 +834,7 @@ impl ShellView {
         }
         self.worktrees.handle_results(&wt_results);
         self.worktrees.sync(bridge, &bridge.snapshots);
+        self.workspace_git.sync(bridge, &bridge.snapshots);
         let snapshot = bridge.snapshots.get(&machine);
         let focused_workspace = snapshot
             .and_then(|s| s.focused_workspace_id.clone())
@@ -1013,6 +1023,7 @@ impl ShellView {
                             &machine,
                             active_route,
                             &self.worktrees,
+                            &self.workspace_git,
                             inbox,
                             sidebar_shown,
                             confirm_close_ws,

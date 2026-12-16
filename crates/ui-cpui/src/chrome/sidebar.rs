@@ -314,6 +314,7 @@ impl SidebarView {
         machine: &str,
         active: Option<(&str, &str)>,
         worktrees: &WorktreeIndex,
+        workspace_git: &crate::workspace_git::WorkspaceGitIndex,
         inbox: &InboxView,
         sidebar_width: f32,
         confirm_close_ws: bool,
@@ -352,6 +353,7 @@ impl SidebarView {
                     machine,
                     active,
                     worktrees,
+                    workspace_git,
                     inbox,
                     if header_visible { TOPBAR_H } else { 0.0 },
                     rendered.as_deref_mut(),
@@ -463,6 +465,17 @@ impl Default for SidebarView {
 fn icon(ui: &mut Ui<'_>, icon: Icon, size: f32, color: cpui::Color) {
     let (data, width) = icon.strokes();
     ui.stroke_icon(data, width, size, color);
+}
+
+/// Pen KGigE git-count item — icon + count. Zero counts are omitted
+/// entirely: Pen's `enabled:false` badge items do not paint.
+fn git_badge(ui: &mut Ui<'_>, glyph: Icon, count: u64, t: crate::tokens::Tokens) {
+    ui.row().gap(3.0).items_center().children(|ui| {
+        icon(ui, glyph, 12.0, t.sidebar_muted_foreground);
+        ui.text(count.to_string())
+            .text_size(11.0)
+            .text_color(t.sidebar_muted_foreground);
+    });
 }
 
 /* ---------------------------- chrome header ----------------------------- */
@@ -708,6 +721,7 @@ fn body(
     machine: &str,
     active: Option<(&str, &str)>,
     worktrees: &WorktreeIndex,
+    workspace_git: &crate::workspace_git::WorkspaceGitIndex,
     inbox: &InboxView,
     header_height: f32,
     mut rendered: Option<&mut CaptureShell>,
@@ -815,7 +829,10 @@ fn body(
                 surface(ui, Role::List, "Workspaces", true, false, |ui| {
                     ui.column()
                         .w_fill()
-                        .px(CONTENT_INSET)
+                        // Pen s8B29R Workspace List padding is 8 on all
+                        // sides — `.px` alone left rows flush against the
+                        // search hairline (~7px high vs canonical).
+                        .p(CONTENT_INSET)
                         .gap(1.0)
                         .children(|ui| {
                             // Drag-reorder render state (canonical
@@ -889,6 +906,7 @@ fn body(
                                             let (rect, pressed) = workspace_row(
                                                 ui, view, bridge, router, machine, m, ws, branch,
                                                 model.workspace_marks(mid(m), &wsid), true,
+                                                workspace_git.badges(mid(m), &wsid),
                                                 is_active, is_dragged, ws_dragging,
                                             );
                                             row_entries.push((
@@ -956,6 +974,7 @@ fn body(
                                     let (rect, pressed) = workspace_row(
                                         ui, view, bridge, router, machine, m, ws, branch,
                                         model.workspace_marks(mid(m), &wsid), false,
+                                        workspace_git.badges(mid(m), &wsid),
                                         is_active, is_dragged, ws_dragging,
                                     );
                                     row_entries.push((
@@ -1368,6 +1387,7 @@ fn workspace_row(
     branch: Option<&str>,
     agent_marks: &[&str],
     in_folder: bool,
+    badges: Option<crate::workspace_git::GitBadges>,
     is_active: bool,
     is_dragged: bool,
     suppress_click: bool,
@@ -1437,18 +1457,31 @@ fn workspace_row(
                             .when(status == "blocked", |x| x.font_semibold());
                     });
                     ui.row().w_fill().min_h(14.0).gap(8.0).items_center().children(|ui| {
-                        ui.row().w_fill().min_w(0.0).gap(3.0).items_center().children(|ui| {
+                        ui.row().w_fill().min_w(0.0).gap(8.0).items_center().children(|ui| {
                             if let Some(branch) = branch {
-                                icon(ui, Icon::GitBranch, 12.0, t.sidebar_muted_foreground);
-                                ui.text(branch)
-                                    .text_size(11.0)
-                                    .text_color(t.sidebar_muted_foreground)
-                                    .truncate();
+                                ui.row().gap(3.0).items_center().children(|ui| {
+                                    icon(ui, Icon::GitBranch, 12.0, t.sidebar_muted_foreground);
+                                    ui.text(branch)
+                                        .text_size(11.0)
+                                        .text_color(t.sidebar_muted_foreground)
+                                        .truncate();
+                                });
+                            }
+                            if let Some(b) = badges {
+                                if b.ahead > 0 {
+                                    git_badge(ui, Icon::ArrowUp, b.ahead, t);
+                                }
+                                if b.behind > 0 {
+                                    git_badge(ui, Icon::ArrowDown, b.behind, t);
+                                }
+                                if b.dirty > 0 {
+                                    git_badge(ui, Icon::FileDiff, b.dirty, t);
+                                }
                             }
                         });
                         ui.row().gap(2.0).items_center().children(|ui| {
                             for kind in agent_marks {
-                                agent_status::shell_agent_mark(ui, kind, 16.0);
+                                agent_status::shell_agent_mark(ui, kind, 14.0);
                             }
                         });
                     });
@@ -1633,8 +1666,11 @@ fn agent_model<'a>(
                 .or_default()
                 .entry(workspace)
                 .or_default();
-            if marks.len() < 3 {
-                marks.push(entry.agent.agent.as_deref().unwrap_or(""));
+            // Pen KGigE agent icons are distinct kinds (codex+claude),
+            // capped at three slots — dedupe before the cap.
+            let kind = entry.agent.agent.as_deref().unwrap_or("");
+            if marks.len() < 3 && !marks.contains(&kind) {
+                marks.push(kind);
             }
         }
     }
@@ -1713,8 +1749,15 @@ fn dock_shelves<'a>(model: &'a AgentModel<'a>, view: &SidebarView) -> Vec<DockSh
                     .copied()
                     .unwrap_or_else(|| agent_shelf_initial_limit(section))
             });
-            let (visible, hidden) =
+            let (mut visible, mut hidden) =
                 shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
+            if !expanded {
+                // Pen fs2Wu collapsed shelves render the header only —
+                // T3's route-row survival (`shelfRows`) is an Electron
+                // semantic the canonical dock does not carry.
+                visible.clear();
+                hidden = 0;
+            }
             Some(DockShelf {
                 section,
                 count: list.len(),
@@ -2287,27 +2330,11 @@ fn agent_context_menu(
 
 /* -------------------------------- footer ------------------------------- */
 
-/// Pen r7BCX settings control and the existing blocked-workspace shortcut.
+/// Pen r7BCX footer: settings + usage-gauge utility buttons, gap 4,
+/// left-aligned — no spacer, no attention shortcut (the dock's
+/// Attention shelf owns blocked-work rows).
 fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut Router) {
     let t = view.cx.tokens;
-    // Attention aggregate — workspaces with agent_status "blocked" on
-    // non-stale machines, in machine order.
-    let mut blocked: Vec<(String, String)> = Vec::new();
-    for m in machine_list(bridge) {
-        if machine_stale(m.status.as_deref()) {
-            continue;
-        }
-        if let Some(snap) = bridge.snapshots.get(mid(&m)) {
-            for ws in snap.workspaces.as_deref().unwrap_or(&[]) {
-                if ws.agent_status.as_deref() == Some("blocked") {
-                    blocked.push((
-                        mid(&m).to_string(),
-                        ws.workspace_id.clone().unwrap_or_default(),
-                    ));
-                }
-            }
-        }
-    }
     ui.row()
         .w_fill()
         .h(FOOTER_H)
@@ -2317,60 +2344,53 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
         .items_center()
         .gap(4.0)
         .children(|ui| {
-            let (_, settings) = aria_el(ui, Role::Button, "Settings")
-                .style(Raised::Surface.surface(cpui::Style::row(), t))
-                .w(28.0)
-                .h(28.0)
-                .items_center()
-                .justify_center()
-                .rounded(14.0)
-                .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
-                .children_with_response(|ui| {
-                    icon(ui, Icon::Settings, 14.0, t.sidebar_foreground);
-                });
-            if settings.hovered() {
-                ui.set_cursor(CursorIcon::Pointer);
-            }
-            ui.tooltip(&settings, "Settings");
-            if settings.clicked() {
-                router.navigate(&Router::settings_hash(None));
-            }
-            ui.spacer();
-            if let Some((bm, bw)) = blocked.first() {
-                let (bm, bw) = (bm.clone(), bw.clone());
-                let count = blocked.len();
-                let attention_label = format!("Blocked workspaces, {count}");
-                let (_, attention) = aria_el(ui, Role::Button, &attention_label)
+            for (label, icon_kind, tooltip, on_click) in [
+                (
+                    "Settings",
+                    Icon::Settings,
+                    "Settings",
+                    FooterAction::Settings,
+                ),
+                (
+                    "Usage",
+                    Icon::Gauge,
+                    "Usage",
+                    FooterAction::Usage,
+                ),
+            ] {
+                let (_, button) = aria_el(ui, Role::Button, label)
+                    .style(Raised::Surface.surface(cpui::Style::row(), t))
                     .w(28.0)
                     .h(28.0)
                     .items_center()
                     .justify_center()
-                    .rounded(CONTROL_RADIUS)
-                    .hover(|s| s.bg(t.sidebar_row_hover))
+                    .rounded(14.0)
+                    .hover(|s| s.bg_vertical(t.raised_hi_top, t.raised_hi_bottom))
                     .children_with_response(|ui| {
-                        icon(ui, Icon::CircleX, 16.0, t.warning);
-                        if count > 1 {
-                            ui.text(count.to_string())
-                                .text_size(10.0)
-                                .text_color(t.warning_foreground);
-                        }
+                        icon(ui, icon_kind, 14.0, t.sidebar_foreground);
                     });
-                if attention.hovered() {
+                if button.hovered() {
                     ui.set_cursor(CursorIcon::Pointer);
                 }
-                ui.tooltip(&attention, &attention_label);
-                if attention.clicked() {
-                    let cur = bridge
-                        .machines
-                        .first()
-                        .map(mid)
-                        .unwrap_or("local")
-                        .to_string();
-                    bridge.select_workspace(&bm, &bw, &cur);
-                    router.navigate(&Router::workspace_hash(&bm, &bw));
+                ui.tooltip(&button, tooltip);
+                if button.clicked() {
+                    match on_click {
+                        FooterAction::Settings => {
+                            router.navigate(&Router::settings_hash(None));
+                        }
+                        FooterAction::Usage => {
+                            *bridge.open_surface.borrow_mut() =
+                                crate::right_panel::RightPanelSurface::for_kind("usage");
+                        }
+                    }
                 }
             }
         });
+}
+
+enum FooterAction {
+    Settings,
+    Usage,
 }
 
 /// Workspace close confirmation — `WorkspaceSidebar.tsx` `confirmClose`
