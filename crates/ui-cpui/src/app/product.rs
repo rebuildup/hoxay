@@ -91,6 +91,9 @@ pub struct ProductApp {
     /// `SheetBackdrop` tint (`bg-background/60`), refreshed each `ui()`
     /// pass so `App::paint` — which sees no `Ui` — can fill the scrim.
     scrim_color: cpui::Color,
+    /// Last `os_reduced_motion` sample applied to the cpui themes
+    /// (issue #1549); `None` until the first `ui()` pass syncs.
+    motion_reduced: Option<bool>,
 }
 
 /// `Option<String>` wire id -> `Option<&str>` for chord dispatch
@@ -143,6 +146,7 @@ impl ProductApp {
             ticker: None,
             last_heartbeat: Instant::now(),
             scrim_color: cpui::Color::hex(0x000000).alpha(0.60),
+            motion_reduced: None,
         }
     }
 
@@ -433,6 +437,25 @@ impl App for ProductApp {
             // at first frame, recorded in the smoke's mark stream.
             crate::startup::mark(&format!("window.scale={}", ui.scale_factor()));
             self.start_ticker(ui.waker());
+        }
+        // `prefers-reduced-motion` sample (issue #1549) — the same
+        // per-render OS probe the GPUI leg runs. `theme.motion = 0`
+        // collapses every cpui transition to its target. Themes are
+        // only re-set on a real toggle: the steady `false` state is
+        // already baked by `hoxay-cpui` startup, and test rigs that
+        // build a single-theme `Context` must not have their theme
+        // pair replaced under them.
+        let reduced = crate::motion_a11y::os_reduced_motion();
+        let was_reduced = self.motion_reduced.unwrap_or(false);
+        self.motion_reduced = Some(reduced);
+        if reduced != was_reduced {
+            let mut light = crate::story_app::cpui_theme(false);
+            let mut dark = crate::story_app::cpui_theme(true);
+            if reduced {
+                light.motion = 0.0;
+                dark.motion = 0.0;
+            }
+            ui.set_themes(light, dark);
         }
         if self.bridge.is_none() {
             // `BridgeHost::start` marks `bridge.hostStart`, builds the

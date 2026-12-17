@@ -236,10 +236,19 @@ fn main() -> Result<(), cpui::Error> {
         (960.0_f32, 600.0_f32)
     };
     let fonts = ui_cpui::tokens::product_fonts();
+    // Issue #1549: bake the OS reduce-motion flag into both themes so
+    // the first frame already runs with `motion = 0`; `ProductApp`
+    // re-samples each frame for live toggles.
+    let mut light_theme = cpui_theme(false);
+    let mut dark_theme = cpui_theme(true);
+    if ui_cpui::motion_a11y::os_reduced_motion() {
+        light_theme.motion = 0.0;
+        dark_theme.motion = 0.0;
+    }
     let options = cpui::Options::new("hoxay")
         .size(win_w, win_h)
         .min_size(min_w.min(win_w), min_h.min(win_h))
-        .themes(cpui_theme(false), cpui_theme(true))
+        .themes(light_theme, dark_theme)
         .fonts(fonts.clone());
 
     // ADR-0042 / #1018: macOS `titleBarStyle: "hiddenInset"` — the
