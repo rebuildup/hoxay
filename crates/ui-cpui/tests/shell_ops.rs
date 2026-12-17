@@ -1008,6 +1008,17 @@ fn attention_row_stays_above_the_next_shelf() {
 
     // The header owns its full hit target even when the summary is hidden.
     rig.click(heading.x1 as f32 - 29.0, (heading.y0 + heading.y1) as f32 / 2.0);
+    // The collapse animates over `theme.motion` (~0.12s, issue #1549):
+    // rows keep rendering — at a shrinking height — until the eased
+    // `open` fraction settles at 0. Drive virtual frame time so the
+    // transition completes inside the pump instead of waiting on real
+    // elapsed time.
+    let now = std::cell::Cell::new(std::time::Instant::now());
+    for _ in 0..15 {
+        now.set(now.get() + std::time::Duration::from_millis(16));
+        rig.ctx.inject_input(|input| input.time = Some(now.get()));
+        rig.frame(None);
+    }
     assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
         node.label().is_some_and(|label| label.starts_with("blocked-agent"))
     }));
