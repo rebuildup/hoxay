@@ -248,6 +248,23 @@ default rows (`src/ui/sidebar/tokens.rs` @ `e8d7d97`) に準拠する:
 - `workspace_id`/`pane_id`/`tab_id` は context menu・Details・
   command palette から参照・コピーできる (§5)。
 
+### 7.1 stale machine の workspace 行 (v0.10.0 裁定)
+
+machine が hard-down (§10.2) でも、保持 snapshot の workspace 行を
+sidebar から消さない。offline は接続状態であり workspace の存在を
+否定しない — 行は last-known データとして描画し、識別名と status を
+muted に落とす (status は last-known の agent_status を保持し、
+offline 状態は folder header の wifi-off 表現が担う。Pen `pQi4d`
+kFTd7 の `enabled:false` row variant と同じ扱い)。行は route 可能
+(canvas は §10.2 の stale 状態 + Reconnect に解決される) — reconnect
+導線を失わないため Pen の disabled 非操作より一段操作可能性を残す
+— が、drag reorder・context menu の変更系操作 (rename/close/new) と
+hover 強調は提供しない。snapshot 未保持の machine と `enabled:false`
+の machine (offline ではなく設定上の無効) は従来どおり行なし。
+旧 issue #84 の「stale machine は行を出さない」規則はこの裁定で
+置き換える: held snapshot を live として提示しない原則は維持し、
+存在の可視性を優先する。
+
 ## 8. タブ strip の操作体系 (v0.5.0 正本, Issue #152)
 
 - タブ行は「選択 = 文脈」の表示に徹し、操作は直接操作と context menu

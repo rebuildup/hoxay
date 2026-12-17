@@ -32,6 +32,7 @@ export function WorkspaceRow({
   workspace,
   isActive,
   inFolder = false,
+  stale = false,
   onNewWorkspace,
   onRename,
   onClose,
@@ -40,6 +41,9 @@ export function WorkspaceRow({
   workspace: WorkspaceInfo;
   isActive: boolean;
   inFolder?: boolean;
+  /** Machine is in a hard-down status: the row shows last-known data,
+      stays routable, and carries no hover, drag or mutation menu. */
+  stale?: boolean;
   onNewWorkspace: () => void;
   onRename: (target: RenameTarget, machine: string) => void;
   onClose: () => void;
@@ -75,7 +79,7 @@ export function WorkspaceRow({
           : "px-(--sidebar-row-content-inset)",
         // T3 keeps the hover fill off the active row so the selected
         // surface does not flicker under the pointer (SidebarThreadRow).
-        !isActive && "hover:bg-sidebar-row-hover",
+        !isActive && !stale && "hover:bg-sidebar-row-hover",
         "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         isActive &&
           // T3's active thread row treatment (SidebarThreadRow): the
@@ -91,7 +95,12 @@ export function WorkspaceRow({
           agent rows (generic mark — a workspace has no provider). */}
       <AgentIdentityIcon agent={null} status={workspace.agent_status} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground/90 leading-tight">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm leading-tight",
+            stale ? "text-sidebar-muted-foreground" : "text-sidebar-foreground/90",
+          )}
+        >
           {title}
         </span>
         <span className="flex w-full min-w-0 items-center gap-2 text-2xs leading-tight text-sidebar-muted-foreground">
@@ -108,6 +117,10 @@ export function WorkspaceRow({
       </span>
     </button>
   );
+
+  // Stale rows stay clickable (routing resolves the held snapshot to its
+  // offline state) but expose no mutation surface.
+  if (stale) return rowButton;
 
   return (
     <ContextMenu>

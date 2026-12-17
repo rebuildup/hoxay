@@ -260,15 +260,17 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
 
   const machines = machineListOf(bridge);
 
-  // Workspace rows per machine, from each machine's own snapshot. Machines
-  // in a hard-down status show no rows — their held snapshot is stale and
-  // must not be presented as current (issue #84).
+  // Workspace rows per machine, from each machine's own snapshot. A
+  // stale machine keeps its held snapshot's rows — rendered dimmed as
+  // last-known (non-live) data — so workspace existence, connectivity
+  // and reachability stay visible while the machine is offline.
+  // Disabled machines are configuration-off, not offline: no rows.
   const workspacesByMachine = useMemo(() => {
     const map = new Map<string, WorkspaceInfo[]>();
     for (const m of machines) {
       map.set(
         m.id,
-        machineStale(m) ? [] : (bridge.snapshots[m.id]?.workspaces ?? []),
+        m.enabled === false ? [] : (bridge.snapshots[m.id]?.workspaces ?? []),
       );
     }
     return map;
@@ -304,6 +306,12 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
     return map;
   }, [filtered]);
 
+  // Stale machines keep their held snapshot's rows (dimmed, non-live);
+  // they stay routable but carry no drag source.
+  const staleMachines = useMemo(
+    () => new Set(machines.filter(machineStale).map((m) => m.id)),
+    [machines],
+  );
   const wsDragEnabled = !searching;
   const wsDragProps = (
     machineId: string,
@@ -312,7 +320,7 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
     index: number,
     key: string,
   ) => ({
-    draggable: wsDragEnabled,
+    draggable: wsDragEnabled && !staleMachines.has(machineId),
     onDragStart: (e: DragEvent) => {
       setWsDrag({ machine: machineId, id: wsId });
       e.dataTransfer.setData("text/plain", wsId);
@@ -902,6 +910,7 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
                               <WorkspaceRow
                               machine={machine}
                               workspace={ws}
+                              stale={staleMachines.has(machine.id)}
                               isActive={
                                 ws.workspace_id === activeWorkspaceId &&
                                 machine.id === activeMachineId
@@ -953,6 +962,7 @@ export function WorkspaceSidebarBody({ settingsOpen: _settingsOpen }: { settings
                     <WorkspaceRow
                       machine={machine}
                       workspace={workspace}
+                      stale={staleMachines.has(machine.id)}
                       isActive={
                         workspace.workspace_id === activeWorkspaceId &&
                         machine.id === activeMachineId
@@ -1108,7 +1118,7 @@ export function SidebarFixture({
   for (const m of machines) {
     workspacesByMachine.set(
       m.id,
-      machineStale(m) ? [] : (snapshots[m.id]?.workspaces ?? []),
+      m.enabled === false ? [] : (snapshots[m.id]?.workspaces ?? []),
     );
   }
   const filtered = (() => {
@@ -1242,6 +1252,7 @@ export function SidebarFixture({
     <WorkspaceRow
       machine={machine}
       workspace={ws}
+      stale={machineStale(machine)}
       isActive={ws.workspace_id === activeWorkspaceId && machine.id === activeMachineId}
       inFolder={inFolder}
       onNewWorkspace={noop}

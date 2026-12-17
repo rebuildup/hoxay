@@ -175,7 +175,8 @@ fn opt_count(n: &Option<serde_json::Number>) -> String {
 
 struct Model<'a> {
     /// `(machine, workspaces)` pairs in machine order; stale machines
-    /// and missing snapshots yield empty lists (view.ts semantics).
+    /// keep their held snapshot's rows (view.ts semantics — last-known,
+    /// non-live data stays visible while the machine is offline).
     workspaces_by_machine: Vec<(&'a MachineInfo, Vec<&'a WorkspaceInfo>)>,
     /// Flat `(machine, workspace)` rows after the search filter.
     filtered: Vec<(&'a MachineInfo, &'a WorkspaceInfo)>,
@@ -234,7 +235,9 @@ fn derive_model<'a>(f: &'a Fixture) -> Model<'a> {
         .machines
         .iter()
         .map(|m| {
-            let ws = if stale_ids.contains(machine_id(m)) {
+            // Disabled machines are configuration-off, not offline —
+            // no rows (matches chrome/sidebar.rs).
+            let ws = if m.enabled == Some(false) {
                 Vec::new()
             } else {
                 f.snapshots
@@ -546,7 +549,13 @@ fn workspace_row(
     );
     let machine_text = (!in_folder).then(|| machine_label(machine));
     let label = workspace_row_label(ws, machine, in_folder);
-    let fg = t.sidebar_foreground;
+    // Stale machines render last-known rows dimmed (non-live data).
+    let stale = machine_stale(machine.status.as_deref());
+    let fg = if stale {
+        t.sidebar_muted_foreground
+    } else {
+        t.sidebar_foreground
+    };
     let muted = t.sidebar_muted_foreground;
 
     surface(ui, Role::ListItem, &label, true, false, |ui| {

@@ -725,11 +725,16 @@ fn body(
     let searching = !view.query.trim().is_empty();
     let q = view.query.trim().to_lowercase();
 
-    // `workspacesByMachine` — stale machines show no rows.
+    // `workspacesByMachine` — a stale machine keeps its held snapshot's
+    // rows, rendered dimmed as last-known (non-live) data: workspace
+    // existence, connectivity and reachability must stay visible and
+    // routable even while the machine is offline. Disabled machines
+    // (`enabled:false`) are configuration-off, not offline — they show
+    // no rows, and a machine with no held snapshot shows none either.
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
     for m in &machines {
         let id = mid(m).to_string();
-        let ws: Vec<&WorkspaceInfo> = if machine_stale(m.status.as_deref()) {
+        let ws: Vec<&WorkspaceInfo> = if m.enabled == Some(false) {
             Vec::new()
         } else {
             bridge
@@ -843,6 +848,7 @@ fn body(
                             if grouped {
                                 for m in &machines {
                                     let id = mid(m).to_string();
+                                    let machine_stale_row = machine_stale(m.status.as_deref());
                                     let wss =
                                         workspaces_by_machine.get(&id).cloned().unwrap_or_default();
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
@@ -894,6 +900,7 @@ fn body(
                                                 model.workspace_marks(mid(m), &wsid), true,
                                                 workspace_git.badges(mid(m), &wsid),
                                                 is_active, is_dragged, ws_dragging,
+                                                machine_stale_row,
                                             );
                                             row_entries.push((
                                                 row_machine.clone(),
@@ -901,7 +908,7 @@ fn body(
                                                 ws_index,
                                                 rect,
                                             ));
-                                            if pressed && !searching {
+                                            if pressed && !searching && !machine_stale_row {
                                                 if let Some((_, y)) = ui.input().pointer {
                                                     view.ws_drag = Some(WsDragState {
                                                         machine: row_machine.clone(),
@@ -931,6 +938,7 @@ fn body(
                                 for (m, ws) in &filtered {
                                     let branch = worktrees
                                         .branch(mid(m), ws.workspace_id.as_deref().unwrap_or(""));
+                                    let machine_stale_row = machine_stale(m.status.as_deref());
                                     let is_active = active
                                         == Some((mid(m), ws.workspace_id.as_deref().unwrap_or("")));
                                     let row_machine = mid(m).to_string();
@@ -962,6 +970,7 @@ fn body(
                                         model.workspace_marks(mid(m), &wsid), false,
                                         workspace_git.badges(mid(m), &wsid),
                                         is_active, is_dragged, ws_dragging,
+                                        machine_stale_row,
                                     );
                                     row_entries.push((
                                         row_machine.clone(),
@@ -969,7 +978,7 @@ fn body(
                                         ws_index,
                                         rect,
                                     ));
-                                    if pressed && !searching {
+                                    if pressed && !searching && !machine_stale_row {
                                         if let Some((_, y)) = ui.input().pointer {
                                             view.ws_drag = Some(WsDragState {
                                                 machine: row_machine.clone(),
@@ -1363,6 +1372,7 @@ fn workspace_row(
     is_active: bool,
     is_dragged: bool,
     suppress_click: bool,
+    stale: bool,
 ) -> (cpui::Rect, bool) {
     let ws_id = ws.workspace_id.clone().unwrap_or_default();
     if ws_id.is_empty() {
@@ -1388,12 +1398,21 @@ fn workspace_row(
     let cur = current_machine.to_string();
     let t = view.cx.tokens;
     let status = ws.agent_status.as_deref().unwrap_or("idle");
+    // A stale machine's rows show last-known data only: the agent
+    // status is not live, so the label stays but renders muted — the
+    // machine folder header carries the offline state (Pen `enabled:false`
+    // rows keep their last-known status text).
     let (status_label, status_color) = match status {
         "working" => ("Working", t.primary),
         "blocked" => ("Blocked", t.warning_foreground),
         "done" => ("Done", t.success_foreground),
         "idle" => ("Idle", t.muted_foreground),
         _ => ("Unknown", t.muted_foreground),
+    };
+    let status_color = if stale {
+        t.sidebar_muted_foreground
+    } else {
+        status_color
     };
     let aria_label = format!("{title} — {}, {status_label}", meta.join(" · "));
     let mut row_out = (cpui::Rect::default(), false);
@@ -1409,7 +1428,7 @@ fn workspace_row(
             .pr(ROW_INSET - 1.0)
             .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
             .rounded(12.0)
-            .when(!is_active, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .when(!is_active && !stale, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
                 ui.column().w_fill().gap(2.0).children(|ui| {
@@ -1419,7 +1438,11 @@ fn workspace_row(
                             .truncate()
                             .text_size(13.0)
                             .line_height(16.25)
-                            .text_color(t.sidebar_foreground)
+                            .text_color(if stale {
+                                t.sidebar_muted_foreground
+                            } else {
+                                t.sidebar_foreground
+                            })
                             .when(is_active, |x| x.font_medium());
                         ui.text(status_label)
                             .text_size(11.0)
@@ -1468,13 +1491,18 @@ fn workspace_row(
             router.navigate(&Router::workspace_hash(&m, &wsid));
         }
         row_out = (response.rect(), pressed);
-        if let Some(place) = context_menu_place(ui, &response) {
-            view.ws_menu = Some(WorkspaceMenu {
-                machine: m.clone(),
-                workspace: wsid.clone(),
-                place,
-                trigger: response,
-            });
+        // Stale rows stay routable (the canvas resolves the held snapshot
+        // to its Stale/Down state with a Reconnect affordance) but carry
+        // no mutation surface: no drag source, no workspace context menu.
+        if !stale {
+            if let Some(place) = context_menu_place(ui, &response) {
+                view.ws_menu = Some(WorkspaceMenu {
+                    machine: m.clone(),
+                    workspace: wsid.clone(),
+                    place,
+                    trigger: response,
+                });
+            }
         }
     });
     row_out
