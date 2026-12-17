@@ -246,10 +246,10 @@
   {
    "region": "stale-title",
    "axis": "token",
-   "method": "pixel-measure + OCR (capture v25 leg): rendered title 'Lab is unreachable' identical string to Pen; text extent pen x787-948 w161 / product x792-943 w151, center x~868 both, baseline y~434 both",
+   "method": "pixel-measure on capture a996b382: title text band x792-943 y427-440 (151px wide, centered x~867.5) vs Pen x792-944 y461-473 (152px, center x~868); identical width and center. Rendered string 'Lab is unreachable' is produced by stale_canvas title format '{machine_label} is {status}' with status=unreachable (crates/ui-cpui/src/chrome/shell.rs ~3711); the machine label and status are recorded in the observation sidecar (machine=lab-local, canvas=stale). Note: the Pen export is 1440x924 vs the product capture's 1440x900 logical space (~24px top chrome offset), so absolute y differs by design; width/center/x-extent match",
    "basis": "pen",
    "result": "match",
-   "detail": "width delta ~10px within font rasterization tolerance; same string verified by Vision OCR on the unreachable-state capture"
+   "detail": "Vision OCR is unavailable in this environment (swift-frontend NSImage/CGImageSource nil); title identity is established by geometry + the deterministic title format + observation sidecar, not OCR"
   },
   {
    "region": "stale-title",
@@ -261,15 +261,15 @@
   {
    "region": "stale-description",
    "axis": "token",
-   "method": "text comparison: Pen 'ssh: connect to host lab port 22: Operation timed out' (single line, y461-476) vs product 'socket_error: ssh exited 255: ssh: connect to host 192.0.2.1 port 22: Operation timed out' (two lines, y451-484) — product emits the real classified ssh failure including socket_error code prefix and resolved target IP; pen-canonical.md §Stale Canvas records that the fixture 'uses live menu state to reach this view without reusing the design's SSH error text'",
+   "method": "text comparison: Pen 'ssh: connect to host lab port 22: Operation timed out' (single line, y487-497) vs product 'socket_error: ssh exited 255: ssh: connect to host 192.0.2.1 port 22: Operation timed out' (two lines, y451-483) — product emits the real classified ssh failure including socket_error code prefix and resolved target IP; pen-canonical.md §Stale Canvas records that the fixture 'uses live menu state to reach this view without reusing the design's SSH error text'",
    "basis": "pen",
    "result": "mismatch",
-   "detail": "environment-dependent error text; the unreachable state, title and action all match — description divergence is the documented approximation class, but the literal strings differ and the extra line shifts the action button ~9px down"
+   "detail": "environment-dependent error text; the unreachable state, title and action all match — description divergence is the documented approximation class, but the literal strings differ and the extra wrapped line re-centers the whole block (title ~34px higher, action ~16px higher in image space)"
   },
   {
    "region": "stale-description",
    "axis": "structure",
-   "method": "layout census: product description wraps to 2 lines vs pen 1 line; block re-centers, action button y~508 vs pen y~499",
+   "method": "layout census: product description wraps to 2 lines vs pen 1 line; taller block re-centers — title band y427-440 vs pen y461-473, action content y508-521 vs pen y524-538 (image-space; the ~24px export-height offset accounts for part of the delta)",
    "basis": "pen",
    "result": "mismatch"
   },
