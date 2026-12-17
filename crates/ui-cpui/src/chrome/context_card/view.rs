@@ -608,6 +608,7 @@ pub fn workspace_context_card(
         (t.surface, t.border)
     };
     let card = |ui: &mut Ui<'_>| {
+        let open_t = ui.fade(format!("context-card:{}", input.scope), true);
         let (_, card_resp) = ui
             .column()
             .w(CONTEXT_CARD_WIDTH)
@@ -615,6 +616,8 @@ pub fn workspace_context_card(
             .bg(card_bg.0)
             .rounded(16.0)
             .border(1.0, card_bg.1)
+            .opacity(open_t)
+            .offset(0.0, (1.0 - open_t) * 6.0)
             .children_with_response(|ui| {
                 // `ui.scroll` ignores content size only while its
                 // max is infinite — give it the card's available
@@ -696,7 +699,7 @@ pub fn workspace_context_card(
 
     // Items-visibility menu — opened from the footer row.
     if let Some((mx, my)) = menu_pos {
-        if render_items_menu(ui, mx, my) {
+        if render_items_menu(ui, mx, my, input.scope) {
             ui.local_mut(&menu_pos_key, || None, |v: &mut Option<(f32, f32)>| *v = None);
         }
     }
@@ -1243,7 +1246,8 @@ fn switch(ui: &mut Ui<'_>, checked: bool) -> bool {
 /// persisted as diff-only overrides through [`items::set_item`].
 /// Returns `true` when the menu should close (light-dismiss/Escape);
 /// the caller applies the keyed-state write at its own depth.
-fn render_items_menu(ui: &mut Ui<'_>, mx: f32, my: f32) -> bool {
+fn render_items_menu(ui: &mut Ui<'_>, mx: f32, my: f32, scope: &str) -> bool {
+    let open_t = ui.fade(format!("context-card-items-menu:{scope}"), true);
     // Light-dismiss layer first (below the menu overlay).
     let mut dismiss_clicked = false;
     ui.overlay(cpui::Place::Fill).children(|ui| {
@@ -1268,6 +1272,8 @@ fn render_items_menu(ui: &mut Ui<'_>, mx: f32, my: f32) -> bool {
             .bg(menu_bg)
             .rounded(10.0)
             .border(1.0, menu_border)
+            .opacity(open_t)
+            .offset((1.0 - open_t) * -6.0, (1.0 - open_t) * 6.0)
             .py(4.0)
             .children(|ui| {
                 for (id, label, default) in items::DETAILS_CARD_ITEMS.iter() {
