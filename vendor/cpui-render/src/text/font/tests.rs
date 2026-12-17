@@ -445,6 +445,36 @@ fn emoji_use_the_color_font_before_symbol_fonts() {
     }
 }
 
+/// Symbols that can be emoji but lack `Emoji_Presentation` keep a text glyph: the color font
+/// is for characters that present as emoji by default, or for an explicit VS16 sequence (see
+/// `GlyphCache::shaped`). Landing on Apple Symbols keeps ANSI color and cell width.
+#[test]
+fn symbols_without_emoji_presentation_stay_off_the_color_font() {
+    let mut fonts = defaults();
+    let emoji = fonts.emoji;
+    fonts.ensure_loaded(emoji);
+    // Nothing to compare without a color emoji font.
+    if fonts.face(emoji).is_none() {
+        return;
+    }
+    let covered: Vec<char> = ['\u{23fa}', '\u{26a0}', '\u{25b6}', '\u{2699}', '😀']
+        .into_iter()
+        .filter(|&c| fonts.face(emoji).is_some_and(|f| f.font().charmap().map(c) != 0))
+        .collect();
+    assert!(!covered.is_empty(), "the emoji font covers none of them");
+    for c in covered {
+        for kind in [FontKind::Mono, FontKind::Ui, STACK] {
+            let (slot, glyph) = fonts.resolve(kind, false, c);
+            assert_ne!(glyph, 0, "{c} {kind:?}");
+            if crate::text::emoji::presentation(c) {
+                assert_eq!(slot, emoji, "{c} {kind:?}");
+            } else {
+                assert_ne!(slot, emoji, "{c} {kind:?}");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_family_uses_the_ui_font_when_none_of_its_own_opens() {
     // As monospaced and math text do on a system without such fonts.
