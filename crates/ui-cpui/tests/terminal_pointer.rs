@@ -547,6 +547,52 @@ fn tab_switch_cancels_in_flight_gesture() {
     }));
 }
 
+/// Committed selection is view-side state: the DOM/GPUI legs destroy
+/// it on detach (component unmount / surface.dispose), so a mount that
+/// leaves the visible set must not carry the highlight back on re-show.
+#[test]
+fn tab_switch_drops_committed_selection() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    seed_text(&mut rig, PANE_A);
+
+    let (x1, y1) = rig.cell_point(PANE_A, 0, 1);
+    let (x2, y2) = rig.cell_point(PANE_A, 12, 4);
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x1, y1));
+        i.pressed = true;
+        i.down = true;
+    }));
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x2, y2));
+        i.down = true;
+    }));
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x2, y2));
+        i.released = true;
+        i.down = false;
+    }));
+    assert!(
+        rig.probe(PANE_A).selection.is_some(),
+        "drag did not commit a selection"
+    );
+
+    // Hide A while B stays visible — the committed selection is view
+    // state and must not survive the detach.
+    rig.app.shown = vec![PANE_B.to_string()];
+    rig.frame(None);
+    assert!(
+        rig.probe(PANE_A).selection.is_none(),
+        "hidden mount kept its committed selection"
+    );
+
+    // Re-showing must not resurrect the highlight.
+    rig.app.shown = vec![PANE_A.to_string(), PANE_B.to_string()];
+    rig.pump(2);
+    assert!(rig.probe(PANE_A).selection.is_none());
+}
+
 /// Issue #1236: scene dirty rows flow into `damage_pending`, become
 /// declared band rects at `mount_element`, and drain once the paint
 /// they fed has run — while an unchanged frame keeps the bands stable
