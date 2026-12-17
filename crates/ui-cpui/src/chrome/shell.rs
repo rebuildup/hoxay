@@ -60,6 +60,10 @@ pub struct PanelChrome<'a> {
     pub dark: bool,
     pub max_w: f32,
     pub caption_visible: bool,
+    /// Docked open/close transition progress (issue #1561): the column
+    /// width eases 0→1 over the theme motion. The narrow Sheet passes
+    /// 1.0 — its own `Ui::fade` already carries the motion.
+    pub open_t: f32,
 }
 
 /// Toast-frame environment — router/current-machine for action
@@ -915,11 +919,21 @@ impl ShellView {
         // leaves layout flow entirely — `RightPanel` renders a `Sheet`
         // overlay instead of the docked column, so no block width.
         let narrow_panel = win_w <= NARROW_PANEL_QUERY;
-        let panel_block = if panel_open && !narrow_panel {
-            panel_render_w
-        } else {
-            0.0
-        };
+        // Docked open/close eases the column width over the theme
+        // motion (issue #1561), mirroring the sidebar transition
+        // (#1558): `panel_block` shrinks the row while the panel
+        // column scales with `open_t`, so the whole row reflows per
+        // frame and repaints only in flight. Fresh widgets start at
+        // their target — no launch animation; `motion = 0` snaps.
+        let panel_open_t = ui.animate(
+            "right-panel-dock",
+            if panel_open && !narrow_panel {
+                1.0
+            } else {
+                0.0
+            },
+        );
+        let panel_block = panel_render_w * panel_open_t;
         let content_w = (win_w - sidebar_block - panel_block).max(0.0);
         // Content column = workspace header + canvas; the canvas pads 8px,
         // so the frame area is what remains.
@@ -1061,6 +1075,7 @@ impl ShellView {
                     panel_max_w,
                     row_w,
                     narrow_panel,
+                    panel_open_t,
                     caption_visible,
                     frame_area_w,
                     frame_area_h,
@@ -1087,6 +1102,7 @@ impl ShellView {
                     panel_max_w,
                     row_w,
                     narrow_panel,
+                    panel_open_t,
                     caption_visible,
                     frame_area_w,
                     frame_area_h,
@@ -1531,6 +1547,10 @@ fn content_region(
     panel_max_w: f32,
     row_w: f32,
     narrow_panel: bool,
+    // Docked right-panel open transition progress (issue #1561) —
+    // drives the panel column's mount/width while the ease is in
+    // flight; 0 when the panel is closed or in narrow Sheet mode.
+    panel_open_t: f32,
     caption_visible: bool,
     frame_area_w: f32,
     frame_area_h: f32,
@@ -1550,7 +1570,10 @@ fn content_region(
     // `ContextCardTrigger` anchor rect — written by the header, read by
     // the card render below (the popover-mode anchor).
     let trigger_rect_cell = std::cell::Cell::new(None::<cpui::Rect>);
-    let docked_panel = panel.store.get(scope).is_open && !narrow_panel;
+    // `panel_open_t > 0` covers the docked-open state *and* the
+    // collapse/expand ease in flight — window-control grouping must
+    // not pop while the column is still shrinking (#1561).
+    let docked_panel = panel_open_t > 0.0;
     // `w(row_w)` — the contract chrome math (`win_w - sidebar_block`)
     // already fixes this row's width. `w_fill` lets the engine size the
     // row to its content minimum instead: the canvas column's merged
@@ -1671,7 +1694,11 @@ fn content_region(
         let state = panel.store.get(scope);
         // Canonical: render whenever `is_open` — an empty surface list
         // shows the "Open a surface" launcher (RightPanelEmptyState).
-        if state.is_open {
+        // `panel_open_t > 0` keeps the docked column mounted through
+        // its collapse ease instead of unmounting on the toggle frame
+        // (#1561); the narrow Sheet keeps its `is_open` gate — its own
+        // fade/slide carries the transition.
+        if state.is_open || (panel_open_t > 0.0 && !narrow_panel) {
             if let Some(shell) = rendered {
                 shell.right_panel = if narrow_panel { "sheet" } else { "docked" };
             }
@@ -1690,6 +1717,7 @@ fn content_region(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: false,
+                        open_t: 1.0,
                     },
                     router,
                 );
@@ -1708,6 +1736,7 @@ fn content_region(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: caption_visible && docked_panel,
+                        open_t: panel_open_t,
                     },
                     router,
                     None,
@@ -4923,6 +4952,7 @@ fn narrow_panel_sheet(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: false,
+                        open_t: 1.0,
                     },
                     router,
                     Some(sheet_w),
@@ -4979,11 +5009,14 @@ fn right_panel(
         dark,
         max_w,
         caption_visible,
+        open_t,
     } = chrome;
     let state = panel.store.get(scope);
     // Canonical renders the column whenever `isOpen`, including with
-    // zero surfaces (the "Open a surface" launcher below).
-    if !state.is_open {
+    // zero surfaces (the "Open a surface" launcher below). The docked
+    // collapse ease keeps `open_t > 0` after `is_open` flips — the
+    // column stays mounted and shrinks instead of vanishing (#1561).
+    if !state.is_open && open_t <= 0.0 {
         return;
     }
     panel.ensure_cx(dark);
@@ -5027,7 +5060,10 @@ fn right_panel(
     // Canonical `clampedWidth`: the stored width is never rewritten by
     // the cap — only the painted column clamps, so the panel restores
     // when the window grows back.
-    let panel_w = sheet_w.unwrap_or_else(|| panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w));
+    // Docked open/close scales the column with the transition progress
+    // (#1561); the Sheet passes `open_t = 1.0` and keeps `sheet_w`.
+    let panel_w =
+        sheet_w.unwrap_or_else(|| panel.panel_width.clamp(PANEL_MIN_WIDTH, max_w)) * open_t;
     // Canonical surface tone differs by chrome: the docked column root
     // is `bg-background` (#000), while the narrow `SheetPopup` surface
     // is `bg-popover` (the frame is a transparent fragment, so the
@@ -5051,10 +5087,14 @@ fn right_panel(
             ui.row().h_fill().children(|ui| {
                 // Canonical `border-l border-border`: 1px inside the
                 // clamped width (border-box) — its own column because cpui
-                // borders are uniform-only.
-                ui.column().w(1.0).h_fill().bg(theme.border);
+                // borders are uniform-only. Hidden in the last frames of
+                // the collapse ease, where `panel_w` drops under 1px
+                // (#1561).
+                if panel_w >= 1.0 {
+                    ui.column().w(1.0).h_fill().bg(theme.border);
+                }
                 ui.column()
-                    .w(panel_w - 1.0)
+                    .w((panel_w - 1.0).max(0.0))
                     .h_fill()
                     // Pen right-panel interior (`Panel Tab Bar` goOMN +
                     // `Surface Host` cMhrY) fills `scm-bg` = `card`
@@ -8958,6 +8998,89 @@ mod tests {
         assert!(
             list_width(&context).is_none(),
             "settled closed sidebar unmounts the Workspaces list"
+        );
+    }
+
+    /// Docked right-panel open/close eases the column width through
+    /// `ui.animate` (issue #1561): closing must pass through
+    /// intermediate widths over several frames. Before the animation
+    /// the panel unmounted on the toggle frame — the tab chip was
+    /// simply gone.
+    #[test]
+    fn docked_panel_close_animates_column_width() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha" }],
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        // Open the panel through the real surface-drain path — the
+        // same one menu items and the palette take.
+        *app.bridge.open_surface.borrow_mut() =
+            Some(crate::right_panel::RightPanelSurface::Machines {
+                id: "machines".into(),
+            });
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump =
+            |context: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut FixtureApp| {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                context.inject_input(|input| input.time = Some(now.get()));
+                context.frame(offscreen, app);
+            };
+        for _ in 0..10 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        // The first tab chip sits at the panel's left edge, so its
+        // bounds.x0 tracks `win_w - panel_w * open_t`.
+        let chip_left = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::ListItem && node.label() == Some("Machines"))
+                    .then(|| node.bounds())
+                    .flatten()
+                    .map(|b| b.x0)
+            })
+        };
+
+        let open_left = chip_left(&context).expect("open panel renders the Machines chip");
+
+        let scope = scope_key("local", "w1");
+        app.shell.panel.store.set_panel_open(&scope, false);
+        let mut saw_intermediate = false;
+        for _ in 0..12 {
+            pump(&mut context, &mut offscreen, &mut app);
+            if let Some(x0) = chip_left(&context) {
+                if x0 > open_left + 1.0 && x0 < 1200.0 - 1.0 {
+                    saw_intermediate = true;
+                }
+            }
+        }
+        assert!(
+            saw_intermediate,
+            "collapse must interpolate the panel's left edge, open_left={open_left}"
+        );
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        assert!(
+            chip_left(&context).is_none(),
+            "settled closed panel unmounts the Machines chip"
         );
     }
 }
