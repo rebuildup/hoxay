@@ -9111,7 +9111,10 @@ mod tests {
     /// offset through `ui.animate` (issue #1567): hovering the top
     /// strip must pass the search field through intermediate y
     /// positions instead of snapping. Before the animation the header
-    /// mounted/unmounted on the hover frame.
+    /// mounted/unmounted on the hover frame. The reveal itself is
+    /// macOS/Windows-only (`sidebar_header_visible`), so the test is
+    /// gated to those targets — on Linux fullscreen keeps the header.
+    #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn fullscreen_header_reveal_animates_body_offset() {
         let snapshot = serde_json::from_value(json!({
