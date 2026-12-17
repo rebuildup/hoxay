@@ -73692,6 +73692,578 @@
           "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "9acdc7d93f8565736da9aa87d17a05603c02000b",
+      "hunkSha256": "4d57c46b89286ee44924b29735ee552acd718e6d8e7a2a521b5cd105a2487c81",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "9acdc7d93f8565736da9aa87d17a05603c02000b",
+      "hunkSha256": "1ec4dbc804ffca455dfef6ef06c0009d1de58119b61d85a689394a2d3b2ed1da",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/app/product.rs",
+      "baseBlob": "9acdc7d93f8565736da9aa87d17a05603c02000b",
+      "hunkSha256": "de2da648a9c21db49589630774a3f1067a1bc080634781d1ea2d99d83092131e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical product shell composition and shell-grain parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/bin/hoxay-cpui.rs",
+      "baseBlob": "0206ce4df539c5ad5e2fb4bf78bd67f850bf6b12",
+      "hunkSha256": "6c3eb66ea00ba9efd9e764fc6d5104cc5dc3e03960bcf907a8bc72caf43f96ca",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "49a6d254ea08b1ceadb6438a43c74762a8a85bb259e9c83698eacfc8644f9eb8"
+        }
+      ],
+      "reason": "CPUI binary targets (product entry, paint repro diagnostic) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1a",
+        "issue": 1014
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "a08b716bd252ae3c4172c770d1fa2d6ed532a574",
+      "hunkSha256": "1f418f4b5dbe03b82bbbb17e641502d7183fcd0958e9c2db4e8a22ce9f5a67fb",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "15c85cf2e6480775406e1b9ad12610aed6f4da64921b22dd4f3d39717f1f6fc7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "938b161a46840d495c1da6bd5ae49dabb4f57bb96d2b96591b0e46d5793c0a59",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "af86920e8e154a1d9ca85782b9fa8f5db23dfdd94722de5514b7683c13b4c7b9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "0278dc53c89266b35e795a934e70e39e2898f9121c76c83e517f078fd0441598",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "cb01df3f45f11286887deca5b4abf496bf87ba0d13e048116f9f0a80a8dae863",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "bb9d52262844afd6d52213084a43292b85eac711eb78699028419e1c10ede7b2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "d05c19e0c6a1cf06fc9ecb40150bd4af8e22071b2d1b27c7c234b241a9af95e8",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "4057fc96b330498eded4e741d2b1ba293ad3808f",
+      "hunkSha256": "dd40da7479e7bbe63747775260d66a42f51d0fad98feecfca0fa27e6b9111a3e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        }
+      ]
     }
   ],
   "quarantine": {
