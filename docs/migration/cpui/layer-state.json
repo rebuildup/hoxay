@@ -73719,18 +73719,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73760,18 +73760,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73801,18 +73801,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73834,18 +73834,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73890,18 +73890,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73935,18 +73935,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -73980,18 +73980,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74025,18 +74025,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74070,18 +74070,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74115,18 +74115,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74160,18 +74160,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74205,18 +74205,18 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     },
@@ -74250,18 +74250,50 @@
       },
       "provenance": {
         "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-        "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
         "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
         "pr": 1550,
-        "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
       },
       "uses": [
         {
           "base": "b2a55d0270314f902700854dc153b3e1f061e946",
-          "head": "fa4b1a19985810e7d6bf9a70c7851a727a727345",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
           "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
           "pr": 1550,
-          "review": "independent scope review (subagent 4be1d02f): APPROVE, 13 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 1 foundation (shell.rs test)"
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/shell_ops.rs",
+      "baseBlob": "3c31dec4362f85dea47308e8ea89ab6db381308d",
+      "hunkSha256": "a1398a3efb9cf1de9008e05d4b203d009736e34f3e1aa606e0478ceebff5f9bf",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
+        "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+        "pr": 1550,
+        "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
+      },
+      "uses": [
+        {
+          "base": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "head": "8744e78aaa185bbac3384ffca6a85ba008b5f3d8",
+          "mergeBase": "b2a55d0270314f902700854dc153b3e1f061e946",
+          "pr": 1550,
+          "review": "independent scope review (subagent 4be1d02f, rev2 @8744e78a): APPROVE, 14 hunks -> 11 L1b (product.rs x3 + sidebar.rs x8), 1 L1a (hoxay-cpui.rs), 2 foundation (shell.rs test, shell_ops.rs virtual-time settle)"
         }
       ]
     }
