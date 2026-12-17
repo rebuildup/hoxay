@@ -2575,6 +2575,7 @@ fn rename_dialog(
     let param_key = format!("{kind}_id");
     let m = machine.to_string();
     let id_owned = id.to_string();
+    let open_t = ui.fade("rename-dialog", true);
 
     // Backdrop + centered card.
     ui.overlay(cpui::Place::Fill).children(|ui| {
@@ -2583,7 +2584,7 @@ fn rename_dialog(
             .h_fill()
             .items_center()
             .justify_center()
-            .bg(t.background.alpha(0.6))
+            .bg(t.background.alpha(0.6 * open_t))
             .children(|ui| {
                 let mut submitted = false;
                 let mut cancelled = false;
@@ -2594,6 +2595,8 @@ fn rename_dialog(
                     .rounded(10.0)
                     .border(1.0, t.border)
                     .bg(t.popover)
+                    .opacity(open_t)
+                    .offset(0.0, (1.0 - open_t) * 8.0)
                     .p(16.0)
                     .gap(10.0)
                     .children(|ui| {
@@ -2714,6 +2717,7 @@ fn pane_message_dialog(
     let send_label = if is_agent { "Send prompt" } else { "Send" };
     let m = machine.to_string();
     let pid = pane_id.to_string();
+    let open_t = ui.fade("pane-message-dialog", true);
 
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column()
@@ -2721,7 +2725,7 @@ fn pane_message_dialog(
             .h_fill()
             .items_center()
             .justify_center()
-            .bg(t.background.alpha(0.6))
+            .bg(t.background.alpha(0.6 * open_t))
             .children(|ui| {
                 let mut sent = false;
                 let mut cancelled = false;
@@ -2731,6 +2735,8 @@ fn pane_message_dialog(
                         .rounded(10.0)
                         .border(1.0, t.border)
                         .bg(t.popover)
+                        .opacity(open_t)
+                        .offset(0.0, (1.0 - open_t) * 8.0)
                         .p(16.0)
                         .gap(10.0)
                         .children(|ui| {
@@ -4865,10 +4871,13 @@ fn narrow_panel_sheet(
     } = chrome;
     let (win_w, win_h) = ui.window_size();
     let sheet_w = narrow_sheet_width(win_w);
+    let open_t = ui.fade("narrow-panel-sheet", true);
     // Scrim: `SheetBackdrop` — `backdrop-blur-xs` + `bg-background/60`
     // painted by `App::paint` on `SCRIM_TAG`. A transparent layer on
     // top keeps the light-dismiss press: anywhere on it closes, the
-    // canonical `Sheet`/`Dialog` outside-press close.
+    // canonical `Sheet`/`Dialog` outside-press close. The scrim paint
+    // is a shared `App::paint` tag, so its alpha cannot track the
+    // sheet's open transition — the panel carries the motion.
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.stack().w_fill().h_fill().children(|ui| {
             ui.custom(
@@ -4887,7 +4896,12 @@ fn narrow_panel_sheet(
         // Explicit window height — `h_fill` inside an `Exact` overlay
         // resolves against the overlay's own (unbounded) box, not the
         // window, so the sheet would collapse to content height.
-        ui.column().w(sheet_w).h(win_h).children(|ui| {
+        ui.column()
+            .w(sheet_w)
+            .h(win_h)
+            .opacity(open_t)
+            .offset((1.0 - open_t) * sheet_w, 0.0)
+            .children(|ui| {
             ui.stack().w_fill().h_fill().children(|ui| {
                 right_panel(
                     ui,
@@ -8524,6 +8538,108 @@ mod tests {
         assert_ne!(
             early, late,
             "menu panel must fade in: early={early:?} late={late:?}"
+        );
+    }
+
+    /// Modal dialogs mount only while open, so their appear transition
+    /// rides `Ui::fade` (issue #1555): scrim alpha and panel opacity
+    /// start near 0 and settle at 1. Pixel-sample the dialog center a
+    /// few frames after `bridge.rename` opens it versus after the
+    /// motion window — they must differ (FAIL on the pre-fade build,
+    /// where both are the settled popover pixel).
+    #[test]
+    fn rename_dialog_fades_in_on_open() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true, "label": "left" }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        *app.bridge.rename.borrow_mut() = Some(RenameTarget {
+            kind: "workspace",
+            id: "w1".to_string(),
+            label: "alpha".to_string(),
+            machine: "local".to_string(),
+            return_focus: None,
+        });
+        // Four frames after the open — inside the motion window.
+        for _ in 0..4 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        fn dialog_center(context: &cpui::Context) -> Option<(usize, usize)> {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Dialog && node.label() == Some("Rename workspace"))
+                        .then(|| node.bounds())
+                        .flatten()
+                        .map(|b| {
+                            (
+                                ((b.x0 + b.x1) / 2.0) as usize,
+                                ((b.y0 + b.y1) / 2.0) as usize,
+                            )
+                        })
+                })
+        }
+        fn pixel(offscreen: &cpui::Offscreen, x: usize, y: usize) -> (u8, u8, u8, u8) {
+            let snap = offscreen.snapshot();
+            let [a, r, g, b] = snap.pixels[y * snap.width as usize + x].to_be_bytes();
+            (a, r, g, b)
+        }
+        let (dx, dy) = dialog_center(&context).expect("rename dialog open mid-fade");
+        let early = pixel(&offscreen, dx, dy);
+
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        let (dx, dy) = dialog_center(&context).expect("rename dialog still open after settle");
+        let late = pixel(&offscreen, dx, dy);
+        assert_ne!(
+            early, late,
+            "rename dialog must fade in: early={early:?} late={late:?}"
         );
     }
 

@@ -2487,6 +2487,7 @@ fn confirm_close_dialog(
     let mut cancelled = false;
     let mut confirmed = false;
     let st = state.clone();
+    let open_t = ui.fade("confirm-close-dialog", true);
     ui.overlay(cpui::Place::Fill).children(|ui| {
         let (_, r) = ui
             .column()
@@ -2494,13 +2495,15 @@ fn confirm_close_dialog(
             .h_fill()
             .items_center()
             .justify_center()
-            .bg(t.background.alpha(0.6))
+            .bg(t.background.alpha(0.6 * open_t))
             .children_with_response(|ui| {
                 ui.column()
                     .w(360.0)
                     .rounded(10.0)
                     .border(1.0, t.border)
                     .bg(t.popover)
+                    .opacity(open_t)
+                    .offset(0.0, (1.0 - open_t) * 8.0)
                     .p(16.0)
                     .gap(10.0)
                     .aria_role(Role::Dialog)

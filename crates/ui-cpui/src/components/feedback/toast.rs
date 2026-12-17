@@ -20,8 +20,9 @@
 //!   leg's measured `--toast-frontmost-height`.
 //! - Entry transitions and swipe-to-dismiss are runtime scope — the
 //!   exit fade (`TOAST_EXIT_MS`, `MountCx.ending_started`) is ported
-//!   for the live mount; entry animation and swipe gestures remain
-//!   deferred to the application slice.
+//!   for the live mount, and the enter fade rides `Ui::fade` (opacity
+//!   only; the Web leg's translate remains deferred to the
+//!   application slice along with swipe gestures).
 //!   The Web leg's enter animation can leave `translateX` residue in
 //!   story evidence (observed ~66px on `attention.notices`); CPUI
 //!   renders the final position, which the geometry axis records as
@@ -700,6 +701,9 @@ fn render_card(
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
+    // The enter fade rides the shared `Ui::fade` motion clock
+    // (reduce-motion snaps to 1) and multiplies the exit factor.
+    let enter_t = ui.fade(format!("toast:{}", entry.id), true);
     let mut card = ui
         .column()
         .w(width)
@@ -713,9 +717,8 @@ fn render_card(
     // Exit transition (`data-ending-style` opacity .5s): live toasts
     // and fixture-marked ending toasts carry no start timestamp and
     // stay opaque; the live host's `ending_started` fades 1 → 0.
-    if let Some(opacity) = exit_opacity(cx, &entry.id) {
-        card = card.opacity(opacity);
-    }
+    let opacity = exit_opacity(cx, &entry.id).unwrap_or(1.0) * enter_t;
+    card = card.opacity(opacity);
     card.children(|ui| {
         // `Toast.Root` exposes `role="dialog"` (`alertdialog` for
         // high-priority toasts) labelled by the title.
