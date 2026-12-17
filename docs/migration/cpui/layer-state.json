@@ -71817,6 +71817,1431 @@
           "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "6eef0d0094e42ca72c71119d5b8f8abbc4e469b4",
+      "hunkSha256": "e8a81d9e9f19443ed6d1986787669fc48a73348d88bc77f0b5446a6a3b107866",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "6eef0d0094e42ca72c71119d5b8f8abbc4e469b4",
+      "hunkSha256": "d43d1faf3c9e23791991be4ee6db27bc5004684c537c380eb67c7f9bcd0cb044",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "6eef0d0094e42ca72c71119d5b8f8abbc4e469b4",
+      "hunkSha256": "6723ed50bd1c4e5dd4381bd0062f61dfc0e56c3dccabd94155c2a474fda948ee",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "e39ead14363f9c4d549b3c0de60d1f1d474822b4717a9bd438d0db956238a5c4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "420fae58377d5298c2f18b14af1e8469ee56f69187cf469dfdf5bf734c43c6a9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "1b2749e6a5bf7d614c19efe26054f91dd41d6b36492af09db778237083f7c00f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "72d753cec5b29a9ce225d2fcbbe68227f45eb62e6f769f7a3d96c769a4efefe5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "a6b7c406764723db65a8595994caa57809eda115a807f4a306b90767015762c6",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "e5e240baeff0d503fa08b22d95e451ebdff5dfd35b48d9e99853b3a863619183",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "3e0139a9e74362e4b86f1d146e29a6da6efc5e6a9716b8dc81040f3bc9e06054",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "d81374a3466b8cf6fafadd554fe354371d74c490402462ad5d1bc427ea881f5a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "aa2b4b06f5ca7d2e2e726a7cb74b9b876f0e3fe5c16ec3816891c0078265ae2e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "8a187c63766ef941ad5ffc01f3d4622d65291093",
+      "hunkSha256": "a95a8da9bbd695de6e87d9d3419f81c96f213991b4a299abd413da8c148c8a1b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance; #1539 defect fix)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/assistants/agy.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "ac84ca9f78e702e8e539505b9df7a68a913a5d0e5cc7acd04948fcb404cd6c2e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/assistants/agy.svg",
+          "sha256": "ef068db27db956dbf947b59a3e6d21e8aa170656c55ff04d0b66fa673ea852c1"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind agy) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/assistants/cline.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "df1c49e02c62b4370a3069663ea43d22a83b373400099ef63f8356af3dd34217",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/assistants/cline.svg",
+          "sha256": "e2de9b03c11aa6887796916aa636c910674615639983a20bc47441728412847e"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind cline) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/assistants/copilot.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "919b047618a47cd44789f7cfd563407db2115d8b663fe279eed8a4ae85de1a21",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/assistants/copilot.svg",
+          "sha256": "730116f6a71597622cf7efa027fe82f1dd597016f8d12c2394577757a1ab73b0"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind copilot) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/assistants/devin.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "9e516ef1bc6796b4cc3f4c65ec6293d7371e58919c17f82e96bd48013205bafc",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/assistants/devin.svg",
+          "sha256": "ab2f979144f0ad4613c8ded9e0562726d6e29e2f5ad95bab64acd0cd526e13d3"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind devin) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/assistants/gemini.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "46edeb06ea96f8012ddf90e4087b4f535c684a62c58ebf54670257776ecd957e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/assistants/gemini.svg",
+          "sha256": "f2126f3c449668167d12fea59ea6b796aad39118fdeaecb5e11e152d68fef853"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind gemini) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/amp.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "5ab2d15a8bb2476c942213761262599af847cee5464d124553b5ff34b441ffb9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/amp.svg",
+          "sha256": "8d89c414bec3aa422ea481996bbc7699b7dc2930a49bbd619643f2c4ad26aeb2"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind amp) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/droid.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "e17d2c9dd5cbbfbbc7a7a84db36c3d9260456d841495495af6247a069e39a1fa",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/droid.svg",
+          "sha256": "931960821fbafd095221a922ca017676d41fbc67f61b708d325413ad6e0bbec7"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind droid) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/kilo.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "f200fa6173c813c83cde62a7e90555dd45bf05888eb8b44637a382a620c725f9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/kilo.svg",
+          "sha256": "41509610850a56ee132a764b335806b8c06fc4f9857ec3fe9f9e54a55f51f417"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind kilo) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/kimi.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "ea51b20b81887fcca45225a49a514d0693761de3edfb67640b1d445ae1778337",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/kimi.svg",
+          "sha256": "e3354675d761f2b27651dce3afda0fcf7351c174bc19ecffe6c907b7121165d5"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind kimi) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/mastracode.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "1d5ed8bfdf7a0863b051bb826453711b20eefee0fb3f87949e1dbcc0a6eb3d9b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/mastracode.svg",
+          "sha256": "bf509752433f949848ffe62d7536c44cad3cbd6b173432554baf156cfa897936"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind mastracode) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/omp.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "6f96adee4db9265eccbfb809f903c1a5ea2a4092aedf5c84848eb6fc8866498a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/omp.svg",
+          "sha256": "727019727006f26fe3d1f187d3fe9830f26213733a51721096a2044ab059cf61"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind omp) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/qodercli.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "b879bf31d7f22347e5f22a19d521fc5172f021208462e8de2163da63779eb91c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/qodercli.svg",
+          "sha256": "67681f8fe0ff89170f89dc4ddad5671d22aef3b8415e44e9f0f2b40710483bee"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind qodercli) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_icons/cli/qwen.svg",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "e85f052bcd5c2388140eace4f53ee358465098fb4dfe6f7509fe8b98fb4a8043",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/icons/cli/qwen.svg",
+          "sha256": "3d8111d0b871cd80bad55c4bb3011da3c411dd806ba03e0f8fb9c0c9d7daaee5"
+        },
+        {
+          "path": "src/components/agent/kind.ts",
+          "sha256": "a0dfb8671a4afce8abb4477d977623b423bea009d0b824615b2aa11124694337"
+        },
+        {
+          "path": "src/components/agent/providerIcon.tsx",
+          "sha256": "dd942c4e7e5c0105e0501f0df9d7d0d62c240e9e7267b06a73851a4544cf99a2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Vendored byte-identical canonical agent mark (icon:\"svg\" kind qwen) for the L1b agent status badge parity (#1539)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_status.rs",
+      "baseBlob": "adb01a02484bd2c9b6f627cab85bd1d6415e7b22",
+      "hunkSha256": "472980b669504a76b7d7ec1808c032e890b9c399de85351d25a5bb6dd5d9ac50",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/statusBadge.tsx",
+          "sha256": "4404f8224d86220eb9cc8ab0c524ce5690f4bc10f1875a81cadf925c02be7e10"
+        },
+        {
+          "path": "src/shell/chrome/AgentRow.tsx",
+          "sha256": "cf7cfda822566e1e69b5657c99fb1f16f01eaceb3c4fe280b4ab3aecfc9bf589"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical agent status badge parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_status.rs",
+      "baseBlob": "adb01a02484bd2c9b6f627cab85bd1d6415e7b22",
+      "hunkSha256": "56ca30bafa489f4f8f5c74c3730c7f38ac32d8b8cc17c91ba146f35923bc8703",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/statusBadge.tsx",
+          "sha256": "4404f8224d86220eb9cc8ab0c524ce5690f4bc10f1875a81cadf925c02be7e10"
+        },
+        {
+          "path": "src/shell/chrome/AgentRow.tsx",
+          "sha256": "cf7cfda822566e1e69b5657c99fb1f16f01eaceb3c4fe280b4ab3aecfc9bf589"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical agent status badge parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/agent_status.rs",
+      "baseBlob": "adb01a02484bd2c9b6f627cab85bd1d6415e7b22",
+      "hunkSha256": "126c975393786c0d9f6773d4bec2a9b4a0c12c7758bcecbf671639a60285da5e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/agent/statusBadge.tsx",
+          "sha256": "4404f8224d86220eb9cc8ab0c524ce5690f4bc10f1875a81cadf925c02be7e10"
+        },
+        {
+          "path": "src/shell/chrome/AgentRow.tsx",
+          "sha256": "cf7cfda822566e1e69b5657c99fb1f16f01eaceb3c4fe280b4ab3aecfc9bf589"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical agent status badge parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/shell_ops.rs",
+      "baseBlob": "24f4efb2f3b263d1cd0547966601a62017f1ff94",
+      "hunkSha256": "df2501262edfc0ed6a67d55075c20979f8659c7784b12eda029e3f9d2f0e3a34",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1545,
+        "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "2c6be88aa21cc6114efe79251e04f214de539cbb",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1545,
+          "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
+        }
+      ]
     }
   ],
   "quarantine": {
