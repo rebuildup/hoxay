@@ -71593,6 +71593,230 @@
           "review": "independent scope review ses-pr1542-terminal-selection-fix 2026-12-17: foundation/L1d hunks covered, no review rows, canonical plausible, admission installable, semantics match #1541 defect; install via separate scope-state PR"
         }
       ]
+    },
+    {
+      "path": "vendor/cpui-render/PATCH.md",
+      "baseBlob": "f15efd2bc676a756d543fae9afdb411c01ff634d",
+      "hunkSha256": "46adae68d41d210cec09d9ddf4b4f3d0e39ad8c300504f0d33521abbc204a2c5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/font/tests.rs",
+      "baseBlob": "0f9dc00a42e4f8a4984d9c78cd6b135ae68038f8",
+      "hunkSha256": "9670b252299283b597819fcfb8a6d9d718ff64b0d72a404af2072fdcf121bd16",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/fonts/font.rs",
+      "baseBlob": "ee9c03096db1b7889dae478aab9da54f1a5d3feb",
+      "hunkSha256": "a3a9298164bdbb6eac583a3ddcf060a9f0b48700dd325c8ebb311810291830a4",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/fonts/font.rs",
+      "baseBlob": "ee9c03096db1b7889dae478aab9da54f1a5d3feb",
+      "hunkSha256": "45ac85e215e0f19d47df4d6844d7c7efa664d0383c8f56b393d77b5b9a65a7e8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/fonts/font.rs",
+      "baseBlob": "ee9c03096db1b7889dae478aab9da54f1a5d3feb",
+      "hunkSha256": "53ff170ff5df4da94acedf6d43caafc7d707195281cd13fccffedb8cfa873ab6",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/glyphs/tests.rs",
+      "baseBlob": "3a761e6de98e085aa2280c405cceb9497be925b7",
+      "hunkSha256": "1d711242fbcfa2f81ba709bd68835e96fc983d034eab4b610286cf9ff80b12e9",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
+    },
+    {
+      "path": "vendor/cpui-render/src/text/shaping/line.rs",
+      "baseBlob": "d4c857ca8a02bf5d2661c94f4b21c78b337baa5f",
+      "hunkSha256": "94874fb29df4910b8b3c5a0be186579ce7f900b38d2633332a7c3aaa7fbcf34b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/rendering-input.md",
+          "sha256": "0794af688845ec64a68d7cac73b82917745d4913607ee66643067828c4974051"
+        }
+      ],
+      "reason": "Vendored cpui engine patches recorded in PATCH.md (icon_strokes, ink_box, damage, text shaping) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1544,
+        "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "dfcab6c10e77ca70a5b7d986d6b7d82d7a58d39e",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1544,
+          "review": "independent-review/1544-dfcab6c1 2026-12-17 subagent-explore 70453bfe: coverage+classification verified vs scope-approvals.ts; foundation admission, no layer transition; semantics match #1540 (VS16 emoji/VS15 text); install re-verifies hunk sha256"
+        }
+      ]
     }
   ],
   "quarantine": {
