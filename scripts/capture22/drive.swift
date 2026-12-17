@@ -52,7 +52,7 @@ func windowBounds() -> CGRect? {
     return best.id != 0 ? best.bounds : nil
 }
 
-guard let win = windowBounds() else {
+guard windowBounds() != nil else {
     FileHandle.standardError.write("drive.swift: no window for pid \(pid)\n".data(using: .utf8)!)
     exit(2)
 }
@@ -60,8 +60,14 @@ guard let win = windowBounds() else {
 let source = CGEventSource(stateID: .combinedSessionState)
 func post(_ ev: CGEvent?) { ev?.post(tap: .cghidEventTap) }
 
+// Window bounds are re-resolved per command: fullscreen transitions and
+// resizes move/resize the window mid-script, so a startup snapshot would
+// post later coordinates against a stale origin (issue #1531).
+var lastBounds = windowBounds()
 func screenPoint(_ x: Double, _ y: Double) -> CGPoint {
-    CGPoint(x: win.origin.x + x, y: win.origin.y + y)
+    if let b = windowBounds() { lastBounds = b }
+    let win = lastBounds ?? .zero
+    return CGPoint(x: win.origin.x + x, y: win.origin.y + y)
 }
 
 func mouse(_ type: CGEventType, _ p: CGPoint, _ button: CGMouseButton = .left, clicks: Int64 = 1) {
@@ -195,4 +201,4 @@ for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
         exit(2)
     }
 }
-print("drive.swift: done (\(lineNo) lines, window \(win))")
+print("drive.swift: done (\(lineNo) lines)")
