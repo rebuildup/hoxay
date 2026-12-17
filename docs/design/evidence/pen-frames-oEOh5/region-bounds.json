@@ -1,24 +1,200 @@
 {
- "sidebar": {"pen": {"x": 0, "y": 0, "w": 256, "h": 900}},
- "sidebar-header": {"pen": {"x": 0, "y": 0, "w": 256, "h": 52}},
- "header-capsule": {"pen": {"x": 8, "y": 10, "w": 123, "h": 32}},
- "workspace-list": {"pen": {"x": 0, "y": 100, "w": 256, "h": 542}},
- "agents-dock": {"pen": {"x": 8, "y": 642, "w": 240, "h": 210}},
- "shelf-attention": {"pen": {"x": 16, "y": 646, "w": 224, "h": 32}},
- "shelf-done": {"pen": {"x": 16, "y": 710, "w": 224, "h": 32}},
- "shelf-working": {"pen": {"x": 16, "y": 744, "w": 224, "h": 32}},
- "shelf-idle": {"pen": {"x": 16, "y": 778, "w": 224, "h": 32}},
- "shelf-settled": {"pen": {"x": 16, "y": 812, "w": 224, "h": 32}},
- "sidebar-footer": {"pen": {"x": 0, "y": 860, "w": 256, "h": 40}},
- "workspace-header": {"pen": {"x": 264, "y": 0, "w": 636, "h": 52}},
- "tab-strip": {"pen": {"x": 388, "y": 10, "w": 236, "h": 32}},
- "canvas": {"pen": {"x": 264, "y": 52, "w": 636, "h": 848}},
- "pane-grid": {"pen": {"x": 264, "y": 52, "w": 636, "h": 848}},
- "right-panel": {"pen": {"x": 900, "y": 0, "w": 540, "h": 900}},
- "panel-tab-bar": {"pen": {"x": 900, "y": 0, "w": 540, "h": 52}},
- "panel-tabs": {"pen": {"x": 908, "y": 10, "w": 396, "h": 32}},
- "add-surface": {"pen": {"x": 1408, "y": 14, "w": 24, "h": 24}},
- "surface-float": {"pen": {"x": 900, "y": 0, "w": 540, "h": 900}},
- "surface-host": {"pen": {"x": 900, "y": 52, "w": 540, "h": 848}},
- "_": {"pen": {"sidebarRightEdge_y450": 264, "headerBottom_x700": 61, "panelBorder_x": 891, "panelCardLeft_x": 900, "gutter_x": [892, 899], "tabBarBottom_wy": 52, "footerTop_x100": 851, "panelRightContentEnd_x": 1310}, "cap": {"sidebarRightEdge_y450": 264, "headerBottom_x700": 61, "panelBorder_x": 891, "panelCardLeft_x": 901, "gutter_x": [892, 899], "tabBarBottom_wy": 53, "footerTop_x100": 850, "panelRightContentEnd_x": 1440}}
+ "sidebar": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 900
+  }
+ },
+ "sidebar-header": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 52
+  }
+ },
+ "header-capsule": {
+  "pen": {
+   "x": 8,
+   "y": 10,
+   "w": 123,
+   "h": 32
+  }
+ },
+ "workspace-list": {
+  "pen": {
+   "x": 0,
+   "y": 100,
+   "w": 256,
+   "h": 542
+  }
+ },
+ "agents-dock": {
+  "pen": {
+   "x": 8,
+   "y": 642,
+   "w": 240,
+   "h": 210
+  }
+ },
+ "shelf-attention": {
+  "pen": {
+   "x": 16,
+   "y": 646,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-done": {
+  "pen": {
+   "x": 16,
+   "y": 710,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-working": {
+  "pen": {
+   "x": 16,
+   "y": 744,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-idle": {
+  "pen": {
+   "x": 16,
+   "y": 778,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-settled": {
+  "pen": {
+   "x": 16,
+   "y": 812,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "sidebar-footer": {
+  "pen": {
+   "x": 0,
+   "y": 860,
+   "w": 256,
+   "h": 40
+  }
+ },
+ "workspace-header": {
+  "pen": {
+   "x": 264,
+   "y": 0,
+   "w": 636,
+   "h": 52
+  }
+ },
+ "tab-strip": {
+  "pen": {
+   "x": 388,
+   "y": 10,
+   "w": 236,
+   "h": 32
+  }
+ },
+ "canvas": {
+  "pen": {
+   "x": 264,
+   "y": 52,
+   "w": 636,
+   "h": 848
+  }
+ },
+ "pane-grid": {
+  "pen": {
+   "x": 264,
+   "y": 52,
+   "w": 636,
+   "h": 848
+  }
+ },
+ "right-panel": {
+  "pen": {
+   "x": 900,
+   "y": 0,
+   "w": 540,
+   "h": 900
+  }
+ },
+ "panel-tab-bar": {
+  "pen": {
+   "x": 900,
+   "y": 0,
+   "w": 540,
+   "h": 52
+  }
+ },
+ "panel-tabs": {
+  "pen": {
+   "x": 908,
+   "y": 10,
+   "w": 396,
+   "h": 32
+  }
+ },
+ "add-surface": {
+  "pen": {
+   "x": 1408,
+   "y": 14,
+   "w": 24,
+   "h": 24
+  }
+ },
+ "surface-float": {
+  "pen": {
+   "x": 900,
+   "y": 0,
+   "w": 540,
+   "h": 900
+  }
+ },
+ "surface-host": {
+  "pen": {
+   "x": 900,
+   "y": 52,
+   "w": 540,
+   "h": 848
+  }
+ },
+ "_": {
+  "pen": {
+   "sidebarRightEdge_y450": 264,
+   "headerBottom_x700": 61,
+   "panelBorder_x": 891,
+   "panelCardLeft_x": 900,
+   "gutter_x": [
+    892,
+    899
+   ],
+   "tabBarBottom_wy": 52,
+   "footerTop_x100": 851,
+   "panelRightContentEnd_x": 1310
+  },
+  "cap": {
+   "sidebarRightEdge_y450": 264,
+   "headerBottom_x700": 61,
+   "panelBorder_x": 891,
+   "panelCardLeft_x": 900,
+   "gutter_x": [
+    892,
+    899
+   ],
+   "tabBarBottom_wy": 52,
+   "footerTop_x100": 850,
+   "panelRightContentEnd_x": 1440,
+   "agentsDockTop_x100": 709,
+   "workspaceListContentTop_x100": 100
+  }
+ }
 }
