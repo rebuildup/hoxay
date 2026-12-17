@@ -1,0 +1,8 @@
+{
+ "verdict": "reject-mismatch",
+ "reasons": [
+  "workspace-list/structure: product retains 'herdr' and 'win-build' child rows under the offline Lab folder (held snapshot); Pen kFTd7 renders no child rows under Lab — genuine structural divergence requiring adjudication (hide rows for stale machines vs update Pen)",
+  "stale-description/token+structure: product renders the real classified failure 'socket_error: ssh exited 255: ssh: connect to host 192.0.2.1 port 22: Operation timed out' over two lines; Pen specifies the idealized single line 'ssh: connect to host lab port 22: Operation timed out' — documented approximation class per pen-canonical.md, but literal text and button offset (~9px) differ",
+  "agents-dock/structure + tab-strip/structure (approximate): live-session shelf composition (Attention expanded, no Settled) and active-tab icon glyph differ from the Pen instance — same fixture-semantics class as u67fpV, recorded for adjudication"
+ ]
+}
