@@ -3158,6 +3158,20 @@ fn tab_strip(
                         let pane_count = tab.pane_count.as_ref().and_then(Number::as_u64).unwrap_or(pane_count);
                         let status = pane_icon_status(has_agent, tab.agent_status.as_deref());
                         let selected = tab_id == active_tab_id;
+                        // Eased hover/close state (issue #1571): the
+                        // pill background and the × reveal run on
+                        // `ui.animate` so they ease over the theme
+                        // motion instead of snapping. `hovered_tab` is
+                        // last frame's hover — the same one-frame delay
+                        // the boolean reveal already had.
+                        let pill_hover_t = ui.animate(
+                            ("tab-pill-hover", tab_id.as_str()),
+                            if !selected && hovered_tab.as_deref() == Some(tab_id.as_str()) {
+                                1.0
+                            } else {
+                                0.0
+                            },
+                        );
                         let m = machine.to_string();
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
@@ -3167,7 +3181,7 @@ fn tab_strip(
                         // sibling buttons: a Button node speaks for its
                         // children, so a close nested inside would be
                         // unreachable to assistive tech (#1162).
-                        let pill = ui
+                        let mut pill = ui
                             .row()
                             .style(if selected {
                                 Raised::Tab.surface(cpui::Style::row(), t)
@@ -3179,8 +3193,10 @@ fn tab_strip(
                             .px(9.0)
                             .h(26.0)
                             .rounded(13.0)
-                            .when(!selected, |r| r.hover(|s| s.bg(theme.muted)))
                             .when(is_dragged, |r| r.opacity(0.5));
+                        if !selected && pill_hover_t > 0.0 {
+                            pill = pill.bg(t.bg_clear.mix(theme.muted, pill_hover_t));
+                        }
                         let mut pill_hovered = false;
                         let (pill_response, pill_hit) = pill.children_with_response(|ui| {
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
@@ -3274,17 +3290,29 @@ fn tab_strip(
                                         theme.muted_foreground
                                     });
                             });
-                        // Pen's hovered pill adds the separate close button.
-                        let show_close =
-                            hovered_tab.as_deref() == Some(tab_id.as_str());
-                        if show_close {
+                        // Pen's hovered pill adds the separate close
+                        // button; the reveal eases width+opacity through
+                        // `ui.animate` (issue #1571) instead of popping
+                        // the pill's layout. Mounted only while the
+                        // eased fraction is non-zero so the strip's
+                        // `gap` leaves no residue at rest.
+                        let close_t = ui.animate(
+                            ("tab-close", tab_id.as_str()),
+                            if hovered_tab.as_deref() == Some(tab_id.as_str()) {
+                                1.0
+                            } else {
+                                0.0
+                            },
+                        );
+                        if close_t > 0.0 {
                             let close_label = format!("Close {label}");
                             let (_, close) = aria_row(ui, Role::Button, &close_label)
-                                .w(14.0)
+                                .w(14.0 * close_t)
                                 .h(14.0)
                                 .items_center()
                                 .justify_center()
                                 .rounded(4.0)
+                                .opacity(close_t)
                                 .hover(|s| s.bg(theme.muted))
                                 .children_with_response(|ui| {
                                     icon(ui, Icon::X, 12.0, theme.muted_foreground);
@@ -9198,6 +9226,102 @@ mod tests {
         assert!(
             (settled - windowed_top).abs() < 1.0,
             "settled reveal restores the windowed offset: {settled} vs {windowed_top}"
+        );
+    }
+
+    /// The tab pill's × reveal eases width+opacity through `ui.animate`
+    /// (issue #1571): hovering a pill must pass the close button
+    /// through intermediate widths instead of mounting it at full
+    /// size. Before the animation the button appeared/disappeared on
+    /// the hover frame.
+    #[test]
+    fn tab_pill_close_reveal_animates_width() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp,
+                    pointer: Option<(f32, f32)>| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| {
+                input.time = Some(now.get());
+                input.pointer = pointer;
+            });
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+        }
+
+        let pill_center = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("tab"))
+                    .then(|| node.bounds())
+                    .flatten()
+                    .map(|b| ((b.x0 + b.x1) as f32 / 2.0, (b.y0 + b.y1) as f32 / 2.0))
+            })
+        };
+        let center = pill_center(&context).expect("tab pill");
+
+        let close_width = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("Close tab"))
+                    .then(|| node.bounds())
+                    .flatten()
+                    .map(|b| (b.x1 - b.x0) as f32)
+            })
+        };
+
+        let mut saw_intermediate = false;
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, Some(center));
+            if let Some(w) = close_width(&context) {
+                if w > 0.5 && w < 13.5 {
+                    saw_intermediate = true;
+                }
+            }
+        }
+        assert!(
+            saw_intermediate,
+            "close reveal must interpolate the button width, not pop to 14px"
+        );
+        for _ in 0..10 {
+            pump(&mut context, &mut offscreen, &mut app, Some(center));
+        }
+        let settled = close_width(&context).expect("settled close button");
+        assert!(
+            (settled - 14.0).abs() < 1.0,
+            "settled reveal restores full width: {settled}"
+        );
+
+        // Leaving the pill eases back to zero and unmounts.
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+        }
+        assert!(
+            close_width(&context).is_none(),
+            "close button must unmount once the reveal settles closed"
         );
     }
 }
