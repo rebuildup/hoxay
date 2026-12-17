@@ -66,7 +66,9 @@ export interface CanvasSessionInput {
  * - hard-down with held data is `stale`; hard-down with nothing held is
  *   `down` — both get the same restrained notice + Reconnect affordance;
  *   the held snapshot stays last-known data and is never rendered as
- *   live panes (the sidebar hides stale machines' rows the same way).
+ *   live panes. The sidebar keeps the held rows visible, dimmed with
+ *   their last-known status, so workspace existence survives the
+ *   outage and the stale canvas + Reconnect stays reachable.
  * - probe snapshots never reach `live`: they are list data (issue #212),
  *   so a probe-only machine resolves to `connecting` while its session
  *   is being brought up (explicit routes trigger ensureMachine; the

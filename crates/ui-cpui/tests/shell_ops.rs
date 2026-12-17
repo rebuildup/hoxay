@@ -21,8 +21,8 @@
 
 use cpui::{App, Context, Frame, Offscreen, Rect, Ui};
 use protocol_codec::{
-    AgentInfo, PaneInfo, PaneLayoutPane, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo,
-    WorkspaceInfo,
+    AgentInfo, MachineInfo, PaneInfo, PaneLayoutPane, PaneLayoutRect, PaneLayoutSnapshot,
+    SessionSnapshot, TabInfo, WorkspaceInfo,
 };
 use ui_cpui::bridge_host::BridgeHost;
 use ui_cpui::router::Router;
@@ -648,6 +648,77 @@ fn sidebar_toggle_and_rail_resize() {
     assert!(
         (w - 316.0).abs() <= 4.0,
         "rail drag width {w}, expected ~316"
+    );
+}
+
+/// Functional contract (kFTd7 / #1474): a machine in a hard-down status
+/// keeps its held snapshot's workspace rows — rendered as last-known,
+/// non-live data — instead of disappearing. Existence, connectivity
+/// state and routability must survive offline; the row keeps its
+/// last-known status text (Pen `enabled:false` variant) while staying
+/// clickable so the stale canvas + Reconnect stays reachable.
+#[test]
+fn stale_machine_keeps_held_workspace_rows() {
+    let mut rig = ShellRig::new();
+    rig.app.bridge.machines.push(MachineInfo {
+        id: Some("lab".into()),
+        label: Some("Lab".into()),
+        kind: Some("ssh".into()),
+        enabled: Some(true),
+        status: Some("offline".into()),
+        ..Default::default()
+    });
+    rig.app.bridge.snapshots.insert(
+        "lab".into(),
+        SessionSnapshot {
+            workspaces: Some(vec![WorkspaceInfo {
+                workspace_id: Some("w-lab".into()),
+                label: Some("lab-ws".into()),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        },
+    );
+    // A disabled machine is configuration-off, not offline: even with a
+    // held snapshot it renders no workspace rows.
+    rig.app.bridge.machines.push(MachineInfo {
+        id: Some("wsld".into()),
+        label: Some("Wsld".into()),
+        kind: Some("ssh".into()),
+        enabled: Some(false),
+        status: Some("disabled".into()),
+        ..Default::default()
+    });
+    rig.app.bridge.snapshots.insert(
+        "wsld".into(),
+        SessionSnapshot {
+            workspaces: Some(vec![WorkspaceInfo {
+                workspace_id: Some("w-gone".into()),
+                label: Some("gone-ws".into()),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        },
+    );
+    rig.pump(8);
+
+    let tree = rig.ctx.accessibility();
+    let labels: Vec<String> = tree
+        .nodes
+        .iter()
+        .filter_map(|(_, node)| node.label().map(str::to_string))
+        .collect();
+    assert!(
+        labels.iter().any(|l| l.contains("lab-ws") && l.contains("Idle")),
+        "stale machine's held workspace row missing or lost its last-known status: {labels:?}"
+    );
+    assert!(
+        labels.iter().any(|l| l.contains("ui-a") && l.contains("Idle")),
+        "live local workspace row regressed: {labels:?}"
+    );
+    assert!(
+        !labels.iter().any(|l| l.contains("gone-ws")),
+        "disabled machine must not render workspace rows: {labels:?}"
     );
 }
 
