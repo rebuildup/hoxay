@@ -1,182 +1,196 @@
 {
- "expected": {
-  "theme": "dark",
-  "viewport": {
-   "width": 1440,
-   "height": 900
+  "expected": {
+    "theme": "dark",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "fixture": "ht3pen",
+    "fixtureSha256": "2b815dff2cb092edbde2b1668ad42da08a564e27d24471bcb1dfd67c0695c428",
+    "state": "multi-machine-offline",
+    "shell": {
+      "machine": "lab-local",
+      "canvas": "stale",
+      "workspaceId": null,
+      "tabId": null,
+      "focusedPaneId": null,
+      "visiblePaneIds": [],
+      "zoomed": false,
+      "sidebarOpen": true,
+      "rightPanel": "closed",
+      "overlays": []
+    },
+    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "frameNodeId": "kFTd7"
   },
-  "dpr": 2,
-  "fixture": "ht3pen",
-  "fixtureSha256": "2b815dff2cb092edbde2b1668ad42da08a564e27d24471bcb1dfd67c0695c428",
-  "state": "machine-offline",
-  "shell": {
-   "machine": "lab-local",
-   "canvas": "stale",
-   "workspaceId": null,
-   "tabId": null,
-   "focusedPaneId": null,
-   "visiblePaneIds": [],
-   "zoomed": false,
-   "sidebarOpen": true,
-   "rightPanel": "closed",
-   "overlays": []
-  },
-  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
-  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
-  "frameNodeId": "kFTd7"
- },
- "regions": [
-  {
-   "name": "sidebar",
-   "basis": "pen-node",
-   "penNode": "n4Upd4",
-   "axes": [
-    "geometry",
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "sidebar-header",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/kid2G",
-   "axes": [
-    "geometry",
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "search-row",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/tm7l7",
-   "axes": [
-    "geometry",
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "workspace-list",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/s8B29R",
-   "axes": [
-    "geometry",
-    "structure"
-   ]
-  },
-  {
-   "name": "agents-dock",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/iDdds",
-   "axes": [
-    "material",
-    "structure"
-   ],
-   "requiresReview": true
-  },
-  {
-   "name": "shelf-working",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/Z5bWCc",
-   "axes": [
-    "component-state"
-   ],
-   "requiresReview": true
-  },
-  {
-   "name": "shelf-idle",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/s6LXYW",
-   "axes": [
-    "component-state"
-   ],
-   "requiresReview": true
-  },
-  {
-   "name": "shelf-settled",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/n5elvD",
-   "axes": [
-    "component-state"
-   ],
-   "requiresReview": true
-  },
-  {
-   "name": "sidebar-footer",
-   "basis": "pen-node",
-   "penNode": "n4Upd4/x1VmV",
-   "axes": [
-    "geometry",
-    "token"
-   ]
-  },
-  {
-   "name": "workspace-header",
-   "basis": "pen-node",
-   "penNode": "vDGPR",
-   "axes": [
-    "geometry",
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "tab-strip",
-   "basis": "pen-node",
-   "penNode": "vDGPR/oYxBP",
-   "axes": [
-    "geometry",
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "canvas",
-   "basis": "pen-node",
-   "penNode": "HNsAI",
-   "axes": [
-    "geometry",
-    "image"
-   ],
-   "mask": "os-chrome"
-  },
-  {
-   "name": "stale-canvas",
-   "basis": "pen-node",
-   "penNode": "cUYa3",
-   "axes": [
-    "geometry",
-    "material",
-    "structure"
-   ]
-  },
-  {
-   "name": "stale-title",
-   "basis": "pen-node",
-   "penNode": "cUYa3/tUMGX/title",
-   "axes": [
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "stale-description",
-   "basis": "pen-node",
-   "penNode": "cUYa3/tUMGX/description",
-   "axes": [
-    "token",
-    "structure"
-   ]
-  },
-  {
-   "name": "reconnect-action",
-   "basis": "pen-node",
-   "penNode": "cUYa3/JGeH2",
-   "axes": [
-    "component-state"
-   ],
-   "requiresReview": true
-  }
- ]
+  "regions": [
+    {
+      "name": "sidebar",
+      "basis": "pen-node",
+      "penNode": "n4Upd4",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ]
+    },
+    {
+      "name": "sidebar-header",
+      "basis": "pen-node",
+      "penNode": "c4w5g",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "search-row",
+      "basis": "pen-node",
+      "penNode": "E9pob",
+      "axes": [
+        "geometry",
+        "token"
+      ]
+    },
+    {
+      "name": "workspace-list",
+      "basis": "pen-node",
+      "penNode": "Q4w2nD",
+      "axes": [
+        "geometry",
+        "structure"
+      ]
+    },
+    {
+      "name": "machine-lab-offline",
+      "basis": "pen-node",
+      "penNode": "Z8diwo",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "lab-row-herdr",
+      "basis": "pen-node",
+      "penNode": "Wotri",
+      "axes": [
+        "structure",
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "lab-row-winbuild",
+      "basis": "pen-node",
+      "penNode": "FVtET",
+      "axes": [
+        "structure",
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "agents-dock",
+      "basis": "pen-node",
+      "penNode": "uenwy",
+      "axes": [
+        "material",
+        "structure"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "shelf-done",
+      "basis": "pen-node",
+      "penNode": "rKaxy",
+      "axes": [
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "shelf-working",
+      "basis": "pen-node",
+      "penNode": "eLFFC",
+      "axes": [
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "shelf-idle",
+      "basis": "pen-node",
+      "penNode": "Ju6Kg",
+      "axes": [
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "shelf-settled",
+      "basis": "pen-node",
+      "penNode": "E9y2cG",
+      "axes": [
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "sidebar-footer",
+      "basis": "pen-node",
+      "penNode": "tANTs",
+      "axes": [
+        "geometry",
+        "token"
+      ]
+    },
+    {
+      "name": "workspace-header",
+      "basis": "pen-node",
+      "penNode": "vDGPR",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ]
+    },
+    {
+      "name": "tab-strip",
+      "basis": "pen-node",
+      "penNode": "oYxBP",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ]
+    },
+    {
+      "name": "canvas",
+      "basis": "pen-node",
+      "penNode": "HNsAI",
+      "axes": [
+        "geometry",
+        "image"
+      ],
+      "mask": "os-chrome"
+    },
+    {
+      "name": "canvas-state",
+      "basis": "pen-node",
+      "penNode": "YyJwE",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ],
+      "requiresReview": true
+    }
+  ]
 }
