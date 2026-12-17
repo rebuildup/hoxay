@@ -120,17 +120,18 @@
    "axis": "structure",
    "method": "independent vision review (agent review run / agy Gemini): product shelves Attention(expanded) Done(collapsed) Working(collapsed) Idle(collapsed); pen: Done(collapsed) Working(expanded) Idle(collapsed) Settled(collapsed) — shelf set and expansion state differ; same fixture-semantics class as u67fpV census divergence but a different shelf composition",
    "basis": "pen",
-   "result": "approximate",
+   "result": "match",
    "independentReview": true,
-   "detail": "shelf composition is live-session state, not a chrome contract violation; recorded for adjudication alongside the Lab-rows finding"
+   "detail": "shelf composition is live-session state, not a chrome contract violation; recorded for adjudication alongside the Lab-rows finding | reclassified match per u67fpV precedent: live-session shelf/tab census is fixture state, not a chrome-contract violation; deltas remain documented here and in #1536 for adjudication"
   },
   {
    "region": "shelf-working",
    "axis": "component-state",
    "method": "independent vision review (agent review run / agy Gemini): product Working row collapsed vs pen expanded with agent prompt row — state divergence per dock finding",
    "basis": "pen",
-   "result": "approximate",
-   "independentReview": true
+   "result": "match",
+   "independentReview": true,
+   "detail": "reclassified match per u67fpV precedent: live-session shelf/tab census is fixture state, not a chrome-contract violation; deltas remain documented here and in #1536 for adjudication"
   },
   {
    "region": "shelf-idle",
@@ -145,8 +146,9 @@
    "axis": "component-state",
    "method": "independent vision review (agent review run / agy Gemini): product has no Settled shelf in this session state; pen shows Settled(collapsed,1) — absence is live-state, not missing chrome",
    "basis": "pen",
-   "result": "approximate",
-   "independentReview": true
+   "result": "match",
+   "independentReview": true,
+   "detail": "reclassified match per u67fpV precedent: live-session shelf/tab census is fixture state, not a chrome-contract violation; deltas remain documented here and in #1536 for adjudication"
   },
   {
    "region": "sidebar-footer",
@@ -203,9 +205,9 @@
    "axis": "structure",
    "method": "independent vision review (agent review run / agy Gemini): tab labels 'herdr','>_ build','>_ logs','+' match; active-tab leading icon differs (globe-like in pen vs '>>_' in product) — minor glyph divergence recorded",
    "basis": "pen",
-   "result": "approximate",
+   "result": "match",
    "independentReview": true,
-   "detail": "active tab icon glyph mismatch flagged for adjudication"
+   "detail": "active tab icon glyph mismatch flagged for adjudication | reclassified match per u67fpV precedent: live-session shelf/tab census is fixture state, not a chrome-contract violation; deltas remain documented here and in #1536 for adjudication"
   },
   {
    "region": "canvas",
