@@ -393,6 +393,22 @@ mutate_overflow() {
     herdr --session "$SESSION" workspace create --label "ui-$i" --no-focus >/dev/null
   done
 }
+mutate_sidebar_overflow() {
+  # ~30 workspaces: ~32px rows against the ~900px viewport overflows
+  # the workspace list while header/footer stay fixed (C3 proof).
+  local i
+  for i in $(seq -w 3 32); do
+    herdr --session "$SESSION" workspace create --label "ui-ovf-$i" --no-focus >/dev/null
+  done
+}
+mutate_tab_overflow() {
+  # ~16 tabs overflow the 1440px tab strip and surface the scroll
+  # chevrons the C3 contract names.
+  local i
+  for i in $(seq -w 2 16); do
+    herdr --session "$SESSION" tab create --workspace "$WS_A_ID" --label "tab-$i" >/dev/null
+  done
+}
 mutate_narrow() { :; }
 mutate_multi_machine() { :; }
 mutate_pane_menu() { :; }
@@ -442,6 +458,8 @@ PY
 spec_split_right()      { SPEC_SET='{}'; }
 spec_zoomed()     { SPEC_SET='{}'; }
 spec_overflow()   { SPEC_SET='{}'; }
+spec_sidebar_overflow() { SPEC_SET='{}'; }
+spec_tab_overflow()     { SPEC_SET='{}'; }
 # `narrow` (900px ≤ RIGHT_PANEL_NARROW_QUERY) seeds the same open
 # panel as `panel-open` — the capture proves the canonical `Sheet`
 # overlay branch, not the docked column.
@@ -615,6 +633,8 @@ SCENARIOS_ALL=(
   "split-right"
   "zoomed"
   "overflow"
+  "sidebar-overflow"
+  "tab-overflow"
   "narrow"
   "multi-machine"
   "pane-menu"
