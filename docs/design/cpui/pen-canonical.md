@@ -454,6 +454,20 @@ evidence.
    inactive-state confusion, missing controls or any other region's
    material FAIL. Where a compatible environment renders the colored
    state, literal Pen RGB evidence is still accepted and preferred.
+7. **Accepted product-side divergence (#1524, ADR-0042 amendment)**:
+   where the product intentionally renders chrome the Pen frame does
+   not specify — e.g. tab-bar `+`/`Hide panel`/chip close controls
+   whose removal would regress functionality (#1511) — the scenario
+   region declares `acceptedDivergence` with the tracking `issue`,
+   the exact product-side `elements` and the `axes` the allowance
+   covers. An evidence item relying on it sets `divergenceMatch:
+   true`, must be pen-basis `match`, and requires `independentReview`
+   — automation cannot self-certify. The allowance covers only the
+   named elements on the declared axes; every other geometry/token/
+   structure judgment and any literal mismatch still applies. A
+   literal Pen match on the same axis remains valid without the
+   claim, and Pen canonical absorption of the chrome is tracked as a
+   next-release improvement, not part of the allowance.
 
 ## 11. Open items
 

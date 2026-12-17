@@ -24,7 +24,11 @@
  *                `osControl` proof that the OS-painted standard window
  *                control hue equals the platform's own control under
  *                identical OS build/appearance/active state — never a
- *                substitute for literal Pen RGB anywhere else.
+ *                substitute for literal Pen RGB anywhere else. A region
+ *                may also declare `acceptedDivergence` (#1524): on the
+ *                listed axes a match may rest on named product-side
+ *                elements the Pen frame does not specify, claimed via
+ *                `divergenceMatch` evidence that is never self-certified.
  *
  * The CLI checks the reviewed scenario and actual image bytes before
  * classifying evidence for the committed Pen exports.
@@ -92,6 +96,23 @@ export interface OsControlProof {
   standardHue: [number, number, number];
 }
 
+/**
+ * Declares product-side elements a region intentionally renders beyond
+ * what the Pen frame specifies (#1511/#1524) — e.g. tab-bar actions the
+ * canonical has not yet absorbed. On the listed axes a "match" may then
+ * be claimed via `divergenceMatch` evidence backed by independent
+ * review. The declaration names the exact elements and the tracking
+ * issue; it never excuses a literal mismatch or unlisted axes.
+ */
+export interface AcceptedDivergence {
+  /** Tracking issue authorizing the divergence (e.g. `"#1511"`). */
+  issue: string;
+  /** Named product-side elements the Pen frame does not specify. */
+  elements: string[];
+  /** Axes where a divergence-backed match may be claimed. */
+  axes: Axis[];
+}
+
 export interface RegionSpec {
   name: string;
   basis: RegionBasis;
@@ -104,6 +125,8 @@ export interface RegionSpec {
   requiresReview?: boolean;
   /** OS-owned chrome hue allowance (#1494); see OsOwnedHue. */
   osOwnedHue?: OsOwnedHue;
+  /** Accepted product-side divergence (#1524); see AcceptedDivergence. */
+  acceptedDivergence?: AcceptedDivergence;
 }
 
 export interface RegionEvidence {
@@ -119,6 +142,8 @@ export interface RegionEvidence {
   osOwnedHueMatch?: boolean;
   /** Required proof whenever osOwnedHueMatch is claimed. */
   osControl?: OsControlProof;
+  /** True when this match relies on the region's acceptedDivergence (#1524). */
+  divergenceMatch?: boolean;
 }
 
 export interface PenBinding {
@@ -266,6 +291,20 @@ function validateInput(input: VerdictInput): string[] {
         errors.push(`region ${r.name}: osOwnedHue requires independent review`);
       }
     }
+    if (r.acceptedDivergence !== undefined) {
+      const div = r.acceptedDivergence;
+      if (typeof div.issue !== "string" || !div.issue) {
+        errors.push(`region ${r.name}: acceptedDivergence.issue missing`);
+      }
+      if (!Array.isArray(div.elements) || div.elements.length === 0 ||
+          !div.elements.every((el) => typeof el === "string" && el)) {
+        errors.push(`region ${r.name}: acceptedDivergence.elements must name at least one element`);
+      }
+      if (!Array.isArray(div.axes) || div.axes.length === 0 ||
+          !div.axes.every((a) => AXES.has(a))) {
+        errors.push(`region ${r.name}: acceptedDivergence axes must be a non-empty subset of ${[...AXES].join("/")}`);
+      }
+    }
   }
   if (!Array.isArray(evidence)) errors.push("evidence must be an array");
   for (const e of Array.isArray(evidence) ? evidence : []) {
@@ -309,6 +348,23 @@ function validateInput(input: VerdictInput): string[] {
     }
     if (e.osControl !== undefined && e.osOwnedHueMatch !== true) {
       errors.push(`evidence ${e.region}/${e.axis}: osControl proof requires osOwnedHueMatch`);
+    }
+    if (e.divergenceMatch !== undefined && typeof e.divergenceMatch !== "boolean") {
+      errors.push(`evidence ${e.region}/${e.axis}: divergenceMatch must be boolean`);
+    }
+    if (e.divergenceMatch === true) {
+      if (e.basis !== "pen") {
+        errors.push(`evidence ${e.region}/${e.axis}: divergence allowance must be pen-basis`);
+      }
+      if (e.result !== "match") {
+        errors.push(`evidence ${e.region}/${e.axis}: divergence allowance only justifies a match`);
+      }
+      if (e.independentReview !== true) {
+        errors.push(`evidence ${e.region}/${e.axis}: divergence allowance requires independent review`);
+      }
+      if (spec?.acceptedDivergence?.axes?.includes(e.axis) !== true) {
+        errors.push(`evidence ${e.region}/${e.axis}: region does not declare an acceptedDivergence allowance for this axis`);
+      }
     }
   }
   if (binding !== null && binding !== undefined) {

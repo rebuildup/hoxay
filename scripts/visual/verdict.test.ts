@@ -353,6 +353,83 @@ describe("classifyVerdict", () => {
       expect(classifyVerdict(i).verdict).toBe("invalid-spec");
     }
   });
+
+  // #1524: accepted product-side divergence — declared elements only,
+  // review-gated, never a substitute for a literal mismatch.
+  function divergenceInput(): VerdictInput {
+    const i = input();
+    i.regions.push({
+      name: "tab-strip", basis: "pen-node", penNode: "oYxBP",
+      axes: ["structure"], requiresReview: true,
+      acceptedDivergence: {
+        issue: "#1511",
+        elements: ["tab-add-button", "hide-panel-button", "chip-close"],
+        axes: ["structure"],
+      },
+    });
+    i.evidence.push({
+      region: "tab-strip", axis: "structure", method: "ax-tree+review",
+      basis: "pen", result: "match", independentReview: true,
+      divergenceMatch: true,
+    });
+    return i;
+  }
+
+  test("accepts a divergence-backed match on a declared region and axis", () => {
+    expect(classifyVerdict(divergenceInput()).verdict).toBe("accept");
+  });
+
+  test("literal Pen match on the same axis still accepts without the allowance", () => {
+    const i = divergenceInput();
+    const e = i.evidence.find((item) => item.region === "tab-strip")!;
+    delete e.divergenceMatch;
+    expect(classifyVerdict(i).verdict).toBe("accept");
+  });
+
+  test("divergenceMatch requires independent review, pen basis and a match", () => {
+    for (const mutate of [
+      (e: VerdictInput["evidence"][number]) => { e.independentReview = false; },
+      (e: VerdictInput["evidence"][number]) => { e.result = "mismatch"; },
+      (e: VerdictInput["evidence"][number]) => { e.basis = "electron"; },
+    ]) {
+      const i = divergenceInput();
+      mutate(i.evidence.find((item) => item.region === "tab-strip")!);
+      expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+    }
+  });
+
+  test("divergenceMatch is rejected where the region declares no allowance", () => {
+    const i = divergenceInput();
+    i.regions.find((r) => r.name === "tab-strip")!.acceptedDivergence = undefined;
+    expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+
+    const j = divergenceInput();
+    j.regions.find((r) => r.name === "tab-strip")!.acceptedDivergence!.axes = ["geometry"];
+    expect(classifyVerdict(j).verdict).toBe("invalid-spec");
+  });
+
+  test("acceptedDivergence declaration requires issue, elements and valid axes", () => {
+    for (const mutate of [
+      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.issue = ""; },
+      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.elements = []; },
+      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.axes = []; },
+    ]) {
+      const i = divergenceInput();
+      mutate(i.regions.find((r) => r.name === "tab-strip")!.acceptedDivergence!);
+      expect(classifyVerdict(i).verdict).toBe("invalid-spec");
+    }
+  });
+
+  test("a literal mismatch on the same axis still rejects ahead of the allowance", () => {
+    const i = divergenceInput();
+    i.evidence.push({
+      region: "tab-strip", axis: "structure", method: "ax-tree",
+      basis: "pen", result: "mismatch", detail: "tab order diverges",
+    });
+    const { verdict, reasons } = classifyVerdict(i);
+    expect(verdict).toBe("reject-mismatch");
+    expect(reasons.join(" ")).toContain("tab-strip/structure");
+  });
 });
 
 // These are artifact-binding tests. The sample bytes carry no product verdict.
