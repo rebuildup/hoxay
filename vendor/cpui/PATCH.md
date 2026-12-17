@@ -677,3 +677,15 @@ unaffected. Pairing: `cpui-render`'s `Frame::damage` exposes the
 active pass rectangle to paint callbacks, which is how consumers skip
 off-band work.
 
+
+Thirty-seventh addition — surface appear/disappear fade
+(`Ui::fade`, `src/ui/mod.rs`, hoxay #1552): `Ui::fade(key, on)` wraps
+`Context::fade` as a `Ui`-level helper that eases a value toward 1
+while `on` and back toward 0 over the theme's motion duration, and
+keeps no retained state while the value rests at 0. It is the appear
+transition for surfaces that mount only while open (menus, palettes,
+dialogs): the first frame `on` turns true the value starts at 0, so
+the overlay fades in from transparent instead of appearing at full
+strength, and `theme.motion = 0` (reduce-motion, #1549) snaps straight
+to 1. Consumers compose it with `Style::opacity` and an optional
+offset rise.
