@@ -1334,10 +1334,11 @@ fn folder_context_menu(
     } else {
         (DeviceMenuAction::Connect, "Connect", Icon::Plug)
     };
+    let open_t = ui.fade("device-menu", true);
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), &menu.trigger, |ui| {
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), &menu.trigger, |ui| {
         let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, connection_enabled, false);
         let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
         let items = [
@@ -1562,12 +1563,13 @@ impl SidebarView {
             return false;
         };
         let tokens = self.cx.tokens;
+        let open_t = ui.fade("workspace-menu", true);
         ui.overlay(cpui::Place::Fill).children(|ui| {
             ui.column().w_fill().h_fill().children_with_response(|_| {});
         });
         let popup = ui.context_menu_content(
             menu.place,
-            context_menu_style(tokens),
+            context_menu_style(tokens).opacity(open_t),
             &menu.trigger,
             |ui| {
                 let mut selected = None;
@@ -2253,10 +2255,11 @@ fn agent_context_menu(
     let has_pane = !menu.pane.is_empty();
     let mid = menu.machine.clone();
     let pid = menu.pane.clone();
+    let open_t = ui.fade("agent-menu", true);
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens), trigger, |ui| {
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), trigger, |ui| {
         let mut selected = None;
         if context_action(ui, tokens, "Focus", Icon::MousePointerClick, true, false)
             .0

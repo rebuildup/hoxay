@@ -548,6 +548,11 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
         return goto_overlay(ui, palette, targets);
     }
 
+    // Fade + rise on open (issue #1552), matching the vendor dialog
+    // reveal; reduce-motion snaps via theme.motion = 0. The scrim
+    // alpha scales with the same progress since `dialog_content`
+    // pins scrim opacity at 1.
+    let open_t = ui.fade("command-palette", true);
     let theme = ui.theme();
     let tokens = crate::tokens::tokens(theme.is_dark());
     let empty = palette.filtered(actions).is_empty();
@@ -564,13 +569,16 @@ pub(crate) fn palette_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, actio
     } else {
         glass.shadow(32.0, 12.0, tokens.overlay_shadow)
     };
+    let glass = glass
+        .opacity(open_t)
+        .offset(0.0, (1.0 - open_t) * 8.0);
 
     let shown = ui.dialog_content(
         PALETTE_DIALOG,
         "Command palette",
         cpui::Place::At((window_width - width) / 2.0, top),
         glass.w(width).h(height),
-        tokens.scrim,
+        tokens.scrim.alpha(tokens.scrim.a * open_t),
         |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
             let editor = palette_input(ui, tokens, &mut palette.query, "Type a command or search workspaces…");
@@ -641,6 +649,7 @@ fn palette_input(ui: &mut Ui<'_>, tokens: Tokens, query: &mut String, placeholde
 }
 
 fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTargets) -> bool {
+    let open_t = ui.fade("command-palette", true);
     let (window_width, window_height) = ui.window_size();
     let width = 576.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
     let height = 500.0_f32.min((window_height - 2.0 * cpui::FLOAT_GAP).max(0.0));
@@ -651,8 +660,8 @@ fn goto_overlay(ui: &mut Ui<'_>, palette: &mut PaletteState, targets: &GotoTarge
         "Go to",
         cpui::Place::At((window_width - width) / 2.0, 90.0_f32.min((window_height - height) / 2.0)),
         palette_surface(tokens, 12.0, false, dark).shadow(32.0, 12.0, tokens.overlay_shadow)
-            .w(width).h(height),
-        tokens.scrim,
+            .w(width).h(height).opacity(open_t).offset(0.0, (1.0 - open_t) * 8.0),
+        tokens.scrim.alpha(tokens.scrim.a * open_t),
         |ui| palette_content(ui, |ui| {
             let (composing, movement) = selection_input(ui);
             let editor = palette_input(ui, tokens, &mut palette.goto_query, GOTO_PLACEHOLDER);

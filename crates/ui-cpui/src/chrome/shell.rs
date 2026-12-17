@@ -1914,6 +1914,8 @@ fn pane_actions_menu(
     let t = cx.tokens;
     let menu_max_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
     let menu_w = menu_max_w(ui);
+    // Fade-in on open (issue #1552); reduce-motion snaps via theme.motion = 0.
+    let open_t = ui.fade("pane-actions-menu", true);
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
@@ -1936,7 +1938,8 @@ fn pane_actions_menu(
         cpui::Style::column()
             .rounded(8.0)
             .backdrop_blur(16.0)
-            .shadow(24.0, 8.0, t.overlay_shadow),
+            .shadow(24.0, 8.0, t.overlay_shadow)
+            .opacity(open_t),
     )
     .children(|ui| {
         // Canonical `DropdownMenuContent width="content"` — `w-max
@@ -2379,7 +2382,8 @@ fn tab_context_menu(
     };
     let selected = view.active_tab.and_then(|tab| tab.tab_id.as_deref()) == Some(menu.tab.as_str());
     let t = cx.tokens;
-    let style = context_menu_style(t);
+    let open_t = ui.fade("tab-context-menu", true);
+    let style = context_menu_style(t).opacity(open_t);
     // Outside presses dismiss the menu without reaching a pane.
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
@@ -2464,6 +2468,7 @@ fn pane_context_menu(
     use PaneMenuAction as Action;
 
     let t = tokens(ui.theme().is_dark());
+    let open_t = ui.fade("pane-context-menu", true);
     let zoom = if zoomed {
         (Action::Unzoom, "Unzoom", Icon::Minimize2)
     } else {
@@ -2472,7 +2477,7 @@ fn pane_context_menu(
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(t), &menu.trigger, |ui| {
+    let popup = ui.context_menu_content(menu.place, context_menu_style(t).opacity(open_t), &menu.trigger, |ui| {
         let mut selected = None;
         let items = [
             (Action::Focus, "Focus", Icon::MousePointerClick),
@@ -4442,6 +4447,7 @@ fn pane_frame(
         let needle = host.find_needle(&pane_key);
         let matches = host.find_matches(&pane_key);
         let find_key = pane_key.clone();
+        let open_t = ui.fade(format!("find-bar:{pane_key}"), true);
         ui.overlay(cpui::Place::At(bar_x, bar_y)).children(|ui| {
             let t = crate::tokens::tokens(ui.theme().is_dark());
             // `resp` identifies THIS bar's input — with several find
@@ -4455,6 +4461,7 @@ fn pane_frame(
                 .rounded(6.0)
                 .border(1.0, t.border)
                 .bg(t.popover)
+                .opacity(open_t)
                 .children(|ui| {
                     if let Some(needle) = needle.clone() {
                         let mut value = needle.borrow_mut();
@@ -5887,11 +5894,13 @@ fn panel_add_menu(
     let viewport_height = (window_height - 2.0 * (cpui::FLOAT_GAP + INSET)).max(0.0);
     let menu_height = (ROW_HEIGHT * (actions.len() + 1) as f32 + SEPARATOR_HEIGHT).min(viewport_height);
     let menu_width = 180.0_f32.min((window_width - 2.0 * cpui::FLOAT_GAP).max(0.0));
+    let open_t = ui.fade("panel-add-menu", true);
     let style = crate::components::overlay::centered_glass_surface(t, 8.0)
         .w(menu_width)
         .p(INSET)
         .backdrop_blur(16.0)
-        .shadow(32.0, 12.0, t.overlay_shadow);
+        .shadow(32.0, 12.0, t.overlay_shadow)
+        .opacity(open_t);
 
     let item = |ui: &mut Ui<'_>, label, glyph, enabled| {
         let (response, _) = ui.menu_item_content(
@@ -7831,6 +7840,15 @@ mod tests {
         let bounds = menu.bounds().unwrap();
         assert_eq!((bounds.x0 as f32, bounds.y0 as f32), pointer);
         assert_eq!(bounds.x1 - bounds.x0, 216.0);
+        // Settle the #1552 open fade: the pixel assertions below read
+        // the final-state panel, and real `Instant::now` deltas between
+        // test frames are ~0 — step virtual frame time instead.
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         let recorded = |app: &FixtureApp| {
             let overlays = &app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays;
             overlays.iter().find(|overlay| overlay.kind == CaptureOverlayKind::TabMenu).cloned()
@@ -8383,6 +8401,130 @@ mod tests {
         assert!(!menu_open(&context), "second ⋯ click toggles the menu closed");
         click(&mut context, &mut offscreen, &mut app);
         assert!(menu_open(&context), "third ⋯ click reopens the menu");
+    }
+
+    /// The ⋯ actions menu fades in over `theme.motion` on open
+    /// (issue #1552): the panel must paint at partial opacity on early
+    /// frames and reach full strength once the transition settles.
+    /// Before the fade the first painted frame was already final —
+    /// the same center pixel read identically at every step.
+    #[test]
+    fn pane_actions_menu_fades_in_on_open() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true, "label": "left" },
+                { "pane_id": "p2", "tab_id": "t1", "workspace_id": "w1", "label": "right" }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 0.5, "height": 1.0 } },
+                    { "pane_id": "p2",
+                      "rect": { "x": 0.5, "y": 0.0, "width": 0.5, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+
+        // Virtual frame time: real `Instant::now` deltas between pump
+        // frames are ~0, which would freeze every transition under test.
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        let bounds = || {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("Pane actions"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        let trigger = bounds().expect("⋯ trigger mounted on the focused pane");
+        let point = (
+            ((trigger.x0 + trigger.x1) / 2.0) as f32,
+            (trigger.y0 + 3.0) as f32,
+        );
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        });
+        // Four frames after the opening click — inside the ~0.12s
+        // motion window at 16ms/frame.
+        for _ in 0..4 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        fn menu_center(context: &cpui::Context) -> Option<(usize, usize)> {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Menu && node.label() == Some("Pane actions"))
+                        .then(|| node.bounds())
+                        .flatten()
+                        .map(|b| {
+                            (
+                                ((b.x0 + b.x1) / 2.0) as usize,
+                                ((b.y0 + b.y1) / 2.0) as usize,
+                            )
+                        })
+                })
+        }
+        fn pixel(offscreen: &cpui::Offscreen, x: usize, y: usize) -> (u8, u8, u8, u8) {
+            let snap = offscreen.snapshot();
+            let [a, r, g, b] = snap.pixels[y * snap.width as usize + x].to_be_bytes();
+            (a, r, g, b)
+        }
+        let (mx, my) = menu_center(&context).expect("menu open mid-fade");
+        let early = pixel(&offscreen, mx, my);
+
+        // ~0.24s more settles the 0.12s transition well past its end.
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        let (mx, my) = menu_center(&context).expect("menu still open after settle");
+        let late = pixel(&offscreen, mx, my);
+        assert_ne!(
+            early, late,
+            "menu panel must fade in: early={early:?} late={late:?}"
+        );
     }
 
     /// Thumb-press + hold must arm `ScrollDrag` once. Two defects lived

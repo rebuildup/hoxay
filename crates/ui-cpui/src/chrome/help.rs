@@ -119,6 +119,9 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) -> bool {
     if !ui.is_dialog_open(DIALOG) {
         ui.open_dialog(DIALOG);
     }
+    // Fade + rise on open (issue #1552), matching the vendor dialog
+    // reveal; reduce-motion snaps via theme.motion = 0.
+    let open_t = ui.fade("keyboard-help", true);
     let theme = ui.theme();
     let groups = help.groups();
     let total: usize = groups.iter().map(|(_, items)| items.len()).sum();
@@ -126,9 +129,10 @@ pub fn help_overlay(ui: &mut Ui<'_>, help: &mut HelpState) -> bool {
     let row_h = 33.0_f32;
     let list_h = (total as f32 * row_h).clamp(40.0, 320.0);
     let style = cpui::Style::column().w(560.0).rounded(10.0)
-        .border(1.0, theme.border).bg(theme.surface).shadow(12.0, 2.0, theme.shadow);
+        .border(1.0, theme.border).bg(theme.surface).shadow(12.0, 2.0, theme.shadow)
+        .opacity(open_t).offset(0.0, (1.0 - open_t) * 8.0);
     let shown = ui.dialog_content(DIALOG, "Keyboard shortcuts", cpui::Place::Center,
-        style, cpui::Color::hex(0x000000).alpha(0.45), |ui| {
+        style, cpui::Color::hex(0x000000).alpha(0.45 * open_t), |ui| {
             ui.column().w_fill().children(|ui| {
             // Query row — a real `ui.text_input` editor (IME,
             // selection, paste, focus and viewport come from the

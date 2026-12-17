@@ -1019,6 +1019,30 @@ impl<'a> Ui<'a> {
         self.ctx.animate(id, 0, target)
     }
 
+    /// Eases toward 1 while `on` and back to 0 over the theme's motion,
+    /// keeping nothing for a value at rest at 0 — the appear transition
+    /// for surfaces that mount only while open, like menus and palettes.
+    /// The first frame `on` turns true the value starts at 0, so a
+    /// freshly mounted overlay fades in instead of appearing at full
+    /// strength; `theme.motion = 0` (reduce-motion) snaps straight to 1.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # let mut open = false;
+    /// # cpui::doctest::show(move |ui| {
+    /// if ui.button("Tools").ghost().response().clicked() {
+    ///     open = true;
+    /// }
+    /// let t = ui.fade("tools-menu", open);
+    /// ui.text(format!("menu opacity {t:.2}"));
+    /// # });
+    /// ```
+    pub fn fade(&mut self, key: impl Hash, on: bool) -> f32 {
+        let id = self.parent.with(("fade", key));
+        self.ctx.fade(id, 0, on, 1.0)
+    }
+
     /// Returns a copy of the state under `key`, created with `init` the first time.
     ///
     /// Kept while declared each frame. Keys are scoped to the container. See [`Ui::local_mut`].

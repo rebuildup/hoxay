@@ -1436,8 +1436,25 @@ mod tests {
         let open = |cx: &mut Context| {
             cx.inject_input(|input| input.shortcuts.push(Shortcut::command('k')));
         };
+        // Settle the #1552 open fade before reading geometry/pixels:
+        // real `Instant::now` deltas between test frames are ~0, so
+        // step virtual frame time at a 60 Hz cadence instead.
+        fn settle(
+            now: &std::cell::Cell<std::time::Instant>,
+            cx: &mut Context,
+            window: &mut Offscreen,
+            app: &mut ProductApp,
+        ) {
+            for _ in 0..12 {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                cx.inject_input(|input| input.time = Some(now.get()));
+                cx.frame(window, app);
+            }
+        }
+        let now = std::cell::Cell::new(std::time::Instant::now());
         open(&mut cx);
         cx.frame(&mut window, &mut app);
+        settle(&now, &mut cx, &mut window, &mut app);
         capture_palette_evidence(&window, "default", dark, scale);
         let default = bounds(&cx).expect("palette opened from the product shortcut");
         assert_eq!(
@@ -1478,6 +1495,7 @@ mod tests {
         assert!(bounds(&cx).is_none());
         open(&mut cx);
         cx.frame(&mut window, &mut app);
+        settle(&now, &mut cx, &mut window, &mut app);
         assert_eq!(bounds(&cx), Some(default));
         cx.inject_input(|input| input.text.push_str("settings"));
         cx.frame(&mut window, &mut app);
