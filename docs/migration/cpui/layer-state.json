@@ -73242,6 +73242,456 @@
           "review": "independent review subagent 2991afc8 (2026-12-17): all 26 REVIEW records classified canonical-layout/L1b; svg byte-identity spot-verified (devin/cline/kimi/omp); diff sanity-checked against issue #1539's six defects; note omp.svg carries hardcoded brand fills (canonical-faithful, visual-check at deploy)"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "c10e475fd03cf6cd2a4a9c0153b1af6c143f4b9c",
+      "hunkSha256": "5bebe7254cc507112465b822316a95546ad4e38188cc0e9e14792d0fc43b31d1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "c10e475fd03cf6cd2a4a9c0153b1af6c143f4b9c",
+      "hunkSha256": "57d98969ba1295f8336fe9e378c0d6172e90ecaca1b2e1870de7684591615b90",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "c10e475fd03cf6cd2a4a9c0153b1af6c143f4b9c",
+      "hunkSha256": "bac02fb7bf331c2aa7e579dfeed031f309864d380795853c1ebc2c7225d20e72",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "c10e475fd03cf6cd2a4a9c0153b1af6c143f4b9c",
+      "hunkSha256": "d4ffd72da62d0b057579af4072dcbbc837d96cebe74ce1987d13a57b80276138",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "dab6cd970a3fc9b1a085b67f896b6073c703acacde162a41114b1319efbbae51",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "8ee09ec072202b9b6bd36d39b4fffd1a38fb7ca0315e5f6e0c430bc1bead1c97",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "939fad0c61240872f1c93e9f33df2b27b475d40112bde0cabd4d8b3b252d498b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "e52b067f9a1d61c632de908c8483a296a25a52ef3b32e5477e4be3ad01c764f5",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "301856f8f8ba65d27e8df69322a976ce40f682ad3427282bcd0992b72bd0a47c",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "cf42c04b406bccdf9b3331740489d8b4a1eec71e0c2852fe15c396900a00009b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/bridge.rs",
+      "baseBlob": "92a21b2b95e654f875166a27f330f901747eeadd",
+      "hunkSha256": "ca733363ae1365dd72a32f6d3553266925217c577f60cb8028dbbf9613239e40",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/parity/herdr.md",
+          "sha256": "00110e2067de69d56bc2ce1a2166f6f47c1d9ea9007939335ceafa6bf0aac36b"
+        }
+      ],
+      "reason": "Bridge host plumbing for the CPUI shell (foundation, not surface work) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+        "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+        "pr": 1547,
+        "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+      },
+      "uses": [
+        {
+          "base": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "head": "dcaba580ef486fecd65528b5502ed028c9240782",
+          "mergeBase": "442698318979c6c6fef6d09f439d6ca239188cc7",
+          "pr": 1547,
+          "review": "independent scope review d022af69 2026-12-17 (PR #1547 / issue #1546): shell.rs 4 REVIEW hunks -> input().time throttle + canvas-response/press-edge arm = L1b, FixtureApp::paint + cfg(test) regression test = foundation; bridge.rs 7 foundation rows verified test-only (wire_log None on live bridges); canonical paths verified; diff matches issue, no unrelated changes; APPROVE"
+        }
+      ]
     }
   ],
   "quarantine": {
