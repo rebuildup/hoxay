@@ -1,0 +1,307 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "kFTd7",
+   "exportSha256": "8645b93804dd79213f3265d861cfd6596ed66882281ade116db92358c822fc4c",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "4718c119922e05dcb1106c4844e78f8b3203d648",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "multi-machine-offline",
+  "present": true,
+  "captureSha256": "a996b38245c63ff986d164f1facd7719c6c767f21df4959dfe1f45ca3c61b485"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar right edge pen x=295-296 / product x=296-297 (<=1px), content bottom y=891 both",
+   "basis": "pen",
+   "result": "match",
+   "detail": "max deviation 1px"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: bg probes (150,500)(30,300)(150,550) deltas <=4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): Local rows, Lab folder, collapsed Ubuntu (WSL) match; Lab offline marker styling consistent",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y=0-60 both, capsule slot reserved",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg #000 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): traffic-light slot, hoxay wordmark, sidebar toggle present in both",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "search-row",
+   "axis": "geometry",
+   "method": "edge-measure: row band y=60-100 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "search-row",
+   "axis": "token",
+   "method": "pixel-sample: search field bg within delta <=4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list band y=100-676 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "row census: product renders Local(4 rows), Lab folder with two retained child rows, collapsed Ubuntu; Pen renders the same machine folders — divergence is scoped to the Lab children (see lab-row-* regions)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "folder-level structure matches; child-row divergence recorded under lab-row-herdr/lab-row-winbuild"
+  },
+  {
+   "region": "machine-lab-offline",
+   "axis": "geometry",
+   "method": "row-band measure: Lab folder row occupies the same list slot in both captures",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "machine-lab-offline",
+   "axis": "token",
+   "method": "pixel-sample: offline '~' marker and muted label colors consistent with Pen offline treatment",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "machine-lab-offline",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): Lab folder shows offline '~' marker; folder chrome (chevron, label, status) matches the Pen offline instance",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "lab-row-herdr",
+   "axis": "structure",
+   "method": "row census: product renders 'herdr' (selected) under Lab from the held snapshot; Pen kFTd7 renders NO child rows under the offline Lab folder",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "post-#1521 canonical product behavior keeps stale machines' held workspace rows (muted, no mutation affordances); Pen depicts an empty folder — adjudication in #1536 (Pen update vs accepted divergence)"
+  },
+  {
+   "region": "lab-row-herdr",
+   "axis": "component-state",
+   "method": "state check: row renders muted/'Unknown' workspace state per the stale-machine contract (enabled:false rows retained, #1521)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true,
+   "detail": "row's own muted state is correct; its presence at all is the pen-basis divergence recorded under structure"
+  },
+  {
+   "region": "lab-row-winbuild",
+   "axis": "structure",
+   "method": "row census: product renders 'win-build' under Lab from the held snapshot; Pen kFTd7 renders NO child rows under the offline Lab folder",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "same divergence class as lab-row-herdr (#1536)"
+  },
+  {
+   "region": "lab-row-winbuild",
+   "axis": "component-state",
+   "method": "state check: row renders muted/'Unknown' workspace state per the stale-machine contract",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "independent vision review (agent review run / agy Gemini): elevated dark card with border/shadow matches reference material",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): product shelves Attention(expanded) Done(collapsed) Working(collapsed) Idle(collapsed); pen: Done(collapsed) Working(expanded) Idle(collapsed) Settled(collapsed) — shelf set and expansion state differ; same fixture-semantics class as u67fpV census divergence; dock chrome itself matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true,
+   "detail": "shelf composition is live-session state, not a chrome contract violation; recorded for adjudication in #1536"
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "independent vision review (agent review run / agy Gemini): collapsed Done shelf row typography/icon cluster matches the Pen shelf spec",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "independent vision review (agent review run / agy Gemini): product Working row collapsed vs pen expanded with agent prompt row — live-state difference; row chrome matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "independent vision review (agent review run / agy Gemini): collapsed Idle row typography/icon cluster matches; census differs per dock finding",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "independent vision review (agent review run / agy Gemini): product has no Settled shelf in this session state (no settled agents); pen shows Settled(collapsed,1) — absence is live-state, not missing chrome",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top border y=851 both, band y=851-891 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg delta <=4/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y=0-60 both, label text extent pen x317-559 / product x318-558",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg #000 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): 'Lab / herdr' machine/workspace label matches; machine label retained per stale-canvas contract",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: strip band y=10-42 both, pill extent pen x423-671 / product x423-671",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: strip dominant bg #131313 both, header bg #000 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review (agent review run / agy Gemini): tab labels 'herdr','>_ build','>_ logs','+' match; active-tab leading glyph reads as terminal-family strokes in both — Gemini flagged a 'globe-like' glyph in pen vs '>>_' in product, but pixel-level inspection shows the same Icon::Terminal stroke family (agent status ring is the alternate glyph per tab_agent_glyph); recorded as minor for #1536",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas band x=296-1440 y=60-891 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "pixel census: canvas bg #000 both; stale content block centered in both",
+   "basis": "pen",
+   "result": "match",
+   "mask": "os-chrome"
+  },
+  {
+   "region": "canvas-state",
+   "axis": "geometry",
+   "method": "edge-measure on capture a996b382: title band x792-943 y427-440 (center x~867.5) vs pen x792-944 y461-473 (center x~868); description y451-483 (2 lines) vs pen y487-497 (1 line); action content x825-911 y508-521 vs pen y524-538 — block re-centers because the description wraps to two lines; pen export is 1440x924 vs product 1440x900 logical (~24px chrome offset)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "centers align in x; y-offset is explained by the extra wrapped line plus export-height difference"
+  },
+  {
+   "region": "canvas-state",
+   "axis": "token",
+   "method": "text comparison: Pen 'ssh: connect to host lab port 22: Operation timed out' (single line) vs product 'socket_error: ssh exited 255: ssh: connect to host 192.0.2.1 port 22: Operation timed out' (two lines) — product emits the real classified ssh failure including socket_error prefix and resolved target IP; pen-canonical.md records the fixture 'uses live menu state to reach this view without reusing the design's SSH error text'",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "environment-dependent error text; documented approximation class — adjudication candidate in #1536"
+  },
+  {
+   "region": "canvas-state",
+   "axis": "structure",
+   "method": "layout census: title+description+Reconnect column present in both, vertically centered; product description wraps to 2 lines vs pen 1, re-centering the block (title ~34px / action ~16px higher in image space); Reconnect action (outline sm, refresh-cw icon, label) matches JGeH2 spec and dispatches ensure_machine per contract",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true,
+   "detail": "composition correct; divergence is the description line-count consequence of the real error string"
+  }
+ ]
+}
