@@ -60,6 +60,9 @@ pub struct PanelChrome<'a> {
     pub dark: bool,
     pub max_w: f32,
     pub caption_visible: bool,
+    /// Fullscreen header reveal progress for the caption cluster
+    /// (issue #1567); unused when `caption_visible` is false.
+    pub caption_t: f32,
     /// Docked open/close transition progress (issue #1561): the column
     /// width eases 0→1 over the theme motion. The narrow Sheet passes
     /// 1.0 — its own `Ui::fade` already carries the motion.
@@ -958,6 +961,12 @@ impl ShellView {
         };
         self.fullscreen_header_revealed = fullscreen && sidebar_header_visible;
         let caption_visible = cfg!(windows) && sidebar_header_visible;
+        // Fullscreen header reveal eases in/out (issue #1567); outside
+        // fullscreen the target is always 1 so the transition never runs.
+        let header_t = ui.animate(
+            "fullscreen-header",
+            if sidebar_header_visible { 1.0 } else { 0.0 },
+        );
 
         // Overlay ownership snapshot (issue #1181): whether a menu,
         // dialog or sheet already owned the pointer when this frame
@@ -1047,7 +1056,7 @@ impl ShellView {
                             inbox,
                             sidebar_shown,
                             confirm_close_ws,
-                            sidebar_header_visible,
+                            header_t,
                             &mut sidebar_toggle_requested,
                             rendered.as_mut(),
                         );
@@ -1077,6 +1086,7 @@ impl ShellView {
                     narrow_panel,
                     panel_open_t,
                     caption_visible,
+                    header_t,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -1104,6 +1114,7 @@ impl ShellView {
                     narrow_panel,
                     panel_open_t,
                     caption_visible,
+                    header_t,
                     frame_area_w,
                     frame_area_h,
                     sidebar_block,
@@ -1552,6 +1563,9 @@ fn content_region(
     // flight; 0 when the panel is closed or in narrow Sheet mode.
     panel_open_t: f32,
     caption_visible: bool,
+    // Fullscreen header reveal transition progress (issue #1567) —
+    // fades the Windows caption buttons with the sidebar header.
+    header_t: f32,
     frame_area_w: f32,
     frame_area_h: f32,
     // Window x of the content column — the canvas content box (inside
@@ -1574,6 +1588,9 @@ fn content_region(
     // collapse/expand ease in flight — window-control grouping must
     // not pop while the column is still shrinking (#1561).
     let docked_panel = panel_open_t > 0.0;
+    // Caption controls share the fullscreen header reveal ease —
+    // `caption_visible` is the target state; `header_t` is its progress.
+    let caption_t = if caption_visible { header_t } else { 0.0 };
     // `w(row_w)` — the contract chrome math (`win_w - sidebar_block`)
     // already fixes this row's width. `w_fill` lets the engine size the
     // row to its content minimum instead: the canvas column's merged
@@ -1597,7 +1614,8 @@ fn content_region(
                     context_cards,
                     panel,
                     scope,
-                    caption_visible && !docked_panel,
+                    caption_t > 0.0 && !docked_panel,
+                    caption_t,
                     &trigger_rect_cell,
                 );
             }
@@ -1717,6 +1735,7 @@ fn content_region(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: false,
+                        caption_t: 1.0,
                         open_t: 1.0,
                     },
                     router,
@@ -1736,6 +1755,7 @@ fn content_region(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: caption_visible && docked_panel,
+                        caption_t,
                         open_t: panel_open_t,
                     },
                     router,
@@ -1783,6 +1803,7 @@ fn workspace_header(
     panel: &mut PanelState,
     scope: &str,
     caption_visible: bool,
+    caption_t: f32,
     trigger_rect_out: &std::cell::Cell<Option<cpui::Rect>>,
 ) {
     let theme = ui.theme();
@@ -1924,7 +1945,7 @@ fn workspace_header(
                 ui.row().w_fill().min_w(0.0);
             }
             if caption_visible {
-                caption_buttons(ui);
+                caption_buttons(ui, caption_t);
             }
         });
 }
@@ -3507,7 +3528,7 @@ fn tab_strip(
 }
 
 /// Pen wcOq9: Windows caption controls for the client-drawn titlebar.
-fn caption_buttons(ui: &mut Ui<'_>) {
+fn caption_buttons(ui: &mut Ui<'_>, opacity: f32) {
     let fullscreen = ui.is_fullscreen();
     let maximized = ui.is_maximized();
     let middle = if fullscreen || maximized {
@@ -3515,7 +3536,7 @@ fn caption_buttons(ui: &mut Ui<'_>) {
     } else {
         CaptionAction::Maximize
     };
-    ui.row().h(32.0).children(|ui| {
+    ui.row().h(32.0).opacity(opacity).children(|ui| {
         for action in [CaptionAction::Minimize, middle, CaptionAction::Close] {
             caption_button(ui, action, fullscreen);
         }
@@ -4952,6 +4973,7 @@ fn narrow_panel_sheet(
                         dark,
                         max_w: panel_max_w,
                         caption_visible: false,
+                        caption_t: 1.0,
                         open_t: 1.0,
                     },
                     router,
@@ -5009,6 +5031,7 @@ fn right_panel(
         dark,
         max_w,
         caption_visible,
+        caption_t,
         open_t,
     } = chrome;
     let state = panel.store.get(scope);
@@ -5686,7 +5709,7 @@ fn right_panel(
                                 }
                                 ui.tooltip(&hide, "Hide panel");
                                 if caption_visible {
-                                    caption_buttons(ui);
+                                    caption_buttons(ui, caption_t);
                                 }
                             });
                         ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
@@ -6558,7 +6581,7 @@ mod tests {
         struct CaptionApp;
         impl cpui::App for CaptionApp {
             fn ui(&mut self, ui: &mut Ui<'_>) {
-                caption_buttons(ui);
+                caption_buttons(ui, 1.0);
             }
         }
 
@@ -9081,6 +9104,97 @@ mod tests {
         assert!(
             chip_left(&context).is_none(),
             "settled closed panel unmounts the Machines chip"
+        );
+    }
+
+    /// Fullscreen sidebar-header reveal eases the `TOPBAR_H` body
+    /// offset through `ui.animate` (issue #1567): hovering the top
+    /// strip must pass the search field through intermediate y
+    /// positions instead of snapping. Before the animation the header
+    /// mounted/unmounted on the hover frame.
+    #[test]
+    fn fullscreen_header_reveal_animates_body_offset() {
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha" }],
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump =
+            |context: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut FixtureApp| {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                context.inject_input(|input| input.time = Some(now.get()));
+                context.frame(offscreen, app);
+            };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        let search_top = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.placeholder() == Some("Search"))
+                    .then(|| node.bounds())
+                    .flatten()
+                    .map(|b| b.y0)
+            })
+        };
+        let windowed_top = search_top(&context).expect("windowed search field");
+
+        context.set_window_fullscreen(true);
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        let hidden_top = search_top(&context).expect("fullscreen search field");
+        assert!(
+            (windowed_top - hidden_top - f64::from(crate::window_state::PRODUCT_TOPBAR_HEIGHT))
+                .abs()
+                < 1.0,
+            "hidden header must lift the search field by TOPBAR_H: {windowed_top} -> {hidden_top}"
+        );
+
+        let pump_hover =
+            |context: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut FixtureApp| {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                context.inject_input(|input| {
+                    input.time = Some(now.get());
+                    input.pointer = Some((20.0, 24.0));
+                });
+                context.frame(offscreen, app);
+            };
+        let mut saw_intermediate = false;
+        for _ in 0..12 {
+            pump_hover(&mut context, &mut offscreen, &mut app);
+            if let Some(y) = search_top(&context) {
+                if y > hidden_top + 1.0 && y < windowed_top - 1.0 {
+                    saw_intermediate = true;
+                }
+            }
+        }
+        assert!(
+            saw_intermediate,
+            "reveal must interpolate the search field's y, hidden={hidden_top} shown={windowed_top}"
+        );
+        for _ in 0..15 {
+            pump_hover(&mut context, &mut offscreen, &mut app);
+        }
+        let settled = search_top(&context).expect("revealed search field");
+        assert!(
+            (settled - windowed_top).abs() < 1.0,
+            "settled reveal restores the windowed offset: {settled} vs {windowed_top}"
         );
     }
 }

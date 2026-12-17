@@ -313,7 +313,7 @@ impl SidebarView {
         inbox: &InboxView,
         sidebar_width: f32,
         confirm_close_ws: bool,
-        header_visible: bool,
+        header_t: f32,
         toggle_requested: &mut bool,
         mut rendered: Option<&mut CaptureShell>,
     ) {
@@ -336,8 +336,18 @@ impl SidebarView {
                 );
             }
             ui.column().w_fill().h_fill().children(|ui| {
-                if header_visible {
-                    *toggle_requested = chrome_header(ui, router, self.cx.tokens);
+                if header_t > 0.0 {
+                    // The clip height eases the layout; the inner row's
+                    // upward offset slides the controls down into it
+                    // (issue #1567) — mount/unmount alone would snap.
+                    ui.column()
+                        .w_fill()
+                        .h(TOPBAR_H * header_t)
+                        .overflow_hidden()
+                        .children(|ui| {
+                            *toggle_requested =
+                                chrome_header(ui, router, self.cx.tokens, header_t);
+                        });
                 }
                 search_block(ui, self, bridge);
                 body(
@@ -350,7 +360,7 @@ impl SidebarView {
                     worktrees,
                     workspace_git,
                     inbox,
-                    if header_visible { TOPBAR_H } else { 0.0 },
+                    TOPBAR_H * header_t,
                     rendered.as_deref_mut(),
                 );
                 footer(ui, self, bridge, router);
@@ -480,6 +490,7 @@ fn chrome_header(
     ui: &mut Ui<'_>,
     router: &mut Router,
     tokens: crate::tokens::Tokens,
+    opacity: f32,
 ) -> bool {
     let mut toggle_requested = false;
     let fullscreen = ui.is_fullscreen();
@@ -492,6 +503,8 @@ fn chrome_header(
         .px(8.0)
         .items_center()
         .gap(6.0)
+        .opacity(opacity)
+        .offset(0.0, (opacity - 1.0) * TOPBAR_H)
         .when(!fullscreen, |row| row.window_drag())
         .children(|ui| {
             header_capsule(ui, router, tokens);
