@@ -313,6 +313,12 @@ pub struct BridgeHost {
     /// ledger the heartbeat/dump reads. `None` in tests that build a
     /// bare host.
     forensics: Option<Arc<Mutex<Forensics>>>,
+    /// Wire-bound JSON log for `isolated_for_test` rigs — hub-routed
+    /// sends (attach `pane.scroll`, session `rpc_result` errors, …)
+    /// bypass `send_client_frame`, so the recorder there never sees
+    /// them; this captures what the hub's `send` sink emits.
+    /// `None` on live bridges.
+    wire_log: Option<Arc<Mutex<Vec<Value>>>>,
     #[cfg(test)]
     observed_client_frames: Option<Rc<RefCell<Vec<ClientFrame>>>>,
     /// `bridge-status.json` writer (issue #1129) — the Electron
@@ -396,6 +402,7 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            wire_log: None,
             #[cfg(test)]
             observed_client_frames: None,
             status: BridgeStatus::detached(),
@@ -417,6 +424,16 @@ impl BridgeHost {
         let frames = Rc::new(RefCell::new(Vec::new()));
         self.observed_client_frames = Some(frames.clone());
         frames
+    }
+
+    /// Snapshot of the wire-bound frames `isolated_for_test` recorded —
+    /// `None` on live bridges. Hub-routed sends (attach `pane.scroll`,
+    /// session `rpc_result` refusals, …) land here as raw JSON.
+    #[doc(hidden)]
+    pub fn wire_log(&self) -> Option<Vec<Value>> {
+        self.wire_log
+            .as_ref()
+            .map(|log| log.lock().unwrap().clone())
     }
 
     #[cfg(all(test, unix))]
@@ -542,6 +559,7 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            wire_log: None,
             #[cfg(test)]
             observed_client_frames: None,
             status: BridgeStatus::start(),
@@ -979,7 +997,10 @@ impl BridgeHost {
     #[doc(hidden)]
     pub fn isolated_for_test() -> Self {
         let (_tx, frames) = sync_channel::<Value>(BRIDGE_FRAME_QUEUE_MAX);
-        let send: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|_| {});
+        let wire_log = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let log = Arc::clone(&wire_log);
+        let send: Arc<dyn Fn(Value) + Send + Sync> =
+            Arc::new(move |v| log.lock().unwrap().push(v));
         Self {
             hub: Arc::new(SessionHub::new(send, None)),
             frames,
@@ -999,6 +1020,7 @@ impl BridgeHost {
             rpc_results: VecDeque::new(),
             ready_marked: false,
             forensics: None,
+            wire_log: Some(wire_log),
             #[cfg(test)]
             observed_client_frames: None,
             status: BridgeStatus::detached(),
@@ -1040,6 +1062,23 @@ impl BridgeHost {
             .entry(machine.to_string())
             .or_default()
             .insert(pane_id.to_string(), reason.to_string());
+    }
+
+    /// Seed a pane's server-authoritative scroll position without a
+    /// wire frame — the view's test injection path (live hosts receive
+    /// `pane.scroll_changed` / snapshot seeds through
+    /// [`BridgeHost::handle_frame_value`]). Queues `ScrollChanged` like
+    /// a real event so already-mounted terminals pick it up.
+    #[doc(hidden)]
+    pub fn note_pane_scroll_for_test(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+        offset: i64,
+        max: i64,
+        viewport_rows: u32,
+    ) {
+        self.note_pane_scroll(machine, pane_id, offset, max, viewport_rows, true);
     }
 
     /// Apply one ServerFrame JSON value. Returns whether model state
