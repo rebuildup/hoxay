@@ -76371,6 +76371,176 @@
           "review": "independent-review:pr-1556@e4375f2db4a2bdd35f290ab77b1d767937c91f23"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "f6287bf43aebc323a991462706c408fd788c42b3",
+      "hunkSha256": "a8c2c76c8ad074f49b49ec286a4d0bb6bf495d085f9f76c5c1853fdccc2065d5",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Sidebar collapse/expand eases the column width via ui.animate(\"main-sidebar\") — sidebar_shown derives from animation progress (issue #1558 motion; #1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+        "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "pr": 1559,
+        "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+      },
+      "uses": [
+        {
+          "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+          "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "pr": 1559,
+          "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "f6287bf43aebc323a991462706c408fd788c42b3",
+      "hunkSha256": "f22d09ef25f76404149bd0e1db1559a5ed6d7fd254bbb6e10eca8df1d1d217cc",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Sidebar column stays mounted while collapse animates — mount condition *sidebar_open || sidebar_open_t > 0.0 (issue #1558 motion; #1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+        "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "pr": 1559,
+        "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+      },
+      "uses": [
+        {
+          "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+          "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "pr": 1559,
+          "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "f6287bf43aebc323a991462706c408fd788c42b3",
+      "hunkSha256": "2302495edb57cb981ab1d8f6cc72c408b3eb1f129d07c030c4905a018c4f3a7c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Test-only: sidebar_toggle_animates_column_width regression test for the #1558 sidebar width animation (foundation, not surface work)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+        "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+        "pr": 1559,
+        "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+      },
+      "uses": [
+        {
+          "base": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "head": "45d7c0beaf2d8976f163d959c354befcea2e771f",
+          "mergeBase": "6fba3ab5ac09874febffe44332f255fb037d3e61",
+          "pr": 1559,
+          "review": "independent-review:pr-1559@45d7c0beaf2d8976f163d959c354befcea2e771f"
+        }
+      ]
     }
   ],
   "quarantine": {
