@@ -123,7 +123,11 @@ impl ShellRig {
         let mut bridge = BridgeHost::isolated_for_test();
         seed_snapshot(&mut bridge);
         ShellRig {
-            ctx: Context::new(cpui_theme(true)),
+            ctx: Context::new({
+                let mut theme = cpui_theme(true);
+                theme.motion = 0.0;
+                theme
+            }),
             off,
             app: ShellApp {
                 shell: ShellView::new_for_test(),

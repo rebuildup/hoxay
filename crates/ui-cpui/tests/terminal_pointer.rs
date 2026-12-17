@@ -169,7 +169,11 @@ impl Rig {
         let fonts = cpui::FontSet::default();
         let off = Offscreen::with_fonts(WIN_W, WIN_H, 1.0, &fonts).expect("offscreen");
         Rig {
-            ctx: Context::new(cpui_theme(true)),
+            ctx: Context::new({
+                let mut theme = cpui_theme(true);
+                theme.motion = 0.0;
+                theme
+            }),
             off,
             app: PaneRig::new(),
         }

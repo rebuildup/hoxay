@@ -174,7 +174,11 @@ impl Rig {
         let fonts = ui_cpui::tokens::product_fonts();
         let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
         Rig {
-            ctx: Context::new(cpui_theme(true)),
+            ctx: Context::new({
+                let mut theme = cpui_theme(true);
+                theme.motion = 0.0;
+                theme
+            }),
             off,
             app: ProductApp::with_fonts(fonts.clone()),
             fonts,
