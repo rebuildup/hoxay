@@ -327,6 +327,46 @@ pub fn render_badge(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut
     });
 }
 
+/// `shared/agent-icons.json` `icon:"svg"` kinds → vendored monochrome
+/// marks (`agent_icons/`, copies of the canonical
+/// `src/components/agent/icons/` assets the Electron `SvgAssetIcon`
+/// renders). `rasterize_shell_mark` flattens each to the shell ink —
+/// the CPUI port of the canonical `currentColor` recolor.
+const SVG_MARKS: &[(&str, &[u8])] = &[
+    ("agy", include_bytes!("agent_icons/assistants/agy.svg")),
+    ("amp", include_bytes!("agent_icons/cli/amp.svg")),
+    ("cline", include_bytes!("agent_icons/assistants/cline.svg")),
+    ("copilot", include_bytes!("agent_icons/assistants/copilot.svg")),
+    ("devin", include_bytes!("agent_icons/assistants/devin.svg")),
+    ("droid", include_bytes!("agent_icons/cli/droid.svg")),
+    ("gemini", include_bytes!("agent_icons/assistants/gemini.svg")),
+    ("kilo", include_bytes!("agent_icons/cli/kilo.svg")),
+    ("kimi", include_bytes!("agent_icons/cli/kimi.svg")),
+    ("mastracode", include_bytes!("agent_icons/cli/mastracode.svg")),
+    ("omp", include_bytes!("agent_icons/cli/omp.svg")),
+    ("qodercli", include_bytes!("agent_icons/cli/qodercli.svg")),
+    ("qwen", include_bytes!("agent_icons/cli/qwen.svg")),
+];
+
+static SVG_MARK_DARK: [OnceLock<cpui::Bitmap>; SVG_MARKS.len()] =
+    [const { OnceLock::new() }; SVG_MARKS.len()];
+static SVG_MARK_LIGHT: [OnceLock<cpui::Bitmap>; SVG_MARKS.len()] =
+    [const { OnceLock::new() }; SVG_MARKS.len()];
+
+/// `(index, svg)` for a normalized `icon:"svg"` kind.
+fn svg_mark(kind: &str) -> Option<(usize, &'static [u8])> {
+    SVG_MARKS
+        .iter()
+        .enumerate()
+        .find(|(_, (k, _))| *k == kind)
+        .map(|(i, (_, bytes))| (i, *bytes))
+}
+
+#[cfg(test)]
+pub(crate) fn svg_mark_for_test(kind: &str) -> Option<(usize, &'static [u8])> {
+    svg_mark(&normalize_kind(kind))
+}
+
 /// Pen's agent mark for compact shell rows and shelf summaries.
 pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str, size: f32) {
     const CLAUDE: &[u8] =
@@ -339,7 +379,8 @@ pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str, size: f32) {
 
     let dark = ui.theme().is_dark();
     let t = crate::tokens::tokens(dark);
-    match normalize_kind(kind).as_str() {
+    let kind = normalize_kind(kind);
+    match kind.as_str() {
         "claude" => ui.decorative_image(
             CLAUDE_MARK.get_or_init(|| rasterize_shell_mark(CLAUDE, t.agent_claude)),
             size,
@@ -354,8 +395,19 @@ pub(crate) fn shell_agent_mark(ui: &mut Ui<'_>, kind: &str, size: f32) {
             );
         }
         _ => {
-            let (strokes, width) = Icon::Bot.strokes();
-            ui.stroke_icon(strokes, width, size, t.sidebar_muted_foreground);
+            if let Some((index, svg)) = svg_mark(&kind) {
+                let cells = if dark { &SVG_MARK_DARK } else { &SVG_MARK_LIGHT };
+                ui.decorative_image(
+                    cells[index].get_or_init(|| {
+                        rasterize_shell_mark(svg, t.sidebar_muted_foreground)
+                    }),
+                    size,
+                    size,
+                );
+            } else {
+                let (strokes, width) = Icon::Bot.strokes();
+                ui.stroke_icon(strokes, width, size, t.sidebar_muted_foreground);
+            }
         }
     }
 }

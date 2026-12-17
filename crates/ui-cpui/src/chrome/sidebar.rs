@@ -483,10 +483,9 @@ fn chrome_header(
 ) -> bool {
     let mut toggle_requested = false;
     let fullscreen = ui.is_fullscreen();
-    #[cfg(target_os = "macos")]
-    if fullscreen {
-        ui.show_fullscreen_window_buttons(16.0, 19.0, 20.0);
-    }
+    // Fullscreen keeps only the native titlebar traffic lights — the
+    // vendored `show_fullscreen_window_buttons` clone controls are not
+    // requested, so AppKit's system buttons are the single set.
     ui.row()
         .w_fill()
         .h(TOPBAR_H)
@@ -908,7 +907,17 @@ fn body(
                                                 ws_index,
                                                 rect,
                                             ));
-                                            if pressed && !searching && !machine_stale_row {
+                                            // Arm on the press edge only:
+                                            // `pressed()` stays true for
+                                            // the whole hold, so gating on
+                                            // it alone would re-arm every
+                                            // frame and reset `start_y`.
+                                            if pressed
+                                                && ui.input().pressed
+                                                && view.ws_drag.is_none()
+                                                && !searching
+                                                && !machine_stale_row
+                                            {
                                                 if let Some((_, y)) = ui.input().pointer {
                                                     view.ws_drag = Some(WsDragState {
                                                         machine: row_machine.clone(),
@@ -978,7 +987,14 @@ fn body(
                                         ws_index,
                                         rect,
                                     ));
-                                    if pressed && !searching && !machine_stale_row {
+                                    // Arm on the press edge only —
+                                    // see the grouped arm above.
+                                    if pressed
+                                        && ui.input().pressed
+                                        && view.ws_drag.is_none()
+                                        && !searching
+                                        && !machine_stale_row
+                                    {
                                         if let Some((_, y)) = ui.input().pointer {
                                             view.ws_drag = Some(WsDragState {
                                                 machine: row_machine.clone(),
@@ -1675,12 +1691,18 @@ fn agent_model<'a>(
         }
     }
 
-    let route_agent_key = active.and_then(|(am, _)| {
+    // `routeAgentKey` — the agent whose pane is the routed workspace's
+    // `view.focusedPane` (canonical `deriveWorkspace`, not the
+    // snapshot-global `focused_pane_id` which can name another
+    // workspace's pane).
+    let route_agent_key = active.and_then(|(am, ws)| {
         let snap = bridge.snapshots.get(am)?;
-        let pane_id = snap.focused_pane_id.clone()?;
+        let pane_id = state_projections::derive_workspace(Some(snap), Some(ws))
+            .focused_pane
+            .and_then(|p| p.pane_id.as_deref())?;
         entries
             .iter()
-            .find(|e| mid(e.machine) == am && e.agent.pane_id.as_deref() == Some(pane_id.as_str()))
+            .find(|e| mid(e.machine) == am && e.agent.pane_id.as_deref() == Some(pane_id))
             .map(agent_shelf_entry_key)
     });
 
@@ -1963,6 +1985,13 @@ fn shelf(
     });
 }
 
+/// Selected-pill identity for an agent shelf row — true only for the
+/// route-selected agent (`routeAgentKey`), never for the other
+/// per-workspace `agent.focused` rows.
+fn agent_row_selected(model: &AgentModel<'_>, entry: &AgentListEntry<'_>) -> bool {
+    model.route_agent_key.as_deref() == Some(agent_shelf_entry_key(entry).as_str())
+}
+
 /// Pen WSxli: workspace, available prompt or work text, and an agent mark.
 #[allow(clippy::too_many_arguments)]
 fn agent_row(
@@ -1979,7 +2008,10 @@ fn agent_row(
     let m = mid(entry.machine).to_string();
     let pane_id = agent.pane_id.clone().unwrap_or_default();
     let ws_id = agent.workspace_id.clone().unwrap_or_default();
-    let focused = agent.focused.unwrap_or(false);
+    // `agent.focused` is per-workspace (every workspace's focused pane
+    // reports it), so it would light one selected pill per workspace;
+    // the selected style follows the route-selected `routeAgentKey`.
+    let selected = agent_row_selected(model, entry);
     let display = agent_display_name(agent);
     let work = agent_work_target(agent, entry.pane);
     let title = work.clone().unwrap_or_else(|| display.clone());
@@ -2048,7 +2080,7 @@ fn agent_row(
     }
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
-            .style(if focused {
+            .style(if selected {
                 Raised::ListRow.surface(cpui::Style::row(), t)
             } else {
                 cpui::Style::row().border(1.0, t.bg_clear)
@@ -2060,7 +2092,7 @@ fn agent_row(
             .items_center()
             .gap(6.0)
             .rounded(12.0)
-            .when(!focused, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .when(!selected, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
             .children_with_response(|ui| {
                 ui.row().max_w(88.0).overflow_hidden().children(|ui| {
                     ui.text(workspace_text)
@@ -2072,7 +2104,7 @@ fn agent_row(
                 if let Some(detail) = detail {
                     ui.text(detail)
                         .w_fill()
-                        .fade_out(0.58, 0.77)
+                        .truncate()
                         .text_size(12.0)
                         .line_height(16.0)
                         .text_color(t.sidebar_muted_foreground);
@@ -2513,5 +2545,95 @@ fn confirm_close_dialog(
             "workspace.close",
             json!({"workspace_id": ws_id}),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two workspaces whose focused agent panes both report
+    /// `agent.focused`; the snapshot-global `focused_pane_id` names w2's
+    /// pane while the route selects w1. `routeAgentKey` must follow the
+    /// routed workspace's `deriveWorkspace().focused_pane`, and only
+    /// that row may wear the selected pill.
+    #[test]
+    fn route_agent_key_and_selected_row_follow_the_routed_workspace() {
+        let snapshot: protocol_codec::SessionSnapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w2",
+            "focused_pane_id": "p2",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "label": "alpha" },
+                { "workspace_id": "w2", "active_tab_id": "t2", "focused": true, "label": "beta" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true },
+                { "pane_id": "p2", "tab_id": "t2", "workspace_id": "w2", "focused": true }
+            ],
+            "layouts": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused_pane_id": "p1" },
+                { "workspace_id": "w2", "tab_id": "t2", "focused_pane_id": "p2" }
+            ],
+            "agents": [
+                { "agent": "claude", "pane_id": "p1", "workspace_id": "w1", "tab_id": "t1",
+                  "agent_status": "working", "focused": true },
+                { "agent": "codex", "pane_id": "p2", "workspace_id": "w2", "tab_id": "t2",
+                  "agent_status": "working", "focused": true }
+            ]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge
+            .snapshots
+            .insert(crate::bridge_host::LOCAL_MACHINE.to_string(), snapshot);
+        let machines = bridge.machines.clone();
+        let worktrees = WorktreeIndex::new();
+        let inbox = InboxView::new();
+
+        let model = agent_model(
+            &machines,
+            &bridge,
+            &worktrees,
+            Some((crate::bridge_host::LOCAL_MACHINE, "w1")),
+            &inbox,
+        );
+        // The snapshot-global focus names p2 (w2); the route picks p1.
+        assert_eq!(model.route_agent_key.as_deref(), Some("local:p1"));
+
+        let stale = HashSet::new();
+        let entries = collect_agent_entries(
+            &machines,
+            &bridge.snapshots,
+            &stale,
+            worktrees.index(),
+        );
+        assert_eq!(entries.len(), 2);
+        let selected: Vec<&AgentListEntry<'_>> = entries
+            .iter()
+            .filter(|entry| agent_row_selected(&model, entry))
+            .collect();
+        assert_eq!(selected.len(), 1, "exactly one route-selected row");
+        assert_eq!(selected[0].agent.pane_id.as_deref(), Some("p1"));
+    }
+
+    /// `icon:"svg"` kinds resolve their vendored monochrome mark;
+    /// unknown/generic kinds keep the Bot fallback.
+    #[test]
+    fn svg_family_marks_cover_the_manifest_kinds() {
+        for kind in [
+            "agy", "amp", "cline", "copilot", "devin", "droid", "gemini", "kilo", "kimi",
+            "mastracode", "omp", "qodercli", "qwen",
+        ] {
+            assert!(
+                crate::components::agent_status::svg_mark_for_test(kind).is_some(),
+                "{kind} must resolve a vendored svg mark"
+            );
+        }
+        assert!(crate::components::agent_status::svg_mark_for_test("hermes").is_none());
+        assert!(crate::components::agent_status::svg_mark_for_test("not-a-kind").is_none());
     }
 }

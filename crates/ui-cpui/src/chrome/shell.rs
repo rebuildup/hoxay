@@ -4296,10 +4296,11 @@ fn pane_frame(
     };
     let pane_key = TerminalHost::pane_key(machine, pane_id);
     let hovered = host.hovered_pane_frame.as_deref() == Some(pane_key.as_str());
-    let show_overflow = pane_view.focused
-        && (hovered
-            || cx.pane_menu.borrow().is_some()
-            || cx.capture_action.borrow().as_deref() == Some("pane-menu"));
+    // The ⋯ trigger mounts with the rest of the focused pane's header
+    // controls (always operable, not hover-gated): `pane_actions_menu`
+    // is focused-pane scoped, so unfocused panes keep no trigger and
+    // their header clicks still activate the pane first.
+    let show_overflow = pane_view.focused;
     host.ensure(bridge, machine, pane_id);
     let dead = host.is_dead(&pane_key);
     let dead_reason = host.dead_reason(&pane_key);
@@ -4633,8 +4634,10 @@ fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
     }
     ui.tooltip(&button, "Pane actions");
     if button.clicked() {
+        // Toggle: a trigger press while its menu is open closes it;
+        // off-trigger presses still light-dismiss via the overlay.
         let mut anchor = cx.pane_menu.borrow_mut();
-        *anchor = anchor.is_none().then(|| button.rect());
+        *anchor = if anchor.is_some() { None } else { Some(button.rect()) };
         ui.request_repaint();
     }
 
@@ -8153,4 +8156,212 @@ mod tests {
             menu.bounds.y + menu.bounds.h
         );
     }
+    /// Two workspaces on `local`; dragging the first row below the
+    /// second commits exactly one `workspace.move` and no row click
+    /// (`workspace.focus` / navigation) — the press-edge arm keeps
+    /// `drag.active` reachable and the release click suppressed.
+    #[test]
+    fn sidebar_workspace_drag_commits_move_without_row_click() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" },
+                { "workspace_id": "w2", "active_tab_id": "t2", "label": "beta" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true },
+                { "pane_id": "p2", "tab_id": "t2", "workspace_id": "w2" }
+            ],
+            "layouts": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused_pane_id": "p1" },
+                { "workspace_id": "w2", "tab_id": "t2", "focused_pane_id": "p2" }
+            ]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let commands = bridge.record_client_frames();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let row_bounds = |context: &cpui::Context, prefix: &str| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button
+                    && node.label().is_some_and(|l| l.starts_with(prefix)))
+                .then(|| node.bounds())
+                .flatten()
+            })
+        };
+        let a = row_bounds(&context, "alpha").expect("alpha workspace row");
+        let b = row_bounds(&context, "beta").expect("beta workspace row");
+        let start = ((a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0);
+        let (sx, sy) = (start.0 as f32, start.1 as f32);
+        let ey = b.y1 as f32 - 2.0;
+        // Press edge arms the drag; held frames past 4px activate it.
+        context.inject_input(|input| {
+            input.pointer = Some((sx, sy));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut offscreen, &mut app);
+        for k in 1..=6 {
+            let y = sy + (ey - sy) * k as f32 / 6.0;
+            context.inject_input(|input| {
+                input.pointer = Some((sx, y));
+                input.down = true;
+            });
+            context.frame(&mut offscreen, &mut app);
+        }
+        context.inject_input(|input| {
+            input.pointer = Some((sx, ey));
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let frames = commands.borrow();
+        let moves: Vec<&serde_json::Map<String, serde_json::Value>> = frames
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    method,
+                    params: Some(params),
+                    ..
+                } if method == "workspace.move" => Some(params),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(moves.len(), 1, "workspace.move must fire exactly once");
+        assert_eq!(moves[0].get("workspace_id").and_then(|v| v.as_str()), Some("w1"));
+        assert_eq!(moves[0].get("insert_index").and_then(|v| v.as_u64()), Some(2));
+        assert!(
+            !frames.iter().any(|frame| matches!(
+                frame,
+                ClientFrame::Rpc { method, .. }
+                    if method == "workspace.focus" || method == "workspace.create"
+            )),
+            "drag release must not fire a workspace row click"
+        );
+        assert!(
+            matches!(
+                app.router.route(),
+                ShellRoute::Workspace { workspace_id: None, .. }
+            ),
+            "drag release must not navigate"
+        );
+    }
+
+    /// The focused pane's ⋯ trigger is mounted without hover and toggles
+    /// the actions menu open → closed → open through real clicks.
+    #[test]
+    fn pane_overflow_trigger_toggles_the_actions_menu() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true, "label": "left" },
+                { "pane_id": "p2", "tab_id": "t1", "workspace_id": "w1", "label": "right" }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 0.5, "height": 1.0 } },
+                    { "pane_id": "p2",
+                      "rect": { "x": 0.5, "y": 0.0, "width": 0.5, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let menu_open = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().any(|(_, node)| {
+                node.role() == Role::Menu && node.label() == Some("Pane actions")
+            })
+        };
+        let trigger = || {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("Pane actions"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        // Always mounted on the focused pane — no hover required — and
+        // only once (the unfocused pane keeps no trigger).
+        let bounds = trigger().expect("⋯ trigger mounted on the focused pane");
+        assert!(trigger().is_some());
+        let count = context
+            .accessibility()
+            .nodes
+            .iter()
+            .filter(|(_, node)| {
+                node.role() == Role::Button && node.label() == Some("Pane actions")
+            })
+            .count();
+        assert_eq!(count, 1, "only the focused pane carries the ⋯ trigger");
+        // Click the top padding of the 20px button — the centered icon
+        // glyph is a hit-blocking leaf (same convention as the header
+        // icon buttons).
+        let point = ((bounds.x0 + bounds.x1) / 2.0, bounds.y0 + 3.0);
+        let click = |context: &mut cpui::Context,
+                     offscreen: &mut cpui::Offscreen,
+                     app: &mut FixtureApp| {
+            let point = (point.0 as f32, point.1 as f32);
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.pressed = true;
+                input.down = true;
+            });
+            context.frame(offscreen, app);
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.released = true;
+                input.down = false;
+            });
+            context.frame(offscreen, app);
+            context.frame(offscreen, app);
+        };
+        click(&mut context, &mut offscreen, &mut app);
+        assert!(menu_open(&context), "first ⋯ click opens the actions menu");
+        click(&mut context, &mut offscreen, &mut app);
+        assert!(!menu_open(&context), "second ⋯ click toggles the menu closed");
+        click(&mut context, &mut offscreen, &mut app);
+        assert!(menu_open(&context), "third ⋯ click reopens the menu");
+    }
+
 }

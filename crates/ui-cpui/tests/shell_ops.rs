@@ -1511,13 +1511,16 @@ fn focused_pane_overflow_opens_from_its_title_bar() {
         })
     };
     let pane = bounds(&rig, "shell pane").expect("focused terminal");
-    assert!(bounds(&rig, "Pane actions").is_none());
+    // The focused pane mounts its ⋯ trigger without a hover — unfocused
+    // panes keep none until hovered.
+    let idle_trigger = bounds(&rig, "Pane actions").expect("focused pane mounts pane actions");
+    assert!(idle_trigger.y1 <= pane.y0);
 
     rig.frame(Some(&|input| {
         input.pointer = Some((pane.x0 as f32 + 16.0, pane.y0 as f32 - 14.0));
     }));
     rig.pump(4);
-    let trigger = bounds(&rig, "Pane actions").expect("focused title hover shows pane actions");
+    let trigger = bounds(&rig, "Pane actions").expect("title hover keeps pane actions");
     assert!(trigger.y1 <= pane.y0);
     rig.click(
         (trigger.x0 + trigger.x1) as f32 / 2.0,
