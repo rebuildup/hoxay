@@ -108,7 +108,11 @@ impl Rig {
         fonts.mono = vec![cpui::FontSpec::Name("Menlo".into())];
         let off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &fonts).expect("offscreen");
         Rig {
-            ctx: Context::new(cpui_theme(true)),
+            ctx: Context::new({
+                let mut theme = cpui_theme(true);
+                theme.motion = 0.0;
+                theme
+            }),
             off,
             app: ProductApp::new(),
             frames: 0,
