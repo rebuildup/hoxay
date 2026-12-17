@@ -77281,6 +77281,126 @@
           "review": "independent-review:pr-1562@0bec36fdf3a629e3499db9914fd4a744d6a0e4bd"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/shell_ops.rs",
+      "baseBlob": "acf507fd8e8ee9a0062a93a157cd6b8834f27ae1",
+      "hunkSha256": "a1dedf4318d9703baa5af9e5c8fede7e8654ec412060ba39f6a21def27574a40",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+        "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "pr": 1565
+      },
+      "uses": [
+        {
+          "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+          "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "pr": 1565
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_live.rs",
+      "baseBlob": "66ae0bdb8728b81382a62ca95e33283035bf453a",
+      "hunkSha256": "e8d4dbe8af77f09463d179730f5c7463019b194bc55a33fe3ef65ec6f91acfaa",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+        "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "pr": 1565
+      },
+      "uses": [
+        {
+          "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+          "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "pr": 1565
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "1f27358714a4215d2d1e399d5fe3257413087c90",
+      "hunkSha256": "0d6c77595931b1f3703af4c2110433d25e3e6cc35a43cf4f3ccb8108a57ef426",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+        "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "pr": 1565
+      },
+      "uses": [
+        {
+          "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+          "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "pr": 1565
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_revival.rs",
+      "baseBlob": "fa56559b07a020f1478b5f35e4d0282d01ec615c",
+      "hunkSha256": "5656f07516cbba87452d789b760077fe5e2c77844c49ca81e79792124026da90",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+        "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+        "pr": 1565
+      },
+      "uses": [
+        {
+          "base": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "head": "1b6d4b653952657790cd3c7cb4086695a8c8e447",
+          "mergeBase": "3dc3de0d736c029b9cc67c8bbcb4eddc0965fc71",
+          "pr": 1565
+        }
+      ]
     }
   ],
   "quarantine": {
