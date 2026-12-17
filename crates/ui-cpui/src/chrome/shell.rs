@@ -3995,7 +3995,9 @@ fn pane_grid(
             if let Some(metrics) = host.scrollbar_metrics(&d.pane_key) {
                 if let Some(target) = metrics.offset_at(pos_frac, Some(f64::from(d.grab))) {
                     let target = target.round() as i64;
-                    let now = Instant::now();
+                    // Frame time when the platform stamps it — keeps the
+                    // 33ms cadence honest in tests that freeze `input.time`.
+                    let now = ui.input().time.unwrap_or_else(Instant::now);
                     let due = d
                         .last_sent
                         .map(|t| now.duration_since(t) >= Duration::from_millis(33))
@@ -4152,47 +4154,62 @@ fn pane_grid(
                 let thumb_top_px = (thumb_top * h as f64) as f32;
                 let thumb_h_px = ((thumb_len * h as f64) as f32).max(8.0);
                 let thumb_color = ui.theme().muted_foreground.alpha(0.55);
-                let ((), response) = ui
-                    .overlay(cpui::Place::Exact(sx, sy))
-                    .children_with_response(|ui| {
-                        ui.stack().w(SCROLLBAR_W).h(h).children(|ui| {
-                            ui.canvas(SCROLLBAR_W, h)
-                                .aria_role(Role::ScrollBar)
-                                .aria_label(format!("Scroll pane {pane_id}"))
-                                .paint(move |p| {
-                                    p.rounded(
-                                        cpui::Rect::new(
-                                            0.0,
-                                            thumb_top_px,
-                                            SCROLLBAR_W,
-                                            thumb_h_px,
-                                        ),
-                                        3.0,
-                                        thumb_color,
-                                    );
-                                });
-                        });
-                    });
-                if response.hovered() {
-                    ui.set_cursor(CursorIcon::ResizeVertical);
-                }
-                if response.pressed() {
-                    if let Some((_, py)) = ui.input().pointer {
-                        let pos_frac = ((py - sy) / h.max(1.0)) as f64;
-                        if let Some(grab) = metrics.grab_offset(pos_frac) {
-                            *scroll_drag = Some(ScrollDrag {
-                                pane_key: pane_key.clone(),
-                                track_top: sy,
-                                track_h: h,
-                                grab: grab as f32,
-                                last_sent: None,
-                                last_offset: None,
+                ui.overlay(cpui::Place::Exact(sx, sy)).children(|ui| {
+                    ui.stack().w(SCROLLBAR_W).h(h).children(|ui| {
+                        // The canvas — not the overlay container — is the
+                        // topmost widget under the pointer (declared last,
+                        // same rect), so hover/press state lives on its
+                        // response; the container's is always false.
+                        let hit = ui
+                            .canvas(SCROLLBAR_W, h)
+                            .aria_role(Role::ScrollBar)
+                            .aria_label(format!("Scroll pane {pane_id}"))
+                            .paint(move |p| {
+                                p.rounded(
+                                    cpui::Rect::new(
+                                        0.0,
+                                        thumb_top_px,
+                                        SCROLLBAR_W,
+                                        thumb_h_px,
+                                    ),
+                                    3.0,
+                                    thumb_color,
+                                );
                             });
-                        } else if let Some(target) = metrics.offset_at(pos_frac, None) {
-                            host.scrollbar_scroll_to(&pane_key, target.round() as i64);
+                        if hit.hovered() {
+                            ui.set_cursor(CursorIcon::ResizeVertical);
                         }
-                    }
-                }
+                        // Arm on the press edge only: `pressed()` stays
+                        // true for the whole hold (`ctx.active` is
+                        // level-held), so gating on it alone would
+                        // rebuild `ScrollDrag` every frame — resetting
+                        // `grab` to the live pointer and the 33ms /
+                        // `last_offset` throttle, which spammed
+                        // `pane.scroll` at frame rate.
+                        if hit.pressed() && ui.input().pressed {
+                            if let Some((_, py)) = ui.input().pointer {
+                                let pos_frac = ((py - sy) / h.max(1.0)) as f64;
+                                if let Some(grab) = metrics.grab_offset(pos_frac) {
+                                    *scroll_drag = Some(ScrollDrag {
+                                        pane_key: pane_key.clone(),
+                                        track_top: sy,
+                                        track_h: h,
+                                        grab: grab as f32,
+                                        last_sent: None,
+                                        last_offset: None,
+                                    });
+                                } else if let Some(target) =
+                                    metrics.offset_at(pos_frac, None)
+                                {
+                                    host.scrollbar_scroll_to(
+                                        &pane_key,
+                                        target.round() as i64,
+                                    );
+                                }
+                            }
+                        }
+                    });
+                });
             }
         });
     if let Some(shell) = rendered {
@@ -6440,6 +6457,10 @@ mod tests {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.shell.ui(ui, &mut self.bridge, &mut self.router, &mut self.terminal);
         }
+
+        fn paint(&mut self, tag: u32, frame: &mut cpui::Frame<'_>, rect: cpui::Rect) {
+            self.terminal.paint(tag, frame, rect);
+        }
     }
 
     fn capture_context_menu(
@@ -8362,6 +8383,134 @@ mod tests {
         assert!(!menu_open(&context), "second ⋯ click toggles the menu closed");
         click(&mut context, &mut offscreen, &mut app);
         assert!(menu_open(&context), "third ⋯ click reopens the menu");
+    }
+
+    /// Thumb-press + hold must arm `ScrollDrag` once. Two defects lived
+    /// here (issue #1546): the arm/hover read the *overlay container's*
+    /// response, but the inner canvas is the topmost widget under the
+    /// pointer so the container's `hovered`/`pressed` were always false
+    /// — the strip never responded at all; and `pressed()` is
+    /// level-held (`ctx.active`), so gating the arm on it alone rebuilt
+    /// the drag every frame — resetting `grab` and the 33ms /
+    /// `last_offset` throttle, emitting `pane.scroll` at frame rate.
+    /// The isolated hub has no session, so each attempted `pane.scroll`
+    /// returns an `rpc_result` refusal on the wire log — one entry per
+    /// send.
+    #[test]
+    fn pane_scrollbar_drag_arms_once_and_throttles_scroll_sends() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        // Mid-scrollback seed puts the thumb mid-track with travel room.
+        bridge.note_pane_scroll_for_test("local", "p1", 100, 200, 50);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        // Pump until the mount's cell grid is measured — scrollbar
+        // `viewport_rows` reads it, and thumb geometry needs rows > 0.
+        let pane_key = TerminalHost::pane_key("local", "p1");
+        for _ in 0..60 {
+            context.frame(&mut offscreen, &mut app);
+            if app
+                .terminal
+                .scrollbar_metrics(&pane_key)
+                .is_some_and(|m| m.viewport_rows > 0.0)
+            {
+                break;
+            }
+        }
+        context.frame(&mut offscreen, &mut app);
+
+        let strip = || {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::ScrollBar && node.label() == Some("Scroll pane p1"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        let bounds = strip().expect("pane scrollbar strip");
+        let metrics = app
+            .terminal
+            .scrollbar_metrics(&pane_key)
+            .expect("scrollbar metrics on the mounted pane");
+        let (thumb_top, thumb_len) = metrics.thumb().expect("scrollable thumb");
+        let press = (
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            (bounds.y0 + (thumb_top + thumb_len / 2.0) * (bounds.y1 - bounds.y0)) as f32,
+        );
+
+        // Press edge arms the drag; held frames drag the thumb upward
+        // (toward older scrollback) in 10 steps. `input.time` is frozen
+        // so the 33ms send throttle is deterministic — every frame
+        // shares one instant, so only the first eligible frame may send.
+        let frozen = std::time::Instant::now();
+        context.inject_input(|input| {
+            input.pointer = Some(press);
+            input.pressed = true;
+            input.down = true;
+            input.time = Some(frozen);
+        });
+        context.frame(&mut offscreen, &mut app);
+        for k in 1..=10 {
+            context.inject_input(|input| {
+                input.pointer = Some((press.0, press.1 - k as f32 * 4.0));
+                input.down = true;
+                input.time = Some(frozen);
+            });
+            context.frame(&mut offscreen, &mut app);
+        }
+        context.inject_input(|input| {
+            input.pointer = Some((press.0, press.1 - 40.0));
+            input.released = true;
+            input.down = false;
+            input.time = Some(frozen);
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let scroll_sends = app
+            .bridge
+            .wire_log()
+            .unwrap_or_default()
+            .iter()
+            .filter(|v| {
+                v.get("id")
+                    .and_then(|id| id.as_str())
+                    .is_some_and(|id| id.starts_with("ui-scroll-"))
+            })
+            .count();
+        assert_eq!(
+            scroll_sends, 1,
+            "frozen-time drag must send exactly one pane.scroll \
+             (re-arming every frame would send once per held frame)"
+        );
     }
 
 }
