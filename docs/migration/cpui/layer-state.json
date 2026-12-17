@@ -71524,6 +71524,75 @@
           "review": "independent review subagent cd64cf7b delta (2026-12-17): install after L1b admission on sidebar.rs hunks"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/host/terminal.rs",
+      "baseBlob": "a408cb963495809371805c125b80f7554bdd79c7",
+      "hunkSha256": "d25de04e6430784bf2c7bec3b2480a8d2932b1965831c78eb441ede6c86e654a",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        },
+        {
+          "path": "docs/design/cpui/window.md",
+          "sha256": "49a6d254ea08b1ceadb6438a43c74762a8a85bb259e9c83698eacfc8644f9eb8"
+        }
+      ],
+      "reason": "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1d",
+        "issue": 938
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "ef956e014176917b76046fa2723af341ef8a1709",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1542,
+        "review": "independent scope review ses-pr1542-terminal-selection-fix 2026-12-17: foundation/L1d hunks covered, no review rows, canonical plausible, admission installable, semantics match #1541 defect; install via separate scope-state PR"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "ef956e014176917b76046fa2723af341ef8a1709",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1542,
+          "review": "independent scope review ses-pr1542-terminal-selection-fix 2026-12-17: foundation/L1d hunks covered, no review rows, canonical plausible, admission installable, semantics match #1541 defect; install via separate scope-state PR"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/terminal_pointer.rs",
+      "baseBlob": "9adf4b49fffad82a89a246ebd70e2c7d2f2ff86f",
+      "hunkSha256": "2c7d653ac1984c521d5e9cf0706c5d176b39f023aea772c1364c1eacc28b8cc8",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "head": "ef956e014176917b76046fa2723af341ef8a1709",
+        "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+        "pr": 1542,
+        "review": "independent scope review ses-pr1542-terminal-selection-fix 2026-12-17: foundation/L1d hunks covered, no review rows, canonical plausible, admission installable, semantics match #1541 defect; install via separate scope-state PR"
+      },
+      "uses": [
+        {
+          "base": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "head": "ef956e014176917b76046fa2723af341ef8a1709",
+          "mergeBase": "4f9ffc140d6f5c2dd358016afd2a2cce4b39ce30",
+          "pr": 1542,
+          "review": "independent scope review ses-pr1542-terminal-selection-fix 2026-12-17: foundation/L1d hunks covered, no review rows, canonical plausible, admission installable, semantics match #1541 defect; install via separate scope-state PR"
+        }
+      ]
     }
   ],
   "quarantine": {
