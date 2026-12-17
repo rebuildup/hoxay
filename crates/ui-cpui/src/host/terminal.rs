@@ -1923,6 +1923,12 @@ impl TerminalHost {
             if m.capture || m.pointer_inside || m.attach.surface.drag_active() {
                 let _ = m.attach.surface.pointer_cancel();
             }
+            // Committed selection is view-side state too: the DOM/GPUI
+            // detach paths destroy it, so a hidden mount must not carry
+            // the highlight back when it becomes visible again (#1541).
+            if m.attach.surface.selection_range().is_some() {
+                let _ = m.attach.surface.clear_selection();
+            }
             m.capture = false;
             m.pointer_inside = false;
             m.link_probe = None;
