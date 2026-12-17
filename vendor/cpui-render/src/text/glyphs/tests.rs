@@ -60,6 +60,50 @@ fn emoji_sequences_are_composed_by_the_emoji_font() {
     assert!((plain - marked).abs() < 0.01);
 }
 
+/// A symbol that merely can be emoji keeps its text glyph: VS16 still composes it in the
+/// emoji font, VS15 does not, and inside shaped text it stays out of an emoji piece.
+#[test]
+fn emoji_presentation_variation_selectors_choose_the_presentation() {
+    let fonts = Fonts::load(&FontSet::default()).expect("the system has a monospace font");
+    let mut cache = GlyphCache::new(fonts);
+    let Some(emoji_slot) = cache.fonts.emoji_face().map(|(slot, _)| slot) else {
+        return;
+    };
+    // The emoji font must cover the symbol for the comparisons to mean anything.
+    let Some(face) = cache.fonts.face(emoji_slot) else {
+        return;
+    };
+    if face.font().charmap().map('\u{23fa}') == 0 {
+        return;
+    }
+    // VS16 asks for emoji presentation even of a symbol that defaults to text.
+    let Some(shaped) = cache.shaped("\u{23fa}\u{fe0f}") else {
+        return;
+    };
+    assert_eq!(shaped.slot, emoji_slot);
+    // VS15 keeps text presentation: the sequence is not composed by the emoji font.
+    assert!(cache.shaped("\u{23fa}\u{fe0e}").is_none());
+    // A bare symbol after an emoji stays a text glyph inside shaped text.
+    let line = cache.line(
+        FontKind::Ui,
+        FontStyle::default(),
+        14.0,
+        "a\u{1f600}\u{26a0}b",
+        None,
+    );
+    let warnings: Vec<u8> = line
+        .glyphs
+        .iter()
+        .filter(|g| g.base == '\u{26a0}')
+        .map(|g| g.slot)
+        .collect();
+    assert!(!warnings.is_empty(), "{line:?}");
+    assert!(
+        warnings.iter().all(|&slot| slot != emoji_slot),
+        "{warnings:?}"
+    );
+}
+
 #[test]
 fn the_sequence_cache_keeps_entries_in_use_across_generations() {
     let fonts = Fonts::load(&FontSet::default()).expect("the system has a monospace font");

@@ -727,7 +727,16 @@ impl Fonts {
         let own = entry.italic.filter(|_| italic);
         // Earlier fonts often carry a monochrome glyph for the same emoji.
         let emoji = crate::text::emoji::presentation(c).then_some(self.emoji);
-        let chain = entry.chain.iter().copied();
+        // The color font also carries many symbols that merely can be emoji: without emoji
+        // presentation they keep their text glyph (VS15, or no selector), so its slot stays
+        // out of the scan. `self.emoji` is `UI` when there is no emoji font, which every
+        // chain may still need.
+        let text_only = emoji.is_none() && self.emoji != UI;
+        let chain = entry
+            .chain
+            .iter()
+            .copied()
+            .filter(|&slot| !(text_only && slot == self.emoji));
         let order: Vec<u8> = emoji.into_iter().chain(own).chain(chain).collect();
         if self.resolved.len() >= RESOLVED_ENTRIES {
             self.resolved = FastMap::default();
@@ -775,6 +784,11 @@ impl Fonts {
 
     fn system_font_for(&mut self, shift: i16, c: char) -> Option<(u8, u16)> {
         let file = font_for_char(c)?;
+        // The system pick for a symbol that merely can be emoji is often the color font
+        // (CoreText); it keeps its text glyph like anywhere else in the chain.
+        if !crate::text::emoji::presentation(c) && self.is_emoji_file(&file) {
+            return None;
+        }
         let glyph_in = |face: &Face| Some(face.font().charmap().map(c)).filter(|&glyph| glyph != 0);
         let known = self.system.iter().find(|(known, at, _)| *known == file && *at == shift);
         if let Some(&(_, _, slot)) = known {
@@ -789,6 +803,21 @@ impl Fonts {
         let slot = self.slots.len() as u8 - 1;
         self.system.push((file, shift, slot));
         Some((slot, glyph))
+    }
+
+    /// Returns whether `file` is the file the color emoji slot opened.
+    fn is_emoji_file(&mut self, file: &FontFile) -> bool {
+        if self.emoji == UI {
+            return false;
+        }
+        self.ensure_loaded(self.emoji);
+        matches!(
+            self.slots.get(self.emoji as usize),
+            Some(Slot::Ready(Loaded {
+                origin: Some((origin, _)),
+                ..
+            })) if origin.path == file.path
+        )
     }
 
     /// Maps a `Pending` slot, making it `Ready` or `Missing`.

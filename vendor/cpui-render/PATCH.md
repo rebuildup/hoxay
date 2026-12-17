@@ -195,3 +195,21 @@ shaping, blits, opacity stacks — that cannot produce visible pixels.
 This is what lets hoxay's terminal painter skip off-band `fill_text`
 ops instead of paying shaping cost for rows that are not repainting.
 
+## hoxay patch — emoji presentation gate for symbol fallback (issue #1540)
+
+`text/fonts/font.rs`, `text/shaping/line.rs`: characters with
+`Emoji=Yes` but `Emoji_Presentation=No` (U+23FA, U+26A0, U+25B6,
+U+2699, …) no longer resolve to the color emoji font. `Fonts::resolve`
+kept the emoji slot inside every family's fallback `chain`, so the
+prepend reserved for `emoji::presentation` characters was bypassed:
+any symbol the chain's earlier fonts lacked fell through to Apple
+Color Emoji / Segoe UI Emoji and drew in color. The slot is now
+filtered out of the scan for non-presentation characters,
+`system_font_for` rejects a system pick whose file is the file the
+emoji slot opened (CoreText picks the color font for many symbols),
+and the shaped-line `pieces` "kept" rule no longer holds such a
+symbol inside an emoji piece of a mixed run. VS16 sequences still
+compose in the emoji font through `GlyphCache::shaped`/`emoji_face`,
+and VS15 keeps text presentation. Symbols land on monochrome
+fallbacks (Apple Symbols on macOS), preserving ANSI color and cell
+width. The same logic exists upstream in cpui-render 0.1.2.

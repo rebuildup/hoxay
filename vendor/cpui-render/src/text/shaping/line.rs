@@ -810,10 +810,13 @@ impl GlyphCache {
                         | Category::SpacingMark
                         | Category::Format
                 );
+                // A symbol that merely can be emoji does not stay in an emoji piece: it
+                // keeps its text glyph from the font `resolve` picked.
                 let kept = common
                     && !contextual
                     && !cjk_piece
                     && widen.is_none()
+                    && !(self.fonts.is_emoji_slot(*slot) && !sequence::presentation(c))
                     && self.fonts.face(*slot).is_some_and(|f| f.font().charmap().map(c) != 0);
                 if attached || kept {
                     if kept
