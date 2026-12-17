@@ -14,6 +14,8 @@ import Foundation
 //   click <x> <y>          left click at point
 //   rclick <x> <y>        right click at point
 //   dblclick <x> <y>
+//   drag <x1> <y1> <x2> <y2> [ms]   left-button drag between points
+//                                   (default 300ms, ~60fps dragged moves)
 //   key <name>             keyDown+keyUp (name: return escape tab space
 //                          delete left right up down home end f1-f12,
 //                          or a single character)
@@ -160,6 +162,30 @@ for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
             usleep(60_000)
             mouse(.leftMouseDown, p); usleep(50_000); mouse(.leftMouseUp, p)
         }
+    case "drag":
+        guard let x1 = num(1), let y1 = num(2), let x2 = num(3), let y2 = num(4) else {
+            FileHandle.standardError.write("drive.swift:\(lineNo): bad coords '\(line)'\n".data(using: .utf8)!)
+            exit(2)
+        }
+        let from = screenPoint(x1, y1)
+        let to = screenPoint(x2, y2)
+        let ms = num(5) ?? 300
+        mouse(.mouseMoved, from)
+        usleep(80_000)
+        mouse(.leftMouseDown, from)
+        usleep(50_000)
+        // Dragged-motion events, not plain moves — tools that distinguish
+        // hover from drag (resize rails, split boundaries) need the real
+        // leftMouseDragged stream. ~60fps interpolation.
+        let steps = max(2, Int(ms / 16))
+        for i in 1...steps {
+            let t = Double(i) / Double(steps)
+            let p = CGPoint(x: from.x + (to.x - from.x) * t,
+                            y: from.y + (to.y - from.y) * t)
+            mouse(.leftMouseDragged, p)
+            usleep(useconds_t(16_000))
+        }
+        mouse(.leftMouseUp, to)
     case "key":
         if parts.count > 1 { combo(parts[1]) }
     case "keys":
