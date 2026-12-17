@@ -78650,6 +78650,290 @@
           "review": "independent-review:pr-1568@d60b08ed2d0262a525b30c6eb506e9a6123f8e4e"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "428a76a92a13f9d6dd41e38560edf14e57b943b2",
+      "hunkSha256": "275d35af96e5aeb3db6fdd2bc802869ffffa675b2debdc92534cb0536cc13372",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical-layout production chrome change — L1b re-acceptance per #1015; tab pill hover/close reveal easing.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+        "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "pr": 1572,
+        "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+      },
+      "uses": [
+        {
+          "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+          "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "pr": 1572,
+          "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "428a76a92a13f9d6dd41e38560edf14e57b943b2",
+      "hunkSha256": "1f6f3386b29fb01599d2c373e29474184e7b168cf8c42e591d22026e542dadba",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical-layout production chrome change — L1b re-acceptance per #1015; tab pill hover/close reveal easing.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+        "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "pr": 1572,
+        "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+      },
+      "uses": [
+        {
+          "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+          "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "pr": 1572,
+          "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "428a76a92a13f9d6dd41e38560edf14e57b943b2",
+      "hunkSha256": "824bdb07f2a62f514f30d547db21808b4b3db34d357609fb4a4c88f86a60423c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical-layout production chrome change — L1b re-acceptance per #1015; tab pill hover/close reveal easing.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+        "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "pr": 1572,
+        "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+      },
+      "uses": [
+        {
+          "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+          "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "pr": 1572,
+          "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "428a76a92a13f9d6dd41e38560edf14e57b943b2",
+      "hunkSha256": "1828ed0a91f59d0f65a7202cd5bb3ecccea18b5c13276d770bb5833ded7759f2",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical-layout production chrome change — L1b re-acceptance per #1015; tab pill hover/close reveal easing.",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+        "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "pr": 1572,
+        "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+      },
+      "uses": [
+        {
+          "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+          "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "pr": 1572,
+          "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "428a76a92a13f9d6dd41e38560edf14e57b943b2",
+      "hunkSha256": "2db06883dec411836a61168d60d7b12bdd8f48ed21d6bb285275d714c3a2c7af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Test-only change inside mod tests — foundation layer.",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+        "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+        "pr": 1572,
+        "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+      },
+      "uses": [
+        {
+          "base": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "head": "a9f2bb850140cde60a0888aa3655a9fea72e57de",
+          "mergeBase": "9b638d26c2eead1373be6f353c3ce7af2d55c8f6",
+          "pr": 1572,
+          "review": "independent-review:pr-1572@a9f2bb850140cde60a0888aa3655a9fea72e57de"
+        }
+      ]
     }
   ],
   "quarantine": {
