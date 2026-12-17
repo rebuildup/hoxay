@@ -774,7 +774,17 @@ fn body(
     let body_h = (win_h - header_height - SEARCH_BLOCK_H - FOOTER_H).max(0.0);
     // The search result list owns the entire body; the pinned agent dock
     // returns with its disclosure state intact when the query is cleared.
-    let shelves = if searching { Vec::new() } else { dock_shelves(&model, view) };
+    let mut shelves = if searching { Vec::new() } else { dock_shelves(&model, view) };
+    // One eased open fraction per shelf per frame (issue #1549).
+    // `ui.animate` advances its transition on every call, so it must
+    // run exactly once per key per frame — here, before the dock
+    // height reads the shown heights below.
+    for shelf in &mut shelves {
+        shelf.open = ui.animate(
+            format!("agents-dock:{}", section_key(shelf.section)),
+            f32::from(shelf.expanded),
+        );
+    }
     let dock_h = agents_dock_height(&shelves, body_h);
     let list_h = (body_h - dock_h).max(0.0);
 
@@ -1744,6 +1754,11 @@ struct DockShelf<'a> {
     section: AgentSection,
     count: usize,
     expanded: bool,
+    /// Eased 0–1 open fraction from `ui.animate` (issue #1549): rows
+    /// render proportionally to it so a collapse shrinks through the
+    /// row list instead of dropping it in one frame. `body` rewrites
+    /// it once per frame before the dock height is measured.
+    open: f32,
     marks: Vec<&'a str>,
     visible: Vec<&'a AgentListEntry<'a>>,
     hidden: usize,
@@ -1752,6 +1767,12 @@ struct DockShelf<'a> {
 impl DockShelf<'_> {
     fn rows_height(&self) -> f32 {
         self.visible.len() as f32 * AGENT_ROW_H + if self.hidden > 0 { SHOW_MORE_H } else { 0.0 }
+    }
+
+    /// Row-list height actually shown this frame — the natural height
+    /// scaled by the animated open fraction.
+    fn shown_rows_height(&self) -> f32 {
+        self.rows_height() * self.open
     }
 }
 
@@ -1771,19 +1792,19 @@ fn dock_shelves<'a>(model: &'a AgentModel<'a>, view: &SidebarView) -> Vec<DockSh
                     .copied()
                     .unwrap_or_else(|| agent_shelf_initial_limit(section))
             });
-            let (mut visible, mut hidden) =
-                shelf_rows(list, expanded, limit, model.route_agent_key.as_deref());
-            if !expanded {
-                // Pen fs2Wu collapsed shelves render the header only —
-                // T3's route-row survival (`shelfRows`) is an Electron
-                // semantic the canonical dock does not carry.
-                visible.clear();
-                hidden = 0;
-            }
+            // Rows are always computed as the expanded shelf lays them
+            // out; the animated `open` fraction — not `expanded` —
+            // decides how much of them shows, so a collapsing shelf
+            // shrinks through its rows (issue #1549). Once the
+            // transition settles at `open == 0` the Pen canonical
+            // header-only collapsed shelf is what remains.
+            let (visible, hidden) =
+                shelf_rows(list, true, limit, model.route_agent_key.as_deref());
             Some(DockShelf {
                 section,
                 count: list.len(),
                 expanded,
+                open: if expanded { 1.0 } else { 0.0 },
                 marks: list
                     .iter()
                     .take(3)
@@ -1802,7 +1823,7 @@ fn agents_dock_height(shelves: &[DockShelf<'_>], body_h: f32) -> f32 {
         return 0.0;
     }
     let natural = dock_chrome_height(shelves.len())
-        + shelves.iter().map(DockShelf::rows_height).sum::<f32>();
+        + shelves.iter().map(DockShelf::shown_rows_height).sum::<f32>();
     natural.min(body_h * DOCK_MAX_FRAC)
 }
 
@@ -1826,7 +1847,7 @@ fn agents_dock(
         return;
     }
     let t = view.cx.tokens;
-    let natural_rows = shelves.iter().map(DockShelf::rows_height).sum::<f32>();
+    let natural_rows = shelves.iter().map(DockShelf::shown_rows_height).sum::<f32>();
     let row_budget = (dock_h - dock_chrome_height(shelves.len())).max(0.0);
     let scale = if natural_rows > 0.0 {
         (row_budget / natural_rows).min(1.0)
@@ -1855,7 +1876,7 @@ fn agents_dock(
                         machine,
                         model,
                         item,
-                        item.rows_height() * scale,
+                        item.shown_rows_height() * scale,
                     );
                 }
             });
@@ -1882,6 +1903,7 @@ fn shelf(
         marks,
         visible,
         hidden,
+        ..
     } = item;
     let (section, expanded, hidden) = (*section, *expanded, *hidden);
     let key = section_key(section).to_string();

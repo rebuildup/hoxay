@@ -8513,4 +8513,108 @@ mod tests {
         );
     }
 
+    /// Agents dock shelf disclosure animates through `ui.animate`
+    /// (issue #1549): collapsing a shelf must shrink its row list over
+    /// several frames. Before the animation the toggle dropped the
+    /// rows on the first frame — the list node simply vanished.
+    #[test]
+    fn agents_dock_shelf_collapse_animates_rows_height() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha" }],
+            "agents": [{
+                "workspace_id": "w1", "pane_id": "p1", "agent": "claude",
+                "name": "Review the layout", "agent_status": "blocked"
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        // `motion = 0` would collapse the transition under test — the
+        // theme's real 0.12s motion is the point of the fixture.
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                        offscreen: &mut cpui::Offscreen,
+                        app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        let list_height = |context: &cpui::Context| {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::List && node.label() == Some("Attention agents"))
+                        .then(|| node.bounds())
+                        .flatten()
+                        .map(|b| b.y1 - b.y0)
+                })
+        };
+        let header = || {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button
+                    && node.label().is_some_and(|l| l.starts_with("Attention,")))
+                .then(|| node.bounds())
+                .flatten()
+            })
+        };
+
+        let full = list_height(&context).expect("expanded shelf renders its row list");
+        assert!(full > 0.0);
+
+        // Click the shelf header — the real disclosure path.
+        let bounds = header().expect("Attention shelf header");
+        let point = (
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        pump(&mut context, &mut offscreen, &mut app);
+
+        // Mid-transition the row list still exists at a fraction of its
+        // expanded height — an instant collapse would already be gone.
+        let mid = list_height(&context)
+            .expect("collapsing shelf keeps rendering rows mid-transition");
+        assert!(
+            mid > 0.0 && mid < full,
+            "collapse must interpolate: full={full}, mid={mid}"
+        );
+
+        // ~0.12s of motion at 16ms/frame settles inside 15 frames; the
+        // collapsed shelf then renders header-only — no list node.
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        assert!(
+            list_height(&context).is_none(),
+            "settled collapsed shelf renders no row list"
+        );
+    }
+
 }
