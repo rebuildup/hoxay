@@ -889,11 +889,14 @@ impl ShellView {
         // so the content column starts at the clamped sidebar width
         // itself (the `border-r` lives inside the border-box width).
         let sidebar_max_w = (win_w - MAIN_CONTENT_MIN_WIDTH).max(SIDEBAR_MIN_WIDTH);
-        let sidebar_shown = if self.sidebar_open {
-            self.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max_w)
-        } else {
-            0.0
-        };
+        // Collapse/expand eases the column width over the theme motion
+        // (issue #1558): `animate` starts a fresh widget at its target,
+        // so launch does not animate, and `motion = 0` snaps instantly.
+        // Every downstream width derives from `sidebar_shown`, so the
+        // whole row reflows per frame and repaints only in flight.
+        let sidebar_open_t = ui.animate("main-sidebar", if self.sidebar_open { 1.0 } else { 0.0 });
+        let sidebar_shown =
+            self.sidebar_width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max_w) * sidebar_open_t;
         let sidebar_block = sidebar_shown;
         // Panel cap: `min(0.7 * window, row - 360)` floored, ≥ 360 —
         // `panelMaxWidth` in RightPanel.tsx. Canonical clamps the
@@ -996,7 +999,10 @@ impl ShellView {
         let active_route = active_workspace.map(|ws| (machine.as_str(), ws));
         let mut sidebar_toggle_requested = false;
         ui.row().w_fill().h_fill().children(|ui| {
-            if *sidebar_open {
+            // Mount while open *or* mid-collapse — `sidebar_open_t`
+            // stays > 0 until the width ease lands, so the column
+            // shrinks instead of vanishing on the toggle frame.
+            if *sidebar_open || sidebar_open_t > 0.0 {
                 // Settings → General "Confirm before closing workspace"
                 // (issue #85): gates the workspace context-menu Close item.
                 let confirm_close_ws = panel
@@ -8875,4 +8881,83 @@ mod tests {
         );
     }
 
+    /// Sidebar collapse/expand eases the column width through
+    /// `ui.animate` (issue #1558): toggling must pass through
+    /// intermediate widths over several frames. Before the animation
+    /// the column unmounted on the toggle frame — the list node was
+    /// simply gone.
+    #[test]
+    fn sidebar_toggle_animates_column_width() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha" }],
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump =
+            |context: &mut cpui::Context, offscreen: &mut cpui::Offscreen, app: &mut FixtureApp| {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                context.inject_input(|input| input.time = Some(now.get()));
+                context.frame(offscreen, app);
+            };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        // The "Workspaces" list fills the sidebar column, so its bounds
+        // width tracks `sidebar_shown`.
+        let list_width = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::List && node.label() == Some("Workspaces"))
+                    .then(|| node.bounds())
+                    .flatten()
+                    .map(|b| b.x1 - b.x0)
+            })
+        };
+
+        let full = list_width(&context).expect("open sidebar renders the Workspaces list");
+        assert!(full > 0.0);
+
+        app.shell.toggle_sidebar();
+        let mut saw_intermediate = false;
+        for _ in 0..12 {
+            pump(&mut context, &mut offscreen, &mut app);
+            if let Some(w) = list_width(&context) {
+                assert!(
+                    w <= full + 1.0,
+                    "collapse must not grow the column: full={full}, w={w}"
+                );
+                if w > 1.0 && w < full - 1.0 {
+                    saw_intermediate = true;
+                }
+            }
+        }
+        assert!(
+            saw_intermediate,
+            "collapse must interpolate through intermediate widths, full={full}"
+        );
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        assert!(
+            list_width(&context).is_none(),
+            "settled closed sidebar unmounts the Workspaces list"
+        );
+    }
 }
