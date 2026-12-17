@@ -70752,6 +70752,733 @@
           "pr": 1519
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "ac3f9bed99dcb3008fb13d764a8542717aa2e343033dd1ae10df10f445fe806e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "0b09576596a71a9d1a1e41e3b4310979f3bff956d5944a2cd38d5e19b1cf5de4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "f5f5d18d6dd05d5fbf0e059a0829eb2c439b305f2b922119536a31301ce37803",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "c09e970089284f69b23145ec7e9e65cc42a58d493f3155df28e32a177d91bdda",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "11076c66ad6dba1e74f9c20be29348454b5e8dab1dfeefbb672c0c7a1e0c3f07",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "56e2e9afdaa8d92128e54905b8c66d8390b494ff23fe9a1fcffb8dfaebce883c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "3ff4e33c8878ae177e586bce8fd9c01382351eb59265c5b8b639fbc3552e558d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "6193e09302e6a148536de472fd484e81f10f50a9736469af100527507538f773",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "56f8a9137ac7603bdef2e7b3953f5c582856a7635d4403d882addf8bbb414fa1",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "bd4a9184d861bdaebe5bf93a5d5d73a6c5d8b7620f8a5a7bc5f720967bafd7dd",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "16e17c3073b2e68cec085bffae3c7756f99071f757f39c77676e5c41081a760c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "cd9a41a5461ee2f8a0b7e7c7706e507ce3522abe",
+      "hunkSha256": "061bc6beab82cf8347b285de1e9f63ad898e87f99ff952885ae39fa180599976",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar stale-machine rows — offline keeps held rows dimmed (#1521; L1b re-acceptance scope per #1015)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/nav/workspace_sidebar.rs",
+      "baseBlob": "b9be910f4f2ad8e50c9d7d567e2de01127098cbf",
+      "hunkSha256": "011eba84462326f764726290a6d2bb52a37b84135a277478a77fc2e0311ff2af",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar composition (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/nav/workspace_sidebar.rs",
+      "baseBlob": "b9be910f4f2ad8e50c9d7d567e2de01127098cbf",
+      "hunkSha256": "7c9d44f197aa8b369e614c88553f36579152441694a61824daa52ca738774442",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar composition (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/nav/workspace_sidebar.rs",
+      "baseBlob": "b9be910f4f2ad8e50c9d7d567e2de01127098cbf",
+      "hunkSha256": "b3cb28fa1694a9fea417f4e74d1f4a75328a6af3fdf0be6c6dc99d6182a13756",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "321df491705628d034a031f32a94935e5dba161517c750045a97ee5e3e4715e5"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "b79895cb906491147a584da0e799ed2b7fa803c45a6a9b599928aab6047d9fb6"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar composition (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/shell_ops.rs",
+      "baseBlob": "a3845e5ccbd2b4e4ed03a7f239753a4e5203bfbb",
+      "hunkSha256": "47f0ff18f27b13a4c707de2fa6b01296a4a10b51584e792b0898186e1fed1001",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/tests/shell_ops.rs",
+      "baseBlob": "a3845e5ccbd2b4e4ed03a7f239753a4e5203bfbb",
+      "hunkSha256": "20525a085165e4d3ed7789544e7f2fca62aa8c969cb5812912a42681e55b317e",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/terminal-io.md",
+          "sha256": "de1f215df7b0d2d11e1dfe799f2335c32713c1479a8e62841844857ff7e52808"
+        }
+      ],
+      "reason": "CPUI test targets (font probe) (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+        "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+        "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+        "pr": 1522,
+        "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+      },
+      "uses": [
+        {
+          "base": "8713d131696e9e703e92be7c3af7a0e7f814ba39",
+          "head": "c3b9fa519a7af7020f8c09f7c2316abd4074949d",
+          "mergeBase": "26aa926583a4f18fe2509afc6718a534e5757cb3",
+          "pr": 1522,
+          "review": "independent review subagent cd64cf7b (2026-12-17): install after L1b admission on sidebar.rs hunks"
+        }
+      ]
     }
   ],
   "quarantine": {
