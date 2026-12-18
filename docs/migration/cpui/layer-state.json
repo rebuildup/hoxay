@@ -79639,6 +79639,508 @@
           "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "09cfb52b1ba85fbdb97d292133fd4847d2f08e14",
+      "hunkSha256": "9a99dc5f083e8ef8575529d53a7edacae6735a7b72117239a7bbc3da2866139e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "09cfb52b1ba85fbdb97d292133fd4847d2f08e14",
+      "hunkSha256": "a20b0932eb758dcc5e5da654ad77358597fc6cca0528bc1094d6482b628f12c4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "23fe191f44902b2772921e376fde85c665adfa99c26b609364c256f158fb7597",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "6e3ede6fc482eb33acf5d2ea04dd9ab5706762bea85fbb152d3defdb93337c05",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "de1de55f03d5f64e586a7f16ad2072cb3d7f090b3086aa04768ab1727c37f190",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "f1fb1a04b3a81b59aa9d8d963b0451c88595395427c25c3affc7d1dfacfe96ad",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "22ca76292c676a0101ead1f71fcb9445b54b7625fd5e3655bdab654736b41828",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "e0cf1c30b4a87598e4b076e9437c155fbf6584326b25448e697f14fbd772c52c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "2f627fb9c6f3d84cbea150fd04c011cdc2e62265",
+      "hunkSha256": "1002f3bedaf928f39a779794441533f2bfce4711dc2ce6c2682a045669d40364",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        }
+      ],
+      "reason": "Swipe-to-dismiss regression test for the #1580 ToastRoot port — test-only hunk (dismiss / snap-back / fixture legs)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/mount.rs",
+      "baseBlob": "62432973d391a6b0b09544d34aec8452ab4552ba",
+      "hunkSha256": "1c6e66e9acee9cdefdbbde090e7338be20c0c0596b97eaff8feafbc99ac5bc3c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shell mount composition (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/infra/mount.rs",
+      "baseBlob": "62432973d391a6b0b09544d34aec8452ab4552ba",
+      "hunkSha256": "3071c3458b037bab4ff0c5a9393557a10e4d540cd4d6c76daab417dacc856a0a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical shell mount composition (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+        "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+        "pr": 1581,
+        "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+      },
+      "uses": [
+        {
+          "base": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "head": "23ef34b680b1b960e1ee17335218d2d41516d234",
+          "mergeBase": "2161fead65b4a260500193c5e775a44851d0ce89",
+          "pr": 1581,
+          "review": "independent-review:pr-1581@23ef34b680b1b960e1ee17335218d2d41516d234"
+        }
+      ]
     }
   ],
   "quarantine": {
