@@ -325,7 +325,9 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
                 .map_err(|_| "scene mutex poisoned".to_string())?;
             scene.set_selection_fx(fx);
         }
-        let result = self.core.tick();
+        // `tick_at` carries the frame clock so edge auto-scroll's rate
+        // is refresh-rate independent (issue #1603).
+        let result = self.core.tick_at(now_ms);
         self.apply(result)?;
         if self.core.scrollback_active() {
             // per-frame reconcile (non-key updates: output, wheel,

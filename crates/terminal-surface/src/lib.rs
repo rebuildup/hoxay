@@ -494,6 +494,13 @@ impl KeyInput {
 pub struct WheelInput {
     pub delta_x: f64,
     pub delta_y: f64,
+    /// `true` for pixel-precise deltas (trackpads, precision touchpads —
+    /// the DOM/Winit `PixelDelta` / GPUI `ScrollDelta::Pixels` family):
+    /// sub-line deltas accumulate against the cell height instead of
+    /// rounding to whole lines per event (issue #1603, the Alacritty
+    /// `scroll_px` accumulator port). `false` for discrete line deltas
+    /// (mouse-wheel notches), which keep line-quantized behaviour.
+    pub pixel_delta: bool,
     pub shift_key: bool,
     pub ctrl_key: bool,
     pub alt_key: bool,
@@ -678,8 +685,20 @@ enum DragKind {
 #[derive(Debug, Clone, Copy)]
 struct DragEdge {
     direction: &'static str,
+    /// scroll rate in lines per [`EDGE_SCROLL_TICK_MS`] — the distance
+    /// from the viewport edge scales the speed (issue #433)
     lines: u32,
 }
+
+/// Reference cadence for edge auto-scroll: `DragEdge::lines` is a
+/// per-tick rate at 60 Hz; [`SurfaceCore::tick_at`] converts it with
+/// the real frame delta so the speed is refresh-rate independent
+/// (issue #1603 — the Ghostty/Alacritty timer-driven scroll port; the
+/// per-frame repaint schedule is the driving clock).
+const EDGE_SCROLL_TICK_MS: f64 = 1000.0 / 60.0;
+/// Clamp on the measured frame delta — a stalled frame must not dump
+/// its whole backlog into one scroll step.
+const EDGE_SCROLL_MAX_DT_MS: f64 = 100.0;
 
 #[derive(Debug, Clone, Copy)]
 struct Drag {
@@ -694,6 +713,13 @@ struct Drag {
     /// edge auto-scroll state while a select drag holds the pointer at a
     /// viewport edge
     edge: Option<DragEdge>,
+    /// fractional edge-scroll lines carried between ticks — the timed
+    /// accumulator that makes the rate frame-rate independent
+    /// (issue #1603)
+    edge_accum: f64,
+    /// frame clock at the previous edge-scroll tick (`None` = the
+    /// untimed `tick()` path or a fresh edge)
+    edge_last_ms: Option<f64>,
     /// a `scroll_request` was emitted during this drag (issue #639)
     scrolled: bool,
     /// `viewport_version` at pointer-down — detects scroll mid-gesture
@@ -814,6 +840,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// wheel gestures waiting for the next frame's single host report
     /// (issue #213)
     pending_wheel: Option<PendingWheel>,
+    /// sub-line pixel remainder for pixel-precise wheel deltas
+    /// (issue #1603) — the Alacritty `scroll_px` accumulator: deltas
+    /// smaller than a row keep accumulating until they cross the cell
+    /// height, then scroll whole lines
+    wheel_px_accum: f64,
     pane_mouse_capture: Option<bool>,
     pressed: HashSet<String>,
     last_click_at: f64,
@@ -892,6 +923,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             last_hover_sent: None,
             pending_drag_motion: None,
             pending_wheel: None,
+            wheel_px_accum: 0.0,
             pane_mouse_capture: None,
             pressed: HashSet::new(),
             last_click_at: 0.0,
@@ -2141,6 +2173,18 @@ impl<P: SessionProvider> SurfaceCore<P> {
 
     /// one display frame: selection carry, hover/drag flush, cursor, paint
     pub fn tick(&mut self) -> CoreResult {
+        self.tick_inner(None)
+    }
+
+    /// [`Self::tick`] with the frame clock — edge auto-scroll converts
+    /// its per-[`EDGE_SCROLL_TICK_MS`] rate into real elapsed time so
+    /// the scroll speed does not depend on the display's refresh rate
+    /// (issue #1603).
+    pub fn tick_at(&mut self, now_ms: f64) -> CoreResult {
+        self.tick_inner(Some(now_ms))
+    }
+
+    fn tick_inner(&mut self, now_ms: Option<f64>) -> CoreResult {
         let mut effects = Vec::new();
         if self.disposed {
             return void_result(effects);
@@ -2163,7 +2207,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         self.flush_hover_motion(&mut effects);
         self.flush_drag_motion(&mut effects);
         self.flush_pending_wheel(&mut effects);
-        self.tick_drag_selection(&mut effects);
+        self.tick_drag_selection(now_ms, &mut effects);
         let blinking = cursor
             .as_ref()
             .map(|c| c.visible && c.blinking)
@@ -2187,8 +2231,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// Per-frame upkeep for an in-flight select drag (issues #433/#436) —
-    /// mirror of the TS `tickDragSelection`.
-    fn tick_drag_selection(&mut self, effects: &mut Vec<SurfaceEffect>) {
+    /// mirror of the TS `tickDragSelection`. `now_ms` is the frame clock
+    /// for the timed edge auto-scroll (issue #1603); `None` on the
+    /// untimed `tick()` path keeps the historical one-step-per-tick rate.
+    fn tick_drag_selection(&mut self, now_ms: Option<f64>, effects: &mut Vec<SurfaceEffect>) {
         let Some(drag) = self.drag else {
             return;
         };
@@ -2229,12 +2275,40 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return;
         }
         if let Some(edge) = drag.edge {
-            effects.push(SurfaceEffect::ScrollRequest {
-                direction: edge.direction,
-                lines: edge.lines,
-            });
-            if let Some(d) = self.drag.as_mut() {
-                d.scrolled = true;
+            // Timed emission (issue #1603): `edge.lines` is a rate per
+            // EDGE_SCROLL_TICK_MS; accumulate fractional lines against
+            // the real frame delta so 120 Hz and 60 Hz displays scroll
+            // at the same speed. The `schedule` below keeps frames
+            // coming while the pointer stays parked past the edge —
+            // that repaint loop is the scroll's driving clock, the
+            // Ghostty/Alacritty timer equivalent.
+            let dt = match (now_ms, drag.edge_last_ms) {
+                (Some(now), Some(last)) => (now - last).clamp(0.0, EDGE_SCROLL_MAX_DT_MS),
+                _ => EDGE_SCROLL_TICK_MS,
+            };
+            let whole = {
+                let d = match self.drag.as_mut() {
+                    Some(d) => d,
+                    None => return,
+                };
+                d.edge_last_ms = now_ms;
+                d.edge_accum += f64::from(edge.lines) * dt / EDGE_SCROLL_TICK_MS;
+                let whole = d.edge_accum.floor().max(0.0) as u32;
+                d.edge_accum -= f64::from(whole);
+                whole
+            };
+            if whole > 0 {
+                // `scroll_request` stays the contract in both timed and
+                // untimed modes — the host maps it onto `pane.scroll`
+                // whether the viewport is host- or engine-owned, and the
+                // differential harness pins that shape (issue #1603).
+                effects.push(SurfaceEffect::ScrollRequest {
+                    direction: edge.direction,
+                    lines: whole,
+                });
+                if let Some(d) = self.drag.as_mut() {
+                    d.scrolled = true;
+                }
             }
             self.schedule(effects);
         }
@@ -2343,6 +2417,15 @@ impl<P: SessionProvider> SurfaceCore<P> {
             drag.edge = None;
             return;
         };
+        // a fresh edge (or a direction flip) restarts the timed
+        // accumulator (issue #1603)
+        match drag.edge {
+            Some(old) if old.direction == direction => {}
+            _ => {
+                drag.edge_accum = 0.0;
+                drag.edge_last_ms = None;
+            }
+        }
         drag.edge = Some(DragEdge {
             direction,
             lines: ((1.0 + overshoot.floor()).min(m.rows as f64)) as u32,
@@ -2968,6 +3051,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             reported: false,
             pointer: None,
             edge: None,
+            edge_accum: 0.0,
+            edge_last_ms: None,
             scrolled: false,
             down_version: self.viewport_version,
             settle: None,
@@ -3357,19 +3442,18 @@ impl<P: SessionProvider> SurfaceCore<P> {
             }
             return void_result(effects);
         }
+        // Whole lines for this event (issue #1603): pixel-precise
+        // deltas accumulate sub-line remainders against the cell
+        // height — the Alacritty `scroll_px` port — while discrete
+        // line deltas stay line-quantized. A zero result means the
+        // remainder is still sub-line: nothing to report or scroll.
+        let lines = self.wheel_lines(input.delta_y, input.pixel_delta);
+        if lines == 0 {
+            return void_result(effects);
+        }
         if self.has_on_wheel {
             let cell = self.cell_at(input.client_x, input.client_y, rect, &mut effects);
             let target = cell.and_then(|c| self.attach_cell(c));
-            // Math.max(1, Math.round(|dy|/40)) * Math.sign(dy) — JS sign(0)=0
-            let sign = if input.delta_y > 0.0 {
-                1i64
-            } else if input.delta_y < 0.0 {
-                -1i64
-            } else {
-                0i64
-            };
-            let lines =
-                ((input.delta_y.abs() / WHEEL_PIXELS_PER_LINE).round() as i64).max(1) * sign;
             // Coalesce to one host report per frame with the net line
             // count (issue #213 — the TS `wheelAccum` port): inertial
             // scrolling emits far more events than the display uses, and
@@ -3398,15 +3482,46 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if history.scrollback == 0 {
             return void_result(effects);
         }
-        let sign = if input.delta_y > 0.0 {
-            1i64
-        } else if input.delta_y < 0.0 {
-            -1i64
-        } else {
-            0i64
-        };
-        let lines = ((input.delta_y.abs() / WHEEL_PIXELS_PER_LINE).round() as i64).max(1) * sign;
         self.scroll_by(-lines)
+    }
+
+    /// Wheel delta → signed whole lines (issue #1603).
+    ///
+    /// Line deltas (`pixel_delta == false`) keep the historical
+    /// `Math.max(1, Math.round(|dy| / 40)) * sign(dy)` quantization —
+    /// the input adapters already converted line counts to the 40 px
+    /// `WHEEL_PIXELS_PER_LINE` grid.
+    ///
+    /// Pixel deltas accumulate into `wheel_px_accum` and emit one line
+    /// per crossed cell height — the Alacritty `scroll_px` accumulator:
+    /// trackpad deltas smaller than a row no longer each round up to a
+    /// full line (the "scroll too fast" report), and the carried
+    /// remainder keeps the long-run rate exact. A direction reversal
+    /// discards the remainder so the flip responds on the first event.
+    fn wheel_lines(&mut self, delta_y: f64, pixel_delta: bool) -> i64 {
+        if delta_y == 0.0 {
+            return 0;
+        }
+        if !pixel_delta {
+            let sign = if delta_y > 0.0 {
+                1i64
+            } else {
+                -1i64
+            };
+            return ((delta_y.abs() / WHEEL_PIXELS_PER_LINE).round() as i64).max(1) * sign;
+        }
+        if self.wheel_px_accum != 0.0 && delta_y.signum() != self.wheel_px_accum.signum() {
+            self.wheel_px_accum = 0.0;
+        }
+        self.wheel_px_accum += delta_y;
+        let cell_h = self
+            .metrics
+            .map(|m| m.cell_h)
+            .filter(|h| *h > 0.0)
+            .unwrap_or(WHEEL_PIXELS_PER_LINE);
+        let lines = (self.wheel_px_accum / cell_h).trunc() as i64;
+        self.wheel_px_accum -= lines as f64 * cell_h;
+        lines
     }
 }
 
@@ -3696,6 +3811,7 @@ pub fn run_op(
             &WheelInput {
                 delta_x: req_f64(input, "delta_x")?,
                 delta_y: req_f64(input, "delta_y")?,
+                pixel_delta: opt_bool(input, "pixel_delta").unwrap_or(false),
                 shift_key: opt_bool(input, "shift").unwrap_or(false),
                 ctrl_key: opt_bool(input, "ctrl").unwrap_or(false),
                 alt_key: opt_bool(input, "alt").unwrap_or(false),

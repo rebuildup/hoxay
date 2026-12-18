@@ -689,3 +689,17 @@ the overlay fades in from transparent instead of appearing at full
 strength, and `theme.motion = 0` (reduce-motion, #1549) snaps straight
 to 1. Consumers compose it with `Style::opacity` and an optional
 offset rise.
+
+Thirty-eighth addition — pixel-precise scroll flag
+(`Input::scroll_precise`, `input/keyboard.rs`, `app/view.rs`,
+`app/touch.rs`, hoxay #1603): `WindowEvent::MouseWheel` already
+normalizes `MouseScrollDelta::LineDelta` (×40 px) and `PixelDelta`
+into the same `input.scroll` pixel accumulator, which loses the
+distinction terminals need — a trackpad's sub-line pixel deltas must
+accumulate into whole rows (the Alacritty `scroll_px` model) instead
+of each rounding to a full line. `Input::scroll_precise` is set when
+any wheel delta in the frame was `PixelDelta` (or a finger drag via
+`touch.rs`) and cleared in `end_frame` beside `scroll`/`scroll_x`.
+Frame-mixed deltas report precise if any contributor was — consumers
+that need per-event kinds see the coarser answer, which only ever
+*delays* a line boundary, never invents one.

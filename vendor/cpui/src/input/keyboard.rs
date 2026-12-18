@@ -667,6 +667,11 @@ pub struct Input {
     pub scroll_x: f32,
     /// The scroll is a finger drag. Content keeps scrolling after release.
     pub touch_scroll: bool,
+    /// Any wheel delta this frame was pixel-precise (`PixelDelta` /
+    /// finger drag) rather than a discrete line notch (hoxay patch —
+    /// terminals accumulate sub-line pixel deltas instead of rounding
+    /// each event to whole lines, issue #1603).
+    pub scroll_precise: bool,
     /// A finger: a long press sets [`secondary`](Input::secondary), or selects a word.
     pub touch: bool,
     /// Editing keys pressed.
@@ -750,7 +755,8 @@ impl Input {
         (self.pressed, self.released, self.cancel) = (false, false, false);
         self.secondary = false;
         (self.secondary_released, self.middle, self.middle_released) = (false, false, false);
-        (self.scroll, self.scroll_x, self.touch_scroll) = (0.0, 0.0, false);
+        (self.scroll, self.scroll_x, self.touch_scroll, self.scroll_precise) =
+            (0.0, 0.0, false, false);
         self.keys.clear();
         self.dropped.clear();
         self.file_dialog = None;

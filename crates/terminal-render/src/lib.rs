@@ -420,8 +420,18 @@ impl<M: TextMetrics> GhosttyScene<M> {
 
     pub fn set_selection(&mut self, range: Option<ScreenRange>) {
         if self.selection != range {
+            let old = self.selection;
             self.selection = range;
-            self.mark_overlay_dirty_all();
+            // Band the repaint to the rows the wash can touch — the
+            // overlay paints a range row by row clipped to the
+            // viewport, so only old ∪ new rows' pixels can change
+            // (issue #1603: a drag used to dirty every row each move).
+            if let Some(r) = old {
+                self.mark_range_rows_dirty(r);
+            }
+            if let Some(r) = range {
+                self.mark_range_rows_dirty(r);
+            }
         }
     }
 
@@ -431,8 +441,22 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// `setSelectionFx`.
     pub fn set_selection_fx(&mut self, fx: Option<SelectionFx>) {
         if self.selection_fx != fx {
+            let old = self.selection_fx;
             self.selection_fx = fx;
-            self.mark_overlay_dirty_all();
+            // Same banding as `set_selection`: a `Clear` fade paints its
+            // own carried range, every other variant washes the live
+            // selection — mark the rows each side could have touched
+            // (issue #1603).
+            for f in [old, fx] {
+                let range = match f {
+                    Some(SelectionFx::Clear { range, .. }) => Some(range),
+                    Some(_) => self.selection,
+                    None => None,
+                };
+                if let Some(r) = range {
+                    self.mark_range_rows_dirty(r);
+                }
+            }
         }
     }
 
@@ -534,6 +558,30 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// reports every row dirty (issue #1236).
     fn mark_overlay_dirty_all(&mut self) {
         self.overlay_dirty_all = true;
+    }
+
+    /// Mark only the viewport rows a kept-row range can paint on —
+    /// `wash` clips the range to `[viewport_top, viewport_top + rows)`
+    /// row by row, so rows outside that band cannot change (issue
+    /// #1603). Falls back to all-rows when the mapping is unknown.
+    fn mark_range_rows_dirty(&mut self, range: ScreenRange) {
+        let (Some(m), Ok(h)) = (self.metrics.clone(), self.session.history()) else {
+            self.mark_overlay_dirty_all();
+            return;
+        };
+        let vp = h.viewport_top as i64 - self.viewport_shift;
+        let (start, end) = (
+            (range.start.y as i64).min(range.end.y as i64),
+            (range.start.y as i64).max(range.end.y as i64),
+        );
+        let top = start.max(vp);
+        let bottom = end.min(vp + i64::from(m.rows) - 1);
+        if bottom < top {
+            return;
+        }
+        for y in top..=bottom {
+            self.overlay_dirty.push((y - vp) as u16);
+        }
     }
 
     /// The cursor's row may repaint — blink toggles and caret moves

@@ -802,7 +802,9 @@ impl TerminalSurface {
         {
             self.scene.borrow_mut().set_selection_fx(fx);
         }
-        let result = self.core.tick();
+        // `tick_at` carries the frame clock so edge auto-scroll's rate
+        // is refresh-rate independent (issue #1603).
+        let result = self.core.tick_at(now_ms);
         self.apply(result)?;
         if self.core.scrollback_active() {
             // per-frame reconcile — non-key updates (attach output,
@@ -1283,15 +1285,7 @@ impl TerminalSurface {
             let at_pos =
                 pos.or_else(|| self.last_pointer.map(|(x, y)| (f64::from(x), f64::from(y))));
             if let Some((x, y)) = at_pos {
-                let wi = input::wheel_input(
-                    f64::from(input.scroll_x),
-                    f64::from(input.scroll),
-                    input.shift,
-                    input.ctrl,
-                    input.alt,
-                    x,
-                    y,
-                );
+                let wi = input::wheel_input(input, x, y);
                 self.wheel(wi, rect)?;
             }
         }

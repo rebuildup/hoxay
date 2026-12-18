@@ -63,6 +63,8 @@ impl Touch {
             input.scroll_x += finger.last.0 - at.0;
             input.scroll += finger.last.1 - at.1;
             input.touch_scroll = true;
+            // hoxay patch (#1603): finger deltas are pixel-precise.
+            input.scroll_precise = true;
         }
         finger.last = at;
         input.pointer = Some(at);

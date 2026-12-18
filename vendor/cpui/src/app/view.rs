@@ -693,11 +693,11 @@ impl View {
                 self.redraw();
             }
             WindowEvent::MouseWheel { delta, .. } => {
-                let (x, y) = match delta {
-                    MouseScrollDelta::LineDelta(x, y) => (-x * LINE_SCROLL, -y * LINE_SCROLL),
+                let (x, y, precise) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (-x * LINE_SCROLL, -y * LINE_SCROLL, false),
                     MouseScrollDelta::PixelDelta(p) => {
                         let p = p.to_logical::<f32>(scale);
-                        (-p.x, -p.y)
+                        (-p.x, -p.y, true)
                     }
                 };
                 // Shift turns wheel scrolling horizontal.
@@ -708,6 +708,10 @@ impl View {
                 };
                 self.ctx.input.scroll_x += x;
                 self.ctx.input.scroll += y;
+                // hoxay patch (#1603): remember whether any delta this
+                // frame was pixel-precise so consumers (terminals) can
+                // accumulate sub-line remainders instead of rounding.
+                self.ctx.input.scroll_precise |= precise;
                 self.redraw();
             }
             WindowEvent::ModifiersChanged(modifiers) => {

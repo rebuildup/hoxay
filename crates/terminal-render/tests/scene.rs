@@ -459,14 +459,71 @@ fn dirty_rows_cover_cursor_toggle_and_selection() {
     s.render_full().unwrap();
     assert!(s.dirty_rows().is_empty());
 
-    // a selection overlay spans cells but is row-aligned — the scene
-    // falls back to all rows rather than risk missing a partially
-    // covered cell band
+    // a selection overlay repaints only the rows its wash can touch —
+    // rows 0-1 here, not the whole grid (issue #1603)
     s.set_selection(Some(terminal_core::ScreenRange {
         start: terminal_core::ScreenPoint { x: 0, y: 0 },
         end: terminal_core::ScreenPoint { x: 3, y: 1 },
     }));
     s.collect().unwrap();
     s.render_full().unwrap();
-    assert_eq!(s.dirty_rows(), &[0, 1, 2, 3]);
+    assert_eq!(s.dirty_rows(), &[0, 1]);
+}
+
+#[test]
+fn selection_changes_dirty_only_their_row_band() {
+    // issue #1603: during a drag the selection end moves every frame —
+    // the repaint must stay inside the union of the old and new
+    // ranges' rows instead of dirtying the whole grid.
+    let mut s = scene(20, 6);
+    s.session()
+        .write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5")
+        .unwrap();
+    s.set_metrics(metrics(20, 6));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    let range = |y0: u32, y1: u32| ScreenRange {
+        start: ScreenPoint { x: 0, y: y0 },
+        end: ScreenPoint { x: 10, y: y1 },
+    };
+
+    // grow the selection downward one row: only rows 1-3 may repaint
+    s.set_selection(Some(range(1, 2)));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[1, 2]);
+
+    // move it: old ∪ new rows — still a band, never all six rows
+    s.set_selection(Some(range(3, 4)));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[1, 2, 3, 4]);
+
+    // clearing repaints only the vacated band
+    s.set_selection(None);
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[3, 4]);
+
+    // a Clear fx fade marks its own carried range, not the grid
+    s.set_selection_fx(Some(SelectionFx::Clear {
+        progress: 0.5,
+        range: range(4, 5),
+    }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[4, 5]);
+
+    // an Enter fx washes the live selection's rows — plus the rows
+    // the outgoing Clear fade still covers (its wash must be repainted
+    // away), still a band rather than the whole grid
+    s.set_selection(Some(range(0, 1)));
+    s.set_selection_fx(Some(SelectionFx::Enter { progress: 0.5 }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[0, 1, 4, 5]);
 }
