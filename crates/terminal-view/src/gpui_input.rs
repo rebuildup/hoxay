@@ -261,10 +261,13 @@ pub fn pointer_input(button: i64, x: f64, y: f64, modifiers: &Modifiers, at: f64
 /// Scroll delta → [`WheelInput`]. `ScrollDelta::Lines` converts at the
 /// surface's `WHEEL_PIXELS_PER_LINE` (40 px) so the core's pixel math
 /// sees the same magnitudes the DOM `deltaY` produced; `Pixels` passes
-/// through. `client_x/y` locate the wheel target cell.
+/// through and sets `pixel_delta` so the core accumulates sub-line
+/// remainders (issue #1603 — the Alacritty `scroll_px` port).
+/// `client_x/y` locate the wheel target cell.
 pub fn wheel_input(
     delta_x: f64,
     delta_y: f64,
+    pixel_delta: bool,
     modifiers: &Modifiers,
     x: f64,
     y: f64,
@@ -273,6 +276,7 @@ pub fn wheel_input(
     WheelInput {
         delta_x,
         delta_y,
+        pixel_delta,
         shift_key: shift,
         ctrl_key: ctrl,
         alt_key: alt,

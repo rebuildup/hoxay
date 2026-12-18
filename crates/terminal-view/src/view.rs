@@ -1014,17 +1014,17 @@ impl Render for TerminalView {
             )
             .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, window, cx| {
                 let (x, y) = view.client_point(event.position);
-                let (dx, dy) = match event.delta {
+                let (dx, dy, pixel_delta) = match event.delta {
                     ScrollDelta::Pixels(p) => {
-                        (f64::from(f32::from(p.x)), f64::from(f32::from(p.y)))
+                        (f64::from(f32::from(p.x)), f64::from(f32::from(p.y)), true)
                     }
                     ScrollDelta::Lines(l) => {
                         // the core divides by WHEEL_PIXELS_PER_LINE (40) —
                         // convert line deltas to the same pixel magnitudes
-                        (f64::from(l.x) * 40.0, f64::from(l.y) * 40.0)
+                        (f64::from(l.x) * 40.0, f64::from(l.y) * 40.0, false)
                     }
                 };
-                let input = wheel_input(dx, dy, &event.modifiers, x, y);
+                let input = wheel_input(dx, dy, pixel_delta, &event.modifiers, x, y);
                 let rect = view.surface_rect();
                 view.run_op(|s| s.wheel(&input, rect), window, cx);
             }))

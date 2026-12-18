@@ -260,6 +260,7 @@ fn wheel_scroll_sends_terminal_scroll_frame() {
                 &terminal_surface::WheelInput {
                     delta_x: 0.0,
                     delta_y: -120.0,
+                    pixel_delta: false,
                     shift_key: false,
                     ctrl_key: false,
                     alt_key: false,

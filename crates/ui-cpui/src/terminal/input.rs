@@ -231,22 +231,20 @@ pub fn pointer_input(
 
 /// Scroll delta → [`WheelInput`]. cpui reports wheel deltas in logical
 /// pixels, positive down/right — the same sign convention as DOM
-/// `deltaY`/`deltaX`, so values pass through unconverted.
-pub fn wheel_input(
-    delta_x: f64,
-    delta_y: f64,
-    shift: bool,
-    ctrl: bool,
-    alt: bool,
-    x: f64,
-    y: f64,
-) -> WheelInput {
+/// `deltaY`/`deltaX`, so values pass through unconverted. Reads
+/// `scroll`/`scroll_x`/`scroll_precise` plus the modifier flags straight
+/// off the frame [`Input`]: `scroll_precise` (hoxay patch) carries
+/// `PixelDelta`/finger deltas so the core accumulates sub-line
+/// remainders while discrete `LineDelta` notches stay line-quantized
+/// (issue #1603). `x`/`y` is the client point for the wheel target cell.
+pub fn wheel_input(input: &Input, x: f64, y: f64) -> WheelInput {
     WheelInput {
-        delta_x,
-        delta_y,
-        shift_key: shift,
-        ctrl_key: ctrl,
-        alt_key: alt,
+        delta_x: f64::from(input.scroll_x),
+        delta_y: f64::from(input.scroll),
+        pixel_delta: input.scroll_precise,
+        shift_key: input.shift,
+        ctrl_key: input.ctrl,
+        alt_key: input.alt,
         client_x: x,
         client_y: y,
     }

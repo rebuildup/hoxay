@@ -603,15 +603,202 @@ fn edge_auto_scroll_emits_scroll_request_until_pointer_returns() {
         .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
 }
 
+fn scroll_requests(tick: &terminal_surface::CoreResult) -> Vec<(&'static str, u32)> {
+    tick.effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::ScrollRequest { direction, lines } => Some((*direction, *lines)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn edge_auto_scroll_is_frame_rate_independent() {
+    // issue #1603: `tick_at` converts the per-tick edge rate into real
+    // elapsed time — a 120 Hz display must scroll at the same lines/sec
+    // as 60 Hz, not twice as fast.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.pointer_down(&pointer(0, 10.0, 25.0, 1000.0), rect());
+    c.pointer_move(&pointer(0, 10.0, 119.0, 1050.0), rect());
+
+    // untimed ticks: one rate step per tick (the historical cadence)
+    let untimed: usize = (0..10).map(|_| scroll_requests(&c.tick()).len()).sum();
+    assert_eq!(untimed, 10, "untimed tick keeps one step per tick");
+
+    // timed ticks at ~120 Hz (8.33 ms): the same total rate spread over
+    // twice as many ticks — about half emit per tick
+    let mut now = 2000.0;
+    let mut timed = 0usize;
+    for _ in 0..10 {
+        now += 1000.0 / 120.0;
+        timed += scroll_requests(&c.tick_at(now)).len();
+    }
+    assert!(
+        timed <= untimed && timed >= untimed / 2 - 1,
+        "120 Hz timed ticks must not exceed the 60 Hz rate: {timed} vs {untimed}"
+    );
+
+    // parked pointer keeps scrolling — no new pointer_move needed
+    now += 1000.0 / 120.0;
+    assert!(!scroll_requests(&c.tick_at(now)).is_empty()
+        || !scroll_requests(&c.tick_at(now + 50.0)).is_empty());
+}
+
+#[test]
+fn edge_auto_scroll_stops_on_reentry_and_release_with_clock() {
+    // issue #1603: the timed path stops exactly like the untimed one —
+    // pointer back inside the grid, then mouse_up.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.pointer_down(&pointer(0, 10.0, 25.0, 1000.0), rect());
+    c.pointer_move(&pointer(0, 10.0, 119.0, 1050.0), rect());
+    assert!(!scroll_requests(&c.tick_at(1100.0)).is_empty());
+
+    // back inside: edge disarms on the next pointer_move
+    c.pointer_move(&pointer(0, 10.0, 60.0, 1150.0), rect());
+    assert!(scroll_requests(&c.tick_at(1200.0)).is_empty());
+
+    // re-arm, then release: gesture over, ticks stay quiet
+    c.pointer_move(&pointer(0, 10.0, 119.0, 1250.0), rect());
+    assert!(!scroll_requests(&c.tick_at(1300.0)).is_empty());
+    c.pointer_up(&pointer(0, 10.0, 119.0, 1350.0), rect());
+    assert!(scroll_requests(&c.tick_at(1400.0)).is_empty());
+    assert!(scroll_requests(&c.tick_at(1500.0)).is_empty());
+}
+
+#[test]
+fn edge_auto_scroll_still_requests_relative_scroll_when_host_reports() {
+    // issue #1603: `scroll_request` is the contract even when the host
+    // reports its viewport — the host maps it onto `pane.scroll`
+    // itself, and the differential harness pins that effect shape.
+    let mut c = core(false, false, false);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 10, 6));
+    c.pointer_down(&pointer(0, 10.0, 25.0, 1000.0), rect());
+    c.pointer_move(&pointer(0, 10.0, 119.0, 1050.0), rect());
+
+    assert_eq!(scroll_requests(&c.tick_at(1100.0)), vec![("down", 1)]);
+    // ~one frame later the rate accumulator emits the next line
+    assert_eq!(scroll_requests(&c.tick_at(1116.7)), vec![("down", 1)]);
+
+    // direction flip keeps the same relative contract
+    c.pointer_move(&pointer(0, 10.0, 5.0, 1250.0), rect());
+    assert_eq!(scroll_requests(&c.tick_at(1300.0)), vec![("up", 1)]);
+}
+
+#[test]
+fn wheel_pixel_delta_accumulates_sub_line_remainder() {
+    // issue #1603: pixel-precise deltas (trackpad) accumulate against
+    // the cell height — 8 px events at a 20 px cell scroll one line
+    // every third event instead of one line each (the "scroll too
+    // fast" report).
+    let mut c = core(false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+
+    let wheel_lines = |t: &terminal_surface::CoreResult| -> i64 {
+        t.effects
+            .iter()
+            .find_map(|e| match e {
+                SurfaceEffect::Wheel { lines, .. } => Some(*lines as i64),
+                _ => None,
+            })
+            .unwrap_or(0)
+    };
+
+    // two sub-line events: remainder 16 px < 20 px cell — no report
+    c.wheel(&wheel_px(8.0), rect());
+    c.tick();
+    c.wheel(&wheel_px(8.0), rect());
+    assert_eq!(wheel_lines(&c.tick()), 0);
+
+    // third crosses the cell height: exactly one line, 4 px carried
+    c.wheel(&wheel_px(8.0), rect());
+    assert_eq!(wheel_lines(&c.tick()), 1);
+
+    // the carried remainder keeps the long-run rate exact:
+    // +8 → 12, +8 → 20 → one more line
+    c.wheel(&wheel_px(8.0), rect());
+    assert_eq!(wheel_lines(&c.tick()), 0);
+    c.wheel(&wheel_px(8.0), rect());
+    assert_eq!(wheel_lines(&c.tick()), 1);
+}
+
+#[test]
+fn wheel_pixel_delta_reversal_resets_remainder() {
+    // issue #1603: a direction flip discards the accumulated remainder
+    // so the reversal responds on the first event, not after the old
+    // remainder drains.
+    let mut c = core(false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+
+    let wheel_fx = |t: &terminal_surface::CoreResult| -> (bool, u32) {
+        t.effects
+            .iter()
+            .find_map(|e| match e {
+                SurfaceEffect::Wheel { direction, lines, .. } => {
+                    Some((*direction == "down", *lines))
+                }
+                _ => None,
+            })
+            .unwrap_or((false, 0))
+    };
+
+    // +12 px remainder, then a -25 px reversal: without the reset the
+    // net -13 px would stay sub-line; with it, -25 px scrolls one
+    // line up immediately.
+    c.wheel(&wheel_px(12.0), rect());
+    c.tick();
+    c.wheel(&wheel_px(-25.0), rect());
+    let (down, lines) = wheel_fx(&c.tick());
+    assert!(!down && lines == 1, "reversal must scroll up one line");
+}
+
+#[test]
+fn wheel_line_delta_keeps_discrete_quantization() {
+    // issue #1603: LineDelta stays line-quantized — small pixel
+    // magnitudes still mean whole lines (a wheel notch never waits
+    // for an accumulator).
+    let mut c = core(false, false, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    measure(&mut c);
+    c.wheel(&wheel(-5.0), rect());
+    let lines = c
+        .tick()
+        .effects
+        .iter()
+        .find_map(|e| match e {
+            SurfaceEffect::Wheel { lines, .. } => Some(*lines),
+            _ => None,
+        })
+        .expect("line delta reports immediately");
+    assert_eq!(lines, 1);
+}
+
 fn wheel(dy: f64) -> WheelInput {
     WheelInput {
         delta_x: 0.0,
         delta_y: dy,
+        pixel_delta: false,
         shift_key: false,
         ctrl_key: false,
         alt_key: false,
         client_x: 10.0,
         client_y: 10.0,
+    }
+}
+
+/// Pixel-precise wheel delta (trackpad / `PixelDelta`) — issue #1603.
+fn wheel_px(dy: f64) -> WheelInput {
+    WheelInput {
+        pixel_delta: true,
+        ..wheel(dy)
     }
 }
 
