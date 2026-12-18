@@ -81735,6 +81735,1197 @@
           "review": "independent-review:pr-1587@f30a316e954ca86171b846057864b4c30c9d6b43"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "01e3faca1abdad6e2717600728a1aec4ddd19e69a3708df93bfae7023586e5d0",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "1aed78d1a3707f36f1bec2f6c8c17cbd3d6ef08029c4ec3c5badd66688f04cad",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "53dc1bcd38e69a69b252ca7dfcd60c99a450a4d5a1109de4aa2f186db5f50b8f",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "e85993eb75d03bb7439acc8cb405a2c3683fc8131595964b09af2939ca9a1211",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "3a6d4e2ad752f210e6e6e43b5d41fe28ceeaaf428ef3f4c6417fcf151ee2ac5d",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "205b3cd3f70b975469d5dab4c9b56b31e4797077200053eaf781021f74a9a459",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/shell.rs",
+      "baseBlob": "e8e87cdacfd7b4f27a5b2b4924879136319b0cad",
+      "hunkSha256": "ef736658692b2ef4d14e304498697c230250da90731cd000fbf7a33199ab0f9b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/AppShell.tsx",
+          "sha256": "2ec3f0f5d6aa194361f1738ba742a4d3ba39f7c993314beeaae5d6722526d0ed"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/canvas/workspace.tsx",
+          "sha256": "4bbf1316c97fb3ee7c0810ef6759270710a3d52f29eb727dd485ae7920e24940"
+        },
+        {
+          "path": "src/shell/chrome/WorkspaceHeader.tsx",
+          "sha256": "c5fe810c435571f238e6eae58b445ccc6574940b71f4bcfdb109d535fd85ac59"
+        },
+        {
+          "path": "src/shell/chrome/TabStrip.tsx",
+          "sha256": "323d86fbee3b758290a688a839c858a9f3e6f23b17f85611abb78d642130b4ce"
+        }
+      ],
+      "reason": "Sidebar context-menu exit fade regression coverage (#1589) — test-only, reviewer-classified",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "ae9c36133813e5c31d46f068d7a4eaef6a15b8755904e7d0786788c7f76ece1d",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "fe6ca528a4e301d0385c4eb1d6823d7e53fc2afc5f939acaf4101bff81e317f4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "07a61406cfee8db75d10eaf226edcc7ccfd20f5effbd14c30154e8faf4f88b41",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "c2aa0ffc953846b5c3db9cd17974032662d18ae45b90372bbff710356e4a96d9",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "8a00744d49d1a73bd801e15f92862bacdeb9db2225ec9e60c0f94f1624343787",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "51d291d3ee6829bb3efb54750b71a3273dd9513d55a946a056cc7a6dbc481551",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "f530012a26cc558396f17def693f5264cbfddc1d32b793d304bc20af09f80384",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "028fa13b5531abd4e09533068a98068e567931783bf3c09de629c83273e8ef3e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "e4574f0af16858a41532ca0313e9837ce376215d81c4e3986e1a0f79d9c1ae3e",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "df85cf231401d6b4d072f9f2385794aa6a02c0d8e2dcdd5fcf7b3d01549e725b",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "28a6135b5395cc277bcf255d8defafc2930cf209819e595872effbce14e5941a",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "ccde92faa0d89a882a8b5747087c674f278bc2a86714f93637078f3cdfe0874f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "7b58089c36c1b3eae6494fad929395e3190462db9230be0b95397bbe4aa3825f",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "cccf52e4f94e297259230bc25b86fccd98676e10ae542ea08c210cea869916f4",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "a7d6c32ac8d78fd7d3679bf4a4be0c4584c38ff7213d5c9457f9e3c73d538509",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "9d1dff23f8142dfb86e318dfb12f56503a5b84878b547303b72c97184d48cafe",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "9326f1df5c1eb60fd388bd986249146ab9e8ddc0b99737bf7bd27fc74e88c3ef",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "6683af395c1a0df3ab8e252bb3550799f5b3313067e9f93d9b59a8a733145a07",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/chrome/sidebar.rs",
+      "baseBlob": "a4ab3bf6660f1fc355775bfdd04defa49a0994f3",
+      "hunkSha256": "5af6838f9aef2794ed37b4245536639d164028a31da5bfcdf423812817468358",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/shell/chrome/WorkspaceSidebar.tsx",
+          "sha256": "2a7442ac159423736f4c15b68baae9ac18313715cf35f1c8229c41b3ce2b7362"
+        },
+        {
+          "path": "src/shell/chrome/sidebarFrame.tsx",
+          "sha256": "c6fb2e3d1b22ef0ef16b379f13b3ddb0a29ba8dddb6a2165e72d51a873e0e975"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical workspace sidebar structure and rows (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1591,
+        "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "04cbf98c47568800bf1c935fa8bbd133444f56b5",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1591,
+          "review": "independent-review:pr-1591@04cbf98c47568800bf1c935fa8bbd133444f56b5"
+        }
+      ]
     }
   ],
   "quarantine": {
