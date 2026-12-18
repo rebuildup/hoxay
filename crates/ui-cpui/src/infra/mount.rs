@@ -8,7 +8,7 @@
 //! components.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cpui::{accesskit::Role, Ui};
@@ -185,6 +185,16 @@ pub struct MountCx {
     /// canonical hover-reveal × close on inactive tabs (issue #1015).
     /// Plain field (not `Rc`): `tab_strip` holds `&mut MountCx`.
     pub tab_hover: Option<String>,
+    /// Control keys (`"<pane_id>:<control>"`) hovered last frame —
+    /// drives the eased hover background on pane title-bar buttons
+    /// (issue #1594). `pane_grid` rotates `control_hover` into this set
+    /// once per frame before any pane renders, so every pane reads the
+    /// same frozen previous-frame state regardless of pane count.
+    pub control_hover_prev: RefCell<HashSet<String>>,
+    /// Control keys hovered during the current frame's pane renders —
+    /// `pane_title_bar` publishes into it; `pane_grid` drains it into
+    /// `control_hover_prev` at the next frame's start.
+    pub control_hover: RefCell<HashSet<String>>,
     /// In-flight workspace-tab drag-reorder (canonical `TabStrip`
     /// HTML5 drag, issues #111/#1015): press origin + tab id, active
     /// past a 4px movement threshold; `drop` is the live canonical
@@ -245,6 +255,8 @@ impl MountCx {
             pane_menu: Rc::new(RefCell::new(None)),
             tab_menu: None,
             tab_hover: None,
+            control_hover_prev: RefCell::new(HashSet::new()),
+            control_hover: RefCell::new(HashSet::new()),
             tab_drag: None,
             panel_add_menu: Rc::new(RefCell::new(None)),
             capture_action: Rc::new(RefCell::new(None)),

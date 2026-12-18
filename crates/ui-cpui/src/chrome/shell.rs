@@ -3913,6 +3913,11 @@ fn pane_grid(
         snapshot,
         workspace_id,
     } = ctx;
+    // Freeze last frame's pane-control hover publishes before any pane
+    // renders — `pane_title_bar` runs once per pane, so the rotation
+    // must live here, not inside it (issue #1594).
+    *cx.control_hover_prev.borrow_mut() =
+        std::mem::take(&mut *cx.control_hover.borrow_mut());
     let machine_label = bridge
         .machines
         .iter()
@@ -4485,7 +4490,8 @@ fn pane_frame(
                 &pane_view.title,
                 pane_view.focused || hovered,
                 zoomed,
-                show_overflow.then_some(cx),
+                show_overflow,
+                cx,
             );
             let (_, body) = ui
                 .column()
@@ -4684,9 +4690,17 @@ fn pane_title_bar(
     title: &str,
     show_controls: bool,
     zoomed: bool,
-    overflow: Option<&MountCx>,
+    show_overflow: bool,
+    cx: &MountCx,
 ) -> [cpui::Response; 2] {
     let theme = ui.theme();
+    let t = crate::tokens::tokens(theme.is_dark());
+    // Ease the control hover backgrounds like the Web leg's
+    // `transition-colors` (issue #1594): `control_hover_prev` holds
+    // last frame's publishes (rotated once per frame in `pane_grid`);
+    // each button eases toward the previous state (one-frame lag,
+    // same approximation as `tab_hover`).
+    let prev_hover = cx.control_hover_prev.borrow();
     let (title_response, response) = ui
         .row()
         .w_fill()
@@ -4740,16 +4754,26 @@ fn pane_title_bar(
                     ),
                     (Icon::X, "Close pane", "pane.close", None),
                 ] {
+                    let hover_key = format!("{pane_id}:{label}");
+                    let hover_t = ui.animate(
+                        format!("pane-ctl:{hover_key}"),
+                        if prev_hover.contains(&hover_key) {
+                            1.0
+                        } else {
+                            0.0
+                        },
+                    );
                     let (_, button) = aria_row(ui, Role::Button, label)
                         .w(20.0)
                         .h(20.0)
                         .rounded(4.0)
                         .items_center()
                         .justify_center()
-                        .hover(|s| s.bg(theme.muted))
+                        .bg(t.bg_clear.mix(theme.muted, hover_t))
                         .children_with_response(|ui| icon(ui, glyph, 12.0, theme.muted_foreground));
                     if button.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
+                        cx.control_hover.borrow_mut().insert(hover_key);
                     }
                     ui.tooltip(&button, label);
                     if button.clicked() {
@@ -4764,8 +4788,8 @@ fn pane_title_bar(
                         let _ = bridge.rpc(machine, method, params);
                     }
                 }
-                if let Some(cx) = overflow {
-                    pane_overflow_button(ui, cx);
+                if show_overflow {
+                    pane_overflow_button(ui, cx, pane_id, &prev_hover);
                 }
             });
             title_hit
@@ -4773,18 +4797,34 @@ fn pane_title_bar(
     [title_response, response]
 }
 
-fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
+fn pane_overflow_button(
+    ui: &mut Ui<'_>,
+    cx: &MountCx,
+    pane_id: &str,
+    prev_hover: &std::collections::HashSet<String>,
+) {
     let theme = ui.theme();
+    let t = crate::tokens::tokens(theme.is_dark());
+    let hover_key = format!("{pane_id}:Pane actions");
+    let hover_t = ui.animate(
+        format!("pane-ctl:{hover_key}"),
+        if prev_hover.contains(&hover_key) {
+            1.0
+        } else {
+            0.0
+        },
+    );
     let (_, button) = aria_row(ui, Role::Button, "Pane actions")
         .w(20.0)
         .h(20.0)
         .rounded(4.0)
         .items_center()
         .justify_center()
-        .hover(|s| s.bg(theme.muted))
+        .bg(t.bg_clear.mix(theme.muted, hover_t))
         .children_with_response(|ui| icon(ui, Icon::Ellipsis, 12.0, theme.muted_foreground));
     if button.hovered() {
         ui.set_cursor(CursorIcon::Pointer);
+        cx.control_hover.borrow_mut().insert(hover_key);
     }
     ui.tooltip(&button, "Pane actions");
     if button.clicked() {
@@ -9767,6 +9807,138 @@ mod tests {
         assert!(
             returned.abs_diff(base) <= 2,
             "hover-out must restore the base row color: base={base:#x} returned={returned:#x}"
+        );
+    }
+
+    /// Issue #1594: the pane title-bar control buttons ease their hover
+    /// background through `ui.animate` like the Web leg's
+    /// `transition-colors` — sampled mid-transition the pixel must pass
+    /// through values between the resting and hover tints.
+    #[test]
+    fn pane_control_hover_background_eases() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true, "label": "left" },
+                { "pane_id": "p2", "tab_id": "t1", "workspace_id": "w1", "focused": false, "label": "right" }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 0.5, "height": 1.0 } },
+                    { "pane_id": "p2", "focused": false,
+                      "rect": { "x": 0.5, "y": 0.0, "width": 0.5, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp,
+                    pointer: Option<(f32, f32)>| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| {
+                input.time = Some(now.get());
+                input.pointer = pointer;
+            });
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+        }
+
+        // The "Close pane" title-bar button's Button node.
+        let button_bounds = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("Close pane"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+        };
+        let bounds = button_bounds(&context).expect("close-pane control");
+        let center = (
+            (bounds.x0 + bounds.x1) as f32 / 2.0,
+            (bounds.y0 + bounds.y1) as f32 / 2.0,
+        );
+
+        // Dominant pixel inside the 20px button — the eased background
+        // covers the whole button; the glyph is a minority.
+        let mode_color = |offscreen: &cpui::Offscreen,
+                          context: &cpui::Context|
+         -> Option<u32> {
+            let b = button_bounds(context)?;
+            let frame = offscreen.snapshot();
+            let (x0, y0) = ((b.x0 + 2.0) as u32, (b.y0 + 2.0) as u32);
+            let (x1, y1) = ((b.x1 - 2.0) as u32, (b.y1 - 2.0) as u32);
+            let mut counts: std::collections::HashMap<u32, u32> =
+                std::collections::HashMap::new();
+            for y in y0..y1.min(frame.height) {
+                for x in x0..x1.min(frame.width) {
+                    let px = frame.pixels[(y * frame.width + x) as usize];
+                    *counts.entry(px).or_default() += 1;
+                }
+            }
+            counts.into_iter().max_by_key(|(_, n)| *n).map(|(px, _)| px)
+        };
+
+        let base = mode_color(&offscreen, &context).expect("base control color");
+
+        let mut enter_colors: Vec<u32> = Vec::new();
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, Some(center));
+            if let Some(px) = mode_color(&offscreen, &context) {
+                enter_colors.push(px);
+            }
+        }
+        let settled = *enter_colors.last().expect("settled hover color");
+        let intermediates = enter_colors
+            .iter()
+            .filter(|px| {
+                **px != base
+                    && **px != settled
+                    && px.abs_diff(base) > 1
+                    && px.abs_diff(settled) > 1
+            })
+            .count();
+        assert!(
+            intermediates >= 2,
+            "control hover background must ease through intermediate values: base={base:#x} settled={settled:#x} samples={enter_colors:?}"
+        );
+        assert_ne!(base, settled, "hover must change the control background");
+
+        let mut exit_colors: Vec<u32> = Vec::new();
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+            if let Some(px) = mode_color(&offscreen, &context) {
+                exit_colors.push(px);
+            }
+        }
+        let returned = *exit_colors.last().expect("returned control color");
+        assert!(
+            returned.abs_diff(base) <= 2,
+            "hover-out must restore the base control color: base={base:#x} returned={returned:#x}"
         );
     }
 }
