@@ -704,6 +704,10 @@ pub(crate) struct PaneMenu {
     pub pane: String,
     pub place: cpui::Place,
     pub trigger: cpui::Response,
+    /// Exit fade in flight (issue #1586): set when the menu's `closed`
+    /// edge arrives; the menu keeps rendering at `ui.fade(.., false)`
+    /// until the eased value settles at 0, then the slot clears.
+    pub closing: bool,
 }
 
 /// The product terminal registry. Single-owner state like the rest of
