@@ -81735,6 +81735,134 @@
           "review": "independent-review:pr-1587@f30a316e954ca86171b846057864b4c30c9d6b43"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/build.rs",
+      "baseBlob": "7bd6f431d6de26602af8f5d7e26dd43fbae05293",
+      "hunkSha256": "d13a506366b3f5d06c176df8833ffcc18487ee2d6943767ada6ffa695664a29b",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "Build-time identity stamping: emit cargo:rerun-if-changed for git HEAD watch paths so --version commit stamps stay fresh; same build-identity contract as #1182/#1526, no product surface (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1590,
+        "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1590,
+          "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/build.rs",
+      "baseBlob": "7bd6f431d6de26602af8f5d7e26dd43fbae05293",
+      "hunkSha256": "92aa9770eb46239484e1f603e704e0f4a0be2bbea16c2217500c4df56b83f660",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "Build-time identity stamping: doc comment/import wiring for the git watch-path emission; same build-identity contract as #1182/#1526, no product surface (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1590,
+        "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1590,
+          "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/build_stamp.rs",
+      "baseBlob": "0000000000000000000000000000000000000000",
+      "hunkSha256": "c340e54a5be385b8d8ba9ef2a0136f0890f1a90ddd31c0230349f591281f1028",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "Build-time identity stamping helper: resolves git HEAD watch paths for build.rs rerun-if-changed with unit tests; build tooling shared by the crate, no product surface (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1590,
+        "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1590,
+          "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/lib.rs",
+      "baseBlob": "0ec91ca884f559a926afb54f69d5f71519337b2a",
+      "hunkSha256": "d85c894f3a641b776faacd91bd166b14fc1b065523804db8cb6b47f8b8937fab",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "docs/design/cpui/app-shell-layout.md",
+          "sha256": "4e7c58cde73467ffbdc685e68324d235cdf2649ae93da5bb864cf6e4b405e1c4"
+        }
+      ],
+      "reason": "Crate surface/module wiring for the CPUI product (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+        "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+        "pr": 1590,
+        "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+      },
+      "uses": [
+        {
+          "base": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "head": "35b65cb453018a5c8775e88fa582d481aa3d4091",
+          "mergeBase": "baac73d368e607530158e4855cd39eabdb1160fc",
+          "pr": 1590,
+          "review": "independent-review:pr-1590@35b65cb453018a5c8775e88fa582d481aa3d4091"
+        }
+      ]
     }
   ],
   "quarantine": {
