@@ -23,28 +23,42 @@ jobs:
       # tests) still executes.
       - name: Classify changed paths
         id: paths
+        env:
+          # Parameterized so scripts/ci/classify-docs-only.test.ts can
+          # execute this exact run block against fixture repos.
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA_VALUE: ${{ github.sha }}
         run: |
           set -euo pipefail
-          event="${{ github.event_name }}"
+          event="$EVENT_NAME"
           if [ "$event" = "pull_request" ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-            head="${{ github.event.pull_request.head.sha }}"
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
           elif [ "$event" = "push" ]; then
-            base="${{ github.event.before }}"
-            head="${{ github.sha }}"
+            base="$PUSH_BEFORE_SHA"
+            head="$GITHUB_SHA_VALUE"
           else
             # workflow_dispatch and any future event: no diff to classify,
             # always run the full pipeline.
             base=""
-            head="${{ github.sha }}"
+            head="$GITHUB_SHA_VALUE"
           fi
           docs_only=false
           # A missing/zero `before` (branch creation, force-push edge)
           # must fail toward the full pipeline, never toward skipping.
           if [ -n "$base" ] && ! printf '%s' "$base" | grep -qE '^0+$'; then
             mb="$(git merge-base "$base" "$head" 2>/dev/null || echo "$base")"
-            git diff --name-only "$mb" "$head" > "$RUNNER_TEMP/changed.txt" || true
-            if [ ! -s "$RUNNER_TEMP/changed.txt" ] || ! grep -qvE '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed.txt"; then
+            # Fail closed (issue #1606): only a successful, non-empty diff
+            # whose every path is docs/** or *.md may skip the heavy steps.
+            # A failed diff (bad ref, shallow/partial clone) or an empty
+            # result is indeterminate — it must run the full pipeline,
+            # never be treated as docs-only.
+            if git diff --name-only "$mb" "$head" > "$RUNNER_TEMP/changed.txt" \
+              && [ -s "$RUNNER_TEMP/changed.txt" ] \
+              && ! grep -qvE '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed.txt"; then
               docs_only=true
             fi
           fi

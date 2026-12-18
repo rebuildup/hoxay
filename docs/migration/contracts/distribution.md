@@ -17,8 +17,13 @@ machine-level install/verify/rollback procedure (`docs/development.md`).
   `bridge-status.json` for
   external verify tools.
 - pc-setup: installs stable builds from managed clone at `v*` tag/SHA;
-  update must not run while the app is running (pc-setup quits it);
-  rollback restores the previous artifact.
+  update is staged then user-applied (issue #1606): `update.sh [ref]`
+  builds into `releases/<ref>/` and records `pending` without touching
+  the running app; `update.sh --apply` is the explicit "update & restart"
+  consent that quits the app, swaps the bundle and relaunches. Direct
+  install/rollback runs that would disturb a running app require
+  `--allow-restart`/`HOXAY_ALLOW_RESTART=1`; rollback restores the
+  previous artifact.
 - Window lifecycle: single-instance behavior, quit cleanup, dev/prod
   identity separation (Dock/⌘Tab name, userData).
 
@@ -44,7 +49,8 @@ machine-level install/verify/rollback procedure (`docs/development.md`).
 ## Negative cases
 
 - dev and stable profiles sharing `userData`;
-- updater running against a live app instance;
+- updater running against a live app instance without the explicit
+  apply/allow-restart consent (issue #1606);
 - artifact built from a dirty tree claiming a release SHA;
 - diagnostics leaking tokens/session contents.
 

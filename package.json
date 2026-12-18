@@ -24,6 +24,7 @@
     "native": "cargo run -p herdr-ui",
     "native:build": "bun run scripts/build/native.ts",
     "native:pack": "bun run scripts/build/native.ts --release",
+    "update": "bun run scripts/update/hoxay.ts",
     "lint:ui": "oxlint src && bun scripts/ui/lint.ts && bun scripts/ui/lint.ts --self-test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
