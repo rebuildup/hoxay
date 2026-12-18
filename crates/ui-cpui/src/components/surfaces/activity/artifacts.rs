@@ -2893,3 +2893,4 @@ pub fn render_glyph(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut
     let size = props.get("size").and_then(Value::as_f64).unwrap_or(16.0) as f32;
     paint_glyph(ui, cx, name, size, cx.tokens.muted_foreground);
 }
+// gate probe (#1597 verification)
