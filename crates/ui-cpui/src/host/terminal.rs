@@ -729,6 +729,10 @@ pub struct TerminalHost {
     /// shell writes the stored setting once per frame; commits gate
     /// on it (issue #440 contract, default OFF).
     copy_on_select: Rc<Cell<bool>>,
+    /// Terminal settings document (`herdr-t3:settings:terminal`,
+    /// issue #1605) — `ensure` builds new mounts from it and
+    /// [`Self::set_terminal_settings`] pushes changes onto live ones.
+    terminal_settings: crate::settings::TerminalSettings,
     /// App-global selection clipboard (issue #1275) — Ghostty's named
     /// selection NSPasteboard equivalent. One slot shared by every
     /// mount's `session_options` OSC 52 `selection` routing and every
@@ -896,6 +900,7 @@ impl TerminalHost {
             fonts,
             pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             copy_on_select: Rc::new(Cell::new(false)),
+            terminal_settings: crate::settings::TERMINAL_DEFAULTS.clone(),
             selection_clipboard: Arc::new(Mutex::new(None)),
             overlay_open: false,
             focused: None,
@@ -962,6 +967,37 @@ impl TerminalHost {
     /// the shared cell (issue #440).
     pub fn set_copy_on_select(&mut self, on: bool) {
         self.copy_on_select.set(on);
+    }
+
+    /// Settings → Terminal apply (issue #1605): font family/size,
+    /// line-height multiplier and the scrollback cap push onto every
+    /// live mount; `copyOnSelect` rides the shared cell the attaches
+    /// already poll. Change-gated so the per-frame settings read does
+    /// not re-measure/reflow mounts whose effective settings did not
+    /// move — font-size zoom chords (`set_font` from the key path)
+    /// stay authoritative until the setting itself changes, matching
+    /// the TS live-apply contract.
+    pub fn set_terminal_settings(&mut self, settings: &crate::settings::TerminalSettings) {
+        if self.terminal_settings == *settings {
+            return;
+        }
+        self.terminal_settings = settings.clone();
+        self.copy_on_select.set(settings.copy_on_select);
+        let family = settings.font_family.trim();
+        let family = if family.is_empty() {
+            terminal_surface::default_font_family()
+        } else {
+            family
+        };
+        let scrollback = settings.scrollback_lines.min(u32::MAX as u64) as u32;
+        for mount in self.mounts.values_mut() {
+            let _ = mount.attach.surface.set_font(
+                Some(family),
+                Some(settings.font_size),
+                Some(settings.line_height),
+            );
+            let _ = mount.attach.surface.set_scrollback(scrollback);
+        }
     }
 
     /// Latch this frame's editable-focus classification — the app
@@ -1590,9 +1626,23 @@ impl TerminalHost {
         };
         let channel = AttachChannel::new(m.clone(), p.clone(), send, probes);
 
-        let (options, parts) =
-            session_options(10_000, Arc::clone(&self.selection_clipboard));
+        // Settings → Terminal (issue #1605): scrollback cap, font
+        // family/size and line-height come from the persisted
+        // `herdr-t3:settings:terminal` document; an empty family
+        // resolves the app monospace stack like the TS `fontFamily: ""`.
+        let (options, parts) = session_options(
+            self.terminal_settings.scrollback_lines.min(u32::MAX as u64) as u32,
+            Arc::clone(&self.selection_clipboard),
+        );
+        let family = self.terminal_settings.font_family.trim();
         let config = SurfaceConfig {
+            font_family: if family.is_empty() {
+                terminal_surface::default_font_family().into()
+            } else {
+                family.to_string()
+            },
+            font_size: self.terminal_settings.font_size,
+            line_height: self.terminal_settings.line_height,
             // Same resolved inputs `sync_appearance` pushes on the
             // first `frame` — mounts created mid-frame paint correct
             // colors immediately instead of one frame late.
@@ -3235,5 +3285,45 @@ mod tests {
         host.exit_scrollback_except(&k1);
         assert!(host.mounts[&k1].attach.surface.scrollback_active());
         assert!(!host.mounts[&k2].attach.surface.scrollback_active());
+    }
+
+    /// Issue #1605: `set_terminal_settings` pushes font size and
+    /// copy-on-select onto already-mounted surfaces — the live-apply
+    /// path the settings modal's per-frame storage read drives.
+    #[test]
+    fn set_terminal_settings_live_applies_to_mounts() {
+        let bridge = crate::bridge_host::BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(cpui::FontSet::default());
+        host.ensure(&bridge, "local", "p1");
+        let k = key("local", "p1");
+        {
+            let m = host.mounts.get_mut(&k).unwrap();
+            m.attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: 800.0,
+                    host_height: 480.0,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+        }
+        let mut settings = crate::settings::TERMINAL_DEFAULTS.clone();
+        settings.font_size += 2.0;
+        settings.copy_on_select = true;
+        settings.scrollback_lines = 1234;
+        host.set_terminal_settings(&settings);
+        let m = host.mounts.get(&k).unwrap();
+        assert_eq!(m.attach.surface.font_size(), settings.font_size);
+        assert!(host.copy_on_select.get());
+        assert_eq!(host.terminal_settings, settings);
+
+        // Change-gated repeat is a no-op for the shared cell; a real
+        // change lands again.
+        host.set_terminal_settings(&settings);
+        settings.copy_on_select = false;
+        host.set_terminal_settings(&settings);
+        assert!(!host.copy_on_select.get());
     }
 }

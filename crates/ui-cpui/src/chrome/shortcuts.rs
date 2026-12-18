@@ -161,6 +161,14 @@ pub(crate) fn sidebar_search_chord(key: KeyCode, mods: &Mods, target: FocusTarge
     target == FocusTarget::Other && action_matches("sidebar.search", "shell", key, mods)
 }
 
+/// `SettingsModal.tsx` `/` chord — registry `settings.search`
+/// (`/` with no modifiers, context `settings`; issue #1605). Only
+/// meaningful while the settings route is open; the caller owns the
+/// editable/overlay guards and the route check.
+pub(crate) fn settings_search_chord(key: KeyCode, mods: &Mods) -> bool {
+    action_matches("settings.search", "settings", key, mods)
+}
+
 pub(crate) fn sidebar_search_hint() -> Option<String> {
     keybinds::effective_action_hint("sidebar.search", LEG)
 }

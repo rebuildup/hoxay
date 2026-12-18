@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cpui::{App, Frame, Rect, Ui, Waker, Window};
+use cpui::{App, Frame, Key, Rect, Ui, Waker, Window};
 use serde_json::json;
 
 use crate::forensics::{self, Forensics};
@@ -278,6 +278,19 @@ impl ProductApp {
     /// same empty-target swallow. Focus-changing ops need no explicit
     /// refocus here — the pushed snapshot drives terminal remounts.
     fn dispatch_app_chord(&mut self, action_id: &str, arg: Option<&str>) {
+        // `app.settings` (⌘, / Ctrl+, — issue #1605) toggles the
+        // settings route from either side: workspace → `#/settings`,
+        // settings → `close_settings` back to the last main route.
+        // Handled before the Workspace-route early return so the
+        // chord works while settings is open.
+        if action_id == "app.settings" {
+            if matches!(self.router.route(), ShellRoute::Settings { .. }) {
+                self.router.close_settings();
+            } else {
+                self.router.navigate(&Router::settings_hash(None));
+            }
+            return;
+        }
         let route = self.router.route().clone();
         let ShellRoute::Workspace {
             machine: route_machine,
@@ -643,6 +656,21 @@ impl App for ProductApp {
                 }
                 app_chord = true;
             }
+            if crate::shortcuts::settings_search_chord(s.key, &s.mods) {
+                // `settings.search` (`/`, issue #1605) — focuses the
+                // settings nav search. Only consumed on the settings
+                // route; everywhere else `/` falls through to the
+                // focused surface like the DOM handler.
+                if matches!(self.router.route(), ShellRoute::Settings { .. })
+                    && !self.palette.open
+                    && !self.help.open
+                    && !self.popup_owns_input
+                    && !crate::shortcuts::is_editable_target(self.focus_target)
+                {
+                    self.shell.settings_view().request_search_focus();
+                    app_chord = true;
+                }
+            }
         }
         // Suppression uses the overlay state at frame start: a key that
         // closes help/palette inside `handle_input` (Escape) must not
@@ -662,6 +690,20 @@ impl App for ProductApp {
             self.shell.focus_sidebar_search();
         }
         self.help.handle_input(&keys, &text);
+        // Escape leaves the settings route (issue #1605) — the modal's
+        // close affordance alongside the header button and the ⌘,
+        // toggle. Editable focus keeps its own Escape semantics (a
+        // settings text field clears/blurs instead), matching the
+        // overlay guard contract the chords apply.
+        if matches!(self.router.route(), ShellRoute::Settings { .. })
+            && keys.contains(&Key::Escape)
+            && !self.palette.open
+            && !self.help.open
+            && !self.popup_owns_input
+            && !crate::shortcuts::is_editable_target(self.focus_target)
+        {
+            self.router.close_settings();
+        }
         self.terminals.suppress_input =
             overlay_open || self.palette.open || self.help.open || app_chord;
         self.terminals.modal_owns_input = overlay_open || self.palette.open || self.help.open;
@@ -1716,5 +1758,77 @@ mod tests {
         slash(&mut cx);
         cx.frame(&mut window, &mut app);
         assert_eq!(value(&cx).as_deref(), Some("/"), "editing keeps slash as text");
+    }
+
+    #[test]
+    fn settings_chord_toggles_route_and_escape_closes() {
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        app.router.navigate(&Router::workspace_hash("local", "w1"));
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+
+        let is_settings = |app: &ProductApp| {
+            matches!(app.router.route(), ShellRoute::Settings { .. })
+        };
+        let settings_chord = |cx: &mut Context| {
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::command(',')));
+        };
+
+        // ⌘, opens the settings route from the workspace (issue #1605).
+        settings_chord(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(is_settings(&app));
+
+        // `/` focuses the settings nav search.
+        cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new('/'));
+            input.text.push('/');
+        });
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        let tree = cx.accessibility();
+        let focused = tree
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == tree.focus)
+            .map(|(_, node)| node);
+        assert!(
+            focused
+                .map(|node| {
+                    node.role() == Role::TextInput
+                        && node.placeholder() == Some("Search settings")
+                })
+                .unwrap_or(false),
+            "settings search takes `/` focus"
+        );
+
+        // Escape inside the focused field keeps its own editable
+        // semantics (blur); the next Escape leaves the route.
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(is_settings(&app), "editable Escape keeps the route");
+        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
+        cx.frame(&mut window, &mut app);
+        assert!(!is_settings(&app), "Escape closes settings");
+
+        // ⌘, reopens; a second ⌘, toggles back to the workspace route.
+        settings_chord(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(is_settings(&app));
+        settings_chord(&mut cx);
+        cx.frame(&mut window, &mut app);
+        assert!(!is_settings(&app));
+        assert_eq!(app.router.current_hash(), "#/w/local/w1");
     }
 }

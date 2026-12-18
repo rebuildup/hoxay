@@ -37,7 +37,7 @@ use crate::components::shell_rows;
 use crate::inbox_view::{InboxAction, InboxView};
 use crate::local_storage::LocalStorage;
 use crate::mount::MountCx;
-use crate::router::{HistoryDirection, Router};
+use crate::router::{HistoryDirection, Router, ShellRoute};
 use crate::startup::{
     CaptureDeviceMenuItem, CaptureOverlayKind, CaptureShell, CaptureWorkspaceMenuItem,
     DeviceMenuAction, WorkspaceMenuAction,
@@ -2548,7 +2548,17 @@ fn footer(ui: &mut Ui<'_>, view: &SidebarView, bridge: &BridgeHost, router: &mut
                 if button.clicked() {
                     match on_click {
                         FooterAction::Settings => {
-                            router.navigate(&Router::settings_hash(None));
+                            // Toggle (issue #1605): the footer button
+                            // is the modal's other open/close
+                            // affordance — a second click leaves
+                            // settings for the last main route, the
+                            // same contract `close_settings` gives the
+                            // ⌘, chord and Escape.
+                            if matches!(router.route(), ShellRoute::Settings { .. }) {
+                                router.close_settings();
+                            } else {
+                                router.navigate(&Router::settings_hash(None));
+                            }
                         }
                         FooterAction::Usage => {
                             *bridge.open_surface.borrow_mut() =

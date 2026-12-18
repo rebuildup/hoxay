@@ -94,6 +94,8 @@ pub mod secrets;
 pub mod sessions;
 #[path = "chrome/settings.rs"]
 pub mod settings;
+#[path = "settings_view.rs"]
+pub mod settings_view;
 #[path = "chrome/shell.rs"]
 pub mod shell;
 #[path = "chrome/shortcuts.rs"]

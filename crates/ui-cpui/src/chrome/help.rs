@@ -259,6 +259,8 @@ mod tests {
         for expected in [
             "app.palette",
             "app.help",
+            "app.settings",
+            "settings.search",
             "pane.focus_direction",
             "pane.find",
             "tab.next",
@@ -288,7 +290,6 @@ mod tests {
         }
         // Not dispatched on this leg -> never advertised.
         assert!(!ids.contains(&"app.right_panel"));
-        assert!(!ids.contains(&"settings.search"));
     }
 
     #[test]
@@ -316,9 +317,12 @@ mod tests {
     #[test]
     fn groups_drop_empty_results() {
         let groups = help_groups("find");
-        assert_eq!(groups.len(), 2);
+        assert_eq!(groups.len(), 3);
         assert_eq!(groups[0].0, "Panes");
         assert_eq!(groups[1].0, "Terminal");
+        // `settings.search` carries a ui-cpui leg (issue #1605), so
+        // "find" also surfaces the Settings group.
+        assert_eq!(groups[2].0, "Settings");
         assert!(help_groups("zzz-no-match").is_empty());
     }
 

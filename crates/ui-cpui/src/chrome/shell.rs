@@ -180,6 +180,11 @@ pub struct ShellView {
     /// mutations, and the one-shot #173 legacy migration; feeds the
     /// sidebar's agent shelves and context-menu organize section.
     inbox: InboxView,
+    /// Live settings surface for the `#/settings` route (issue #1605)
+    /// — search query, font draft, machine dialog and correlated
+    /// `set-` RPC state; persisted values ride the shared
+    /// `LocalStorage` document.
+    settings_view: crate::settings_view::SettingsView,
     capture: Option<CaptureFrame>,
 }
 
@@ -699,6 +704,7 @@ impl ShellView {
             sidebar_view,
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
             inbox: InboxView::new(),
+            settings_view: crate::settings_view::SettingsView::new(),
             capture: CaptureFrame::from_env(),
         }
     }
@@ -720,6 +726,12 @@ impl ShellView {
         if self.sidebar_open && !self.sidebar_view.owns_menu_input() {
             self.sidebar_view.request_search_focus();
         }
+    }
+
+    /// Settings-route view state (issue #1605) — the `/`
+    /// (`settings.search`) chord requests search focus through here.
+    pub(crate) fn settings_view(&mut self) -> &mut crate::settings_view::SettingsView {
+        &mut self.settings_view
     }
 
     /// Persist the settled sidebar width — called when no pointer
@@ -842,6 +854,14 @@ impl ShellView {
         let (wsg_results, link_results): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|f| f.id.starts_with(crate::workspace_git::WSG_ID_PREFIX));
+        // `set-` frames belong to the settings view's correlated calls
+        // (`integration.*`, `server.reload_config` — issue #1605); the
+        // rest (`lnk-` pane links, `ui-` fire-and-forget) reach the
+        // terminal host's `frame` pass below.
+        let (set_results, link_results): (Vec<_>, Vec<_>) = link_results
+            .into_iter()
+            .partition(|f| f.id.starts_with(crate::settings_view::RPC_ID_PREFIX));
+        self.settings_view.handle_rpc_results(set_results);
         for frame in eqz_results {
             self.pane_equalize.handle_frame(&frame, bridge);
         }
@@ -1010,6 +1030,7 @@ impl ShellView {
             panel,
             inbox,
             context_cards,
+            settings_view,
             capture,
             ..
         } = self;
@@ -1108,6 +1129,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    settings_view,
                     rendered.as_mut(),
                 );
             } else {
@@ -1136,6 +1158,7 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
+                    settings_view,
                     rendered.as_mut(),
                 );
             }
@@ -1323,17 +1346,21 @@ impl ShellView {
         // (issue #1097) — read through the shared `LocalStorage` each
         // frame so a settings write applies live, like `toast_position`.
         host.set_appearance_mode(self.appearance_mode());
-        // `copyOnSelect` — same live settings read; the attach gates
-        // selection-commit clipboard writes on it (issue #440/#1181).
-        host.set_copy_on_select(
-            self.panel
-                .store
-                .storage()
-                .get_json(crate::settings::TERMINAL_KEY)
-                .and_then(|v| v.as_object().cloned())
-                .map(|m| crate::settings::parse_terminal_settings(&m).copy_on_select)
-                .unwrap_or(false),
-        );
+        // `herdr-t3:settings:terminal` — same live settings read; the
+        // host pushes font family/size, line height, the scrollback
+        // cap and `copyOnSelect` onto every mount, change-gated so
+        // unchanged settings never reflow a pane (issue #1605; the
+        // attach gates selection-commit clipboard writes on
+        // `copyOnSelect`, issue #440/#1181).
+        let terminal_settings = self
+            .panel
+            .store
+            .storage()
+            .get_json(crate::settings::TERMINAL_KEY)
+            .and_then(|v| v.as_object().cloned())
+            .map(|m| crate::settings::parse_terminal_settings(&m))
+            .unwrap_or_else(|| crate::settings::TERMINAL_DEFAULTS.clone());
+        host.set_terminal_settings(&terminal_settings);
         host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard;
         // Keyboard-focus hint (issue #1225): the canvas's layout-focused
         // pane — `panel_focused_pane` is the same derivation the
@@ -1592,6 +1619,7 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
+    settings_view: &mut crate::settings_view::SettingsView,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     // `ContextCardTrigger` anchor rect — written by the header, read by
@@ -1633,7 +1661,10 @@ fn content_region(
                 );
             }
             if is_settings {
-                settings_panel(ui);
+                // `#/settings` — the live settings surface (issue
+                // #1605): nav + section pages over the shared
+                // `LocalStorage` document, machine dialog included.
+                settings_view.render(ui, router, bridge, panel.store.storage_mut());
             } else {
                 // The canvas container the inline card positions in —
                 // the TS `canvasAreaRef` ResizeObserver analog.
@@ -1776,29 +1807,6 @@ fn content_region(
                 );
             }
         }
-    });
-}
-
-fn settings_panel(ui: &mut Ui<'_>) {
-    ui.stack().w_fill().h_fill().children(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .p(24.0)
-            .gap(12.0)
-            .children(|ui| {
-                ui.heading("Settings");
-                ui.text(
-                    "Settings sections are ported as surfaces (#939); product \
-                     wiring into this route lands with the #1006 settings \
-                     commit.",
-                )
-                .muted();
-            });
-        ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL)
-            .aria_role(Role::Form)
-            .aria_label("Settings".to_string())
-            .paint(|_| {});
     });
 }
 
