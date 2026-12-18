@@ -948,7 +948,7 @@ impl TerminalSurface {
                     input::font_size_for_key(&key, self.core.font_size(), self.initial_font_size)
                 {
                     if size != self.core.font_size() {
-                        self.set_font(None, Some(size))?;
+                        self.set_font(None, Some(size), None)?;
                     }
                     if !committed.is_empty() {
                         consumed.push(committed);
@@ -1093,7 +1093,7 @@ impl TerminalSurface {
                         self.initial_font_size,
                     ) {
                         if size != self.core.font_size() {
-                            self.set_font(None, Some(size))?;
+                            self.set_font(None, Some(size), None)?;
                         }
                         continue;
                     }
@@ -1527,19 +1527,32 @@ impl TerminalSurface {
         self.core.font_size()
     }
 
+    /// `set_font` — `terminal-view` parity (issue #1605): the third
+    /// argument is the cell-height multiplier; `None` leaves it
+    /// unchanged, `Some(None)` restores font-probe measurement,
+    /// `Some(Some(v))` pins the multiplier.
     pub fn set_font(
         &mut self,
         font_family: Option<&str>,
         font_size: Option<f64>,
+        line_height: Option<Option<f64>>,
     ) -> Result<(), String> {
         let r = self
             .core
-            .set_font(font_family.map(str::to_string), font_size, None);
+            .set_font(font_family.map(str::to_string), font_size, line_height);
         self.apply(r)?;
         // A font change reflows the grid — the host must re-run
         // `measure_host` and repaint (issue #1251).
         self.pending_actions.push(HostAction::ScheduleFrame);
         Ok(())
+    }
+
+    /// Live scrollback-line cap — `GhosttySession::set_scrollback`
+    /// passthrough so the settings surface can apply
+    /// `scrollbackLines` to already-mounted panes (issue #1605; the
+    /// terminal-view surface carries the same setter, issue #657).
+    pub fn set_scrollback(&mut self, lines: u32) -> Result<(), String> {
+        self.with_session(|s| s.set_scrollback(lines))
     }
 
     pub fn report_focus(&mut self, focused: bool) -> Result<(), String> {

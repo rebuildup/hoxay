@@ -915,6 +915,52 @@ impl BridgeHost {
         }));
     }
 
+    /// `machine_add` client frame — `machineAdd` parity
+    /// (`src/lib/client/api.ts`, issue #1605): registers an SSH
+    /// endpoint in herdr's own machine registry; `herdr machine add`
+    /// may ask for approval in the user's terminal.
+    pub fn machine_add(&self, label: &str, target: &str, session: Option<&str>) {
+        let mut frame = json!({
+            "type": "machine_add",
+            "id": format!("ui-{}", uuidish()),
+            "label": label,
+            "target": target,
+        });
+        if let Some(session) = session.map(str::trim).filter(|s| !s.is_empty()) {
+            frame["session"] = json!(session);
+        }
+        let _ = self.send_client_frame(frame);
+    }
+
+    /// `machine_remove` client frame — `machineRemove` parity; the
+    /// registry entry leaves herdr's `endpoints.json`, running
+    /// sessions disconnect, panes are not killed.
+    pub fn machine_remove(&self, machine: &str) {
+        let _ = self.send_client_frame(json!({
+            "type": "machine_remove",
+            "id": format!("ui-{}", uuidish()),
+            "machine": machine,
+        }));
+    }
+
+    /// `machine_update` client frame — `machineUpdate` parity; at
+    /// least one of `label`/`enabled` must be `Some` (the codec
+    /// rejects empty updates).
+    pub fn machine_update(&self, machine: &str, label: Option<&str>, enabled: Option<bool>) {
+        let mut frame = json!({
+            "type": "machine_update",
+            "id": format!("ui-{}", uuidish()),
+            "machine": machine,
+        });
+        if let Some(label) = label {
+            frame["label"] = json!(label);
+        }
+        if let Some(enabled) = enabled {
+            frame["enabled"] = json!(enabled);
+        }
+        let _ = self.send_client_frame(frame);
+    }
+
     /// `tab.focus` for the content tab strip.
     pub fn focus_tab(&self, machine: &str, tab_id: &str) {
         let _ = self.rpc(machine, "tab.focus", json!({ "tab_id": tab_id }));

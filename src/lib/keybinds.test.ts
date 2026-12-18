@@ -166,9 +166,10 @@ describe("helpRows — the help overlay is the dispatch registry projected", () 
     // Legs the chord cannot reach are never advertised.
     expect(rows.some((r) => r.id === "app.right_panel")).toBe(false);
     expect(helpRows("herdr-ui").some((r) => r.id === "app.right_panel")).toBe(true);
-    // settings.search is Electron-only.
+    // settings.search gained a ui-cpui leg with the CPUI settings
+    // surface (issue #1605) — advertised on both legs now.
     expect(rows.some((r) => r.id === "settings.search")).toBe(true);
-    expect(helpRows("ui-cpui").some((r) => r.id === "settings.search")).toBe(false);
+    expect(helpRows("ui-cpui").some((r) => r.id === "settings.search")).toBe(true);
   });
 
   test("platform resolution and hints match the dispatched chords", () => {

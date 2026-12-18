@@ -62,6 +62,23 @@
       ]
     },
     {
+      "id": "app.settings",
+      "label": "Open settings",
+      "group": "general",
+      "keywords": "settings preferences configuration",
+      "context": "global",
+      "legs": ["ui-cpui"],
+      "bindings": [
+        {
+          "status": "active",
+          "triggers": [
+            { "key": ",", "mods": { "mod": true } }
+          ],
+          "hint": { "mac": "⌘,", "other": "Ctrl+," }
+        }
+      ]
+    },
+    {
       "id": "sidebar.search",
       "label": "Focus sidebar search",
       "group": "navigation",
@@ -430,7 +447,7 @@
       "group": "settings",
       "keywords": "settings find",
       "context": "settings",
-      "legs": ["electron", "herdr-ui"],
+      "legs": ["electron", "herdr-ui", "ui-cpui"],
       "bindings": [
         {
           "status": "active",
