@@ -12,6 +12,11 @@ pub mod appearance;
 pub mod artifacts;
 #[path = "plugins/activity/automations.rs"]
 pub mod automations;
+// Build-stamp watch paths — compiled into `build.rs` via `include!`;
+// surfaced here under cfg(test) so `watch_paths` stays unit-tested.
+#[cfg(test)]
+#[path = "../build_stamp.rs"]
+mod build_stamp;
 #[path = "host/bridge.rs"]
 pub mod bridge_host;
 #[path = "infra/bridge_status.rs"]

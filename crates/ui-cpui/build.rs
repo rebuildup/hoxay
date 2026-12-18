@@ -15,8 +15,10 @@
 //! build failure.
 
 use std::env;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+
+// Watch-path resolution shared with the lib's unit tests (issue #1526);
+// its imports (`Path`, `PathBuf`, `Command`) serve this file too.
+include!("build_stamp.rs");
 
 fn non_empty(var: &str) -> Option<String> {
     env::var(var).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
@@ -71,4 +73,9 @@ fn main() {
     println!("cargo:rerun-if-env-changed=HERDR_T3_COMMIT");
     println!("cargo:rerun-if-env-changed=HOXAY_VERSION");
     println!("cargo:rerun-if-changed=../../package.json");
+    // HEAD moves must re-stamp the commit or `--version` reports whatever
+    // HEAD was at the last compile (issue #1526).
+    for path in watch_paths(&manifest_dir) {
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
 }
