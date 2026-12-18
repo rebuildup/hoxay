@@ -6666,6 +6666,7 @@ mod tests {
     use crate::local_storage::LocalStorage;
     use crate::settings::NotificationPosition;
     use serde_json::json;
+    use std::sync::Arc;
 
     struct FixtureApp {
         shell: ShellView,
@@ -8586,6 +8587,356 @@ mod tests {
                 ShellRoute::Workspace { workspace_id: None, .. }
             ),
             "drag release must not navigate"
+        );
+    }
+
+    /* -------- in-memory herdr for session-backed bridge tests (#1604) -- */
+
+    /// Minimal fake herdr over `herdr_bridge::mem` — the same wire
+    /// contract `herdr-bridge/tests/client/session.rs` scripts:
+    /// `session.snapshot` answers per connection, `events.subscribe`
+    /// stays open, every other RPC echoes a result.
+    #[cfg(unix)]
+    struct FakeHerdr {
+        hub: herdr_bridge::mem::MemHubOwned,
+        shutdown: std::sync::atomic::AtomicBool,
+        thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+    }
+
+    #[cfg(unix)]
+    impl FakeHerdr {
+        fn start() -> Arc<Self> {
+            let fake = Arc::new(Self {
+                hub: herdr_bridge::mem::MemHubOwned::new(),
+                shutdown: std::sync::atomic::AtomicBool::new(false),
+                thread: std::sync::Mutex::new(None),
+            });
+            let worker = fake.clone();
+            *fake.thread.lock().unwrap() =
+                Some(std::thread::spawn(move || worker.run()));
+            fake
+        }
+
+        fn connector(&self) -> Arc<dyn herdr_bridge::io::Connector> {
+            Arc::new(self.hub.connector())
+        }
+
+        fn run(self: &Arc<Self>) {
+            use std::sync::atomic::Ordering;
+            while !self.shutdown.load(Ordering::SeqCst) {
+                let Some(end) = self.hub.accept(Duration::from_millis(50)) else {
+                    continue;
+                };
+                let this = self.clone();
+                std::thread::spawn(move || this.handle(end));
+            }
+        }
+
+        fn handle(&self, mut end: herdr_bridge::mem::MemEnd) {
+            use std::io::Read;
+            let Some(request) = read_request_line(&mut end) else {
+                return;
+            };
+            match request["method"].as_str() {
+                Some("session.snapshot") => {
+                    write_json_line(
+                        &mut end,
+                        &json!({
+                            "id": request["id"],
+                            "result": { "snapshot": fake_herdr_snapshot() },
+                        }),
+                    );
+                    end.close();
+                }
+                Some("events.subscribe") => {
+                    write_json_line(
+                        &mut end,
+                        &json!({
+                            "id": request["id"],
+                            "result": { "type": "subscription_started" },
+                        }),
+                    );
+                    // The subscription lives for the session's life —
+                    // drain until the client hangs up.
+                    let mut buf = [0u8; 8192];
+                    while matches!(end.read(&mut buf), Ok(n) if n > 0) {}
+                    end.close();
+                }
+                _ => {
+                    write_json_line(
+                        &mut end,
+                        &json!({
+                            "id": request["id"],
+                            "result": {
+                                "method": request["method"],
+                                "params": request["params"],
+                            },
+                        }),
+                    );
+                    end.close();
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for FakeHerdr {
+        fn drop(&mut self) {
+            self.shutdown.store(true, std::sync::atomic::Ordering::SeqCst);
+            if let Some(thread) = self.thread.lock().unwrap().take() {
+                let _ = thread.join();
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn fake_herdr_snapshot() -> Value {
+        json!({
+            "protocol": 22,
+            "version": "test",
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "label": "alpha", "active_tab_id": "t1",
+                  "focused": true, "tab_count": 1, "pane_count": 1 }
+            ],
+            "tabs": [
+                { "tab_id": "t1", "workspace_id": "w1", "focused": true,
+                  "label": "", "number": 1, "pane_count": 1 }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1",
+                  "focused": true, "terminal_id": "term-1", "revision": 1 }
+            ],
+            "agents": [],
+            "layouts": []
+        })
+    }
+
+    #[cfg(unix)]
+    fn read_request_line(end: &mut herdr_bridge::mem::MemEnd) -> Option<Value> {
+        use std::io::Read;
+        let mut byte = [0u8; 1];
+        let mut line = Vec::new();
+        loop {
+            match end.read(&mut byte) {
+                Ok(0) | Err(_) => return None,
+                Ok(_) => {}
+            }
+            if byte[0] == b'\n' {
+                break;
+            }
+            line.push(byte[0]);
+            if line.len() > 1 << 20 {
+                return None;
+            }
+        }
+        serde_json::from_slice(&line).ok()
+    }
+
+    #[cfg(unix)]
+    fn write_json_line(end: &mut herdr_bridge::mem::MemEnd, frame: &Value) {
+        use std::io::Write;
+        let mut bytes = serde_json::to_vec(frame).unwrap();
+        bytes.push(b'\n');
+        let _ = end.write_all(&bytes);
+        let _ = end.flush();
+    }
+
+    /// The test never attaches a terminal — refuse link opens.
+    #[cfg(unix)]
+    struct NoAttach;
+
+    #[cfg(unix)]
+    impl herdr_bridge::attach::LinkFactory for NoAttach {
+        fn open(
+            &self,
+            _req: herdr_bridge::attach::AttachRequest,
+            _handlers: herdr_bridge::client_link::LinkHandlers,
+            on_ready: herdr_bridge::attach::OnReady,
+        ) {
+            on_ready(Err("test rig has no attach transport".into()));
+        }
+    }
+
+    /// Sidebar header "New workspace" (issue #1604): a real pointer
+    /// click must emit `machine_connect`, then `workspace.create
+    /// {focus: true}` once the machine session lands — the canonical
+    /// `newWorkspace` ordering (`connection.ts` awaits `ensureMachine`
+    /// first; the hub refuses RPCs while connecting) — and return the
+    /// route to `#/`.
+    #[cfg(unix)]
+    #[test]
+    fn sidebar_new_workspace_button_creates_and_returns_home() {
+        use cpui::accesskit::Role;
+        use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
+        use herdr_bridge::machines::SavedMachine;
+        use protocol_codec::ClientFrame;
+        use std::sync::{Condvar, Mutex};
+
+        let fake = FakeHerdr::start();
+        // Gate the connect factory so the session lands only when the
+        // test releases it — the click must defer `workspace.create`
+        // instead of firing it into a connecting machine.
+        let gate = Arc::new((Mutex::new(false), Condvar::new()));
+        let gate_factory = gate.clone();
+        let api = fake.connector();
+        let connect: ConnectFactory = Arc::new(move |id, detail, send| {
+            if id != "local" {
+                return Err(herdr_bridge::HerdrError {
+                    code: "fixture_only".into(),
+                    message: "only the local fixture can connect".into(),
+                    fields: None,
+                });
+            }
+            let (lock, cv) = &*gate_factory;
+            let mut open = lock.lock().unwrap();
+            while !*open {
+                open = cv.wait(open).unwrap();
+            }
+            drop(open);
+            ClientSession::with_factory(
+                api.clone(),
+                Arc::new(NoAttach),
+                id.to_string(),
+                detail,
+                send,
+            )
+        });
+        let machines = Arc::new(|| -> Vec<SavedMachine> { Vec::new() });
+        let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
+            connect: Some(connect),
+            list_machines: Some(machines),
+            refresh_interval: Some(Duration::from_secs(3600)),
+            ..Default::default()
+        });
+        let commands = bridge.record_client_frames();
+        bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local", "kind": "local", "status": "online" }
+        ]))
+        .unwrap();
+        bridge
+            .snapshots
+            .insert("local".into(), serde_json::from_value(fake_herdr_snapshot()).unwrap());
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let creates = |commands: &Rc<RefCell<Vec<ClientFrame>>>| -> Vec<(String, Option<bool>)> {
+            commands
+                .borrow()
+                .iter()
+                .filter_map(|frame| match frame {
+                    ClientFrame::Rpc {
+                        machine,
+                        method,
+                        params,
+                        ..
+                    } if method == "workspace.create" => Some((
+                        machine.clone().unwrap_or_else(|| "local".into()),
+                        params
+                            .as_ref()
+                            .and_then(|p| p.get("focus"))
+                            .and_then(|v| v.as_bool()),
+                    )),
+                    _ => None,
+                })
+                .collect()
+        };
+
+        let bounds = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("New workspace"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .expect("sidebar header New workspace button");
+        let point = (
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut offscreen, &mut app);
+
+        // The machine is still connecting: `machine_connect` went out,
+        // `workspace.create` must NOT — the hub would refuse it
+        // (`machine_unavailable`/`machine_connecting`) and the create
+        // would be lost (the #1604 bug).
+        for _ in 0..3 {
+            app.bridge.poll();
+            context.frame(&mut offscreen, &mut app);
+        }
+        {
+            let frames = commands.borrow();
+            let connects: Vec<&str> = frames
+                .iter()
+                .filter_map(|frame| match frame {
+                    ClientFrame::MachineConnect { machine, .. } => Some(machine.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert!(
+                connects.contains(&"local"),
+                "create must ensure the machine session first: {connects:?}"
+            );
+        }
+        assert!(
+            creates(&commands).is_empty(),
+            "workspace.create must wait for the session, not fire into a connecting machine"
+        );
+        assert!(!app.bridge.has_session("local"));
+
+        // Session lands → the deferred create flushes on the next poll.
+        {
+            let (lock, cv) = &*gate;
+            *lock.lock().unwrap() = true;
+            cv.notify_all();
+        }
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            app.bridge.poll();
+            context.frame(&mut offscreen, &mut app);
+            if !creates(&commands).is_empty() {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "deferred workspace.create never flushed: {:?}",
+                app.bridge.machine_errors
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        let flushed = creates(&commands);
+        assert_eq!(flushed.len(), 1, "one workspace.create per click");
+        assert_eq!(flushed[0].0, "local");
+        assert_eq!(
+            flushed[0].1,
+            Some(true),
+            "canonical newWorkspace passes focus: true"
+        );
+        assert_eq!(
+            app.router.current_hash(),
+            "#/",
+            "create returns to the default route so the focused workspace shows"
         );
     }
 
