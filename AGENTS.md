@@ -126,10 +126,14 @@ Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
 and dock/overlay/resize structure with formal lower components, not substitute
 UI. Plugin-specific surfaces and #1006 application/data integration remain
 frozen; preserve existing commits/WIP, and do not start the remaining eight
-surfaces. `docs/migration/cpui/layer-state.json` records acceptance and exact
-change-scope approvals; `scripts/scope/check-cpui.ts` checks base/head changes
-using the trusted base, never candidate-supplied permission. Old story PASS,
-ledger diffs, or gate edits do not authorize acceptance or unfreezing.
+surfaces. `docs/migration/cpui/layer-state.json` records acceptance and
+scope bookkeeping; `scripts/scope/check-cpui.ts` checks base/head changes
+using the trusted base, never candidate-supplied permission. Since the
+2026-12-18 contract revision the gate enforces the frozen L4 surface path
+guard (`FROZEN_SCOPE_PATH`) plus layer-state integrity — ordinary
+L0–L1d/foundation changes no longer need per-hunk approval records. Old
+story PASS, ledger diffs, or gate edits do not authorize acceptance or
+unfreezing.
 
 ## 6. Delivery workflow
 

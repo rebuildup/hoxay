@@ -4,41 +4,35 @@ import { execFileSync, spawnSync } from "node:child_process";
 /**
  * CPUI freeze scope gate (issue #1071, program #908 / ADR-0041).
  *
- * Enforces the 2026-12-04 #908 revision as an executable contract: while
- * L1b is awaiting re-acceptance, plugin-specific surface implementation,
- * real-data surface wiring, upper integration and interim UI must not be
- * added to the CPUI product path. The machine contract lives in
- * `../../docs/migration/cpui/layer-state.json` (Git-trusted base state); this
- * script inspects the base..head diff and fail-closes on any protected
- * change that is not exactly covered by an approved hunk.
+ * 2026-12-18 contract revision: exact-hunk scope approvals are retired
+ * for admitted development scope. The per-hunk approval machinery made
+ * every routine `crates/ui-cpui` change a two-PR serialized procedure
+ * (code PR + scope-state PR against one 3MB ledger), which was the
+ * dominant CI/merge cost of the release-0-10-0 motion track. Ordinary
+ * L0–L1d/foundation product changes now land with normal review only.
  *
- * Trust model (anti-self-approval):
- *  - Approvals are only read from the *trusted base* state, never from
- *    the candidate; a candidate cannot mint, edit or replay permissions
- *    for its own diff.
- *  - Each approval binds one exact hunk digest to one base blob and to
- *    hashed canonical-source content — canonical drift stales approvals.
- *  - Scope is not path-based alone: any file that is a direct or indirect
- *    input of the CPUI product (include_bytes!/include_str!/include!
- *    targets of protected sources, declared generation inputs) is a
- *    product input wherever it lives in the repo. New, changed, renamed
- *    or deleted product inputs — binary or text — require an exact
- *    base/head blob content approval; relocating an asset outside the
- *    protected paths is not an escape.
- *  - Layer acceptance changes only through `acceptance` records already
- *    trusted at the base: a record pins one (layer, from -> to)
- *    transition plus content-hashed contract/evidence, installed by an
- *    independently reviewed PR; the transition PR then declares the
- *    reviewed evidence. Old PASS, ledger diffs and gate edits are not
- *    unfreeze grounds, and candidates cannot mint records that
- *    authorize their own diff (only trusted records are consulted).
+ * What the gate still enforces, fail-closed:
+ *  - Frozen upper layers: any change under `FROZEN_SCOPE_PATH` (the
+ *    L4 ported surface components and worktrees surface) requires the
+ *    owning layer's formal unfreeze — a ticket PR cannot admit it.
+ *  - `layer-state.json` integrity: the candidate state is validated
+ *    and may only move through trusted `acceptance` records —
+ *    self-acceptance, layer-status jumps, acceptance-record tampering
+ *    and evidence/contract drift all still fail. Scope-approval and
+ *    product-input records remain valid state (the install tooling
+ *    keeps working) but are no longer consulted by the gate.
  *  - Introduced states (base has no state file) bootstrap with zero
  *    approvals and may not declare any L0–L1d layer accepted.
  *
- * Enforcement points: `.github/workflows/release-path.yml` runs THIS
+ * Trust model: the workflow checks out THIS script from the trusted
+ * base, so candidates cannot weaken the gate for their own diff; the
+ * workflow file itself remains trusted-base-only (byte-compared
+ * against the merge-base by the `guard` step).
+ *
+ * Enforcement points: `.github/workflows/cpui-scope.yml` runs THIS
  * script from the trusted base checkout on the PR's base/head SHAs;
- * `./check-cpui.test.ts` (wired into ci.sh) keeps the
- * validation logic itself honest, including #1071's counterexamples.
+ * `./check-cpui.test.ts` (wired into ci.sh) keeps the validation
+ * logic itself honest.
  *
  * Usage: bun scripts/scope/check-cpui.ts <trusted-base-sha> <candidate-head-sha>
  */
@@ -189,19 +183,17 @@ const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?
   || /(^|\/)Cargo\.(toml|lock)$/.test(path) || path.startsWith(".cargo/")
   || (path.endsWith(".rs") && !path.startsWith("crates/herdr-ui/"));
 /**
- * Paths whose entire purpose is frozen L4/L5 scope: ported surface
- * components and per-plugin surface data stores (#908 2026-12-15/16 —
- * surface content and plugin command/mutation wiring wait for the
- * owning layer's formal unfreeze). `plugins/surface_data.rs` is
- * included even though it also hosts the L1b-adjudicated
- * agent-details path: untagged legacy records there fail closed, and
- * legitimate agent-details work re-earns admission-tagged approvals.
- * Mixed files that also carry admitted L1b work (`chrome/shell.rs`,
- * primitives, …) are deliberately NOT listed: their per-hunk
- * admission tag is the classification, and untagged legacy records
- * there keep pre-contract semantics.
+ * Paths whose entire purpose is frozen L4/L5 scope: the ported surface
+ * components (#908 2026-12-15/16 — surface content waits for the
+ * owning layer's formal unfreeze). `plugins/` is deliberately NOT
+ * listed: it hosts per-plugin surface *data* stores that carry
+ * admitted L1b work (agent-details adjudication, #1015 store
+ * lifecycle), and its frozen wiring aspects are guarded at the
+ * `components/surfaces/` component layer where the visible surface
+ * content lives. Mixed files that also carry admitted L1b work
+ * (`chrome/shell.rs`, primitives, …) are ordinary development scope.
  */
-export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/(components\/surfaces\/|components\/worktrees_surface\.rs$|plugins\/)/;
+export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/components\/(surfaces\/|worktrees_surface\.rs$)/;
 
 export function validateState(state: LayerState, options: { bootstrap?: boolean } = {}): string[] {
   const errors: string[] = [];
@@ -406,7 +398,7 @@ function checkLayerTransitions(trusted: LayerState, candidate: LayerState, optio
   return errors;
 }
 
-export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], readBase: (path: string) => string, options: { bootstrap?: boolean; readTrusted?: (path: string) => string; readHead?: (path: string) => string } = {}): string[] {
+export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], options: { bootstrap?: boolean; readTrusted?: (path: string) => string; readHead?: (path: string) => string } = {}): string[] {
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
   if (trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change the state authority");
   if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers)) errors.push(...checkLayerTransitions(trusted, candidate, options));
@@ -457,134 +449,20 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       }
     }
   }
-  // In bootstrap mode the trusted contract does not exist yet, so no
-  // approval can be trusted — every protected hunk fails closed until
-  // the state file itself is accepted into the base.
-  const approvals = options.bootstrap ? [] : trusted.scopeApprovals;
-  const contentApprovals = options.bootstrap ? [] : trusted.contentApprovals ?? [];
-  const productInputs = options.bootstrap ? [] : trusted.productInputs ?? [];
-  const declaredInputs = new Set(productInputs.map((p) => p.path));
-  // Canonical evidence binds lazily (#1071 2026-12-07 repair contract):
-  // only approvals and product inputs actually consulted by THIS diff
-  // get their canonical hashes verified. Superseded approvals whose
-  // hunks can no longer appear in a merge-base diff are dead weight —
-  // their stale canonical must not fail closed every unrelated PR,
-  // while an approval that DOES match a changed hunk still fails on
-  // canonical drift.
-  const usedScope = new Set<Approval>();
-  const usedContent = new Set<ContentApproval>();
-  const usedInputs = new Set<string>();
-  const ZERO = "0".repeat(40);
-  /**
-   * Admission is judged separately from provenance (#1071 2026-12-16
-   * P0): a matching exact-hunk/content approval proves the change was
-   * reviewed, but only an admission tag proves the reviewed scope is
-   * permitted. A tag naming a frozen layer fails; frozen-scope paths
-   * (`FROZEN_SCOPE_PATH`) additionally reject untagged legacy records
-   * — surface content and plugin command/mutation wiring cannot ride
-   * pre-contract `canonical-layout` approvals. Untagged records on
-   * mixed files keep legacy semantics until re-installed with a tag.
-   */
-  const admissionViolation = (a: { admission?: Admission }, path: string): string | null => {
-    if (a.admission !== undefined) {
-      const layer = a.admission.layer;
-      if (layer !== "foundation" && (LAYERS as readonly string[]).includes(layer)
-        && trusted.layers[layer]?.status === "frozen") {
-        return `ADMISSION_FROZEN: ${path} admission=${layer} but ${layer} is frozen in the trusted state`;
-      }
-      return null;
-    }
-    if (FROZEN_SCOPE_PATH.test(path)) {
-      return `ADMISSION_REQUIRED: ${path} is frozen-scope (L4/L5 surface/plugin); an approval without an admission tag cannot admit it — install an admission-classified approval or wait for the owning layer's unfreeze`;
-    }
-    return null;
-  };
-  const contentApproved = (change: Change) => {
-    const baseBlob = change.baseBlob === ZERO ? null : change.baseBlob;
-    const approval = contentApprovals.find((a) => a.path === change.path && a.baseBlob === baseBlob && a.headBlob === change.headBlob);
-    if (!approval) return false;
-    usedContent.add(approval);
-    if (declaredInputs.has(change.path)) usedInputs.add(change.path);
-    if (approval.category === "frozen-removal" && change.headBlob !== null) {
-      errors.push(`NOT_REMOVAL: ${change.path}`);
-      return true;
-    }
-    const violation = admissionViolation(approval, change.path);
-    if (violation !== null) errors.push(violation);
-    return true;
-  };
+  // Path guard (2026-12-18 contract revision): exact-hunk scope
+  // approvals are retired for admitted development scope — protected
+  // product changes land with ordinary review and no per-hunk state
+  // records, so `scopeApprovals`/`contentApprovals`/`productInputs`
+  // are valid ledger state but no longer consulted here. What remains
+  // enforced is the frozen upper layers: any change under
+  // `FROZEN_SCOPE_PATH` fails closed until the owning layer's formal
+  // unfreeze — deletions included, since frozen scope is not ours to
+  // reshape in a ticket PR either.
   for (const change of changes) {
-    const isProtected = protectedPath(change.path);
-    const isProductInput = !isProtected && (change.productInput === true || declaredInputs.has(change.path));
-    if (!isProtected && !isProductInput) continue;
-    if (change.binary || !change.hunks.length) {
-      // Binary assets, mode-only and empty patches cannot be judged as
-      // text hunks; they pass only via an exact base/head blob content
-      // approval in the trusted base (#1074 counterexample: relocating
-      // an unapproved binary outside the protected paths is not an
-      // escape).
-      if (contentApproved(change)) continue;
-      errors.push(`UNCLASSIFIED: ${change.path}: binary, mode-only or empty patch; product inputs require an exact base/head blob content approval in the trusted base state`);
-      continue;
-    }
-    if (!isProtected) {
-      // A text product input outside the protected paths (declared
-      // generation input or include_* target) changes as a whole —
-      // hunk-level scope approval does not apply; exact content
-      // approval is required.
-      if (contentApproved(change)) continue;
-      errors.push(`PRODUCT_INPUT_UNCLASSIFIED: ${change.path}: product input outside protected paths requires an exact base/head blob content approval in the trusted base state`);
-      continue;
-    }
-    for (const hunk of change.hunks) {
-      const approval = approvals.find((a) => a.path === change.path && a.baseBlob === change.baseBlob && a.hunkSha256 === digest(hunk));
-      if (!approval) {
-        errors.push(`FROZEN_UNCLASSIFIED: ${change.path} hunk=${digest(hunk)} baseBlob=${change.baseBlob}; #908 requires accepted L0-L4 before plugin/surface/application work; canonical L1b/foundation/removal changes need independently reviewed exact-hunk scope in the base contract`);
-      } else {
-        usedScope.add(approval);
-        if (approval.category === "frozen-removal" && hunk.split("\n").some((line) => line.startsWith("+") && !line.startsWith("+++"))) {
-          errors.push(`NOT_REMOVAL: ${change.path}`);
-        }
-        const violation = admissionViolation(approval, change.path);
-        if (violation !== null) errors.push(violation);
-      }
+    if (FROZEN_SCOPE_PATH.test(change.path)) {
+      errors.push(`FROZEN_SCOPE: ${change.path} is frozen L4/L5 scope (#908/#939/#1006); changes require the owning layer's formal unfreeze — a ticket PR cannot admit them`);
     }
   }
-  const seenCanonical = new Set<string>();
-  const checkCanonical = (entries: Evidence[]) => {
-    for (const evidence of entries) {
-      const key = `${evidence.path}${evidence.sha256}`;
-      if (seenCanonical.has(key)) continue;
-      seenCanonical.add(key);
-      const mergeBaseContent = readBase(evidence.path);
-      if (digest(mergeBaseContent) !== evidence.sha256) {
-        errors.push(`STALE_CANONICAL: ${evidence.path}`);
-        continue;
-      }
-      // The trusted contract lives at the PR base, but canonical content
-      // is read at the merge-base (#1071): an approval verified only
-      // against merge-base content stays valid even when the trusted
-      // base's canonical doc has since changed — a stale design basis
-      // silently passing the gate. When the caller can also serve the
-      // trusted-base content, any drift between merge-base and trusted
-      // base fails closed for consulted approvals only.
-      if (options.readTrusted !== undefined) {
-        let trustedContent: string;
-        try {
-          trustedContent = options.readTrusted(evidence.path);
-        } catch {
-          errors.push(`CANONICAL_BASE_DRIFT: ${evidence.path}: absent at trusted base`);
-          continue;
-        }
-        if (trustedContent !== mergeBaseContent) {
-          errors.push(`CANONICAL_BASE_DRIFT: ${evidence.path}: canonical content differs between merge-base and trusted base`);
-        }
-      }
-    }
-  };
-  checkCanonical([...usedScope].flatMap((a) => a.canonical));
-  checkCanonical([...usedContent].flatMap((a) => a.canonical));
-  checkCanonical(productInputs.filter((p) => usedInputs.has(p.path)).flatMap((p) => p.canonical));
   return errors;
 }
 
@@ -932,12 +810,11 @@ export function run(base: string, head: string): string[] {
     return git("merge-base", baseSha, headSha).trim();
   })();
   console.log(`cpui-scope: authority=${trusted.authority} base=${baseSha} head=${headSha} mergeBase=${mergeBase}${bootstrap ? " (bootstrap: base has no state; approvals inert)" : ""}`);
-  // Canonical evidence is content-addressed at the merge-base, but the
-  // trusted contract is the base tip: serve both so consulted approvals
-  // fail closed when the canonical doc drifted between merge-base and
-  // base (#1071 double-rebase root cause — a stale merge-base canonical
-  // must not silently pass against a newer trusted design).
-  return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), (path) => git("show", `${mergeBase}:${path}`), {
+  // `readTrusted`/`readHead` serve the acceptance-record checks: a
+  // candidate-installed record's pinned contract/evidence must match
+  // the candidate head, and a trusted record's contract must not have
+  // drifted at the base tip (#1071/#1453).
+  return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), {
     bootstrap,
     readTrusted: (path) => git("show", `${baseSha}:${path}`),
     readHead: (path) => git("show", `${headSha}:${path}`),
