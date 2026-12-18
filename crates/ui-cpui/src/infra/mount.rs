@@ -39,6 +39,17 @@ pub(crate) struct TabMenu {
     pub trigger: cpui::Response,
 }
 
+/// `⋯` pane-actions dropdown slot — see [`MountCx::pane_menu`].
+/// `closing` marks a dismiss in flight (issue #1586): the menu keeps
+/// rendering at `ui.fade(.., false)` until the eased value settles
+/// at 0, then the slot clears — the Web leg's `data-ending-style`
+/// exit transition.
+#[derive(Clone, Copy)]
+pub struct PaneMenuAnchor {
+    pub rect: cpui::Rect,
+    pub closing: bool,
+}
+
 /// Per-run mount state shared through the recursive render.
 pub struct MountCx {
     pub tokens: Tokens,
@@ -159,12 +170,13 @@ pub struct MountCx {
     /// the fixture's `useState` slots (issue #939 checkpoints port).
     pub checkpoints:
         HashMap<usize, Rc<RefCell<crate::components::checkpoints_surface::CheckpointsFixtureState>>>,
-    /// `⋯` pane-actions dropdown anchor rect while open — the
+    /// `⋯` pane-actions dropdown anchor while open — the
     /// `WorkspaceHeader` `DropdownMenu` port (issue #1015). Set by the
-    /// trigger's click to its bounds; cleared on item activation or an
-    /// outside press. `Rc<RefCell>` so the trigger, item closures and
+    /// trigger's click to its bounds; `closing` keeps the slot mounted
+    /// through the exit fade before it clears (issue #1586).
+    /// `Rc<RefCell>` so the trigger, item closures and
     /// dismiss overlay share open-state without `&mut` borrow chains.
-    pub pane_menu: Rc<RefCell<Option<cpui::Rect>>>,
+    pub pane_menu: Rc<RefCell<Option<PaneMenuAnchor>>>,
     /// Tab context-menu anchor + `tab_id` while open — the `TabStrip`
     /// `ContextMenu` port (issue #152 parity, #1015). Set by a pill's
     /// secondary click; cleared on item activation or outside press.

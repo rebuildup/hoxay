@@ -33,7 +33,7 @@ use crate::components::overlay::{
 };
 use crate::components::toast::{now_ms, ToastAutoDismiss, ToastEntry, ToastManager};
 use crate::inbox_view::InboxView;
-use crate::mount::{MountCx, TabMenu};
+use crate::mount::{MountCx, PaneMenuAnchor, TabMenu};
 use crate::right_panel::{scope_key, RightPanelStore, RightPanelSurface};
 use crate::router::{Router, ShellRoute};
 use crate::startup::{
@@ -1219,7 +1219,7 @@ impl ShellView {
             && !overlay_open_at_start
             && (ui.input().keys.contains(&Key::ContextMenu)
                 || (ui.input().shift && ui.input().keys.contains(&Key::F10)));
-        if let Some(menu) = host.ctx_menu.take() {
+        if let Some(mut menu) = host.ctx_menu.take() {
             let view = derive_workspace(snapshot, route_workspace.as_deref());
             let zoomed = view.layout.and_then(|layout| layout.zoomed) == Some(true);
             let target_visible = if zoomed {
@@ -1228,7 +1228,7 @@ impl ShellView {
                 view.tab_panes.iter().any(|pane| pane.pane_id.as_deref() == Some(&menu.pane))
             };
             if !is_settings && menu.machine == machine && target_visible
-                && pane_context_menu(ui, bridge, &menu, host, zoomed, rendered.as_mut())
+                && pane_context_menu(ui, bridge, &mut menu, host, zoomed, rendered.as_mut())
             {
                 host.ctx_menu = Some(menu);
             }
@@ -1972,19 +1972,25 @@ fn pane_actions_menu(
     machine: &str,
     snapshot: Option<&SessionSnapshot>,
     workspace_id: Option<&str>,
-    anchor: cpui::Rect,
+    anchor: PaneMenuAnchor,
     cx: &mut MountCx,
 ) {
+    let closing = anchor.closing;
     let view = derive_workspace(snapshot, workspace_id);
     let focused = view.focused_pane.and_then(|p| p.pane_id.clone());
     let pane_count = view.tab_panes.len();
     let zoomed = view.layout.and_then(|l| l.zoomed) == Some(true);
     let m = machine.to_string();
     let t = cx.tokens;
-    let menu_max_h = anchored_avail_h(ui, anchor, cpui::FLOAT_GAP);
+    let menu_max_h = anchored_avail_h(ui, anchor.rect, cpui::FLOAT_GAP);
     let menu_w = menu_max_w(ui);
-    // Fade-in on open (issue #1552); reduce-motion snaps via theme.motion = 0.
-    let open_t = ui.fade("pane-actions-menu", true);
+    // Fade in on open, out on `closing` (issue #1552 / #1586);
+    // reduce-motion snaps via theme.motion = 0.
+    let open_t = ui.fade("pane-actions-menu", !closing);
+    if closing && open_t <= 0.0 {
+        *cx.pane_menu.borrow_mut() = None;
+        return;
+    }
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
@@ -1992,13 +1998,15 @@ fn pane_actions_menu(
     ui.overlay(cpui::Place::Fill).children(|ui| {
         let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
         if r.clicked() {
-            *cx.pane_menu.borrow_mut() = None;
+            if let Some(slot) = cx.pane_menu.borrow_mut().as_mut() {
+                slot.closing = true;
+            }
         }
     });
     // Pen `dropdown-glass` elevation: the float carries the material so
     // the scroll clip cannot cut the shadow (`floating_glass_style`).
     ui.overlay(cpui::Place::Anchored {
-        anchor,
+        anchor: anchor.rect,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
         gap: cpui::FLOAT_GAP,
@@ -2065,11 +2073,13 @@ fn pane_actions_menu(
                     if enabled && r.hovered() {
                         ui.set_cursor(CursorIcon::Pointer);
                     }
-                    if enabled && r.clicked() {
+                    if enabled && !closing && r.clicked() {
                         if let Some(f) = on_click {
                             f();
                         }
-                        *menu_state.borrow_mut() = None;
+                        if let Some(slot) = menu_state.borrow_mut().as_mut() {
+                            slot.closing = true;
+                        }
                     }
                 };
                 let rpc = |method: &str, params: serde_json::Value| {
@@ -2529,7 +2539,7 @@ fn tab_context_menu(
 fn pane_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    menu: &PaneMenu,
+    menu: &mut PaneMenu,
     host: &mut TerminalHost,
     zoomed: bool,
     rendered: Option<&mut CaptureShell>,
@@ -2537,7 +2547,9 @@ fn pane_context_menu(
     use PaneMenuAction as Action;
 
     let t = tokens(ui.theme().is_dark());
-    let open_t = ui.fade("pane-context-menu", true);
+    // Fade in on open, out on `closing` (issue #1552 / #1586);
+    // reduce-motion snaps via theme.motion = 0.
+    let open_t = ui.fade("pane-context-menu", !menu.closing);
     let zoom = if zoomed {
         (Action::Unzoom, "Unzoom", Icon::Minimize2)
     } else {
@@ -2578,6 +2590,15 @@ fn pane_context_menu(
     let Some(((selected, items), closed)) = popup else {
         return false;
     };
+    // `exiting` is the pre-frame state: the frame an item activates
+    // still dispatches its action while starting the exit fade; only
+    // clicks landing mid-fade are swallowed (Web `data-ending-style`
+    // pointer-events-none equivalent).
+    let exiting = menu.closing;
+    if closed && !exiting {
+        menu.closing = true;
+    }
+    let selected = selected.filter(|_| !exiting);
     let machine = &menu.machine;
     let pane = &menu.pane;
     if let Some(shell) = rendered {
@@ -2616,7 +2637,11 @@ fn pane_context_menu(
         Some(Action::Close) => rpc("pane.close"),
         None => {}
     }
-    !closed
+    // The activation frame must dispatch before the exit check: `open_t`
+    // can still read ~0 there when a reopen's fade-in has not stepped yet.
+    // `closed` only marks the exit fade's start; the slot stays mounted
+    // until `open_t` settles at 0.
+    !(menu.closing && open_t <= 0.0)
 }
 
 
@@ -4505,6 +4530,7 @@ fn pane_frame(
                                 pane: pane_id.to_owned(),
                                 place,
                                 trigger: hit,
+                                closing: false,
                             });
                         }
                     });
@@ -4519,6 +4545,7 @@ fn pane_frame(
                         pane: pane_id.to_owned(),
                         place,
                         trigger: *hit,
+                        closing: false,
                     });
                     break;
                 }
@@ -4761,10 +4788,20 @@ fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
     }
     ui.tooltip(&button, "Pane actions");
     if button.clicked() {
-        // Toggle: a trigger press while its menu is open closes it;
-        // off-trigger presses still light-dismiss via the overlay.
+        // Toggle: a trigger press while its menu is open begins the
+        // exit fade; a press mid-exit reopens it. Off-trigger presses
+        // still light-dismiss via the overlay.
         let mut anchor = cx.pane_menu.borrow_mut();
-        *anchor = if anchor.is_some() { None } else { Some(button.rect()) };
+        match anchor.as_mut() {
+            Some(slot) if slot.closing => slot.closing = false,
+            Some(slot) => slot.closing = true,
+            None => {
+                *anchor = Some(PaneMenuAnchor {
+                    rect: button.rect(),
+                    closing: false,
+                });
+            }
+        }
         ui.request_repaint();
     }
 
@@ -4774,7 +4811,10 @@ fn pane_overflow_button(ui: &mut Ui<'_>, cx: &MountCx) {
     {
         let rect = button.rect();
         if rect.w > 0.0 && rect.h > 0.0 {
-            *cx.pane_menu.borrow_mut() = Some(rect);
+            *cx.pane_menu.borrow_mut() = Some(PaneMenuAnchor {
+                rect,
+                closing: false,
+            });
             *cx.capture_action.borrow_mut() = None;
         }
         ui.request_repaint();
@@ -6809,8 +6849,22 @@ mod tests {
         assert!(pane_menu(&app).unwrap().pane_items.unwrap()[1].highlighted);
         capture_context_menu(&offscreen, bounds, "pane-dark", 1.0);
 
+        // Exit fade (issue #1586): the menu stays mounted until the
+        // eased value settles — pump virtual frames past theme.motion.
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump_fade = |context: &mut cpui::Context,
+                         offscreen: &mut cpui::Offscreen,
+                         app: &mut FixtureApp,
+                         frames: usize| {
+            for _ in 0..frames {
+                now.set(now.get() + std::time::Duration::from_millis(16));
+                context.inject_input(|input| input.time = Some(now.get()));
+                context.frame(offscreen, app);
+            }
+        };
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
         assert!(pane_menu(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
         let splits = || commands.borrow().iter().filter_map(|frame| match frame {
@@ -6836,6 +6890,7 @@ mod tests {
         context.frame(&mut offscreen, &mut app);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
         assert!(app.terminal.ctx_menu.is_none());
         assert_eq!(context.accessibility().focus, trigger);
         assert_eq!(splits(), [(Some("local".into()), Some(serde_json::from_value(json!({
@@ -8522,6 +8577,14 @@ mod tests {
         click(&mut context, &mut offscreen, &mut app);
         assert!(menu_open(&context), "first ⋯ click opens the actions menu");
         click(&mut context, &mut offscreen, &mut app);
+        // Exit fade (issue #1586): the menu stays mounted until the
+        // eased value settles — pump virtual frames past theme.motion.
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut offscreen, &mut app);
+        }
         assert!(!menu_open(&context), "second ⋯ click toggles the menu closed");
         click(&mut context, &mut offscreen, &mut app);
         assert!(menu_open(&context), "third ⋯ click reopens the menu");
@@ -8649,6 +8712,181 @@ mod tests {
             early, late,
             "menu panel must fade in: early={early:?} late={late:?}"
         );
+    }
+
+    /// The ⋯ actions menu fades out over `theme.motion` on dismiss
+    /// (issue #1586) — the Web leg's `data-ending-style` exit. Before
+    /// the closing retention the slot cleared on the dismiss frame and
+    /// the popup vanished in one frame.
+    #[test]
+    fn pane_actions_menu_fades_out_on_close() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true, "label": "alpha" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused": true }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true, "label": "left" },
+                { "pane_id": "p2", "tab_id": "t1", "workspace_id": "w1", "label": "right" }
+            ],
+            "layouts": [{
+                "workspace_id": "w1",
+                "tab_id": "t1",
+                "focused_pane_id": "p1",
+                "panes": [
+                    { "pane_id": "p1", "focused": true,
+                      "rect": { "x": 0.0, "y": 0.0, "width": 0.5, "height": 1.0 } },
+                    { "pane_id": "p2",
+                      "rect": { "x": 0.5, "y": 0.0, "width": 0.5, "height": 1.0 } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let commands = bridge.record_client_frames();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        fn menu_center(context: &cpui::Context) -> Option<(usize, usize)> {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Menu && node.label() == Some("Pane actions"))
+                        .then(|| node.bounds())
+                        .flatten()
+                        .map(|b| {
+                            (
+                                ((b.x0 + b.x1) / 2.0) as usize,
+                                ((b.y0 + b.y1) / 2.0) as usize,
+                            )
+                        })
+                })
+        }
+        fn pixel(offscreen: &cpui::Offscreen, x: usize, y: usize) -> (u8, u8, u8, u8) {
+            let snap = offscreen.snapshot();
+            let [a, r, g, b] = snap.pixels[y * snap.width as usize + x].to_be_bytes();
+            (a, r, g, b)
+        }
+        let trigger = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::Button && node.label() == Some("Pane actions"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .expect("⋯ trigger mounted on the focused pane");
+        let point = (
+            ((trigger.x0 + trigger.x1) / 2.0) as f32,
+            (trigger.y0 + 3.0) as f32,
+        );
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.pressed = true;
+            input.down = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(point);
+            input.released = true;
+            input.down = false;
+        });
+        for _ in 0..15 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        let (mx, my) = menu_center(&context).expect("menu open after settle");
+        let settled = pixel(&offscreen, mx, my);
+
+        // Outside press light-dismisses — the slot marks `closing` and
+        // the popup must stay mounted through the exit fade.
+        let outside = (60.0_f32, 740.0_f32);
+        context.inject_input(|input| {
+            input.pointer = Some(outside);
+            input.pressed = true;
+            input.down = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(outside);
+            input.released = true;
+            input.down = false;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        for _ in 0..3 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        let (mx, my) = menu_center(&context).expect("menu still mounted mid-exit-fade");
+        let fading = pixel(&offscreen, mx, my);
+        assert_ne!(
+            settled, fading,
+            "menu panel must fade out: settled={settled:?} fading={fading:?}"
+        );
+
+        // A click landing mid-fade must not dispatch (Web
+        // `data-ending-style` pointer-events-none equivalent).
+        let zoom_item = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::MenuItem && node.label() == Some("Zoom"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .expect("Zoom item still hit-testable mid-fade");
+        let item_point = (
+            ((zoom_item.x0 + zoom_item.x1) / 2.0) as f32,
+            ((zoom_item.y0 + zoom_item.y1) / 2.0) as f32,
+        );
+        context.inject_input(|input| {
+            input.pointer = Some(item_point);
+            input.pressed = true;
+            input.down = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+        context.inject_input(|input| {
+            input.pointer = Some(item_point);
+            input.released = true;
+            input.down = false;
+        });
+        for _ in 0..12 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+        assert!(
+            menu_center(&context).is_none(),
+            "menu must unmount once the exit fade settles"
+        );
+        let zooms = commands.borrow().iter().filter(|frame| {
+            matches!(frame, ClientFrame::Rpc { method, .. } if method == "pane.zoom")
+        }).count();
+        assert_eq!(zooms, 0, "mid-fade item click must not dispatch pane.zoom");
     }
 
     /// Modal dialogs mount only while open, so their appear transition
