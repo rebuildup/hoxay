@@ -9337,4 +9337,141 @@ mod tests {
             "close button must unmount once the reveal settles closed"
         );
     }
+
+    /// #1583: sidebar workspace/agent row hover backgrounds ease like
+    /// the Web leg's `transition-colors` instead of snapping via
+    /// `.hover()`. Observed through the offscreen pixel buffer: the
+    /// row's dominant (background) color must pass through intermediate
+    /// values on both enter and leave.
+    #[test]
+    fn sidebar_row_hover_background_eases() {
+        use cpui::accesskit::Role;
+
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [
+                { "workspace_id": "w1", "label": "alpha", "active_tab_id": "t1" },
+                { "workspace_id": "w2", "label": "beta", "active_tab_id": "t2" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" }
+            ],
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp,
+                    pointer: Option<(f32, f32)>| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| {
+                input.time = Some(now.get());
+                input.pointer = pointer;
+            });
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+        }
+
+        // The workspace row's Button node — label is `{title} — {meta}`.
+        let row_center = |context: &cpui::Context| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button
+                    && node.label().is_some_and(|l| l.starts_with("beta")))
+                .then(|| node.bounds())
+                .flatten()
+                .map(|b| ((b.x0 + b.x1) as f32 / 2.0, (b.y0 + b.y1) as f32 / 2.0))
+            })
+        };
+        let center = row_center(&context).expect("workspace row");
+
+        // Dominant pixel inside the row bounds — the row background
+        // covers most of the area; text/icons are a minority.
+        let mode_color = |offscreen: &cpui::Offscreen,
+                          context: &cpui::Context|
+         -> Option<u32> {
+            let b = context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Button
+                        && node.label().is_some_and(|l| l.starts_with("beta")))
+                    .then(|| node.bounds())
+                    .flatten()
+                })?;
+            let frame = offscreen.snapshot();
+            let (x0, y0) = ((b.x0 + 3.0) as u32, (b.y0 + 3.0) as u32);
+            let (x1, y1) = ((b.x1 - 3.0) as u32, (b.y1 - 3.0) as u32);
+            let mut counts: std::collections::HashMap<u32, u32> =
+                std::collections::HashMap::new();
+            for y in y0..y1.min(frame.height) {
+                for x in x0..x1.min(frame.width) {
+                    let px = frame.pixels[(y * frame.width + x) as usize];
+                    *counts.entry(px).or_default() += 1;
+                }
+            }
+            counts.into_iter().max_by_key(|(_, n)| *n).map(|(px, _)| px)
+        };
+
+        let base = mode_color(&offscreen, &context).expect("base row color");
+
+        // Hover in: pump while sampling — the ease must show
+        // intermediate colors, not a single snap to the hover tint.
+        let mut enter_colors: Vec<u32> = Vec::new();
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, Some(center));
+            if let Some(px) = mode_color(&offscreen, &context) {
+                enter_colors.push(px);
+            }
+        }
+        let settled = *enter_colors.last().expect("settled hover color");
+        let intermediates = enter_colors
+            .iter()
+            .filter(|px| {
+                **px != base
+                    && **px != settled
+                    && px.abs_diff(base) > 1
+                    && px.abs_diff(settled) > 1
+            })
+            .count();
+        assert!(
+            intermediates >= 2,
+            "hover background must ease through intermediate values: base={base:#x} settled={settled:#x} samples={enter_colors:?}"
+        );
+        assert_ne!(
+            base, settled,
+            "hover must change the row background at all"
+        );
+
+        // Hover out: the ease returns toward the base color.
+        let mut exit_colors: Vec<u32> = Vec::new();
+        for _ in 0..14 {
+            pump(&mut context, &mut offscreen, &mut app, None);
+            if let Some(px) = mode_color(&offscreen, &context) {
+                exit_colors.push(px);
+            }
+        }
+        let returned = *exit_colors.last().expect("returned row color");
+        assert!(
+            returned.abs_diff(base) <= 2,
+            "hover-out must restore the base row color: base={base:#x} returned={returned:#x}"
+        );
+    }
 }

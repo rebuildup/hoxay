@@ -233,6 +233,13 @@ pub struct SidebarView {
     /// `FnOnce` item closures. `Rc<RefCell>` lets the item closures
     /// record the target without a `&mut` borrow chain.
     pending_nav: Rc<RefCell<Option<String>>>,
+    /// `transition-colors` hover ease state (issue #1583): `row_hover`
+    /// collects this frame's hovered workspace/agent row keys while
+    /// `row_hover_prev` holds last frame's set — the same one-frame
+    /// lag `tab_hover` uses, so the ease target is known before the
+    /// row's style is built.
+    row_hover: HashSet<String>,
+    row_hover_prev: HashSet<String>,
     cx: MountCx,
     cx_dark: bool,
 }
@@ -265,6 +272,8 @@ impl SidebarView {
             inbox_actions: Rc::new(RefCell::new(Vec::new())),
             hover_card: None,
             pending_nav: Rc::new(RefCell::new(None)),
+            row_hover: HashSet::new(),
+            row_hover_prev: HashSet::new(),
             cx: MountCx::new(tokens(true), true),
             cx_dark: true,
         }
@@ -319,6 +328,10 @@ impl SidebarView {
     ) {
         let dark = ui.theme().is_dark();
         self.ensure_cx(dark);
+        // Row hover ease: last frame's publishes become this frame's
+        // animate targets; rows re-publish into `row_hover` as they
+        // render (issue #1583).
+        self.row_hover_prev = std::mem::take(&mut self.row_hover);
         if let Some(menu) = &mut self.agent_menu {
             menu.trigger = None;
         }
@@ -1455,6 +1468,23 @@ fn workspace_row(
         status_color
     };
     let aria_label = format!("{title} — {}, {status_label}", meta.join(" · "));
+    // `transition-colors` ease (issue #1583): the hover target comes
+    // from last frame's published set; this frame's `response.hovered()`
+    // re-publishes below.
+    let row_key = format!("{m}\u{1f}{wsid}");
+    let hoverable = !is_active && !stale;
+    let hover_t = if hoverable {
+        ui.animate(
+            ("sidebar-row-hover", row_key.as_str()),
+            if view.row_hover_prev.contains(&row_key) {
+                1.0
+            } else {
+                0.0
+            },
+        )
+    } else {
+        0.0
+    };
     let mut row_out = (cpui::Rect::default(), false);
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
@@ -1468,7 +1498,9 @@ fn workspace_row(
             .pr(ROW_INSET - 1.0)
             .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
             .rounded(12.0)
-            .when(!is_active && !stale, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .when(hoverable, |r| {
+                r.bg(t.bg_clear.mix(t.sidebar_row_hover, hover_t))
+            })
             .when(is_dragged, |r| r.opacity(0.6))
             .children_with_response(|ui| {
                 ui.column().w_fill().gap(2.0).children(|ui| {
@@ -1524,6 +1556,9 @@ fn workspace_row(
             });
         if response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
+            if hoverable {
+                view.row_hover.insert(row_key.clone());
+            }
         }
         let pressed = response.pressed();
         if response.clicked() && !suppress_click {
@@ -2115,6 +2150,22 @@ fn agent_row(
     if let Some(detail) = detail.filter(|detail| *detail != title) {
         aria_label.push_str(&format!(" — {detail}"));
     }
+    // `transition-colors` ease (issue #1583) — same one-frame-lag
+    // publish pattern as `workspace_row`.
+    let row_key = format!("agent\u{1f}{}", state_projections::agent_row_signature(entry));
+    let hoverable = !selected;
+    let hover_t = if hoverable {
+        ui.animate(
+            ("sidebar-row-hover", row_key.as_str()),
+            if view.row_hover_prev.contains(&row_key) {
+                1.0
+            } else {
+                0.0
+            },
+        )
+    } else {
+        0.0
+    };
     aria_row(ui, &aria_label, |ui| {
         let (_, response) = aria_el(ui, Role::Button, &aria_label)
             .style(if selected {
@@ -2129,7 +2180,9 @@ fn agent_row(
             .items_center()
             .gap(6.0)
             .rounded(12.0)
-            .when(!selected, |r| r.hover(|s| s.bg(t.sidebar_row_hover)))
+            .when(hoverable, |r| {
+                r.bg(t.bg_clear.mix(t.sidebar_row_hover, hover_t))
+            })
             .children_with_response(|ui| {
                 ui.row().max_w(88.0).overflow_hidden().children(|ui| {
                     ui.text(workspace_text)
@@ -2152,6 +2205,9 @@ fn agent_row(
             });
         if response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
+            if hoverable {
+                view.row_hover.insert(row_key.clone());
+            }
         }
         // `focusAgent`: selectWorkspace → navigate → pane.focus.
         if response.clicked() {
