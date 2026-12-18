@@ -4001,14 +4001,11 @@ fn pane_grid(
             router.navigate(&Router::settings_hash(Some("connections")));
         }
         Some(CanvasAction::NewWorkspace) => {
-            // Canonical `newWorkspace`: ensure then create, then back
-            // to the default route so the herdr-focused workspace shows.
-            ensure_machine(bridge, machine);
-            let _ = bridge.rpc(
-                machine,
-                "workspace.create",
-                serde_json::json!({ "focus": true }),
-            );
+            // Canonical `newWorkspace`: ensure-then-create with the
+            // deferred ordering `create_workspace` owns (issue #1604),
+            // then back to the default route so the herdr-focused
+            // workspace shows.
+            bridge.create_workspace(machine);
             router.navigate("#/");
         }
         _ => {}
@@ -4036,12 +4033,7 @@ fn pane_grid(
             format!("{machine_label} has no workspaces in this herdr session."),
             Some(("New workspace", CanvasAction::NewWorkspace)),
         ) {
-            ensure_machine(bridge, machine);
-            let _ = bridge.rpc(
-                machine,
-                "workspace.create",
-                serde_json::json!({ "focus": true }),
-            );
+            bridge.create_workspace(machine);
             router.navigate("#/");
         }
         return;
@@ -7079,6 +7071,10 @@ mod tests {
             }
             _ => None,
         }).collect::<Vec<_>>();
+        let connects = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::MachineConnect { machine, .. } => Some(machine.clone()),
+            _ => None,
+        }).collect::<Vec<_>>();
         assert!(creates().is_empty(), "a press cannot create a workspace");
         context.inject_input(|input| {
             input.time = Some(now + Duration::from_millis(148));
@@ -7087,11 +7083,16 @@ mod tests {
         });
         context.frame(&mut target, &mut app);
         context.frame(&mut target, &mut app);
-        let actions = creates();
-        assert_eq!(actions.len(), 1);
-        assert_eq!(actions[0].0.as_deref(), Some("remote"));
-        let focus = actions[0].1.as_ref().and_then(|params| params.get("focus"));
-        assert_eq!(focus, Some(&json!(true)));
+        // Issue #1604: release ensures the machine session first — the
+        // `workspace.create` RPC defers until `remote` is live, which
+        // `isolated_for_test` never reaches; the pending entry is the
+        // observable contract here (the flush itself is covered by
+        // `sidebar_new_workspace_button_creates_and_returns_home`).
+        assert_eq!(connects(), ["remote".to_string()]);
+        assert!(
+            app.bridge.has_pending_workspace_create("remote"),
+            "release must queue workspace.create until the session lands"
+        );
         context.inject_input(|input| input.pointer = None);
         context.frame(&mut target, &mut app);
         assert!(app.shell.capture.as_ref().unwrap().last_shell().unwrap().overlays.is_empty());

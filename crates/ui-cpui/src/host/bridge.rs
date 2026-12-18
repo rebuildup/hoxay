@@ -966,6 +966,16 @@ impl BridgeHost {
             .insert(machine.to_string(), Instant::now());
     }
 
+    /// Test hook (issue #1604): whether a `workspace.create` is
+    /// deferred waiting for `machine`'s session — `isolated_for_test`
+    /// rigs have no connect factory, so the flush never lands there.
+    #[cfg(test)]
+    pub(crate) fn has_pending_workspace_create(&self, machine: &str) -> bool {
+        self.pending_workspace_create
+            .borrow()
+            .contains_key(machine)
+    }
+
     /// `machine_disconnect` client frame — canonical
     /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.
