@@ -154,7 +154,7 @@ pub fn render_notices_fixture(
     if entries.is_empty() {
         return;
     }
-    toast::render_toast_entries(ui, entries, &position, cx);
+    toast::render_toast_entries(ui, entries, &position, cx, false);
 }
 
 #[cfg(test)]

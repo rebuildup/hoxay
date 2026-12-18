@@ -20,13 +20,16 @@
 //!   leg's measured `--toast-frontmost-height`.
 //! - Entry transitions and swipe-to-dismiss are runtime scope — the
 //!   exit fade (`TOAST_EXIT_MS`, `MountCx.ending_started`) is ported
-//!   for the live mount, and the enter fade rides `Ui::fade` (opacity
-//!   only; the Web leg's translate remains deferred to the
-//!   application slice along with swipe gestures).
+//!   for the live mount, and the enter fade+translate rides `Ui::fade`
+//!   (live path only: the Web leg's `data-starting-style` transform —
+//!   top-right slides in from the right edge, other top positions drop
+//!   from above, bottom positions rise from below; fixture/evidence
+//!   mounts keep rendering the settled position). Exit translate and
+//!   swipe gestures remain deferred to the application slice.
 //!   The Web leg's enter animation can leave `translateX` residue in
 //!   story evidence (observed ~66px on `attention.notices`); CPUI
-//!   renders the final position, which the geometry axis records as
-//!   a diff.
+//!   fixtures render the final position, which the geometry axis
+//!   records as a diff.
 //! - `priority === "high"` toasts render `role="alertdialog"` plus a
 //!   visually-hidden `role="alert"` live region whose label is
 //!   title+description concatenated (Base UI assertive announcement);
@@ -557,17 +560,43 @@ pub fn render_toast_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], 
     if entries.is_empty() {
         return;
     }
-    render_toast_entries(ui, entries, &position, cx);
+    render_toast_entries(ui, entries, &position, cx, false);
+}
+
+/// Web leg `data-starting-style` translate remainder, in px: the card
+/// starts one own-size plus `--toast-inset` off its anchored edge and
+/// eases to 0 with the enter fade. `top`+`right` slides in horizontally
+/// (`translateX(100% + inset)` — the more specific rule overrides the
+/// generic top drop); other `top` positions drop from above
+/// (`translateY(-100% - inset)`); `bottom` positions rise from below
+/// (`translateY(100% + inset)`).
+fn enter_offset(position: &str, enter_t: f32, w: f32, h: f32) -> (f32, f32) {
+    let remain = 1.0 - enter_t;
+    if remain <= 0.0 {
+        return (0.0, 0.0);
+    }
+    if position.starts_with("top") {
+        if position.contains("right") {
+            ((w + TOAST_INSET) * remain, 0.0)
+        } else {
+            (0.0, -(h + TOAST_INSET) * remain)
+        }
+    } else {
+        (0.0, (h + TOAST_INSET) * remain)
+    }
 }
 
 /// Shared stack renderer: height estimates, ending-state flags, the
 /// collapsed-deck layout and the back-to-front card/orb pass. Used by
 /// `ToastFixture` and the `NoticesFixture` notice→toast mapping.
+/// `animate_enter` enables the live mount's enter translate; static
+/// fixtures pass `false` and keep rendering the settled position.
 pub(crate) fn render_toast_entries(
     ui: &mut Ui<'_>,
     mut entries: Vec<ToastEntry>,
     position: &str,
     cx: &mut MountCx,
+    animate_enter: bool,
 ) -> Vec<(String, Rect)> {
     for e in &mut entries {
         e.height = Some(estimate_height(e));
@@ -621,12 +650,23 @@ pub(crate) fn render_toast_entries(
         let h = card_h * scale;
         let base_x = viewport_x(position, win_w, toast_w);
         // Horizontal scale is about the card's horizontal center.
-        let x = base_x + (toast_w - w) / 2.0;
-        let y = if is_top {
+        let mut x = base_x + (toast_w - w) / 2.0;
+        let mut y = if is_top {
             TOAST_INSET + TOAST_HEADER_OFFSET + dy
         } else {
             win_h - TOAST_INSET - dy - h
         };
+
+        // One enter clock per toast drives opacity and — on the live
+        // mount only — the Web leg's `data-starting-style` translate.
+        // Stepping it here (once per frame per toast) keeps it in
+        // lockstep with the card's opacity fade.
+        let enter_t = ui.fade(format!("toast:{}", item.toast.id), true);
+        if animate_enter {
+            let (dx, dy) = enter_offset(position, enter_t, w, h);
+            x += dx;
+            y += dy;
+        }
 
         // Collapsed-behind cards clamp to the frontmost height; the
         // front toast sizes to its content (`h-auto` on the Web leg).
@@ -636,7 +676,7 @@ pub(crate) fn render_toast_entries(
             Rect::new(x, y, w, h),
         ));
         ui.overlay(Place::At(x, y)).children(|ui| {
-            render_card(ui, item.toast, hide_content, w, fixed_h, scale, cx);
+            render_card(ui, item.toast, w, fixed_h, scale, cx, enter_t);
         });
 
         // Orb geometry under the same transform: the unscaled orb
@@ -655,13 +695,21 @@ pub(crate) fn render_toast_entries(
         } else {
             (x + w - 18.0, y - 6.0, 24.0)
         };
-        orb_specs.push((ox, oy, os, item.toast.id.clone()));
+        // The orb is a `Toast.Root` child on the Web leg, so it shares
+        // the enter fade on the live mount; fixtures keep exit-only.
+        orb_specs.push((
+            ox,
+            oy,
+            os,
+            item.toast.id.clone(),
+            if animate_enter { enter_t } else { 1.0 },
+        ));
     }
     // Reverse: specs were collected back-to-front; the Web DOM lists
     // toasts front-to-back, and identical "Dismiss notification" keys
     // pair greedily in observation order.
-    for (ox, oy, os, id) in orb_specs.iter().rev() {
-        render_dismiss_orb(ui, cx, *ox, *oy, *os, id);
+    for (ox, oy, os, id, enter_t) in orb_specs.iter().rev() {
+        render_dismiss_orb(ui, cx, *ox, *oy, *os, id, *enter_t);
     }
 
     // High-priority toasts append a visually-hidden `role="alert"`
@@ -694,16 +742,16 @@ pub(crate) fn render_toast_entries(
 fn render_card(
     ui: &mut Ui<'_>,
     entry: &ToastEntry,
-    hide_content: bool,
     width: f32,
     height: Option<f32>,
     scale: f32,
     cx: &mut MountCx,
+    enter_t: f32,
 ) {
     let t = cx.tokens;
-    // The enter fade rides the shared `Ui::fade` motion clock
-    // (reduce-motion snaps to 1) and multiplies the exit factor.
-    let enter_t = ui.fade(format!("toast:{}", entry.id), true);
+    // Collapsed-behind cards are exactly the ones with a clamped
+    // height — the caller sets `height` iff `hide_content`.
+    let hide_content = height.is_some();
     let mut card = ui
         .column()
         .w(width)
@@ -943,12 +991,14 @@ fn render_dismiss_orb(
     y: f32,
     size: f32,
     toast_id: &str,
+    enter_t: f32,
 ) {
     let t = cx.tokens;
     cx.assets_icon += 1; // X glyph counts toward the Asset axis
     let id = toast_id.to_string();
-    // The orb fades with its card through the same exit window.
-    let fade = exit_opacity(cx, toast_id).unwrap_or(1.0);
+    // The orb fades with its card through the same exit window and —
+    // on the live mount — the shared enter fade (`Toast.Root` child).
+    let fade = exit_opacity(cx, toast_id).unwrap_or(1.0) * enter_t;
     let fade_color = move |c: cpui::Color| cpui::Color {
         a: c.a * fade,
         ..c
@@ -1191,6 +1241,101 @@ mod tests {
         toasts.retain(|t| t.id != "b");
         clock.tick(&toasts, 10_000.0, true, &none);
         assert!(clock.states.is_empty());
+    }
+
+    /// #1574: the live mount's enter translate — a `top-right` toast
+    /// starts one card-width plus inset off the right edge and eases
+    /// to its settled bounds; `animate_enter = false` (fixtures) keeps
+    /// the settled position from the first frame.
+    #[test]
+    fn enter_translate_slides_top_right_card_then_settles() {
+        use cpui::{App, Context, Frame, Offscreen, Rect};
+        use std::time::{Duration, Instant};
+
+        struct Rig {
+            cx: MountCx,
+            entries: Vec<ToastEntry>,
+            animate_enter: bool,
+            /// Frontmost card bounds per frame — the rects the live
+            /// host hit-tests for `hoveredToasts`.
+            card_x0: Vec<f32>,
+        }
+        impl App for Rig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let rects = render_toast_entries(
+                    ui,
+                    self.entries.clone(),
+                    "top-right",
+                    &mut self.cx,
+                    self.animate_enter,
+                );
+                self.card_x0
+                    .push(rects.first().map(|(_, r)| r.x).unwrap_or(f32::NAN));
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let entry = |id: &str| ToastEntry {
+            id: id.into(),
+            kind: Some(ToastKind::Info),
+            title: format!("toast {id}"),
+            description: None,
+            action_label: None,
+            context: None,
+            created_at_ms: None,
+            dismiss_after_visible_ms: None,
+            agent_status: None,
+            agent: None,
+            height: None,
+            transition_ending: false,
+            priority_high: false,
+        };
+        let run = |animate_enter: bool| {
+            let fonts = cpui::FontSet::default();
+            let mut off = Offscreen::with_fonts(800.0, 600.0, 1.0, &fonts).expect("offscreen");
+            let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+            let mut app = Rig {
+                cx: MountCx::new(crate::tokens::tokens(true), true),
+                entries: vec![entry("t1")],
+                animate_enter,
+                card_x0: Vec::new(),
+            };
+            let now = Instant::now();
+            for frame in 0..40 {
+                ctx.inject_input(|input| {
+                    input.time = Some(now + Duration::from_millis(16 * frame));
+                });
+                ctx.frame(&mut off, &mut app);
+            }
+            app.card_x0
+        };
+
+        let live = run(true);
+        // `top-right` settled slot: 800 - 32 inset - 360 card = 408.
+        // First frames sit ~w + inset (392px) further right — off the
+        // window's right edge like the Web leg's starting transform.
+        assert!(
+            live[0] > live[39] + 300.0,
+            "enter frame must start offset right of the settled slot: {live:?}"
+        );
+        assert!(
+            live[..39].windows(2).any(|w| w[0] > w[1] + 0.5),
+            "offset must ease toward the settled slot, not jump: {live:?}"
+        );
+        assert!(
+            (live[39] - 408.0).abs() < 0.5 && (live[38] - live[39]).abs() < 0.5,
+            "must settle at the anchored slot: {live:?}"
+        );
+
+        let fixture = run(false);
+        assert!(
+            fixture.iter().all(|x| (*x - fixture[0]).abs() < 0.5),
+            "fixtures keep the settled position every frame: {fixture:?}"
+        );
+        assert!(
+            (fixture[0] - 408.0).abs() < 0.5,
+            "fixture settled slot: {fixture:?}"
+        );
     }
 
     #[test]
