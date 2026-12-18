@@ -538,7 +538,10 @@ impl ToastState {
             true,
         );
 
-        // `hoveredToasts` — pointer over the frontmost containing card.
+        // `hoveredToasts` — pointer over the frontmost containing card,
+        // plus every toast with an in-flight swipe (Web
+        // `store.set('hovering', true)` on `pointerdown` pauses
+        // auto-dismiss even if the damped drag leaves the card rect).
         // The orb sits a few px outside the card rect; hovering it does
         // not pause, matching the Web leg where the orb is a sibling of
         // the toast element rather than part of it.
@@ -553,10 +556,19 @@ impl ToastState {
             .map(|(id, _)| id.clone())
             .into_iter()
             .collect();
+        self.cx.hovered_toasts.extend(
+            self.cx
+                .toast_swipes
+                .iter()
+                .filter(|(_, s)| s.is_active())
+                .map(|(id, _)| id.clone()),
+        );
 
         let events = std::mem::take(&mut self.cx.events);
         for event in events {
             if let Some(id) = event.strip_prefix("click:Dismiss notification:") {
+                self.close_toast(id);
+            } else if let Some(id) = event.strip_prefix("swipe-dismiss:") {
                 self.close_toast(id);
             } else if let Some(id) = event.strip_prefix("click:toast-action:") {
                 // A toast already exiting ignores further activation —

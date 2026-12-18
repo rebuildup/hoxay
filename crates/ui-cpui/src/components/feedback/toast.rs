@@ -18,16 +18,20 @@
 //!   because CPUI has no layout-time text measurement outside paint;
 //!   collapsed-behind card heights therefore approximate the Web
 //!   leg's measured `--toast-frontmost-height`.
-//! - Entry transitions and swipe-to-dismiss are runtime scope — the
-//!   exit fade (`TOAST_EXIT_MS`, `MountCx.ending_started`) is ported
+//! - Entry/exit transitions and swipe-to-dismiss are runtime scope —
+//!   the exit fade (`TOAST_EXIT_MS`, `MountCx.ending_started`) is ported
 //!   for the live mount, and the enter fade+translate rides `Ui::fade`
 //!   (live path only: the Web leg's `data-starting-style` transform —
 //!   top-right slides in from the right edge, other top positions drop
 //!   from above, bottom positions rise from below; fixture/evidence
 //!   mounts keep rendering the settled position). The exit fade+translate
 //!   is ported for the live mount (`data-ending-style`: top-right exits
-//!   right, every other position drops down); swipe gestures remain
-//!   deferred to the application slice.
+//!   right, every other position drops down), including the
+//!   `data-swipe-direction` variant — `update_toast_swipes` ports
+//!   Base UI `ToastRoot`'s pointer-drag state machine (directional
+//!   damping, axis lock, reverse-cancel, 40px dismiss threshold,
+//!   snap-back) into `MountCx.toast_swipes`; fixture mounts never run
+//!   it.
 //!   The Web leg's enter animation can leave `translateX` residue in
 //!   story evidence (observed ~66px on `attention.notices`); CPUI
 //!   fixtures render the final position, which the geometry axis
@@ -597,8 +601,30 @@ fn enter_offset(position: &str, enter_t: f32, w: f32, h: f32) -> (f32, f32) {
 /// edge as `progress` goes 0 → 1. `top`+`right` exits right
 /// (`translateX(100% + inset)` — the more specific rule overrides the
 /// generic drop); every other position drops down
-/// (`translateY(100% + inset)`).
-fn exit_offset(position: &str, progress: f32, w: f32, h: f32) -> (f32, f32) {
+/// (`translateY(100% + inset)`). `swipe` carries a released gesture's
+/// direction + frozen displacement for the `data-swipe-direction`
+/// ending rules instead.
+fn exit_offset(
+    position: &str,
+    progress: f32,
+    w: f32,
+    h: f32,
+    swipe: Option<&SwipeExit>,
+) -> (f32, f32) {
+    // `data-ending-style:data-[swipe-direction=*]`: the release
+    // displacement stays on the swipe axis while the card travels one
+    // own-size plus inset past the edge; the other axis reverts to the
+    // layout position (the Web transform carries no movement term
+    // there). Checked before the `progress <= 0` early-out — at
+    // progress 0 the card must still sit at its release offset.
+    if let Some(s) = swipe {
+        return match s.dir {
+            SwipeDir::Left => (s.dx - (w + TOAST_INSET) * progress, 0.0),
+            SwipeDir::Right => (s.dx + (w + TOAST_INSET) * progress, 0.0),
+            SwipeDir::Up => (0.0, s.dy - (h + TOAST_INSET) * progress),
+            SwipeDir::Down => (0.0, s.dy + (h + TOAST_INSET) * progress),
+        };
+    }
     if progress <= 0.0 {
         return (0.0, 0.0);
     }
@@ -607,6 +633,393 @@ fn exit_offset(position: &str, progress: f32, w: f32, h: f32) -> (f32, f32) {
     } else {
         (0.0, (h + TOAST_INSET) * progress)
     }
+}
+
+// ---------------------------------------------------------------------------
+// Swipe-to-dismiss — Base UI `ToastRoot` pointer-drag port (issue #1580)
+// ---------------------------------------------------------------------------
+
+/// `@base-ui/react` toast constants: `SWIPE_THRESHOLD`,
+/// `REVERSE_CANCEL_THRESHOLD`, `MIN_DRAG_THRESHOLD` and
+/// `OPPOSITE_DIRECTION_DAMPING_FACTOR`.
+const SWIPE_THRESHOLD: f32 = 40.0;
+const REVERSE_CANCEL_THRESHOLD: f32 = 10.0;
+const MIN_DRAG_THRESHOLD: f32 = 1.0;
+const SWIPE_DAMPING: f32 = 0.5;
+
+/// Allowed swipe directions — toast.tsx `swipeDirection`: `center`
+/// positions take only the inward direction; `left`/`right` positions
+/// add their outward direction plus the vertical one for their half.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SwipeDir {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+const DIRS_CENTER_TOP: &[SwipeDir] = &[SwipeDir::Up];
+const DIRS_CENTER_BOTTOM: &[SwipeDir] = &[SwipeDir::Down];
+const DIRS_LEFT_TOP: &[SwipeDir] = &[SwipeDir::Left, SwipeDir::Up];
+const DIRS_LEFT_BOTTOM: &[SwipeDir] = &[SwipeDir::Left, SwipeDir::Down];
+const DIRS_RIGHT_TOP: &[SwipeDir] = &[SwipeDir::Right, SwipeDir::Up];
+const DIRS_RIGHT_BOTTOM: &[SwipeDir] = &[SwipeDir::Right, SwipeDir::Down];
+
+fn swipe_dirs(position: &str, is_top: bool) -> &'static [SwipeDir] {
+    if position.contains("center") {
+        if is_top {
+            DIRS_CENTER_TOP
+        } else {
+            DIRS_CENTER_BOTTOM
+        }
+    } else if position.contains("left") {
+        if is_top {
+            DIRS_LEFT_TOP
+        } else {
+            DIRS_LEFT_BOTTOM
+        }
+    } else if is_top {
+        DIRS_RIGHT_TOP
+    } else {
+        DIRS_RIGHT_BOTTOM
+    }
+}
+
+/// `getDisplacement(direction, deltaX, deltaY)` — signed travel along
+/// the direction.
+fn swipe_displacement(dir: SwipeDir, dx: f32, dy: f32) -> f32 {
+    match dir {
+        SwipeDir::Up => -dy,
+        SwipeDir::Down => dy,
+        SwipeDir::Left => -dx,
+        SwipeDir::Right => dx,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SwipeAxis {
+    Horizontal,
+    Vertical,
+}
+
+/// Release-over-threshold outcome — Base UI's `currentSwipeDirection`
+/// plus the `--toast-swipe-movement-*` delta frozen at release, which
+/// the `data-ending-style` swipe transform keeps constant.
+#[derive(Clone, Copy, Debug)]
+pub struct SwipeExit {
+    pub dir: SwipeDir,
+    pub dx: f32,
+    pub dy: f32,
+}
+
+/// Per-toast swipe gesture state — `ToastRoot`'s refs/state
+/// (`dragStartPosRef`, `initialTransformRef` delta,
+/// `lockedDirection`, `intendedSwipeDirectionRef`,
+/// `maxSwipeDisplacementRef`, `cancelledSwipeRef`,
+/// `swipeCancelBaselineRef`, `isRealSwipe`) persisted across frames in
+/// `MountCx` (issue #1580). `offset` is the damped pointer delta
+/// rendered this frame; `dismiss` records the release outcome the exit
+/// translate reads.
+pub struct ToastSwipe {
+    /// `dragStartPosRef` — re-based to the first tracked pointer
+    /// position like the Web leg's first `pointermove`.
+    start: (f32, f32),
+    /// Previous frame's pointer — approximates DOM `movementX/Y`.
+    prev: (f32, f32),
+    /// `swipeCancelBaselineRef` — farthest point reached opposite the
+    /// current motion, for reverse-cancel detection.
+    baseline: (f32, f32),
+    /// Damped drag delta rendered this frame (0 while idle or after
+    /// the snap-back ease completes).
+    pub offset: (f32, f32),
+    /// Frozen release offset the snap-back ease scales to 0.
+    return_offset: (f32, f32),
+    locked: Option<SwipeAxis>,
+    intended: Option<SwipeDir>,
+    max_displacement: f32,
+    cancelled: bool,
+    real_swipe: bool,
+    rebased: bool,
+    returning: bool,
+    /// Set on a threshold release: the `data-swipe-direction` exit.
+    pub dismiss: Option<SwipeExit>,
+}
+
+impl ToastSwipe {
+    fn new(start: (f32, f32)) -> Self {
+        Self {
+            start,
+            prev: start,
+            baseline: start,
+            offset: (0.0, 0.0),
+            return_offset: (0.0, 0.0),
+            locked: None,
+            intended: None,
+            max_displacement: 0.0,
+            cancelled: false,
+            real_swipe: false,
+            rebased: false,
+            returning: false,
+            dismiss: None,
+        }
+    }
+
+    /// Whether the gesture still owns the toast — the live host unions
+    /// these ids into `hovered_toasts` so an in-flight drag pauses
+    /// auto-dismiss like Web's `store.set('hovering', true)` on
+    /// `pointerdown`.
+    pub fn is_active(&self) -> bool {
+        self.dismiss.is_none() && !self.returning
+    }
+
+    /// `handleSwipeEnd` below-threshold/cancelled branch: freeze the
+    /// offset and let `update_toast_swipes` ease it back to 0.
+    fn begin_return(&mut self) {
+        self.returning = true;
+        self.return_offset = self.offset;
+    }
+}
+
+/// Runs the Base UI `ToastRoot` swipe state machine once per frame on
+/// the live mount: a press edge inside last frame's frontmost card
+/// rect arms a drag, held frames apply the damped offset, and the
+/// release edge resolves dismiss (displacement past [`SWIPE_THRESHOLD`]
+/// along an allowed direction → `swipe-dismiss:` event plus the
+/// direction exit) or snap-back. `live_ids` prunes gestures whose
+/// toast unmounted. Recorded approximation: the Web leg ignores
+/// `pointerdown` on interactive descendants (action chip); the CPUI
+/// port hit-tests the card rect only — a drag starting on the chip
+/// moves the toast, and the chip's own click still requires a
+/// same-element release.
+fn update_toast_swipes(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    position: &str,
+    live_ids: &HashSet<&str>,
+) {
+    let (pressed, down, released, cancel, pointer) = {
+        let input = ui.input();
+        (
+            input.pressed,
+            input.down,
+            input.released,
+            input.cancel,
+            input.pointer,
+        )
+    };
+    // The gesture continues only while the button stays held with no
+    // release/cancel edge this frame — a same-frame re-press resolves
+    // the old gesture and arms a fresh one.
+    let held = down && !released && !cancel;
+    let is_top = position.starts_with("top");
+    let dirs = swipe_dirs(position, is_top);
+    let has_h = dirs
+        .iter()
+        .any(|d| matches!(d, SwipeDir::Left | SwipeDir::Right));
+    let has_v = dirs
+        .iter()
+        .any(|d| matches!(d, SwipeDir::Up | SwipeDir::Down));
+    let both_h = dirs.contains(&SwipeDir::Left) && dirs.contains(&SwipeDir::Right);
+    let both_v = dirs.contains(&SwipeDir::Up) && dirs.contains(&SwipeDir::Down);
+
+    // `handlePointerDown` — primary press inside the frontmost card
+    // rect arms the gesture (rects are front-to-back, so the first
+    // containing rect is the topmost card).
+    if pressed {
+        if let Some((px, py)) = pointer {
+            if let Some((id, _)) = cx.toast_card_rects.iter().find(|(_, r)| {
+                px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h
+            }) {
+                let id = id.clone();
+                cx.toast_swipes.insert(id, ToastSwipe::new((px, py)));
+            }
+        }
+    }
+
+    let mut finished = Vec::new();
+    for (id, swipe) in cx.toast_swipes.iter_mut() {
+        if swipe.dismiss.is_some() {
+            continue;
+        }
+        if swipe.returning {
+            // Snap-back: `transition: transform .5s` on the Web leg —
+            // eased over the theme motion like every other return.
+            let t = ui.animate(format!("toast-swipe-return:{id}"), 1.0);
+            if t >= 1.0 {
+                swipe.offset = (0.0, 0.0);
+                finished.push(id.clone());
+            } else {
+                let k = 1.0 - t;
+                swipe.offset = (swipe.return_offset.0 * k, swipe.return_offset.1 * k);
+            }
+            continue;
+        }
+        if held {
+            // `handlePointerMove` — the button is still held.
+            let Some((px, py)) = pointer else {
+                continue;
+            };
+            if !swipe.rebased {
+                // First tracked position re-bases the drag origin like
+                // the Web leg's first `pointermove` (iOS delay guard).
+                swipe.start = (px, py);
+                swipe.prev = (px, py);
+                swipe.baseline = (px, py);
+                swipe.rebased = true;
+            }
+            let movement = (px - swipe.prev.0, py - swipe.prev.1);
+            swipe.prev = (px, py);
+            if (movement.1 < 0.0 && py > swipe.baseline.1)
+                || (movement.1 > 0.0 && py < swipe.baseline.1)
+            {
+                swipe.baseline.1 = py;
+            }
+            if (movement.0 < 0.0 && px > swipe.baseline.0)
+                || (movement.0 > 0.0 && px < swipe.baseline.0)
+            {
+                swipe.baseline.0 = px;
+            }
+            let dx = px - swipe.start.0;
+            let dy = py - swipe.start.1;
+            let cdx = px - swipe.baseline.0;
+            let cdy = py - swipe.baseline.1;
+
+            if !swipe.real_swipe && (dx * dx + dy * dy).sqrt() >= MIN_DRAG_THRESHOLD {
+                swipe.real_swipe = true;
+                // Lock to the dominant axis only when both orientations
+                // are swipeable — a single allowed axis already
+                // constrains the gesture.
+                if has_h && has_v {
+                    swipe.locked = Some(if dx.abs() > dy.abs() {
+                        SwipeAxis::Horizontal
+                    } else {
+                        SwipeAxis::Vertical
+                    });
+                }
+            }
+
+            if let Some(intended) = swipe.intended {
+                let current = swipe_displacement(intended, cdx, cdy);
+                if current > SWIPE_THRESHOLD {
+                    swipe.cancelled = false;
+                } else if !both_h
+                    && !both_v
+                    && swipe.max_displacement - current >= REVERSE_CANCEL_THRESHOLD
+                {
+                    // Change-of-mind past the reverse threshold.
+                    swipe.cancelled = true;
+                }
+            } else {
+                let candidate = match swipe.locked {
+                    Some(SwipeAxis::Vertical) => {
+                        if dy > 0.0 {
+                            Some(SwipeDir::Down)
+                        } else if dy < 0.0 {
+                            Some(SwipeDir::Up)
+                        } else {
+                            None
+                        }
+                    }
+                    Some(SwipeAxis::Horizontal) => {
+                        if dx > 0.0 {
+                            Some(SwipeDir::Right)
+                        } else if dx < 0.0 {
+                            Some(SwipeDir::Left)
+                        } else {
+                            None
+                        }
+                    }
+                    None => {
+                        if dx.abs() >= dy.abs() {
+                            if dx > 0.0 {
+                                Some(SwipeDir::Right)
+                            } else if dx < 0.0 {
+                                Some(SwipeDir::Left)
+                            } else {
+                                None
+                            }
+                        } else if dy > 0.0 {
+                            Some(SwipeDir::Down)
+                        } else if dy < 0.0 {
+                            Some(SwipeDir::Up)
+                        } else {
+                            None
+                        }
+                    }
+                };
+                if let Some(c) = candidate {
+                    if dirs.contains(&c) {
+                        swipe.intended = Some(c);
+                        swipe.max_displacement = swipe_displacement(c, dx, dy);
+                    }
+                }
+            }
+
+            // `applyDirectionalDamping` — movement against a
+            // disallowed direction damps to `|delta|^0.5`; an axis with
+            // no allowed direction at all stays frozen, and the
+            // non-locked axis freezes once the gesture locks.
+            let damp = |v: f32| {
+                if v > 0.0 {
+                    v.powf(SWIPE_DAMPING)
+                } else {
+                    -v.abs().powf(SWIPE_DAMPING)
+                }
+            };
+            let damp_x = (dx > 0.0 && !dirs.contains(&SwipeDir::Right))
+                || (dx < 0.0 && !dirs.contains(&SwipeDir::Left));
+            let damp_y = (dy > 0.0 && !dirs.contains(&SwipeDir::Down))
+                || (dy < 0.0 && !dirs.contains(&SwipeDir::Up));
+            let ddx = if damp_x { damp(dx) } else { dx };
+            let ddy = if damp_y { damp(dy) } else { dy };
+            swipe.offset = (
+                if swipe.locked != Some(SwipeAxis::Vertical) && has_h {
+                    ddx
+                } else {
+                    0.0
+                },
+                if swipe.locked != Some(SwipeAxis::Horizontal) && has_v {
+                    ddy
+                } else {
+                    0.0
+                },
+            );
+        } else {
+            // `handleSwipeEnd` — the button is no longer held (or the
+            // press was cancelled). A `pointercancel`-equivalent
+            // (`input.cancel`) or a reversed gesture snaps back;
+            // otherwise the first allowed direction past
+            // `SWIPE_THRESHOLD` dismisses.
+            if cancel || swipe.cancelled {
+                swipe.begin_return();
+            } else {
+                let mut hit = None;
+                for d in dirs {
+                    if swipe_displacement(*d, swipe.offset.0, swipe.offset.1)
+                        > SWIPE_THRESHOLD
+                    {
+                        hit = Some(*d);
+                        break;
+                    }
+                }
+                if let Some(dir) = hit {
+                    swipe.dismiss = Some(SwipeExit {
+                        dir,
+                        dx: swipe.offset.0,
+                        dy: swipe.offset.1,
+                    });
+                    cx.events.push(format!("swipe-dismiss:{id}"));
+                } else {
+                    swipe.begin_return();
+                }
+            }
+        }
+    }
+    for id in finished {
+        cx.toast_swipes.remove(&id);
+    }
+    cx.toast_swipes
+        .retain(|id, _| live_ids.contains(id.as_str()));
 }
 
 /// Shared stack renderer: height estimates, ending-state flags, the
@@ -635,6 +1048,12 @@ pub(crate) fn render_toast_entries(
     // Base UI's `toasts` are newest-first, so caller arrays list the
     // frontmost card LAST — reverse before layout.
     entries.reverse();
+    // Swipe gestures run only on the live mount — fixtures have no
+    // pointer stream and must keep rendering settled positions.
+    if animate_enter {
+        let live_ids: HashSet<&str> = entries.iter().map(|e| e.id.as_str()).collect();
+        update_toast_swipes(ui, cx, position, &live_ids);
+    }
     let layout = build_visible_toast_layout(&entries, |e| e.height, |e| e.transition_ending);
     let front_h = layout.frontmost_height.max(1.0);
     let count = layout.items.len();
@@ -692,15 +1111,31 @@ pub(crate) fn render_toast_entries(
             y += dy;
             // `data-ending-style` translate rides the same live-mount
             // gate; fixtures never carry `ending_started` timestamps.
+            let swipe_exit = cx
+                .toast_swipes
+                .get(&item.toast.id)
+                .and_then(|s| s.dismiss);
             let (ex, ey) = exit_offset(
                 position,
                 exit_progress(cx, &item.toast.id).unwrap_or(0.0),
                 w,
                 h,
+                swipe_exit.as_ref(),
             );
             x += ex;
             y += ey;
             exit_shift = (ex, ey);
+            // An in-flight or snap-back drag adds its damped offset on
+            // top; a dismissed toast's exit translate already carries
+            // the frozen release displacement.
+            if let Some(swipe) = cx.toast_swipes.get(&item.toast.id) {
+                if swipe.dismiss.is_none() {
+                    x += swipe.offset.0;
+                    y += swipe.offset.1;
+                    exit_shift.0 += swipe.offset.0;
+                    exit_shift.1 += swipe.offset.1;
+                }
+            }
         }
 
         // Collapsed-behind cards clamp to the frontmost height; the
@@ -769,6 +1204,9 @@ pub(crate) fn render_toast_entries(
     // Collected back-to-front; return front-to-back so the first
     // containing rect is the topmost (frontmost) card.
     card_rects.reverse();
+    // Last frame's transformed bounds feed next frame's swipe press
+    // hit-test (`update_toast_swipes`).
+    cx.toast_card_rects = card_rects.clone();
     card_rects
 }
 
@@ -1480,6 +1918,191 @@ mod tests {
         assert!(
             fixture.iter().all(|x| (*x - 408.0).abs() < 0.5),
             "fixtures keep the settled position even mid-exit: {fixture:?}"
+        );
+    }
+
+    /// #1580: swipe-to-dismiss — a press inside the card rect arms a
+    /// Base UI `ToastRoot` drag; a release past the 40px displacement
+    /// threshold pushes `swipe-dismiss:` and the exit translate
+    /// continues from the frozen release offset in the swipe
+    /// direction. A sub-threshold release eases back to the settled
+    /// slot instead. `animate_enter = false` (fixtures) never arms.
+    #[test]
+    fn swipe_past_threshold_dismisses_and_exits_in_swipe_direction() {
+        use cpui::{App, Context, Frame, Offscreen, Rect};
+        use std::time::{Duration, Instant};
+
+        struct Rig {
+            cx: MountCx,
+            entries: Vec<ToastEntry>,
+            animate_enter: bool,
+            record: bool,
+            card_x0: Vec<f32>,
+        }
+        impl App for Rig {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let rects = render_toast_entries(
+                    ui,
+                    self.entries.clone(),
+                    "top-right",
+                    &mut self.cx,
+                    self.animate_enter,
+                );
+                if self.record {
+                    self.card_x0
+                        .push(rects.first().map(|(_, r)| r.x).unwrap_or(f32::NAN));
+                }
+            }
+            fn paint(&mut self, _tag: u32, _frame: &mut Frame<'_>, _rect: Rect) {}
+        }
+
+        let entry = ToastEntry {
+            id: "t1".into(),
+            kind: Some(ToastKind::Info),
+            title: "toast t1".into(),
+            description: None,
+            action_label: None,
+            context: None,
+            created_at_ms: None,
+            dismiss_after_visible_ms: None,
+            agent_status: None,
+            agent: None,
+            height: None,
+            transition_ending: false,
+            priority_high: false,
+        };
+        // `top-right` settled card: x 408..768 near the top inset —
+        // press at its centre.
+        let press_at = (588.0, 105.0);
+
+        // Runs settle → press → drag → release, then optionally marks
+        // the toast `ending` and pumps the exit window. Returns the
+        // recorded card x0s, the emitted events and the swipe state.
+        let run = |animate_enter: bool, drag_dx: f32, mark_ending: bool| {
+            let fonts = cpui::FontSet::default();
+            let mut off = Offscreen::with_fonts(800.0, 600.0, 1.0, &fonts).expect("offscreen");
+            let mut ctx = Context::new(crate::story_app::cpui_theme(true));
+            let mut app = Rig {
+                cx: MountCx::new(crate::tokens::tokens(true), true),
+                entries: vec![entry.clone()],
+                animate_enter,
+                record: false,
+                card_x0: Vec::new(),
+            };
+            let now = Instant::now();
+            let mut frame = 0u64;
+            macro_rules! pump {
+                ($pointer:expr, $pressed:expr, $down:expr) => {{
+                    ctx.inject_input(|input| {
+                        input.time = Some(now + Duration::from_millis(16 * frame));
+                        input.pointer = $pointer;
+                        input.pressed = $pressed;
+                        input.down = $down;
+                    });
+                    ctx.frame(&mut off, &mut app);
+                    frame += 1;
+                }};
+            }
+            // Phase 1: settle the enter translate at the anchored slot.
+            for _ in 0..12 {
+                pump!(None, false, false);
+            }
+            // Phase 2: press inside the card, then drag horizontally.
+            pump!(Some(press_at), true, true);
+            app.record = true;
+            for step in 1..=4 {
+                pump!(
+                    Some((press_at.0 + drag_dx * step as f32 / 4.0, press_at.1)),
+                    false,
+                    true
+                );
+            }
+            // Phase 3: release at the dragged position.
+            pump!(Some((press_at.0 + drag_dx, press_at.1)), false, false);
+            // Phase 4 (dismiss leg only): the host marks the toast
+            // `ending` — the exit translate continues from the frozen
+            // release offset.
+            if mark_ending {
+                app.cx.ending_started.insert(
+                    "t1".to_string(),
+                    Instant::now() - Duration::from_millis(200),
+                );
+                app.cx.ending_toasts.insert("t1".to_string());
+                for _ in 0..10 {
+                    pump!(None, false, false);
+                }
+            } else {
+                // Snap-back leg: pump until the return ease settles.
+                for _ in 0..20 {
+                    pump!(None, false, false);
+                }
+            }
+            let dismiss = app
+                .cx
+                .toast_swipes
+                .get("t1")
+                .and_then(|s| s.dismiss);
+            let swipe_gone = !app.cx.toast_swipes.contains_key("t1");
+            (app.card_x0, app.cx.events.clone(), dismiss, swipe_gone)
+        };
+
+        // --- Dismiss leg: 60px rightward drag (> 40px threshold). ---
+        let (xs, events, dismiss, _) = run(true, 60.0, true);
+        assert!(
+            events.iter().any(|e| e == "swipe-dismiss:t1"),
+            "release past threshold must emit swipe-dismiss: {events:?}"
+        );
+        let exit = dismiss.expect("dismissed swipe must record its exit");
+        assert_eq!(exit.dir, SwipeDir::Right);
+        assert!(
+            (exit.dx - 60.0).abs() < 1.0,
+            "frozen release displacement must match the drag: {exit:?}"
+        );
+        // Drag frames moved the card right of the settled slot, and the
+        // exit frames keep travelling right (release offset + grow).
+        assert!(
+            xs.iter().any(|x| *x > 408.0 + 30.0),
+            "drag must offset the card right of its slot: {xs:?}"
+        );
+        // Recorded frames: press(0), drag steps(1-4), release(5),
+        // exit window(6-15).
+        let release_x = *xs.get(5).unwrap_or(&f32::NAN);
+        let tail = &xs[xs.len() - 5..];
+        assert!(
+            tail.iter().all(|x| *x > release_x - 1.0),
+            "swipe exit must not retreat below the release position: {xs:?}"
+        );
+        assert!(
+            tail.iter().any(|x| *x > release_x + 50.0),
+            "swipe exit must keep travelling off-edge: {xs:?}"
+        );
+
+        // --- Snap-back leg: 30px drag (< threshold) returns to slot. ---
+        let (xs, events, dismiss, swipe_gone) = run(true, 30.0, false);
+        assert!(
+            !events.iter().any(|e| e == "swipe-dismiss:t1"),
+            "sub-threshold release must not dismiss: {events:?}"
+        );
+        assert!(dismiss.is_none());
+        assert!(
+            xs.iter().any(|x| *x > 408.0 + 10.0),
+            "drag must visibly offset the card before release: {xs:?}"
+        );
+        assert!(
+            (xs[xs.len() - 1] - 408.0).abs() < 0.5,
+            "snap-back must restore the settled slot: {xs:?}"
+        );
+        assert!(swipe_gone, "settled snap-back must drop the gesture");
+
+        // --- Fixture leg: gestures never arm outside the live mount. ---
+        let (xs, events, _, _) = run(false, 60.0, false);
+        assert!(
+            events.is_empty(),
+            "fixtures emit no gesture events: {events:?}"
+        );
+        assert!(
+            xs.iter().all(|x| (*x - 408.0).abs() < 0.5),
+            "fixtures keep the settled position through a drag: {xs:?}"
         );
     }
 

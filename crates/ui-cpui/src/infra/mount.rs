@@ -141,6 +141,13 @@ pub struct MountCx {
     /// pause `dismissAfterVisibleMs` budgets (issue #954). Persisted
     /// across frames like `ending_toasts`.
     pub hovered_toasts: std::collections::HashSet<String>,
+    /// In-flight and resolved toast swipe gestures per toast id — the
+    /// live mount's Base UI `ToastRoot` pointer-drag state (issue
+    /// #1580), persisted across frames like `ending_toasts`.
+    /// `toast_card_rects` holds last frame's transformed card bounds
+    /// (front-to-back) so a press edge can hit-test the topmost card.
+    pub toast_swipes: HashMap<String, crate::components::toast::ToastSwipe>,
+    pub toast_card_rects: Vec<(String, cpui::Rect)>,
     /// `GitSurfaceFixture` interactive state per component-node index —
     /// the static mount's stand-in for the fixture's `useState` slots
     /// (section, selections, form fields, mutation outcomes). Unlike
@@ -219,6 +226,8 @@ impl MountCx {
             ending_toasts: std::collections::HashSet::new(),
             ending_started: HashMap::new(),
             hovered_toasts: std::collections::HashSet::new(),
+            toast_swipes: HashMap::new(),
+            toast_card_rects: Vec::new(),
             git: HashMap::new(),
             checkpoints: HashMap::new(),
             pane_menu: Rc::new(RefCell::new(None)),
