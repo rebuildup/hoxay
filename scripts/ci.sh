@@ -10,11 +10,19 @@ bun run typecheck
 printf 'Running tests...\n'
 bun run test
 
-printf 'Running differential harness (rust adapter)...\n'
-./scripts/ghostty-vt/ensure-native.sh
-cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
-cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
-bun harness/run.ts harness/scenarios --adapters rust
+# CI_SKIP_RUST=1 (set by ci.yml for docs-only diffs, issue #1599) skips
+# the native build, cargo build/test and the rust differential harness —
+# the dominant CI cost — while every bun/python contract check below
+# still runs. Local runs leave it unset and are unchanged.
+if [ "${CI_SKIP_RUST:-}" = "1" ]; then
+  printf 'Skipping Rust build/test/harness (CI_SKIP_RUST=1, docs-only diff).\n'
+else
+  printf 'Running differential harness (rust adapter)...\n'
+  ./scripts/ghostty-vt/ensure-native.sh
+  cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
+  cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
+  bun harness/run.ts harness/scenarios --adapters rust
+fi
 
 printf 'UI lint...\n'
 bun run lint:ui
