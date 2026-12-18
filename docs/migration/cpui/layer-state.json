@@ -79378,6 +79378,267 @@
           "review": "independent-review:pr-1575@e5db18638b245b3f9d52c4492625e0051eea67c8"
         }
       ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "cea7203d03ad6d8489b6e0c92136dc63eab17c108b296050881955c9813bae27",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "71e2a4acd9cde9f0be5d74f84cb948f9dce2bc37c716a538ef8da4def75a0f58",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "9990d1f49b81721696f856e7a0f0acf3c41726c130dcf319a13c9fd38abe6e9c",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "ddf7aff5db83c8edb91e6f18c83d078c11efdee3b5bd4c2703325ba59cb6e2cf",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "bc87f0dc065a8b5258e42f786c7ee7f719792ae5a67d4f5656b86bc95c66ada7",
+      "category": "canonical-layout",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        },
+        {
+          "path": "docs/design/cpui/pen-canonical.md",
+          "sha256": "69df3bb695341619d0a5734ead994af78d01553a58f145ac44f84b57765e3e0e"
+        },
+        {
+          "path": "docs/design/mockups/hoxay-shell.pen",
+          "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+        }
+      ],
+      "reason": "Canonical toast parity (#1015 L1b re-acceptance)",
+      "admission": {
+        "layer": "L1b",
+        "issue": 1015
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
+    },
+    {
+      "path": "crates/ui-cpui/src/components/feedback/toast.rs",
+      "baseBlob": "dad0358adf311494b90ec2921e7ebd1ba41a7f40",
+      "hunkSha256": "074f4d1c74fb094a44d9101eb92304934b0ade6a37f4707dd6d5ecdf5979ad29",
+      "category": "foundation",
+      "canonical": [
+        {
+          "path": "src/components/ui/feedback/toast.tsx",
+          "sha256": "c3c79b2b6cd54a971250f14f119d7e4ceda6a939c932d6b4a218529528605305"
+        },
+        {
+          "path": "src/shell/overlays/NoticeToasts.tsx",
+          "sha256": "fd57716da01fd3565654e20fac6f1ef9af1272b3dd26ddf0b8bc0e933df1cab2"
+        }
+      ],
+      "reason": "Exit-translate regression coverage (offscreen rig: slide-off over the ending window; fixtures keep settled position) — test-only, reviewer-classified (#1577)",
+      "admission": {
+        "layer": "foundation"
+      },
+      "provenance": {
+        "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "head": "98699fa2397098e497fd73360860e612b43b00dc",
+        "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+        "pr": 1578,
+        "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+      },
+      "uses": [
+        {
+          "base": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "head": "98699fa2397098e497fd73360860e612b43b00dc",
+          "mergeBase": "7a5916ca1f9a821fcd29f8559e86e8666506697a",
+          "pr": 1578,
+          "review": "independent-review:pr-1578@98699fa2397098e497fd73360860e612b43b00dc"
+        }
+      ]
     }
   ],
   "quarantine": {
