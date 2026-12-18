@@ -55,6 +55,8 @@ struct AgentMenuTarget {
     row: cpui::Id,
     /// Cleared before layout and refreshed by the row if it is still visible.
     trigger: Option<cpui::Response>,
+    /// Exit fade in flight (issue #1589) — see [`WorkspaceMenu::closing`].
+    closing: bool,
 }
 
 struct WorkspaceMenu {
@@ -62,6 +64,10 @@ struct WorkspaceMenu {
     workspace: String,
     place: cpui::Place,
     trigger: cpui::Response,
+    /// Exit fade in flight (issue #1589): set on the `closed` edge; the
+    /// menu keeps rendering at `ui.fade(.., false)` until the eased
+    /// value settles at 0 — the Web leg's `data-ending-style` exit.
+    closing: bool,
 }
 
 /// `ListItem` wrapper for interactive rows — canonical
@@ -192,6 +198,8 @@ struct DeviceMenu {
     machine: String,
     place: cpui::Place,
     trigger: cpui::Response,
+    /// Exit fade in flight (issue #1589) — see [`WorkspaceMenu::closing`].
+    closing: bool,
 }
 
 pub struct SidebarView {
@@ -379,33 +387,33 @@ impl SidebarView {
                 footer(ui, self, bridge, router);
             });
         });
-        if let Some(menu) = self.ws_menu.take() {
+        if let Some(mut menu) = self.ws_menu.take() {
             if self.workspace_context_menu(
                 ui,
                 bridge,
                 machine,
-                &menu,
+                &mut menu,
                 confirm_close_ws,
                 rendered.as_deref_mut(),
             ) {
                 self.ws_menu = Some(menu);
             }
         }
-        if let Some(menu) = self.folder_menu.take() {
+        if let Some(mut menu) = self.folder_menu.take() {
             if self.query.trim().is_empty() && bridge.machines.len() > 1
                 && folder_context_menu(
-                    ui, bridge, &menu, self.cx.tokens, &self.pending_nav, rendered.as_deref_mut(),
+                    ui, bridge, &mut menu, self.cx.tokens, &self.pending_nav, rendered.as_deref_mut(),
                 )
             {
                 self.folder_menu = Some(menu);
             }
         }
-        if let Some(menu) = self.agent_menu.take() {
+        if let Some(mut menu) = self.agent_menu.take() {
             if agent_context_menu(
                 ui,
                 bridge,
                 machine,
-                &menu,
+                &mut menu,
                 self.cx.tokens,
                 &self.pending_nav,
                 self.inbox_actions.clone(),
@@ -1334,7 +1342,7 @@ fn folder_header(
             view.collapsed.insert(id.clone(), !collapsed);
         }
         if let Some(place) = context_menu_place(ui, &response) {
-            view.folder_menu = Some(DeviceMenu { machine: id, place, trigger: response });
+            view.folder_menu = Some(DeviceMenu { machine: id, place, trigger: response, closing: false });
         }
     });
     tooltip_shown
@@ -1344,7 +1352,7 @@ fn folder_header(
 fn folder_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    menu: &DeviceMenu,
+    menu: &mut DeviceMenu,
     tokens: crate::tokens::Tokens,
     pending_nav: &RefCell<Option<String>>,
     rendered: Option<&mut CaptureShell>,
@@ -1360,7 +1368,9 @@ fn folder_context_menu(
     } else {
         (DeviceMenuAction::Connect, "Connect", Icon::Plug)
     };
-    let open_t = ui.fade("device-menu", true);
+    // Fade in on open, out on `closing` (issue #1589); reduce-motion
+    // snaps via theme.motion = 0.
+    let open_t = ui.fade("device-menu", !menu.closing);
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
@@ -1376,6 +1386,14 @@ fn folder_context_menu(
     let Some(((connection, new, items), closed)) = popup else {
         return false;
     };
+    // `exiting` is the pre-frame state: the activation frame still
+    // dispatches while starting the exit fade; mid-fade clicks are
+    // swallowed (Web `data-ending-style` pointer-events-none).
+    let exiting = menu.closing;
+    if closed && !exiting {
+        menu.closing = true;
+    }
+    let (connection, new) = if exiting { (false, false) } else { (connection, new) };
     if let Some(shell) = rendered {
         shell.device_menu(device, items);
     }
@@ -1389,7 +1407,9 @@ fn folder_context_menu(
         bridge.create_workspace(device);
         *pending_nav.borrow_mut() = Some("#/".to_string());
     }
-    !closed
+    // Dispatch runs before the exit check: `open_t` can still read ~0
+    // on a reopen whose fade-in has not stepped yet (#1586 ordering).
+    !(menu.closing && open_t <= 0.0)
 }
 
 /* ---------------------------- workspace row ---------------------------- */
@@ -1576,6 +1596,7 @@ fn workspace_row(
                     workspace: wsid.clone(),
                     place,
                     trigger: response,
+                    closing: false,
                 });
             }
         }
@@ -1590,7 +1611,7 @@ impl SidebarView {
         ui: &mut Ui<'_>,
         bridge: &BridgeHost,
         current_machine: &str,
-        menu: &WorkspaceMenu,
+        menu: &mut WorkspaceMenu,
         confirm_close_ws: bool,
         rendered: Option<&mut CaptureShell>,
     ) -> bool {
@@ -1611,7 +1632,9 @@ impl SidebarView {
             return false;
         };
         let tokens = self.cx.tokens;
-        let open_t = ui.fade("workspace-menu", true);
+        // Fade in on open, out on `closing` (issue #1589); reduce-motion
+        // snaps via theme.motion = 0.
+        let open_t = ui.fade("workspace-menu", !menu.closing);
         ui.overlay(cpui::Place::Fill).children(|ui| {
             ui.column().w_fill().h_fill().children_with_response(|_| {});
         });
@@ -1649,6 +1672,14 @@ impl SidebarView {
         let Some(((selected, items), closed)) = popup else {
             return false;
         };
+        // `exiting` is the pre-frame state: the activation frame still
+        // dispatches while starting the exit fade; mid-fade clicks are
+        // swallowed (Web `data-ending-style` pointer-events-none).
+        let exiting = menu.closing;
+        if closed && !exiting {
+            menu.closing = true;
+        }
+        let selected = selected.filter(|_| !exiting);
         if let Some(shell) = rendered {
             shell.workspace_menu(machine, workspace, items);
         }
@@ -1690,7 +1721,9 @@ impl SidebarView {
             }
             None => {}
         }
-        !closed
+        // Dispatch runs before the exit check: `open_t` can still read
+        // ~0 on a reopen whose fade-in has not stepped yet (#1586).
+        !(menu.closing && open_t <= 0.0)
     }
 }
 
@@ -2225,6 +2258,7 @@ fn agent_row(
                 place,
                 row: response.id(),
                 trigger: Some(response),
+                closing: false,
             });
         } else if let Some(menu) = view.agent_menu.as_mut().filter(|menu| {
             menu.machine == m && menu.workspace == ws_id && menu.pane == pane_id
@@ -2301,7 +2335,7 @@ fn agent_context_menu(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
     current_machine: &str,
-    menu: &AgentMenuTarget,
+    menu: &mut AgentMenuTarget,
     tokens: crate::tokens::Tokens,
     pending_nav: &RefCell<Option<String>>,
     inbox_actions: Rc<RefCell<Vec<InboxAction>>>,
@@ -2324,7 +2358,9 @@ fn agent_context_menu(
     let has_pane = !menu.pane.is_empty();
     let mid = menu.machine.clone();
     let pid = menu.pane.clone();
-    let open_t = ui.fade("agent-menu", true);
+    // Fade in on open, out on `closing` (issue #1589); reduce-motion
+    // snaps via theme.motion = 0.
+    let open_t = ui.fade("agent-menu", !menu.closing);
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
@@ -2419,6 +2455,14 @@ fn agent_context_menu(
         selected
     });
     let Some((selected, closed)) = popup else { return false };
+    // `exiting` is the pre-frame state: the activation frame still
+    // dispatches while starting the exit fade; mid-fade clicks are
+    // swallowed (Web `data-ending-style` pointer-events-none).
+    let exiting = menu.closing;
+    if closed && !exiting {
+        menu.closing = true;
+    }
+    let selected = selected.filter(|_| !exiting);
     // Organize selections queue `InboxAction`s — the shell drains
     // `take_inbox_actions` into `InboxView::organize` after render
     // (`inboxOrganize` parity; the `FnOnce` popup closure can't hold
@@ -2451,7 +2495,9 @@ fn agent_context_menu(
         Some(Action::CopyWorkspace) => ui.copy_text(menu.workspace.clone()),
         None => {}
     }
-    !closed
+    // Dispatch runs before the exit check: `open_t` can still read ~0
+    // on a reopen whose fade-in has not stepped yet (#1586 ordering).
+    !(menu.closing && open_t <= 0.0)
 }
 
 /* -------------------------------- footer ------------------------------- */

@@ -7164,7 +7164,18 @@ mod tests {
             input.down = false;
         });
         context.frame(&mut target, &mut app);
-        context.frame(&mut target, &mut app);
+        // Exit fade (issue #1589): still mounted mid-fade, gone after
+        // the eased value settles — pump virtual frames past theme.motion.
+        assert!(
+            observation(&app).is_some(),
+            "menu must stay mounted mid-exit-fade"
+        );
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         assert_eq!(connection_actions(), [(false, "lab".to_string())]);
         assert!(observation(&app).is_none());
         assert_eq!(context.accessibility().focus, trigger);
@@ -7185,6 +7196,11 @@ mod tests {
         context.frame(&mut target, &mut app);
         context.inject_input(|input| input.keys.push(Key::Enter));
         context.frame(&mut target, &mut app);
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         assert!(observation(&app).is_none());
         assert_eq!(connection_actions(), [(false, "lab".to_string()), (true, "lab".to_string())]);
         assert_eq!(context.accessibility().focus, trigger);
@@ -7736,7 +7752,15 @@ mod tests {
             input.released = true;
         });
         context.frame(&mut window, &mut app);
-        context.frame(&mut window, &mut app);
+        // Exit fade (issue #1589): the menu stays mounted until the eased
+        // value settles — pump virtual frames past theme.motion.
+        assert!(menu_present(&context), "menu must stay mounted mid-exit-fade");
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut window, &mut app);
+        }
         assert!(!menu_present(&context));
         assert_eq!(context.accessibility().focus, trigger);
         assert_eq!(pane_focuses(), [(Some("local".into()), Some(json!("agent-pane")))]);
@@ -7884,6 +7908,14 @@ mod tests {
                 ("workspace", "w2", "Second fixture", "local")
             );
         }
+        // Let the menu's exit fade settle so Escape below belongs to
+        // the rename dialog alone (issue #1589).
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(app.bridge.rename.borrow().is_none());
@@ -7906,6 +7938,13 @@ mod tests {
             input.secondary = true;
         });
         context.frame(&mut target, &mut app);
+        // Let the fade-in settle so the exit fade below has progress
+        // to play (issue #1589).
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         let rename = context.accessibility().nodes.into_iter().find_map(|(_, node)| {
             (node.role() == Role::MenuItem && node.label() == Some("Rename…"))
                 .then(|| node.bounds())
@@ -7925,6 +7964,17 @@ mod tests {
             input.down = false;
         });
         context.frame(&mut target, &mut app);
+        // Exit fade (issue #1589): still mounted mid-fade, gone after
+        // the eased value settles — pump virtual frames past theme.motion.
+        assert!(
+            observe(&app, workspace_menu).is_some(),
+            "menu must stay mounted mid-exit-fade"
+        );
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         assert!(observe(&app, workspace_menu).is_none());
         {
             let rename = app.bridge.rename.borrow();
@@ -7963,6 +8013,13 @@ mod tests {
             observe(&app, dialog).unwrap().target_id.as_deref(),
             Some("w2")
         );
+        // Let the menu's exit fade settle so Escape below belongs to
+        // the confirm dialog alone (issue #1589).
+        for _ in 0..12 {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(&mut target, &mut app);
+        }
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         context.frame(&mut target, &mut app);
