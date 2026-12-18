@@ -48,6 +48,33 @@ select the active release and rollback re-stages the previous build.
 `desktop:pack` never runs at launch. A failed update leaves the installed
 app and the previous release runnable.
 
+### Updates are staged, then user-applied (issue #1606)
+
+The everyday install is isolated from development: agents and dev
+scripts must never kill, restart, overwrite or re-stage the running
+managed app without explicit user permission. The update flow is
+therefore two-phase:
+
+- **Stage** — `lifecycle/update.sh [ref]` (or `update.ps1 [-Ref]`, or
+  `bun run update -- stage [--detach]` from this repo) builds the target
+  release into its own `releases/<ref>/` dir and records
+  `$STATE_DIR/pending`. It never quits the running app, never touches
+  the apps dir and never flips `current`/`previous`, so it is safe to
+  run while hoxay is in use.
+- **Apply** — `lifecycle/update.sh --apply` (or `update.ps1 -Apply`, or
+  `bun run update -- apply`) is the explicit "update & restart" consent:
+  it quits the running app, stages the pending build, flips
+  `current`/`previous` (rollback still restores the superseded release)
+  and relaunches only if the app was running. herdr sessions, panes and
+  agent state are untouched — they live in herdr, not in the app.
+
+Direct `install.sh`/`rollback.sh` (and the `.ps1` twins) refuse to
+disturb a running managed app unless given `--allow-restart` /
+`-AllowRestart` (or `HOXAY_ALLOW_RESTART=1`); that flag is the consent
+escape hatch and must not be passed on the user's behalf.
+`bun run update -- check|status` reports the installed release, the
+latest stable tag and any staged pending update.
+
 ## Telling the profiles apart
 
 - Process: `pgrep -fl hoxay` shows the Electron binary (stable:
@@ -60,6 +87,7 @@ app and the previous release runnable.
 
 - The dev GUI shows "Reconnecting…" forever: the bridge on 4738 is down or
   `HERDR_T3_PORT` does not match `PORT`.
-- A stable update must not run while its app is running; pc-setup quits
-  the app, swaps the checkout, rebuilds, and relaunches. A failed update
-  keeps the previous build runnable (rollback).
+- A stable update must not run while its app is running; pc-setup stages
+  the new release first and only `update --apply` quits the app and
+  swaps in the staged build — and only on the user's explicit choice. A
+  failed update keeps the previous build runnable (rollback).

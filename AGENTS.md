@@ -68,6 +68,27 @@ real failure mode, not a style preference.
   PC's Tailscale address, never `0.0.0.0`. For local development bind
   `127.0.0.1`.
 
+### Installed-app isolation (issue #1606)
+
+- Agents and dev scripts must **never** kill, restart, overwrite or
+  re-stage the user's running managed install (`~/Applications/hoxay.app`
+  on macOS, the pc-setup release selection on Windows) without explicit
+  user permission — including via pc-setup `install.sh`,
+  `update.sh`/`update.ps1`, `rollback.sh`/`rollback.ps1`, or
+  `bun scripts/update/hoxay.ts apply`.
+- Development and verification use isolated builds and bundles only
+  (`native-dist.noindex/`, the dev Electron profile, isolated herdr
+  sessions). The managed app is replaced solely through the user-driven
+  staged update flow: `update.sh [ref]` / `update.ps1 [-Ref]` stages a
+  new release quietly in the background; `update.sh --apply` /
+  `update.ps1 -Apply` is the explicit "update & restart" consent that
+  swaps the bundle and relaunches. `--allow-restart` /
+  `HOXAY_ALLOW_RESTART=1` is the consent escape hatch for direct
+  install/rollback runs and must not be passed on the user's behalf.
+- Updates preserve running herdr sessions (they live in herdr, not in
+  the app process) and keep the superseded release on disk so
+  `rollback.sh`/`rollback.ps1` restores it without a rebuild.
+
 ## 4. UI / design invariants
 
 - The Pen document `docs/design/mockups/hoxay-shell.pen` is the canonical
