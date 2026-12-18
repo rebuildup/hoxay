@@ -1096,14 +1096,21 @@ mod tests {
         cx.frame(&mut window, &mut app);
         // The forensics `pendingRpcs` dump is capped at the oldest
         // entries, and surface auto-ensure fills it before this pick —
-        // assert on the recorded client frames instead.
-        let creates: Vec<_> = observed_frames.borrow().iter().filter_map(|frame| match frame {
-            protocol_codec::ClientFrame::Rpc { method, machine, .. } if method == "workspace.create" => {
-                Some(machine.clone().unwrap_or_else(|| "local".into()))
+        // assert on the recorded client frames instead. Issue #1604:
+        // `workspace.create` defers until the machine session is live;
+        // `isolated_for_test` has no connect factory, so the observable
+        // contract here is `machine_connect` + the pending create.
+        let connects: Vec<_> = observed_frames.borrow().iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::MachineConnect { machine, .. } => {
+                Some(machine.clone())
             }
             _ => None,
         }).collect();
-        assert_eq!(creates, ["local".to_string()]);
+        assert_eq!(connects, ["local".to_string()]);
+        assert!(
+            app.bridge.as_ref().unwrap().has_pending_workspace_create("local"),
+            "New workspace must queue the create until the session lands"
+        );
 
         open(&mut cx);
         cx.frame(&mut window, &mut app);

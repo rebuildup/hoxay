@@ -71,6 +71,13 @@ const BRIDGE_FRAME_SEND_TIMEOUT: Duration = Duration::from_secs(10);
 const TERMINAL_INBOUND_MAX_OPS: usize = SLOT_QUEUE_MAX_OPS;
 const TERMINAL_INBOUND_MAX_BYTES: usize = SLOT_QUEUE_MAX_BYTES;
 
+/// Upper bound on a deferred `workspace.create` waiting for its
+/// machine's session to come up — parity with the canonical
+/// `ENSURE_MACHINE_WAIT_MS` (45s, `src/shell/bridge/connection.ts`,
+/// issue #649). Past it the pending create is dropped like a failed
+/// `ensureMachine` fetch.
+const PENDING_WORKSPACE_CREATE_TIMEOUT: Duration = Duration::from_secs(45);
+
 /// Estimated queued bytes of one [`TerminalInbound`] — `Data` payloads
 /// dominate and are counted exactly; control frames are a few small
 /// strings, so the enum's inline size is a fair charge.
@@ -360,6 +367,16 @@ pub struct BridgeHost {
     /// (bounded transcript paging + scrollback + agent.read fallback);
     /// `cpc-` rpc_results advance it through the passthrough drain.
     pub copy_session: Rc<RefCell<Option<crate::pane_copy::PaneCopySession>>>,
+    /// `workspace.create` requests deferred until their machine's
+    /// session is live (issue #1604) — machine id → enqueue instant.
+    /// The hub refuses `rpc` frames while a machine is still
+    /// connecting (`machine_connecting`) and `machine_connect` on a
+    /// live remote session drops it for a rebuild, so the canonical
+    /// `newWorkspace` ordering (`ensureMachine` await, then create)
+    /// cannot be two back-to-back frames. `poll` flushes each entry
+    /// once `has_session` reports the connect landed, bounded by
+    /// [`PENDING_WORKSPACE_CREATE_TIMEOUT`].
+    pending_workspace_create: Rc<RefCell<HashMap<String, Instant>>>,
 }
 
 /// `plugin_call` payload fields (ADR-0011) carried as one unit — the
@@ -416,6 +433,7 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
+            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
         }
     }
 
@@ -573,6 +591,7 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
+            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
         }
     }
 
@@ -656,6 +675,7 @@ impl BridgeHost {
         while let Ok(frame) = self.frames.try_recv() {
             changed |= self.handle_frame_value(&frame);
         }
+        self.flush_pending_workspace_create();
         changed
     }
 
@@ -809,6 +829,31 @@ impl BridgeHost {
         self.rpc_results.drain(..).collect()
     }
 
+    /// Flush deferred `workspace.create` requests whose machine session
+    /// is now live — the `ensureMachine`-then-create ordering the
+    /// canonical `newWorkspace` awaits (issue #1604). Entries older
+    /// than [`PENDING_WORKSPACE_CREATE_TIMEOUT`] are dropped like a
+    /// failed `ensureMachine` fetch.
+    fn flush_pending_workspace_create(&self) {
+        let ready = {
+            let mut pending = self.pending_workspace_create.borrow_mut();
+            let now = Instant::now();
+            pending.retain(|_, at| now.duration_since(*at) < PENDING_WORKSPACE_CREATE_TIMEOUT);
+            let ready: Vec<String> = pending
+                .iter()
+                .filter(|(machine, _)| self.hub.has_session(machine))
+                .map(|(machine, _)| machine.clone())
+                .collect();
+            for machine in &ready {
+                pending.remove(machine);
+            }
+            ready
+        };
+        for machine in ready {
+            let _ = self.rpc(&machine, "workspace.create", json!({ "focus": true }));
+        }
+    }
+
     pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
         let index = self.rpc_results.iter()
             .position(|frame| frame.id == id && frame.machine == machine)?;
@@ -900,9 +945,35 @@ impl BridgeHost {
     }
 
     /// Create and focus a workspace through the existing machine session.
+    ///
+    /// Canonical `newWorkspace` (`src/shell/bridge/connection.ts`)
+    /// awaits `ensureMachine` before issuing `workspace.create`; the
+    /// hub refuses `rpc` frames while a machine is still connecting
+    /// (`machine_connecting`) and `machine_connect` on a live remote
+    /// session drops it for a rebuild — firing both frames back-to-back
+    /// therefore lost the create silently (issue #1604). A live
+    /// session gets the RPC directly (no pointless reconnect); a cold
+    /// one gets `machine_connect` plus a deferred create that `poll`
+    /// flushes once the session lands.
     pub(crate) fn create_workspace(&self, machine: &str) {
+        if self.hub.has_session(machine) {
+            let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
+            return;
+        }
         self.machine_connect(machine);
-        let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
+        self.pending_workspace_create
+            .borrow_mut()
+            .insert(machine.to_string(), Instant::now());
+    }
+
+    /// Test hook (issue #1604): whether a `workspace.create` is
+    /// deferred waiting for `machine`'s session — `isolated_for_test`
+    /// rigs have no connect factory, so the flush never lands there.
+    #[cfg(test)]
+    pub(crate) fn has_pending_workspace_create(&self, machine: &str) -> bool {
+        self.pending_workspace_create
+            .borrow()
+            .contains_key(machine)
     }
 
     /// `machine_disconnect` client frame — canonical
@@ -1080,6 +1151,7 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
+            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
         }
     }
 
