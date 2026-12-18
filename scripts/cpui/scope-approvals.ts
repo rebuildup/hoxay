@@ -1,11 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Bulk scope-approval procedure for the CPUI freeze gate (#1071/#1074).
+ * Bulk scope-approval procedure for the CPUI freeze ledger (#1071/#1074).
  *
- * The gate (`check-cpui-scope.ts`) only trusts approvals recorded in the
- * *trusted base* `../../docs/migration/cpui/layer-state.json`. This tool is the
- * reviewed procedure that produces those records without requiring a
- * human to approve hunks one by one:
+ * 2026-12-18 contract revision: the gate no longer consults
+ * scope/content approvals for ordinary diffs — `check-cpui.ts` enforces
+ * only the frozen L4 surface path guard plus layer-state integrity.
+ * This tool is retained so existing ledger records stay well-formed and
+ * revocable; new ordinary changes do not need it. It remains the
+ * reviewed procedure that produces approval records recorded in
+ * `../../docs/migration/cpui/layer-state.json` when a change genuinely
+ * needs ledger bookkeeping:
  *
  *   1. `propose <base> <head> <out.json>` enumerates the exact base/head
  *      diff, classifies every protected hunk and every product input
