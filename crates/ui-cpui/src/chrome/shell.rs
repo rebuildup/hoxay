@@ -535,6 +535,7 @@ impl ToastState {
             entries,
             position.as_str(),
             &mut self.cx,
+            true,
         );
 
         // `hoveredToasts` — pointer over the frontmost containing card.
