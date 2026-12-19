@@ -297,6 +297,15 @@ impl Router {
             self.navigate(&target);
         }
     }
+
+    /// The workspace route the settings surface overlays (issue
+    /// #1605): settings is a route but renders as a modal above the
+    /// workspace that opened it, so the shell keeps resolving
+    /// machine/workspace from `lastMainHash` while `#/settings` is
+    /// current.
+    pub fn main_route(&self) -> ShellRoute {
+        parse(&self.last_main_hash)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

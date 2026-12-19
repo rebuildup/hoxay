@@ -805,7 +805,16 @@ impl ShellView {
                 machine,
                 workspace_id,
             } => (machine.clone(), workspace_id.clone(), false),
-            ShellRoute::Settings { .. } => (None, None, true),
+            // Issue #1605: settings is an overlay modal, not a
+            // workspace-replacing route — resolve machine/workspace
+            // from the route the modal sits on top of.
+            ShellRoute::Settings { .. } => match router.main_route() {
+                ShellRoute::Workspace {
+                    machine,
+                    workspace_id,
+                } => (machine, workspace_id, true),
+                ShellRoute::Settings { .. } => (None, None, true),
+            },
         };
         let route = ShellRoute::Workspace {
             machine: route_machine,
@@ -1030,7 +1039,6 @@ impl ShellView {
             panel,
             inbox,
             context_cards,
-            settings_view,
             capture,
             ..
         } = self;
@@ -1113,7 +1121,6 @@ impl ShellView {
                     snapshot,
                     &scope,
                     route_workspace.as_deref(),
-                    is_settings,
                     dark,
                     panel_max_w,
                     row_w,
@@ -1129,7 +1136,6 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
-                    settings_view,
                     rendered.as_mut(),
                 );
             } else {
@@ -1142,7 +1148,6 @@ impl ShellView {
                     snapshot,
                     &scope,
                     route_workspace.as_deref(),
-                    is_settings,
                     dark,
                     panel_max_w,
                     row_w,
@@ -1158,7 +1163,6 @@ impl ShellView {
                     router,
                     &self.worktrees,
                     context_cards,
-                    settings_view,
                     rendered.as_mut(),
                 );
             }
@@ -1375,6 +1379,65 @@ impl ShellView {
                 .map(|pane_id| (machine.clone(), pane_id))
         };
         host.frame(ui, bridge, link_results, layout_focus);
+
+        // Settings modal (issue #1605): the `#/settings` route keeps
+        // the workspace mounted underneath and floats the settings
+        // surface as a centered dialog — dimmed scrim, Escape /
+        // scrim-click / × close, focus trapped inside — matching the
+        // Electron `SettingsModal` overlay instead of replacing the
+        // content column. Declared after the menus so it paints above
+        // them; toasts still land on top.
+        if is_settings {
+            if !ui.is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY) {
+                ui.open_dialog(crate::settings_view::SETTINGS_DIALOG_KEY);
+            }
+            let (win_w, win_h) = ui.window_size();
+            // `max-w-[72rem] max-h-[60rem]` (SettingsModal.tsx) capped
+            // by the window minus floating gaps.
+            let modal_w = 1152.0_f32.min((win_w - 2.0 * cpui::FLOAT_GAP).max(0.0));
+            let modal_h = 960.0_f32.min((win_h - 2.0 * cpui::FLOAT_GAP).max(0.0));
+            let open_t = ui.fade("settings-modal", true);
+            let t = crate::tokens::tokens(dark);
+            let style = crate::components::overlay::glass_surface(t, 16.0)
+                .w(modal_w)
+                .h(modal_h)
+                .shadow(40.0, 24.0, t.overlay_shadow)
+                .opacity(open_t)
+                .offset(0.0, (1.0 - open_t) * 8.0);
+            let shown = ui.dialog_content(
+                crate::settings_view::SETTINGS_DIALOG_KEY,
+                "Settings",
+                cpui::Place::Center,
+                style,
+                t.scrim.alpha(t.scrim.a * open_t),
+                |ui| {
+                    self.settings_view
+                        .render(ui, router, bridge, self.panel.store.storage_mut())
+                },
+            );
+            if shown.is_none() {
+                // Escape or a scrim click dismissed the dialog — leave
+                // the settings route for the workspace beneath it.
+                router.close_settings();
+            }
+            if let Some(shell) = rendered.as_mut() {
+                // The modal is the visible surface; the workspace
+                // canvas keeps rendering beneath the scrim.
+                shell.canvas = "settings";
+                shell.overlay(CaptureOverlayKind::Settings, Some(&machine), None);
+            }
+        } else {
+            // Route left settings by another path (× button, ⌘,,
+            // palette) — release the dialog registrations so no
+            // invisible modal keeps owning input, including a nested
+            // machine dialog.
+            if ui.is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY) {
+                ui.close_dialog(crate::settings_view::SETTINGS_DIALOG_KEY);
+            }
+            if ui.is_dialog_open(crate::settings_view::MACHINE_DIALOG_KEY) {
+                ui.close_dialog(crate::settings_view::MACHINE_DIALOG_KEY);
+            }
+        }
 
         // Toast overlay last — window-absolute `Place::At` positions
         // land above every route, like the app-level `NoticeToasts`.
@@ -1593,7 +1656,6 @@ fn content_region(
     snapshot: Option<&SessionSnapshot>,
     scope: &str,
     workspace_id: Option<&str>,
-    is_settings: bool,
     dark: bool,
     panel_max_w: f32,
     row_w: f32,
@@ -1619,7 +1681,6 @@ fn content_region(
     router: &mut Router,
     worktrees: &WorktreeIndex,
     context_cards: &mut crate::context_card::ContextCardStore,
-    settings_view: &mut crate::settings_view::SettingsView,
     mut rendered: Option<&mut CaptureShell>,
 ) {
     // `ContextCardTrigger` anchor rect — written by the header, read by
@@ -1644,28 +1705,24 @@ fn content_region(
         // otherwise floors it at min-content and the docked panel
         // overflows the window's right edge at `panel_max_w`.
         ui.column().w_fill().h_fill().min_w(0.0).children(|ui| {
-            if !is_settings {
-                workspace_header(
-                    ui,
-                    bridge,
-                    machine,
-                    snapshot,
-                    workspace_id,
-                    worktrees,
-                    context_cards,
-                    panel,
-                    scope,
-                    caption_t > 0.0 && !docked_panel,
-                    caption_t,
-                    &trigger_rect_cell,
-                );
-            }
-            if is_settings {
-                // `#/settings` — the live settings surface (issue
-                // #1605): nav + section pages over the shared
-                // `LocalStorage` document, machine dialog included.
-                settings_view.render(ui, router, bridge, panel.store.storage_mut());
-            } else {
+            // Issue #1605: the `#/settings` route keeps this workspace
+            // mounted — the settings surface floats above as a modal
+            // rendered by the caller, not a panel swap.
+            workspace_header(
+                ui,
+                bridge,
+                machine,
+                snapshot,
+                workspace_id,
+                worktrees,
+                context_cards,
+                panel,
+                scope,
+                caption_t > 0.0 && !docked_panel,
+                caption_t,
+                &trigger_rect_cell,
+            );
+            {
                 // The canvas container the inline card positions in —
                 // the TS `canvasAreaRef` ResizeObserver analog.
                 let (_, canvas_resp) = ui.column().w_fill().h_fill().children_with_response(|ui| {
