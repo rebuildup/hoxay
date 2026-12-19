@@ -115,6 +115,8 @@ pub mod terminal_host;
 pub mod textgen;
 #[path = "theme/tokens.rs"]
 pub mod tokens;
+#[path = "state/update.rs"]
+pub mod update;
 #[path = "plugins/platform/usage.rs"]
 pub mod usage;
 #[path = "chrome/window_state.rs"]
