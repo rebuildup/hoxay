@@ -58,6 +58,13 @@ struct PendingBadge {
 pub struct WorkspaceGitIndex {
     /// `"{machine}\n{workspace_id}"` → last good badges.
     badges: HashMap<String, (GitBadges, Instant)>,
+    /// `"{machine}\n{workspace_id}"` → last failed fetch. Issue #1603:
+    /// without this, a workspace whose git plugin errors
+    /// (`plugin_not_installed`, unreachable machine, non-git cwd)
+    /// re-issued `git status` on *every frame* — ~200k plugin ops in a
+    /// 90 s soak. Failures now hold the same [`BADGE_TTL`] cadence as
+    /// successes; last good badges still survive underneath.
+    failed_at: HashMap<String, Instant>,
     /// `"{machine}\n{workspace_id}"` in-flight dedupe.
     inflight: HashSet<String>,
     /// `wsg-` request id → fetch context.
@@ -101,9 +108,13 @@ impl WorkspaceGitIndex {
             }
             self.reps.insert(machine.clone(), reps);
         }
-        // Prune reps/badges for machines no longer snapshotted.
+        // Prune reps/badges/failures for machines no longer snapshotted.
         self.reps.retain(|m, _| snapshots.contains_key(m));
         self.badges.retain(|k, _| {
+            let machine = k.split('\n').next().unwrap_or("");
+            snapshots.contains_key(machine)
+        });
+        self.failed_at.retain(|k, _| {
             let machine = k.split('\n').next().unwrap_or("");
             snapshots.contains_key(machine)
         });
@@ -118,6 +129,13 @@ impl WorkspaceGitIndex {
                     .badges
                     .get(&key)
                     .is_some_and(|(_, at)| now.duration_since(*at) < BADGE_TTL)
+                {
+                    continue;
+                }
+                if self
+                    .failed_at
+                    .get(&key)
+                    .is_some_and(|at| now.duration_since(*at) < BADGE_TTL)
                 {
                     continue;
                 }
@@ -162,14 +180,19 @@ impl WorkspaceGitIndex {
             let key = index_key(&pending.machine, &pending.workspace_id);
             self.inflight.remove(&key);
             if !frame.ok {
+                self.failed_at.insert(key, Instant::now());
                 continue;
             }
             let Some(doc) = frame.result.as_ref() else {
+                self.failed_at.insert(key, Instant::now());
                 continue;
             };
             if let Some(report) = git_status_from_doc(doc) {
+                self.failed_at.remove(&key);
                 self.badges
                     .insert(key, (badges_from_report(&report), Instant::now()));
+            } else {
+                self.failed_at.insert(key, Instant::now());
             }
         }
     }

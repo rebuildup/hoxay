@@ -424,6 +424,15 @@ impl InboxStore {
     /// throttle plus the not-ready fast path (a machine that never
     /// reached `ready` refreshes on the next trigger, matching the
     /// TS debounce which does not gate first loads).
+    ///
+    /// Issue #1603: the `!ready` fast path made *every* non-ready
+    /// machine due on every frame — a machine whose plugin is not
+    /// installed retried `plugin_list` at frame rate forever
+    /// (~65k calls in a 90 s soak). Non-ready machines now retry on
+    /// the same `REFRESH_MIN_MS` cadence as ready ones; only a
+    /// machine that has never completed a refresh attempt
+    /// (`last_refresh_ms == 0`) stays ungated, preserving the
+    /// first-load behavior the fast path existed for.
     pub fn refresh_due(&self, machine: &str, now_ms: u64) -> bool {
         match self.machines.get(machine) {
             None => true,
@@ -431,8 +440,8 @@ impl InboxStore {
                 if m.refreshing {
                     return false;
                 }
-                let ready = matches!(m.state.status, InboxMachineStatus::Ready { .. });
-                !ready || now_ms.saturating_sub(m.last_refresh_ms) >= REFRESH_MIN_MS
+                m.last_refresh_ms == 0
+                    || now_ms.saturating_sub(m.last_refresh_ms) >= REFRESH_MIN_MS
             }
         }
     }
@@ -907,6 +916,22 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn non_ready_machine_obeys_refresh_throttle() {
+        // Issue #1603: a machine that settles on a non-ready status
+        // (plugin absent/disabled/incompatible) must retry on the
+        // REFRESH_MIN_MS cadence, not on every frame — the old
+        // `!ready` fast path re-issued `plugin_list` at frame rate.
+        let mut s = InboxStore::new();
+        assert!(s.begin_refresh("m", 1000));
+        let step = s.apply_list("m", Ok(vec![entry("other.plugin", true)]));
+        assert!(matches!(step, InboxListStep::Done));
+        assert!(!s.ready("m"));
+        assert!(!s.begin_refresh("m", 2000));
+        assert!(!s.begin_refresh("m", 1000 + REFRESH_MIN_MS - 1));
+        assert!(s.begin_refresh("m", 1000 + REFRESH_MIN_MS + 1));
     }
 
     #[test]
