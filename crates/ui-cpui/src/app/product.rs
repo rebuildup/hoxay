@@ -502,6 +502,24 @@ impl App for ProductApp {
                 input.preedit.clone(),
             )
         };
+        // Input→paint probe (issue #1603): any input delivered this
+        // pass is timestamped; the next `note_render` flushes it as
+        // an input-latency sample — the CPUI analogue of the GPUI
+        // leg's key/mouse/scroll-wheel `note_input` calls.
+        {
+            let input = ui.input();
+            if !input.shortcuts.is_empty()
+                || !input.keys.is_empty()
+                || !input.text.is_empty()
+                || input.scroll != 0.0
+                || input.scroll_x != 0.0
+                || input.pressed
+                || input.released
+                || !input.pointer_edges.is_empty()
+            {
+                self.forensics.lock().unwrap().note_input();
+            }
+        }
         let mut app_chord = false;
         for s in &shortcuts {
             if crate::shortcuts::palette_chord(s.key, &s.mods) {

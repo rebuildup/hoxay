@@ -257,7 +257,12 @@ pub struct GhosttyScene<M: TextMetrics> {
     disposed: bool,
     text_box: Option<(String, f64, f64)>,
     font_strings: HashMap<u16, String>,
-    advance_cache: HashMap<String, f64>,
+    /// font → grapheme → advance. Issue #1603: the flat
+    /// `"{font}\n{text}"` key forced a `format!` String allocation on
+    /// *every* cache probe — ~9k allocs per full repaint. Nested by
+    /// font, the probe is allocation-free on a hit.
+    advance_cache: HashMap<String, HashMap<String, f64>>,
+    advance_cache_len: usize,
 }
 
 impl<M: TextMetrics> GhosttyScene<M> {
@@ -288,6 +293,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
             text_box: None,
             font_strings: HashMap::new(),
             advance_cache: HashMap::new(),
+            advance_cache_len: 0,
         }
     }
 
@@ -397,6 +403,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         }
         self.font_strings.clear();
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
         self.invalidate();
     }
 
@@ -898,17 +905,23 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// list and equally safe for a pure measurement cache.
     fn glyph_advance(&mut self, text: &str, font: &str) -> f64 {
         const ADVANCE_CACHE_MAX: usize = 4096;
-        let key = format!("{font}\n{text}");
-        if let Some(w) = self.advance_cache.get(&key) {
+        if let Some(w) = self.advance_cache.get(font).and_then(|m| m.get(text)) {
             return *w;
         }
-        if self.advance_cache.len() >= ADVANCE_CACHE_MAX {
-            if let Some(oldest) = self.advance_cache.keys().next().cloned() {
-                self.advance_cache.remove(&oldest);
+        if self.advance_cache_len >= ADVANCE_CACHE_MAX {
+            if let Some(bucket) = self.advance_cache.values_mut().find(|m| !m.is_empty()) {
+                if let Some(oldest) = bucket.keys().next().cloned() {
+                    bucket.remove(&oldest);
+                    self.advance_cache_len -= 1;
+                }
             }
         }
         let w = self.metrics_provider.measure(text, font);
-        self.advance_cache.insert(key, w);
+        self.advance_cache
+            .entry(font.to_string())
+            .or_default()
+            .insert(text.to_string(), w);
+        self.advance_cache_len += 1;
         w
     }
 
@@ -922,10 +935,15 @@ impl<M: TextMetrics> GhosttyScene<M> {
     fn paint_row_text(&mut self, out: &mut Vec<PaintOp>, y: u16, m: &SceneMetrics) {
         let baseline = self.baseline_for(y as f64 * m.cell_h, m);
         let cell_w = m.cell_w;
-        let Some(runs) = self.rows.get(&y).cloned() else {
+        // Issue #1603: this ran once per row per frame and `.cloned()`
+        // deep-copied every run's cells — ~200 String allocations per
+        // row, ~9k per full repaint, on the UI thread. The row is
+        // checked out of the map for the paint pass and put back
+        // unchanged; `font_for`/`advance_matches` never touch `rows`.
+        let Some(runs) = self.rows.remove(&y) else {
             return;
         };
-        for run in runs {
+        for run in &runs {
             let flags = run.flags;
             if flags & STYLE_INVISIBLE != 0 {
                 continue;
@@ -995,6 +1013,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
                 });
             }
         }
+        self.rows.insert(y, runs);
     }
 
     /// selection and search washes, then the cursor — port of `paintOverlay`.
@@ -1346,6 +1365,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// the host sheds that half itself.
     pub fn shed_caches(&mut self) {
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
     }
 
     pub fn dispose(&mut self) {
@@ -1355,6 +1375,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.pending_set.clear();
         self.font_strings.clear();
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
         self.session.dispose();
     }
 }

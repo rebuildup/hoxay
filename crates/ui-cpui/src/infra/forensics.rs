@@ -162,6 +162,15 @@ pub const PERF_FRAME_GAP_MS: u64 = 1_000;
 /// Tasks API on the native side.
 pub const PERF_FRAME_BUDGET_MS: u64 = 16;
 
+/// `HOXAY_PERF_DUMP_MS` — periodic `"perf"` dump cadence in
+/// milliseconds; unset, `0` or unparseable disables it (issue #1603).
+fn perf_dump_interval() -> Option<u64> {
+    std::env::var("HOXAY_PERF_DUMP_MS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|&ms| ms > 0)
+}
+
 /// One resource sample — RSS/heap/cpu at a heartbeat cadence.
 #[derive(Debug, Clone, Copy)]
 pub struct PerfSample {
@@ -352,6 +361,12 @@ pub struct Forensics {
     last_dump_at: Option<u64>,
     dumps_written: u64,
     dump_path: Option<PathBuf>,
+    /// `HOXAY_PERF_DUMP_MS` cadence (issue #1603 real-device evidence):
+    /// `Some(ms)` writes a `"perf"` dump every `ms` of probe uptime so
+    /// frame/input-latency rings can be read without waiting for a
+    /// stall. `None` (unset/invalid/0) disables periodic dumps.
+    perf_dump_interval_ms: Option<u64>,
+    last_perf_dump_at: u64,
     /// Latest terminal-host diagnostics snapshot pushed by
     /// `TerminalHost::frame` (issue #1047) — per-mount subscribe/data/
     /// outbox state so stall dumps show whether frames ever left the
@@ -366,6 +381,26 @@ pub struct Forensics {
     ime_commit: u64,
     ime_cancel: u64,
     ime_other: u64,
+}
+
+/// p50/p95/max (+ count) over a latency sample stream — computed only
+/// inside `dump_json`, never on the per-frame path (issue #1603).
+fn latency_summary(samples: impl Iterator<Item = u64>) -> Value {
+    let mut v: Vec<u64> = samples.collect();
+    if v.is_empty() {
+        return json!({ "count": 0 });
+    }
+    v.sort_unstable();
+    let pick = |q: f64| -> u64 {
+        let idx = ((v.len() - 1) as f64 * q).round() as usize;
+        v[idx.min(v.len() - 1)]
+    };
+    json!({
+        "count": v.len(),
+        "p50": pick(0.50),
+        "p95": pick(0.95),
+        "max": v[v.len() - 1],
+    })
 }
 
 impl Forensics {
@@ -419,6 +454,8 @@ impl Forensics {
             last_dump_at: None,
             dumps_written: 0,
             dump_path,
+            perf_dump_interval_ms: perf_dump_interval(),
+            last_perf_dump_at: now,
             terminal_diag: None,
             perf: PerfState::default(),
             ime_events: 0,
@@ -938,6 +975,15 @@ impl Forensics {
             fields.insert("peak".into(), json!(self.egress_pending_peak));
             self.stall_event("egress_queue_high", fields);
         }
+        // Periodic perf dump (issue #1603 evidence): frame/input rings
+        // are only counts in `dump_json`, so the cadence write is what
+        // makes p50/p95/max readable after a measurement run.
+        if let Some(interval) = self.perf_dump_interval_ms {
+            if now.saturating_sub(self.last_perf_dump_at) >= interval {
+                self.last_perf_dump_at = now;
+                self.write_dump("perf");
+            }
+        }
     }
 
     /// Sweep RPCs unanswered past [`RPC_STALE_MS`] — the
@@ -1185,6 +1231,19 @@ impl Forensics {
                 "deliveryBytesTotal": self.perf.delivery_bytes_total,
                 "attachCount": self.perf.attach_count,
                 "detachCount": self.perf.detach_count,
+                // p50/p95/max over the retained rings — the
+                // before/after frame-time and input→paint evidence
+                // (issue #1603). Counts stay alongside so a truncated
+                // ring is visible.
+                "frameIntervalMs": latency_summary(
+                    self.perf.frame_intervals.iter().map(|(_, v)| *v),
+                ),
+                "inputLatencyMs": latency_summary(
+                    self.perf.input_latencies.iter().map(|(_, v)| *v),
+                ),
+                "switchLatencyMs": latency_summary(
+                    self.perf.switch_latencies.iter().map(|(_, v)| *v),
+                ),
             },
             "events": events,
         })
