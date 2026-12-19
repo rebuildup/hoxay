@@ -45,6 +45,13 @@ use crate::tokens::{tokens, Tokens};
 /// the dialog before the settings route itself.
 pub const MACHINE_DIALOG_KEY: &str = "settings-machine";
 
+/// `ui.dialog` key for the settings modal itself (issue #1605): the
+/// `#/settings` route renders the workspace underneath and floats this
+/// surface as a centered dialog — dimmed scrim, Escape/scrim/× close.
+/// `product.rs` consults it so the settings-search chord still works
+/// while the modal owns input.
+pub const SETTINGS_DIALOG_KEY: &str = "settings-route";
+
 /// `rpc_with_id` id prefix for settings-owned calls — `shell.rs`
 /// partitions these `rpc_result` frames out of the terminal link
 /// passthrough into [`SettingsView::handle_rpc_results`].

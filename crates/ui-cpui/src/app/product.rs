@@ -521,6 +521,13 @@ impl App for ProductApp {
             }
         }
         let mut app_chord = false;
+        // Issue #1605: the settings modal is a dialog, so
+        // `popup_owns_input` stays true for its whole lifetime —
+        // `/` must still reach the settings nav search. A nested
+        // machine dialog keeps its own claim.
+        let settings_search_allowed = ui
+            .is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY)
+            && !ui.is_dialog_open(crate::settings_view::MACHINE_DIALOG_KEY);
         for s in &shortcuts {
             if crate::shortcuts::palette_chord(s.key, &s.mods) {
                 // ⌘K swaps overlays — two modals never stack (the
@@ -664,9 +671,16 @@ impl App for ProductApp {
                 // repeat cannot be detected — cpui `Input` carries
                 // press events only, no repeat flag (terminal/input.rs
                 // documents the same gap).
+                // Issue #1605: the settings surface is itself a modal
+                // dialog, so `popup_owns_input` is always true on its
+                // route — but `app.settings` (⌘,) must still toggle it
+                // closed, matching `dispatch_app_chord`'s contract.
+                let settings_modal = matches!(self.router.route(), ShellRoute::Settings { .. })
+                    && ui.is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY);
                 if !self.palette.open
                     && !self.help.open
-                    && !self.popup_owns_input
+                    && (!self.popup_owns_input
+                        || (settings_modal && m.action_id == "app.settings"))
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                     && preedit.is_empty()
                 {
@@ -682,7 +696,7 @@ impl App for ProductApp {
                 if matches!(self.router.route(), ShellRoute::Settings { .. })
                     && !self.palette.open
                     && !self.help.open
-                    && !self.popup_owns_input
+                    && (!self.popup_owns_input || settings_search_allowed)
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     self.shell.settings_view().request_search_focus();
@@ -694,7 +708,12 @@ impl App for ProductApp {
         // closes help/palette inside `handle_input` (Escape) must not
         // leak into the focused terminal on the same frame — the same
         // frame-start rule `overlay_open` applies to the pointer.
-        let overlay_open = self.palette.open || self.help.open;
+        // Issue #1605: the settings modal is a dialog, so it joins the
+        // overlay set — keys/pointer/scroll stay out of the workspace
+        // terminal mounted beneath the scrim.
+        let overlay_open = self.palette.open
+            || self.help.open
+            || ui.is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY);
         if !overlay_open
             && !app_chord
             && !self.popup_owns_input
@@ -885,7 +904,13 @@ impl App for ProductApp {
         } else {
             crate::shortcuts::FocusTarget::Other
         };
-        self.popup_owns_input = ui.focused_in_popup() || self.terminals.overlay_open;
+        // Issue #1605: an open settings dialog owns input even while
+        // nothing inside it holds focus (a panel click can leave
+        // `focused_in_popup` false) — workspace chords behind the modal
+        // stay suppressed for the dialog's whole lifetime.
+        self.popup_owns_input = ui.focused_in_popup()
+            || self.terminals.overlay_open
+            || ui.is_dialog_open(crate::settings_view::SETTINGS_DIALOG_KEY);
     }
 
     /// Stop the UI-tick waker thread when the window closes — `App`
@@ -1837,20 +1862,42 @@ mod tests {
             "settings search takes `/` focus"
         );
 
-        // Escape inside the focused field keeps its own editable
-        // semantics (blur); the next Escape leaves the route.
+        // Escape closes the modal even while the search field holds
+        // focus — `dialog_content` claims Escape for the topmost
+        // dialog before field widgets render, so the route-level
+        // editable guard no longer applies on this surface (issue
+        // #1605 modal contract).
         cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
         cx.frame(&mut window, &mut app);
         cx.frame(&mut window, &mut app);
-        assert!(is_settings(&app), "editable Escape keeps the route");
-        cx.inject_input(|input| input.keys.push(cpui::Key::Escape));
-        cx.frame(&mut window, &mut app);
-        assert!(!is_settings(&app), "Escape closes settings");
+        assert!(!is_settings(&app), "Escape closes the settings modal");
 
-        // ⌘, reopens; a second ⌘, toggles back to the workspace route.
+        // ⌘, reopens. The search field keeps focus across the reopen
+        // (dialog focus restore), so the editable-target guard
+        // swallows the chord there — Electron `isEditableTarget`
+        // parity. Tab to a non-editable control, then ⌘, toggles back
+        // to the workspace route.
         settings_chord(&mut cx);
         cx.frame(&mut window, &mut app);
         assert!(is_settings(&app));
+        settings_chord(&mut cx);
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+        assert!(is_settings(&app), "⌘, inside the focused field is swallowed");
+        for _ in 0..12 {
+            let tree = cx.accessibility();
+            let editing = tree
+                .nodes
+                .iter()
+                .find(|(id, _)| *id == tree.focus)
+                .map(|(_, node)| node.role() == Role::TextInput)
+                .unwrap_or(false);
+            if !editing {
+                break;
+            }
+            cx.inject_input(|input| input.keys.push(cpui::Key::Tab));
+            cx.frame(&mut window, &mut app);
+        }
         settings_chord(&mut cx);
         cx.frame(&mut window, &mut app);
         assert!(!is_settings(&app));

@@ -194,6 +194,9 @@ pub(crate) enum CaptureOverlayKind {
     CommandPalette,
     GoTo,
     KeyboardHelp,
+    /// The `#/settings` modal floating over the workspace (issue
+    /// #1605) — the canvas beneath still reports its own state.
+    Settings,
 }
 
 /// Store identities and stack order, without labels, content or commands.
