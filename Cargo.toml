@@ -34,12 +34,13 @@ rust-version = "1.85"
 # (see vendor/cpui-render/PATCH.md): CoreText pins `opsz` to the render
 # size, swash leaves the font default, and text measured ~10-15% narrow.
 # cpui also carries the ADR-0042 window-chrome patch (`Options::
-# title_bar`, `Container::window_drag`) alongside `Ui::with_theme` —
+# title_bar`, `Container::window_drag`) alongside `Ui::with_theme`  E
 # see vendor/cpui/PATCH.md.
 [patch.crates-io]
 xattr = { path = "vendor/xattr" }
 cpui = { path = "vendor/cpui" }
 cpui-render = { path = "vendor/cpui-render" }
+gpui = { path = "vendor/gpui-0.2.2" }
 
 # Dev builds keep line tables for workspace code only; dependency debug info
 # dominates target/ size across parallel worktrees (issue #1026). The

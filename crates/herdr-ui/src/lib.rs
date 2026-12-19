@@ -1,8 +1,8 @@
-//! herdr-ui — the product-intended GPUI host for herdr-t3 (issue #618,
+//! herdr-ui  Ethe product-intended GPUI host for herdr-t3 (issue #618,
 //! migration program #233, boundary B6 / roadmap boundary 5).
 //!
 //! This is NOT the conformance test host (`ui-test-host`): it is the
-//! scaffold of the shipping GPUI application — `gpui::Application` +
+//! scaffold of the shipping GPUI application  E`gpui::Application` +
 //! main window, the T3 app-shell layout (sidebar / tabstrip / pane
 //! grid) rendered from `state-projections` view models and `ui-kit`
 //! tokens/primitives (`design-system@1`), and session wiring through
@@ -10,7 +10,7 @@
 //!
 //! Honesty boundary (capability negotiation, contract C5.8): the UI
 //! only renders what the bridge actually delivers. Terminal panes are
-//! placeholders — the real terminal surface is issue #620 — and
+//! placeholders  Ethe real terminal surface is issue #620  Eand
 //! capabilities a backend does not advertise (`ready.capabilities`)
 //! are surfaced as unavailable rather than faked.
 //!
@@ -24,7 +24,7 @@
 //!   (`gpui_windows`: Win32/D3D11), and `herdr-bridge` already maps
 //!   `herdr.sock` to the named pipe. Gaps: no Windows titlebar-overlay
 //!   (`titleBarOverlay` WCO) integration yet, no Windows-specific
-//!   verification on this ticket — both are B7/OS-evidence work.
+//!   verification on this ticket  Eboth are B7/OS-evidence work.
 //! - Linux: not a target (AGENTS.md §1); gpui would run headless/X11
 //!   but nothing here is validated for it.
 
@@ -82,7 +82,7 @@ use gpui::{
 /// and `HERDR_UI_WINDOW_POSITION` (`X,Y`) override the default
 /// 1280x800@(80,80) so capture/evidence runs can match the Electron
 /// harness's 1440x900 logical viewport (issue #802). Invalid values
-/// fall back to the default — measurement tooling must never wedge
+/// fall back to the default  Emeasurement tooling must never wedge
 /// the product window.
 fn window_bounds() -> Bounds<Pixels> {
     let (w, h) = std::env::var("HERDR_UI_WINDOW_SIZE")
@@ -115,7 +115,7 @@ fn window_options() -> WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(SharedString::from("hoxay")),
             appears_transparent: true,
-            // 52px topbar, ~7px traffic-light radius -> y ≈ 19.
+            // 52px topbar, ~7px traffic-light radius -> y ≁E19.
             traffic_light_position: Some(point(px(16.0), px(19.0))),
         }),
         focus: true,
@@ -135,7 +135,7 @@ fn window_options() -> WindowOptions {
 
 /// Windows: same logical window; `appears_transparent` maps to the
 /// hidden-titlebar path in gpui_windows. The T3 `titleBarOverlay`
-/// (WCO) caption-strip reservation is NOT implemented — controls may
+/// (WCO) caption-strip reservation is NOT implemented  Econtrols may
 /// collide with min/max/close until B7 lands it. Documented gap.
 #[cfg(target_os = "windows")]
 fn window_options() -> WindowOptions {
@@ -219,7 +219,7 @@ pub fn run() {
                 // run`) launch as background processes: without an
                 // explicit activate the window orders behind the
                 // active app, NSWindowOcclusionState stays hidden and
-                // gpui's display link never starts — the window then
+                // gpui's display link never starts  Ethe window then
                 // serves a stale black frame forever.
                 cx.activate(true);
                 // Conformance transport (issue #809): env-gated
@@ -228,7 +228,7 @@ pub fn run() {
                 ui_rpc::start(handle, cx);
             }
             Err(e) => {
-                eprintln!("herdr-ui: failed to open main window: {e}");
+                eprintln!("herdr-ui: failed to open main window: {e:?}");
                 cx.quit();
             }
         }
