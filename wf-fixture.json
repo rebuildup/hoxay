@@ -1,0 +1,41 @@
+{
+  "tmpDir": "\\tmp\\parity-workflow-ht3winwf\\fixture-1796716068737",
+  "editFile": "\\tmp\\parity-workflow-ht3winwf\\fixture-1796716068737\\target.txt",
+  "panes": {
+    "wf-edit": "w1:p1",
+    "wf-scroll": "w2:p1",
+    "wf-agents": "w3:p1",
+    "wf-agents-2": "w3:p3",
+    "wf-agents-3": "w3:p2"
+  },
+  "labels": {
+    "wf-edit": "wf-edit-ecvb5",
+    "wf-scroll": "wf-scroll-ecvb5",
+    "wf-agents": "wf-agents-ecvb5"
+  },
+  "workspaces": {
+    "wf-edit": "w1",
+    "wf-scroll": "w2",
+    "wf-agents": "w3"
+  },
+  "agents": [
+    {
+      "label": "alpha-ecvb5",
+      "state": "idle",
+      "paneId": "w3:p1",
+      "awaiting": false
+    },
+    {
+      "label": "beta-ecvb5",
+      "state": "idle",
+      "paneId": "w3:p3",
+      "awaiting": false
+    },
+    {
+      "label": "gamma-ecvb5",
+      "state": "idle",
+      "paneId": "w3:p2",
+      "awaiting": true
+    }
+  ]
+}

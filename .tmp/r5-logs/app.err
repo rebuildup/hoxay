@@ -1,0 +1,5 @@
+
+DevTools listening on ws://127.0.0.1:39200/devtools/browser/2deebf99-0d4b-43bd-8b10-7d0b41b66ab3
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+[29300:1209/175527.644:ERROR:content\browser\gpu\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=34
+[29300:1209/175528.258:ERROR:content\browser\gpu\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=34

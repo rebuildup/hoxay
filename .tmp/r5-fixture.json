@@ -1,0 +1,16 @@
+{
+  "session": "ht3r5win",
+  "socketPath": "C:\\Users\\rebui/.config/herdr/sessions/ht3r5win/herdr.sock",
+  "panes": [
+    {
+      "workspaceId": "w1",
+      "paneId": "w1:p1",
+      "label": "ui-a"
+    },
+    {
+      "workspaceId": "w2",
+      "paneId": "w2:p1",
+      "label": "ui-b"
+    }
+  ]
+}

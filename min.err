@@ -1,0 +1,8 @@
+
+DevTools listening on ws://127.0.0.1:9555/devtools/browser/45638af8-9377-41a8-a69d-6a27df9e87da
+[51996:1208/172028.079:ERROR:content\browser\gpu\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=34
+[51996:1208/172028.182:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:476] GPU state invalid after WaitForGetOffsetInRange.
+[51996:1208/172028.186:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:476] GPU state invalid after WaitForGetOffsetInRange.
+[51996:1208/172028.189:ERROR:content\browser\gpu\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=34
+[51996:1208/172057.199:ERROR:content\browser\network_service_instance_impl.cc:652] Network service crashed or was terminated, restarting service.
+[51996:1208/172057.205:ERROR:content\browser\gpu\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=-1

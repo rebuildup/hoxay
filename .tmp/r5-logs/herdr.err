@@ -1,0 +1,5 @@
+herdr server running; you can use any herdr CLI command in another terminal.
+api socket: C:\Users\rebui\AppData\Roaming\herdr\sessions\ht3r5win\herdr.sock
+client socket: C:\Users\rebui\AppData\Roaming\herdr\sessions\ht3r5win\herdr-client.sock
+logs: C:\Users\rebui\AppData\Roaming\herdr\sessions\ht3r5win\herdr-server.log
+did you mean to open the Herdr TUI? run `herdr`; you do not need `herdr server`.

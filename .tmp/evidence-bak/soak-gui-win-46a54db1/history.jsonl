@@ -1,0 +1,1 @@
+{"recorded_at":"2026-12-08T12:35:17.319Z","git_sha":"46a54db1aac3d61849709c617d4f392550df12c6","phase":"stability.gui-soak","load_class":"quiet","pass":true,"failures":[],"host":{"platform":"win32","arch":"x64","loadavg":[0,0,0],"cpus":20},"details":{"durationMs":600000,"intervalMs":5000,"probes":119,"heapMb":{"first":12,"last":12,"max":12}}}
