@@ -185,6 +185,11 @@ pub struct ShellView {
     /// `set-` RPC state; persisted values ride the shared
     /// `LocalStorage` document.
     settings_view: crate::settings_view::SettingsView,
+    /// Managed-install update state (issue #1606) — background tag
+    /// checks + lifecycle script runs for the Settings → About
+    /// "Updates" surface; never touches the running app except on an
+    /// explicit apply/rollback click.
+    update: crate::update::UpdateStore,
     capture: Option<CaptureFrame>,
 }
 
@@ -705,6 +710,7 @@ impl ShellView {
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
             inbox: InboxView::new(),
             settings_view: crate::settings_view::SettingsView::new(),
+            update: crate::update::UpdateStore::start(),
             capture: CaptureFrame::from_env(),
         }
     }
@@ -884,6 +890,9 @@ impl ShellView {
         self.worktrees.handle_results(&wt_results);
         self.worktrees.sync(bridge, &bridge.snapshots);
         self.workspace_git.sync(bridge, &bridge.snapshots);
+        // Managed-install update checks — TTL-gated inside the store;
+        // a no-op on unmanaged/dev builds (issue #1606).
+        self.update.sync();
         let snapshot = bridge.snapshots.get(&machine);
         let focused_workspace = snapshot
             .and_then(|s| s.focused_workspace_id.clone())
@@ -1411,8 +1420,13 @@ impl ShellView {
                 style,
                 t.scrim.alpha(t.scrim.a * open_t),
                 |ui| {
-                    self.settings_view
-                        .render(ui, router, bridge, self.panel.store.storage_mut())
+                    self.settings_view.render(
+                        ui,
+                        router,
+                        bridge,
+                        self.panel.store.storage_mut(),
+                        &self.update,
+                    )
                 },
             );
             if shown.is_none() {

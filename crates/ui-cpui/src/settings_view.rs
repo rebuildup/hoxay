@@ -407,6 +407,7 @@ impl SettingsView {
         router: &mut Router,
         bridge: &BridgeHost,
         storage: &mut LocalStorage,
+        update: &crate::update::UpdateStore,
     ) {
         self.sync_font_draft(storage);
         // Mutation results queued refetches — `render` owns the send
@@ -427,6 +428,9 @@ impl SettingsView {
         } else {
             Vec::new()
         };
+        // Subtle update affordance on the About nav item — staged or
+        // newer-tag states only; check progress stays quiet.
+        let update_badge = update.snapshot().badge();
 
         ui.row().w_fill().h_fill().children(|ui| {
             // ---- left nav rail — `w-60` + `bg-sidebar` (global
@@ -515,6 +519,9 @@ impl SettingsView {
                                             t.sidebar_global_muted_foreground
                                         });
                                     ui.text(s.label());
+                                    if *s == SettingsSection::About && update_badge {
+                                        status_badge(ui, &t, "info", "update");
+                                    }
                                 });
                                 if response.1.clicked() {
                                     self.query.clear();
@@ -638,7 +645,7 @@ impl SettingsView {
                                     SettingsSection::Integrations => {
                                         integrations_section(self, ui, bridge, &t)
                                     }
-                                    SettingsSection::About => about_section(ui, &t),
+                                    SettingsSection::About => about_section(ui, &t, update),
                                 });
                         });
                     });
@@ -1893,7 +1900,7 @@ fn parse_integrations(result: &Option<Value>) -> Vec<IntegrationInfo> {
 
 /* --------------------------------- about -------------------------------- */
 
-fn about_section(ui: &mut Ui<'_>, t: &Tokens) {
+fn about_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateStore) {
     let identity = crate::identity::current();
     let version = identity
         .get("version")
@@ -1954,6 +1961,203 @@ fn about_section(ui: &mut Ui<'_>, t: &Tokens) {
                     .text_color(t.muted_foreground);
             },
         );
+    });
+    update_section(ui, t, update);
+}
+
+/// Managed-install update surface (rebuildup/hoxay#1606) — the GUI
+/// half of the pc-setup staged-update contract: check the newest
+/// stable tag, stage a release build in the background, apply it on
+/// explicit "update & restart", or roll back. `apply`/`rollback`
+/// legitimately quit this app — they only ever run from a click.
+fn update_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateStore) {
+    let snap = update.snapshot();
+    section_heading(ui, t, "Updates", |_| {});
+    section_card(ui, t, |ui, first| {
+        if !snap.managed {
+            srow(
+                ui,
+                t,
+                first,
+                "Managed install",
+                Some("This build is not the pc-setup managed install; in-app updates are unavailable."),
+                |ui| {
+                    status_badge(ui, t, "neutral", "unmanaged");
+                },
+            );
+            return;
+        }
+        let installed_label = if snap.status.installed_name.is_empty() {
+            snap.current_version.clone()
+        } else {
+            format!("{} ({})", snap.status.installed_name, snap.current_version)
+        };
+        let installed_commit: String = snap.status.installed_commit.chars().take(8).collect();
+        let installed_desc = format!(
+            "Flavor: {} · {}",
+            snap.status.flavor,
+            if installed_commit.is_empty() {
+                snap.state_dir.clone()
+            } else {
+                format!("commit {} · {}", installed_commit, snap.state_dir)
+            }
+        );
+        let installed_text = installed_label.clone();
+        srow(ui, t, first, "Installed", Some(&installed_desc), |ui| {
+            ui.text(installed_text)
+                .text_size(12.0)
+                .text_color(t.muted_foreground);
+        });
+        let (latest_status, latest_badge, latest_text, latest_desc) = match &snap.check {
+            crate::update::CheckState::Checking => (
+                "neutral",
+                "checking".to_string(),
+                "Checking…".to_string(),
+                None,
+            ),
+            crate::update::CheckState::Error(e) => (
+                "error",
+                "error".to_string(),
+                "Unavailable".to_string(),
+                Some(e.clone()),
+            ),
+            _ => match &snap.latest {
+                Some(tag) => {
+                    let commit: String = tag.commit.chars().take(8).collect();
+                    if snap.update_available {
+                        (
+                            "warning",
+                            "update".to_string(),
+                            tag.name.clone(),
+                            Some(format!("Latest stable · commit {commit}")),
+                        )
+                    } else {
+                        (
+                            "ok",
+                            "current".to_string(),
+                            tag.name.clone(),
+                            Some(format!("Latest stable · commit {commit}")),
+                        )
+                    }
+                }
+                None => (
+                    "neutral",
+                    "unknown".to_string(),
+                    "Not checked yet".to_string(),
+                    None,
+                ),
+            },
+        };
+        let latest_desc_ref = latest_desc.as_deref();
+        srow(ui, t, first, "Latest stable", latest_desc_ref, |ui| {
+            status_badge(ui, t, latest_status, &latest_badge);
+            ui.text(latest_text)
+                .text_size(12.0)
+                .text_color(t.muted_foreground);
+        });
+        let staged_text = snap
+            .status
+            .pending
+            .as_ref()
+            .map(|p| format!("{} ({})", p.name, p.flavor))
+            .unwrap_or_else(|| "None".to_string());
+        let staged_desc = if snap.update_ready {
+            Some("Staged and verified — apply restarts into it.".to_string())
+        } else {
+            None
+        };
+        let staged_desc_ref = staged_desc.as_deref();
+        srow(ui, t, first, "Staged update", staged_desc_ref, |ui| {
+            ui.text(staged_text)
+                .text_size(12.0)
+                .text_color(t.muted_foreground);
+        });
+        let busy = snap.action.is_some();
+        let check_busy = matches!(snap.check, crate::update::CheckState::Checking);
+        srow(
+            ui,
+            t,
+            first,
+            "Update",
+            Some("Stage builds quietly in the background; only “Update & restart” quits and replaces this app."),
+            |ui| {
+                if ui
+                    .button("Check")
+                    .ghost()
+                    .small()
+                    .disabled(check_busy || busy)
+                    .clicked()
+                {
+                    update.request_check();
+                }
+                if ui
+                    .button("Prepare")
+                    .ghost()
+                    .small()
+                    .disabled(busy)
+                    .clicked()
+                {
+                    update.request_stage();
+                }
+                if ui
+                    .button("Update & restart")
+                    .small()
+                    .primary()
+                    .disabled(!snap.update_ready || busy)
+                    .clicked()
+                {
+                    update.request_apply();
+                }
+                if ui
+                    .button("Roll back")
+                    .ghost()
+                    .small()
+                    .disabled(snap.status.previous.is_empty() || busy)
+                    .clicked()
+                {
+                    update.request_rollback();
+                }
+            },
+        );
+        // Progress + log — visible while a lifecycle script runs and
+        // stays until the next action replaces the tail.
+        if snap.action.is_some() || !snap.log_tail.is_empty() {
+            if !*first {
+                section_gap(ui, t);
+            }
+            *first = false;
+            ui.column()
+                .w_fill()
+                .px(16.0)
+                .py(12.0)
+                .gap(4.0)
+                .children(|ui| {
+                    ui.row()
+                        .w_fill()
+                        .items_center()
+                        .justify_between()
+                        .children(|ui| {
+                            ui.text("Progress")
+                                .text_sm()
+                                .font_medium()
+                                .text_color(t.foreground);
+                            if let Some(kind) = snap.action {
+                                let label = format!("{}…", kind.label());
+                                status_badge(ui, t, "neutral", &label);
+                            }
+                        });
+                    if let Some(path) = &snap.log_path {
+                        ui.text(path.clone())
+                            .text_size(11.0)
+                            .text_color(t.muted_foreground);
+                    }
+                    if !snap.log_tail.is_empty() {
+                        ui.text(snap.log_tail.clone())
+                            .text_size(11.0)
+                            .text_color(t.muted_foreground);
+                    }
+                });
+        }
     });
 }
 
