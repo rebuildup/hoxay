@@ -1,0 +1,270 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.sheet",
+  "level": "primitive",
+  "case": "right",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Agent details",
+        "ok": true
+      },
+      {
+        "want": "Session state and recent output.",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Agent details\n\nSession state and recent output.",
+    "text_chars": 47,
+    "node_count": 16,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent detailsSession state and recent output.",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Agent detailsSession state and recent output.",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Agent details",
+        "bounds": {
+          "x": 992,
+          "y": 0,
+          "w": 448,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent detailsSession state and recent output.",
+        "bounds": {
+          "x": 993,
+          "y": 0,
+          "w": 447,
+          "h": 103.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agent details",
+        "bounds": {
+          "x": 1017,
+          "y": 24,
+          "w": 399,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Session state and recent output.",
+        "bounds": {
+          "x": 1017,
+          "y": 59.5,
+          "w": 399,
+          "h": 20
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1400,
+          "y": 8,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1408,
+          "y": 16,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1412,
+          "y": 20,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1412,
+          "y": 20,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.010666666676600774,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.sheet__right__light.png"
+  }
+}

@@ -1,6 +1,6 @@
 //! Bridge session: snapshot stream + event-driven refetch (issue #329).
 //!
-//! Port of the herdr-facing half of `server/bridge-core.ts` `SessionState`:
+//! Port of the herdr-facing half of `server/bridge/core.ts` `SessionState`:
 //! fetch `session.snapshot`, keep `events.subscribe` open with the
 //! structure + per-pane status subscription set, debounce refetches on
 //! events, reopen the subscription when the pane set changes, and retry
@@ -185,13 +185,13 @@ impl BridgeSession {
     ///
     /// - `on_snapshot` receives every pushed snapshot (initial + refetches
     ///   + resubscribe refreshes). The two fetch paths can interleave, as
-    ///   in the TS implementation.
+    ///     in the TS implementation.
     /// - `on_event` receives raw `{event, data}` subscribe frames.
     /// - `on_error` receives transport/RPC failures without tearing the
     ///   session down.
-    /// Callbacks must be `Sync`: snapshots/events arrive on internal
-    /// threads; use `Arc<Mutex<…>>` inside the callback if it touches
-    /// shared state.
+    ///   Callbacks must be `Sync`: snapshots/events arrive on internal
+    ///   threads; use `Arc<Mutex<…>>` inside the callback if it touches
+    ///   shared state.
     pub fn start(
         connector: Arc<dyn Connector>,
         on_snapshot: Arc<dyn Fn(Value) + Send + Sync>,
@@ -583,7 +583,7 @@ fn open_sub(
     let actor_tx_lost = actor_tx.clone();
     let sup_tx_lost = sup_tx.clone();
     let on_event_ev = on_event.clone();
-    match subscribe_events(
+    subscribe_events(
         connector.as_ref(),
         subscription_set(snapshot, scroll_ids),
         SubscribeHandlers {
@@ -612,8 +612,6 @@ fn open_sub(
                 let _ = sup_tx_lost.send(SupMsg::SubscriptionDied);
             })),
         },
-    ) {
-        Ok(sub) => Some(sub),
-        Err(_) => None,
-    }
+    )
+    .ok()
 }

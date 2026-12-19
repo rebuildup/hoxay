@@ -1,0 +1,176 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "ui.button",
+  "level": "primitive",
+  "case": "variants",
+  "theme": "light",
+  "web_evidence": "harness/story/evidence/cpui-fault-action/ui/button/variants-light.json",
+  "cpui_evidence": "harness/story/evidence/web/ui/button/variants-light.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 0,
+          "img": 0,
+          "svg": 0
+        },
+        "cpui": {
+          "icon": 0,
+          "svg": 0,
+          "img": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "FAIL",
+      "detail": {
+        "pairs": 5,
+        "unmatched_web": 0,
+        "violations": [
+          {
+            "role": "button",
+            "label": "Default",
+            "field": "w",
+            "web": 66.0,
+            "cpui": 71.765625,
+            "delta": 5.77,
+            "tol": 3.3
+          },
+          {
+            "role": "button",
+            "label": "Secondary",
+            "field": "x",
+            "web": 106.0,
+            "cpui": 111.765625,
+            "delta": 5.77,
+            "tol": 5.3
+          },
+          {
+            "role": "button",
+            "label": "Secondary",
+            "field": "w",
+            "web": 88.0,
+            "cpui": 94.84375,
+            "delta": 6.84,
+            "tol": 4.4
+          },
+          {
+            "role": "button",
+            "label": "Outline",
+            "field": "x",
+            "web": 210.0,
+            "cpui": 222.609375,
+            "delta": 12.61,
+            "tol": 10.5
+          },
+          {
+            "role": "button",
+            "label": "Outline",
+            "field": "w",
+            "web": 66.0,
+            "cpui": 71.40625,
+            "delta": 5.41,
+            "tol": 3.3
+          },
+          {
+            "role": "button",
+            "label": "Ghost",
+            "field": "x",
+            "web": 292.0,
+            "cpui": 310.015625,
+            "delta": 18.02,
+            "tol": 14.6
+          },
+          {
+            "role": "button",
+            "label": "Ghost",
+            "field": "w",
+            "web": 59.0,
+            "cpui": 63.40625,
+            "delta": 4.41,
+            "tol": 2.95
+          },
+          {
+            "role": "button",
+            "label": "Destructive",
+            "field": "x",
+            "web": 367.0,
+            "cpui": 389.421875,
+            "delta": 22.42,
+            "tol": 18.35
+          },
+          {
+            "role": "button",
+            "label": "Destructive",
+            "field": "w",
+            "web": 92.0,
+            "cpui": 100.171875,
+            "delta": 8.17,
+            "tol": 4.6
+          }
+        ],
+        "violation_count": 9
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 5,
+        "cpui_nodes": 5,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 0.391,
+        "changed_fraction": 0.0029,
+        "size": "2880x1800",
+        "heatmap": "ui.button__variants__light.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 12,
+        "cpui_checks": 12,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "UNVERIFIED",
+      "detail": {
+        "web": {
+          "frame_ms": 8.364583999999999
+        },
+        "cpui": {},
+        "reason": "frame_ms not emitted by both legs"
+      }
+    }
+  },
+  "overall": "FAIL"
+}

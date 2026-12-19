@@ -1,6 +1,6 @@
 /**
  * TS adapter for the attach codec ops (issue #237). Wraps the current
- * implementation in server/client-link.ts — the same functions the
+ * implementation in server/client/link.ts — the same functions the
  * bridge uses — so scenarios observe real behavior, not a re-implementation.
  */
 import {
@@ -14,7 +14,7 @@ import {
   encodeVarint,
   msgAttachTerminal,
   terminalHello,
-} from "../../../server/client-link.ts";
+} from "../../../server/client/link.ts";
 import { isClientFrame } from "../../../shared/protocol.ts";
 import type { Adapter, Observation } from "../types.ts";
 
@@ -67,6 +67,7 @@ const SERVER_FRAME_TYPES = new Set([
   "rpc_result",
   "terminal_data",
   "terminal_mouse_capture",
+  "terminal_keyboard_protocol",
   "terminal_closed",
   "terminal_history_page",
   "machines",
@@ -92,6 +93,13 @@ function serverFrameShapeOk(frame: Record<string, unknown>): boolean {
       return str("paneId") && str("data") && str("machine");
     case "terminal_mouse_capture":
       return str("paneId") && typeof frame["enabled"] === "boolean" && str("machine");
+    case "terminal_keyboard_protocol":
+      return (
+        str("paneId") &&
+        typeof frame["flags"] === "number" &&
+        typeof frame["modifyOtherKeysLevel"] === "number" &&
+        str("machine")
+      );
     case "terminal_closed":
       return str("paneId") && str("machine");
     case "terminal_history_page":
@@ -169,6 +177,9 @@ export const codecAdapter: Adapter = {
           } else if (event.type === "mouse_capture") {
             value["enabled"] = event.enabled;
             value["sgrPixels"] = event.sgrPixels;
+          } else if (event.type === "keyboard_protocol") {
+            value["flags"] = event.flags;
+            value["modifyOtherKeysLevel"] = event.modifyOtherKeysLevel;
           } else {
             value["variant"] = event.variant;
           }

@@ -57,7 +57,7 @@ fn scene(cols: u16, rows: u16) -> GhosttyScene<FakeMetrics> {
     GhosttyScene::new(session, options(), FakeMetrics { cell_w: 8.0 })
 }
 
-fn texts<'a>(ops: &'a [PaintOp]) -> Vec<&'a str> {
+fn texts(ops: &[PaintOp]) -> Vec<&str> {
     ops.iter()
         .filter_map(|op| match op {
             PaintOp::FillText { text, .. } => Some(text.as_str()),
@@ -280,8 +280,7 @@ fn background_image_geometry_modes() {
         .text
         .iter()
         .find_map(|o| match o {
-            PaintOp::DrawImage { image, repeat, alpha, .. }
-                if matches!(image, terminal_render::ImageRef::Background) =>
+            PaintOp::DrawImage { image: terminal_render::ImageRef::Background, repeat, alpha, .. } =>
             {
                 Some((*repeat, *alpha))
             }
@@ -414,4 +413,117 @@ fn dispose_empties_frames() {
     s.dispose();
     let frame = s.render().unwrap();
     assert!(frame.text.is_empty() && frame.overlay.is_empty());
+}
+
+#[test]
+fn dirty_rows_track_pending_rows_across_render_full() {
+    let mut s = scene(20, 4);
+    s.session().write(b"aaa\r\nbbb\r\nccc").unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    // first frame: every painted row is dirty
+    assert_eq!(s.dirty_rows(), &[0, 1, 2, 3]);
+
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    // nothing changed — no row needs repaint
+    assert!(s.dirty_rows().is_empty());
+
+    // cursor-parked write dirties only its row
+    s.session().write(b"\x1b[3;1Hzzz").unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[2]);
+}
+
+#[test]
+fn dirty_rows_cover_cursor_toggle_and_selection() {
+    let mut s = scene(20, 4);
+    s.session().write(b"hi").unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // hiding the cursor still repaints its row (erase + restore)
+    s.set_cursor_visible(false);
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    let cursor_row = s.session().cursor_state().unwrap().y;
+    assert!(s.dirty_rows().contains(&cursor_row));
+
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // a selection overlay repaints only the rows its wash can touch —
+    // rows 0-1 here, not the whole grid (issue #1603)
+    s.set_selection(Some(terminal_core::ScreenRange {
+        start: terminal_core::ScreenPoint { x: 0, y: 0 },
+        end: terminal_core::ScreenPoint { x: 3, y: 1 },
+    }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[0, 1]);
+}
+
+#[test]
+fn selection_changes_dirty_only_their_row_band() {
+    // issue #1603: during a drag the selection end moves every frame —
+    // the repaint must stay inside the union of the old and new
+    // ranges' rows instead of dirtying the whole grid.
+    let mut s = scene(20, 6);
+    s.session()
+        .write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5")
+        .unwrap();
+    s.set_metrics(metrics(20, 6));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    let range = |y0: u32, y1: u32| ScreenRange {
+        start: ScreenPoint { x: 0, y: y0 },
+        end: ScreenPoint { x: 10, y: y1 },
+    };
+
+    // grow the selection downward one row: only rows 1-3 may repaint
+    s.set_selection(Some(range(1, 2)));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[1, 2]);
+
+    // move it: old ∪ new rows — still a band, never all six rows
+    s.set_selection(Some(range(3, 4)));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[1, 2, 3, 4]);
+
+    // clearing repaints only the vacated band
+    s.set_selection(None);
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[3, 4]);
+
+    // a Clear fx fade marks its own carried range, not the grid
+    s.set_selection_fx(Some(SelectionFx::Clear {
+        progress: 0.5,
+        range: range(4, 5),
+    }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[4, 5]);
+
+    // an Enter fx washes the live selection's rows — plus the rows
+    // the outgoing Clear fade still covers (its wash must be repainted
+    // away), still a band rather than the whole grid
+    s.set_selection(Some(range(0, 1)));
+    s.set_selection_fx(Some(SelectionFx::Enter { progress: 0.5 }));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert_eq!(s.dirty_rows(), &[0, 1, 4, 5]);
 }

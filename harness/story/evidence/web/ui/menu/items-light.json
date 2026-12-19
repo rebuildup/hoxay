@@ -1,0 +1,524 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.menu",
+  "level": "primitive",
+  "case": "items",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Rename",
+        "ok": true
+      },
+      {
+        "want": "Duplicate",
+        "ok": true
+      },
+      {
+        "want": "Kill session",
+        "ok": true
+      },
+      {
+        "want": "New tab",
+        "ok": true
+      },
+      {
+        "want": "⌘T",
+        "ok": true
+      },
+      {
+        "want": "Show timestamps",
+        "ok": true
+      },
+      {
+        "want": "Compact",
+        "ok": true
+      },
+      {
+        "want": "Comfortable",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "menuitem",
+        "count": 4,
+        "matched": 4,
+        "ok": true
+      },
+      {
+        "role": "menuitemcheckbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "menuitemradio",
+        "count": 2,
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "menuitem",
+        "label": "New tab⌘T"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Session\nRename\nDuplicate\nKill session\nNew tab\n⌘T\nShow timestamps\nCompact\nComfortable",
+    "text_chars": 84,
+    "node_count": 39,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 0
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionRenameDuplicateKill session",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "SessionRenameDuplicateKill session",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 160,
+          "h": 131
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "menu",
+        "label": "SessionRenameDuplicateKill session",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 160,
+          "h": 131
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionRenameDuplicateKill session",
+        "bounds": {
+          "x": 1,
+          "y": 1,
+          "w": 158,
+          "h": 129
+        }
+      },
+      {
+        "role": "group",
+        "label": "Session",
+        "bounds": {
+          "x": 5,
+          "y": 5,
+          "w": 150,
+          "h": 84
+        }
+      },
+      {
+        "role": "div",
+        "label": "Session",
+        "bounds": {
+          "x": 5,
+          "y": 5,
+          "w": 150,
+          "h": 28
+        }
+      },
+      {
+        "role": "menuitem",
+        "label": "Rename",
+        "bounds": {
+          "x": 5,
+          "y": 33,
+          "w": 150,
+          "h": 28
+        }
+      },
+      {
+        "role": "menuitem",
+        "label": "Duplicate",
+        "bounds": {
+          "x": 5,
+          "y": 61,
+          "w": 150,
+          "h": 28
+        }
+      },
+      {
+        "role": "separator",
+        "label": "",
+        "bounds": {
+          "x": 13,
+          "y": 93,
+          "w": 134,
+          "h": 1
+        }
+      },
+      {
+        "role": "menuitem",
+        "label": "Kill session",
+        "bounds": {
+          "x": 5,
+          "y": 98,
+          "w": 150,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "New tab⌘TShow timestampsCompactComfortable",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "New tab⌘TShow timestampsCompactComfortable",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 172.53125,
+          "h": 122
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "menu",
+        "label": "New tab⌘TShow timestampsCompactComfortable",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 172.53125,
+          "h": 122
+        }
+      },
+      {
+        "role": "div",
+        "label": "New tab⌘TShow timestampsCompactComfortable",
+        "bounds": {
+          "x": 1,
+          "y": 1,
+          "w": 170.53125,
+          "h": 120
+        }
+      },
+      {
+        "role": "menuitem",
+        "label": "New tab⌘T",
+        "bounds": {
+          "x": 5,
+          "y": 5,
+          "w": 162.53125,
+          "h": 28
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "⌘T",
+        "bounds": {
+          "x": 138.3125,
+          "y": 11,
+          "w": 21.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "menuitemcheckbox",
+        "label": "Show timestamps",
+        "bounds": {
+          "x": 5,
+          "y": 33,
+          "w": 162.53125,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 13,
+          "y": 39,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 13,
+          "y": 39,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 16.501333236694336,
+          "y": 42.58000183105469,
+          "w": 8.997331619262695,
+          "h": 8.839996337890625
+        }
+      },
+      {
+        "role": "span",
+        "label": "Show timestamps",
+        "bounds": {
+          "x": 37,
+          "y": 37,
+          "w": 114.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "group",
+        "label": "CompactComfortable",
+        "bounds": {
+          "x": 5,
+          "y": 61,
+          "w": 162.53125,
+          "h": 56
+        }
+      },
+      {
+        "role": "menuitemradio",
+        "label": "Compact",
+        "bounds": {
+          "x": 5,
+          "y": 61,
+          "w": 162.53125,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "Compact",
+        "bounds": {
+          "x": 13,
+          "y": 65,
+          "w": 146.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "menuitemradio",
+        "label": "Comfortable",
+        "bounds": {
+          "x": 5,
+          "y": 89,
+          "w": 162.53125,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "Comfortable",
+        "bounds": {
+          "x": 13,
+          "y": 93,
+          "w": 146.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 1,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.015,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.menu__items__light.png"
+  }
+}

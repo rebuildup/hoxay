@@ -52,6 +52,6 @@ that shares the same host routing (ADR-0011/0012).
 
 ## Evidence today
 
-`server/machines.test.ts`, `server/machine-manager.test.ts`,
-`server/plugins.test.ts`, `server/ssh.ts`, `server/guard.test.ts`.
+`server/machine/registry.test.ts`, `server/machine/manager.test.ts`,
+`server/plugins/host.test.ts`, `server/machine/ssh.ts`, `server/bridge/guard.test.ts`.
 Cross-OS named-pipe coverage is RC-manual (`verification.md`).

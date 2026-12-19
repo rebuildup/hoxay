@@ -1,0 +1,395 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.mcp",
+  "level": "surface",
+  "case": "unavailable-stale",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "mcp plugin disabled (showing last known capability)",
+        "ok": true
+      },
+      {
+        "want": "SESSION TARGET",
+        "ok": true
+      },
+      {
+        "want": "TOOL TABLE",
+        "ok": true
+      },
+      {
+        "want": "no tools advertised",
+        "ok": true
+      },
+      {
+        "want": "the plugin reports no sibling contracts",
+        "ok": true
+      },
+      {
+        "want": "contract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugin contracts to outside MCP clients. Read-only: serve is never spawned and MCP tools are never invoked here; access levels are negotiated per client at serve time.\n\nRefresh\n\nmcp plugin disabled (showing last known capability)\n\nSESSION TARGET\n\nnegotiated for this probe: read-only — each MCP client negotiates its own level via --access-level at serve time\n\nTOOL TABLE (0 tools — served inside `mcp serve`, never invoked here)\n\nno tools advertised\n\nSIBLING PLUGIN AVAILABILITY\n\nthe plugin reports no sibling contracts\n\ncontract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+    "text_chars": 705,
+    "node_count": 30,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 312
+        }
+      },
+      {
+        "role": "div",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 312
+        }
+      },
+      {
+        "role": "div",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 36,
+          "y": 36,
+          "w": 1368,
+          "h": 33
+        }
+      },
+      {
+        "role": "p",
+        "label": "MCP diagnostics from the rebuildup.mcp plugin — the local stdio MCP server that exposes herdr sessions and sibling plugi",
+        "bounds": {
+          "x": 36,
+          "y": 36,
+          "w": 1285.390625,
+          "h": 33
+        }
+      },
+      {
+        "role": "code",
+        "label": "serve",
+        "bounds": {
+          "x": 925.1875,
+          "y": 38,
+          "w": 33.125,
+          "h": 13
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh mcp",
+        "bounds": {
+          "x": 1329.390625,
+          "y": 36,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1335.390625,
+          "y": 41,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1337.140625,
+          "y": 42.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1344.7239990234375,
+          "y": 42.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1337.140625,
+          "y": 48,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1337.140625,
+          "y": 50.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "p",
+        "label": "mcp plugin disabled (showing last known capability)",
+        "bounds": {
+          "x": 36,
+          "y": 69,
+          "w": 1368,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Session targetnegotiated for this probe: read-only — each MCP client negotiates its own level via --access-level at serv",
+        "bounds": {
+          "x": 36,
+          "y": 129,
+          "w": 1368,
+          "h": 195
+        }
+      },
+      {
+        "role": "section",
+        "label": "Session targetnegotiated for this probe: read-only — each MCP client negotiates its own level via --access-level at serv",
+        "bounds": {
+          "x": 36,
+          "y": 129,
+          "w": 1368,
+          "h": 55
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Session target",
+        "bounds": {
+          "x": 36,
+          "y": 129,
+          "w": 1368,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "negotiated for this probe: read-only — each MCP client negotiates its own level via --access-level at serve time",
+        "bounds": {
+          "x": 36,
+          "y": 151,
+          "w": 1368,
+          "h": 33
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 45,
+          "y": 158,
+          "w": 1350,
+          "h": 0
+        }
+      },
+      {
+        "role": "p",
+        "label": "negotiated for this probe: read-only — each MCP client negotiates its own level via --access-level at serve time",
+        "bounds": {
+          "x": 45,
+          "y": 160,
+          "w": 1350,
+          "h": 17
+        }
+      },
+      {
+        "role": "span",
+        "label": "read-only",
+        "bounds": {
+          "x": 181.703125,
+          "y": 160,
+          "w": 55.65625,
+          "h": 16
+        }
+      },
+      {
+        "role": "code",
+        "label": "--access-level",
+        "bounds": {
+          "x": 485.609375,
+          "y": 162,
+          "w": 92.71875,
+          "h": 13
+        }
+      },
+      {
+        "role": "section",
+        "label": "Tool table (0 tools — served inside `mcp serve`, never invoked here)no tools advertised",
+        "bounds": {
+          "x": 36,
+          "y": 200,
+          "w": 1368,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Tool table (0 tools — served inside `mcp serve`, never invoked here)",
+        "bounds": {
+          "x": 36,
+          "y": 200,
+          "w": 1368,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "(0 tools — served inside `mcp serve`, never invoked here)",
+        "bounds": {
+          "x": 110.125,
+          "y": 201,
+          "w": 326.140625,
+          "h": 13
+        }
+      },
+      {
+        "role": "p",
+        "label": "no tools advertised",
+        "bounds": {
+          "x": 36,
+          "y": 222,
+          "w": 1368,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Sibling plugin availabilitythe plugin reports no sibling contracts",
+        "bounds": {
+          "x": 36,
+          "y": 254,
+          "w": 1368,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Sibling plugin availability",
+        "bounds": {
+          "x": 36,
+          "y": 254,
+          "w": 1368,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "the plugin reports no sibling contracts",
+        "bounds": {
+          "x": 36,
+          "y": 276,
+          "w": 1368,
+          "h": 16
+        }
+      },
+      {
+        "role": "p",
+        "label": "contract herdr-plugins.mcp/v1 (stable) · plugin rebuildup.mcp v0.9.0",
+        "bounds": {
+          "x": 36,
+          "y": 308,
+          "w": 1368,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.020333333338300386,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.mcp__unavailable-stale__dark.png"
+  }
+}

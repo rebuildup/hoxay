@@ -18,7 +18,7 @@ fn budget_scales_with_machine_memory() {
     assert_eq!(budget_bytes_for_machine(8 * 1024), 4 * GIB);
     assert_eq!(budget_bytes_for_machine(16 * 1024), 6 * GIB);
     assert_eq!(budget_bytes_for_machine(4 * 1024), 2 * GIB);
-    assert_eq!(budget_bytes_for_machine(1 * 1024), 512 * MIB);
+    assert_eq!(budget_bytes_for_machine(1024), 512 * MIB);
 }
 
 // ---- aggregate budget ------------------------------------------------------

@@ -1,5 +1,5 @@
 //! Runtime-independent terminal paint scene — the Rust mirror of
-//! `src/lib/ghostty/scene.ts` under contract `terminal-render@1`.
+//! `src/lib/ghostty/canvas/scene.ts` under contract `terminal-render@1`.
 //!
 //! [`GhosttyScene`] owns a [`GhosttySession`], caches the engine's styled
 //! runs, and turns `collect()`/`render()` into an ordered [`PaintOp`] list
@@ -120,7 +120,7 @@ impl SelectionFx {
 }
 
 fn clamp01(v: f64) -> f64 {
-    v.max(0.0).min(1.0)
+    v.clamp(0.0, 1.0)
 }
 
 /// ease-out cubic — the enter fade-in curve
@@ -189,6 +189,22 @@ pub enum PaintOp {
     },
 }
 
+/// Vim-style scrollback copy-mode overlay (issue #1265) — absolute
+/// kept-row coordinates; the scene maps them through `viewport_top`
+/// exactly like selection/search washes. Painted in place of the
+/// suppressed engine cursor while the mode is active.
+#[derive(Debug, Clone, Default)]
+pub struct ScrollbackOverlay {
+    /// copy cursor cell: (absolute kept row, column)
+    pub cursor: Option<(u32, u16)>,
+    /// char/line selection range (absolute kept rows)
+    pub selection: Option<ScreenRange>,
+    /// search matches; the flag marks the current (bright) one
+    pub matches: Vec<(ScreenRange, bool)>,
+    /// mode-bar text (prompt or match status), bottom row
+    pub bar: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct SceneFrame {
     pub text: Vec<PaintOp>,
@@ -210,6 +226,18 @@ pub struct GhosttyScene<M: TextMetrics> {
     /// dirty rows in insertion order (the TS Set's iteration order)
     pending: Vec<u16>,
     pending_set: HashSet<u16>,
+    /// Rows whose painted output may differ from the last render —
+    /// content-pending rows plus rows an overlay-only change touched
+    /// (issue #1236). Refreshed by every `render`/`render_full`.
+    dirty_rows: Vec<u16>,
+    /// Overlay-state rows awaiting inclusion in the next `dirty_rows`
+    /// (selection/highlights/fx/cursor marks).
+    overlay_dirty: Vec<u16>,
+    /// An overlay change that can touch any row (selection fx, search,
+    /// selection range moves) — cheaper than enumerating rows.
+    overlay_dirty_all: bool,
+    /// Last cursor position seen at render, for move detection.
+    last_cursor: Option<(u16, u16)>,
     images: Vec<GhosttyImage>,
     metrics: Option<SceneMetrics>,
     selection: Option<ScreenRange>,
@@ -218,13 +246,23 @@ pub struct GhosttyScene<M: TextMetrics> {
     /// rows the host viewport sits above the engine's bottom-anchored
     /// viewport_top (server-side scroll, issue #436)
     viewport_shift: i64,
+    /// persistent engine-cursor suppression (scrollback copy mode,
+    /// issue #1265) — wins over blink-phase `cursor_on`
+    cursor_suppressed: bool,
+    /// scrollback copy-mode overlay, when the mode is active
+    scrollback: Option<ScrollbackOverlay>,
     cursor_on: bool,
     bg_image: Option<SceneBackgroundImage>,
     bg_opacity: f64,
     disposed: bool,
     text_box: Option<(String, f64, f64)>,
     font_strings: HashMap<u16, String>,
-    advance_cache: HashMap<String, f64>,
+    /// font → grapheme → advance. Issue #1603: the flat
+    /// `"{font}\n{text}"` key forced a `format!` String allocation on
+    /// *every* cache probe — ~9k allocs per full repaint. Nested by
+    /// font, the probe is allocation-free on a hit.
+    advance_cache: HashMap<String, HashMap<String, f64>>,
+    advance_cache_len: usize,
 }
 
 impl<M: TextMetrics> GhosttyScene<M> {
@@ -236,12 +274,18 @@ impl<M: TextMetrics> GhosttyScene<M> {
             rows: HashMap::new(),
             pending: Vec::new(),
             pending_set: HashSet::new(),
+            dirty_rows: Vec::new(),
+            overlay_dirty: Vec::new(),
+            overlay_dirty_all: false,
+            last_cursor: None,
             images: Vec::new(),
             metrics: None,
             selection: None,
             selection_fx: None,
             highlights: Vec::new(),
             viewport_shift: 0,
+            cursor_suppressed: false,
+            scrollback: None,
             cursor_on: true,
             bg_image: None,
             bg_opacity: 1.0,
@@ -249,6 +293,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
             text_box: None,
             font_strings: HashMap::new(),
             advance_cache: HashMap::new(),
+            advance_cache_len: 0,
         }
     }
 
@@ -272,6 +317,23 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// including scrollback rows when the viewport is moved — never a
     /// re-read of the attach stream (AGENTS.md §3).
     pub fn visible_text(&self) -> String {
+        let mut out = String::new();
+        for (_, line) in self.visible_rows() {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        // A trailing newline per row is a delimiter, not content — drop
+        // the final one so callers can `lines()`/`contains` directly.
+        if out.ends_with('\n') {
+            out.pop();
+        }
+        out
+    }
+
+    /// `(viewport_y, text)` for the same row set [`Self::visible_text`]
+    /// reports — row indices let evidence target gestures at rows that
+    /// actually hold glyphs (issue #938 live checks).
+    pub fn visible_rows(&self) -> Vec<(u16, String)> {
         let rows_count = self.metrics.as_ref().map(|m| m.rows).unwrap_or(u32::MAX);
         let mut keys: Vec<u16> = self
             .rows
@@ -284,35 +346,46 @@ impl<M: TextMetrics> GhosttyScene<M> {
         if cols == 0 {
             // No measured grid yet — there is no honest column layout
             // to reconstruct, so report nothing rather than noise.
-            return String::new();
+            return Vec::new();
         }
-        let mut out = String::new();
-        for y in keys {
-            let Some(runs) = self.rows.get(&y) else {
-                continue;
-            };
-            // Rebuild the row by column so runs separated by unstyled
-            // gaps keep their spacing; cell text lands at its column.
-            let mut cells: Vec<&str> = vec![""; cols];
-            for run in runs {
-                let mut x = run.x;
-                for cell in &run.cells {
-                    if x < cols {
-                        cells[x] = cell.text.as_str();
+        keys.into_iter()
+            .filter_map(|y| {
+                let runs = self.rows.get(&y)?;
+                // Rebuild the row by column so runs separated by unstyled
+                // gaps keep their spacing; cell text lands at its column.
+                let mut cells: Vec<&str> = vec![""; cols];
+                for run in runs {
+                    let mut x = run.x;
+                    for cell in &run.cells {
+                        if x < cols {
+                            cells[x] = cell.text.as_str();
+                        }
+                        x += if cell.wide { 2 } else { 1 };
                     }
-                    x += if cell.wide { 2 } else { 1 };
                 }
-            }
-            let line = cells.concat();
-            out.push_str(line.trim_end());
-            out.push('\n');
-        }
-        // A trailing newline per row is a delimiter, not content — drop
-        // the final one so callers can `lines()`/`contains` directly.
-        if out.ends_with('\n') {
-            out.pop();
-        }
-        out
+                Some((y, cells.concat().trim_end().to_string()))
+            })
+            .collect()
+    }
+
+    /// Styled visible rows for parity observation (issue #640 probes):
+    /// the same row set `visible_text` reports, but each run keeps its
+    /// resolved colours and flags so a client can be checked for
+    /// truecolor/attributes, not just glyph presence. `collect` must
+    /// have run for the rows to be fresh — callers go through
+    /// [`TerminalSurface::visible_runs`], which does.
+    pub fn visible_runs(&self) -> Vec<(u16, Vec<GhosttyRun>)> {
+        let rows_count = self.metrics.as_ref().map(|m| m.rows).unwrap_or(u32::MAX);
+        let mut keys: Vec<u16> = self
+            .rows
+            .keys()
+            .copied()
+            .filter(|y| (*y as u32) < rows_count)
+            .collect();
+        keys.sort_unstable();
+        keys.into_iter()
+            .filter_map(|y| self.rows.get(&y).map(|runs| (y, runs.clone())))
+            .collect()
     }
 
     /// the injected text-metrics provider (a runtime may re-tune it, e.g.
@@ -330,6 +403,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         }
         self.font_strings.clear();
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
         self.invalidate();
     }
 
@@ -343,13 +417,29 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.rows.clear();
         self.pending.clear();
         self.pending_set.clear();
+        self.dirty_rows.clear();
+        self.overlay_dirty.clear();
+        self.overlay_dirty_all = true;
         // a full repaint also ends any transient selection response — its
         // anchors may no longer match what is on screen (issue #441)
         self.selection_fx = None;
     }
 
     pub fn set_selection(&mut self, range: Option<ScreenRange>) {
-        self.selection = range;
+        if self.selection != range {
+            let old = self.selection;
+            self.selection = range;
+            // Band the repaint to the rows the wash can touch — the
+            // overlay paints a range row by row clipped to the
+            // viewport, so only old ∪ new rows' pixels can change
+            // (issue #1603: a drag used to dirty every row each move).
+            if let Some(r) = old {
+                self.mark_range_rows_dirty(r);
+            }
+            if let Some(r) = range {
+                self.mark_range_rows_dirty(r);
+            }
+        }
     }
 
     /// Start/replace the transient selection response (issue #441). The
@@ -357,7 +447,24 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// `progress` and clears with `None` on finish — port of the TS
     /// `setSelectionFx`.
     pub fn set_selection_fx(&mut self, fx: Option<SelectionFx>) {
-        self.selection_fx = fx;
+        if self.selection_fx != fx {
+            let old = self.selection_fx;
+            self.selection_fx = fx;
+            // Same banding as `set_selection`: a `Clear` fade paints its
+            // own carried range, every other variant washes the live
+            // selection — mark the rows each side could have touched
+            // (issue #1603).
+            for f in [old, fx] {
+                let range = match f {
+                    Some(SelectionFx::Clear { range, .. }) => Some(range),
+                    Some(_) => self.selection,
+                    None => None,
+                };
+                if let Some(r) = range {
+                    self.mark_range_rows_dirty(r);
+                }
+            }
+        }
     }
 
     /// Overlay ops only (selection/search/cursor) — port of the TS
@@ -377,7 +484,10 @@ impl<M: TextMetrics> GhosttyScene<M> {
     }
 
     pub fn set_highlights(&mut self, ranges: Vec<ScreenRange>) {
-        self.highlights = ranges;
+        if self.highlights != ranges {
+            self.highlights = ranges;
+            self.mark_overlay_dirty_all();
+        }
     }
 
     /// rows the host's authoritative viewport sits above the engine's
@@ -387,7 +497,22 @@ impl<M: TextMetrics> GhosttyScene<M> {
     }
 
     pub fn set_cursor_visible(&mut self, visible: bool) {
-        self.cursor_on = visible;
+        if self.cursor_on != visible {
+            self.cursor_on = visible;
+            self.mark_cursor_row_dirty();
+        }
+    }
+
+    /// Persistently hide the engine cursor — scrollback copy mode draws
+    /// its own overlay cursor (issue #1265). Unlike `set_cursor_visible`
+    /// this survives blink-phase updates.
+    pub fn set_cursor_suppressed(&mut self, suppressed: bool) {
+        self.cursor_suppressed = suppressed;
+    }
+
+    /// Install/clear the scrollback copy-mode overlay (issue #1265).
+    pub fn set_scrollback_overlay(&mut self, overlay: Option<ScrollbackOverlay>) {
+        self.scrollback = overlay;
     }
 
     pub fn set_colors(
@@ -421,7 +546,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
     }
 
     pub fn set_background_opacity(&mut self, alpha: f64) {
-        self.bg_opacity = alpha.max(0.0).min(1.0);
+        self.bg_opacity = alpha.clamp(0.0, 1.0);
         self.invalidate();
     }
 
@@ -433,6 +558,45 @@ impl<M: TextMetrics> GhosttyScene<M> {
     fn mark_pending(&mut self, y: u16) {
         if self.pending_set.insert(y) {
             self.pending.push(y);
+        }
+    }
+
+    /// Any row's overlay output may have changed — the next render
+    /// reports every row dirty (issue #1236).
+    fn mark_overlay_dirty_all(&mut self) {
+        self.overlay_dirty_all = true;
+    }
+
+    /// Mark only the viewport rows a kept-row range can paint on —
+    /// `wash` clips the range to `[viewport_top, viewport_top + rows)`
+    /// row by row, so rows outside that band cannot change (issue
+    /// #1603). Falls back to all-rows when the mapping is unknown.
+    fn mark_range_rows_dirty(&mut self, range: ScreenRange) {
+        let (Some(m), Ok(h)) = (self.metrics.clone(), self.session.history()) else {
+            self.mark_overlay_dirty_all();
+            return;
+        };
+        let vp = h.viewport_top as i64 - self.viewport_shift;
+        let (start, end) = (
+            (range.start.y as i64).min(range.end.y as i64),
+            (range.start.y as i64).max(range.end.y as i64),
+        );
+        let top = start.max(vp);
+        let bottom = end.min(vp + i64::from(m.rows) - 1);
+        if bottom < top {
+            return;
+        }
+        for y in top..=bottom {
+            self.overlay_dirty.push((y - vp) as u16);
+        }
+    }
+
+    /// The cursor's row may repaint — blink toggles and caret moves
+    /// change overlay pixels without touching row content.
+    fn mark_cursor_row_dirty(&mut self) {
+        match self.session.cursor_state() {
+            Ok(c) => self.overlay_dirty.push(c.y),
+            Err(_) => self.overlay_dirty_all = true,
         }
     }
 
@@ -470,19 +634,68 @@ impl<M: TextMetrics> GhosttyScene<M> {
 
     /// The ordered op list for this frame — port of `render()`.
     pub fn render(&mut self) -> Result<SceneFrame, String> {
+        self.render_impl(false)
+    }
+
+    /// Immediate-mode variant of [`Self::render`]: emits every row on
+    /// every call. Retained-canvas runtimes (GPUI, the TS DOM canvas)
+    /// consume deltas; a framebuffer that clears each frame — cpui's
+    /// `ui.custom` paint — needs the whole scene repainted per frame.
+    pub fn render_full(&mut self) -> Result<SceneFrame, String> {
+        self.render_impl(true)
+    }
+
+    /// Rows whose painted output may have changed in the last
+    /// `render`/`render_full` — content edits plus overlay-only changes
+    /// (cursor moves/blinks, selection, highlights, fx). Empty means
+    /// nothing on screen differs; a retained-buffer runtime may repaint
+    /// only bands covering these rows (issue #1236).
+    pub fn dirty_rows(&self) -> &[u16] {
+        &self.dirty_rows
+    }
+
+    fn render_impl(&mut self, full: bool) -> Result<SceneFrame, String> {
         let mut frame = SceneFrame::default();
         if self.metrics.is_none() || self.disposed {
+            self.dirty_rows.clear();
             return Ok(frame);
         }
         let m = self.metrics.clone().unwrap();
         let w = m.cols as f64 * m.cell_w;
         // with images on screen every row band is composited on its own, so
         // every row repaints
-        let all: Vec<u16> = if !self.images.is_empty() {
+        let all: Vec<u16> = if full || !self.images.is_empty() {
             (0..m.rows as u16).collect()
         } else {
             self.pending.clone()
         };
+        // Rows whose painted pixels may differ from the last frame —
+        // the sub-rect damage hints a retained-buffer runtime uses
+        // (issue #1236). Content-pending rows plus rows an overlay-only
+        // change touched; images force every row like `all` above.
+        if let Ok(c) = self.session.cursor_state() {
+            let pos = (c.x, c.y);
+            if self.last_cursor != Some(pos) {
+                if let Some((_, oy)) = self.last_cursor {
+                    self.overlay_dirty.push(oy);
+                }
+                self.overlay_dirty.push(c.y);
+                self.last_cursor = Some(pos);
+            }
+        }
+        self.dirty_rows = if !self.images.is_empty() || self.overlay_dirty_all {
+            // every row is dirty anyway — just drain the pending marks
+            self.overlay_dirty.clear();
+            (0..m.rows as u16).collect()
+        } else {
+            let mut d = std::mem::take(&mut self.pending);
+            d.append(&mut self.overlay_dirty);
+            d.retain(|&y| y < m.rows as u16);
+            d.sort_unstable();
+            d.dedup();
+            d
+        };
+        self.overlay_dirty_all = false;
         for y in all {
             let top = y as f64 * m.cell_h;
             let band = Rect { x: 0.0, y: top, w, h: m.cell_h };
@@ -491,11 +704,11 @@ impl<M: TextMetrics> GhosttyScene<M> {
             // set the background color only shows through where the image
             // lets it.
             let image_alpha = match &self.bg_image {
-                Some(spec) => (spec.opacity * self.bg_opacity).max(0.0).min(1.0),
+                Some(spec) => (spec.opacity * self.bg_opacity).clamp(0.0, 1.0),
                 None => 0.0,
             };
             let bg_alpha = self.bg_opacity
-                * (1.0 - self.bg_image.as_ref().map(|s| s.opacity).unwrap_or(0.0).max(0.0).min(1.0));
+                * (1.0 - self.bg_image.as_ref().map(|s| s.opacity).unwrap_or(0.0).clamp(0.0, 1.0));
             frame.text.push(PaintOp::FillRect {
                 rect: band,
                 color: self.options.background.clone(),
@@ -692,17 +905,23 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// list and equally safe for a pure measurement cache.
     fn glyph_advance(&mut self, text: &str, font: &str) -> f64 {
         const ADVANCE_CACHE_MAX: usize = 4096;
-        let key = format!("{font}\n{text}");
-        if let Some(w) = self.advance_cache.get(&key) {
+        if let Some(w) = self.advance_cache.get(font).and_then(|m| m.get(text)) {
             return *w;
         }
-        if self.advance_cache.len() >= ADVANCE_CACHE_MAX {
-            if let Some(oldest) = self.advance_cache.keys().next().cloned() {
-                self.advance_cache.remove(&oldest);
+        if self.advance_cache_len >= ADVANCE_CACHE_MAX {
+            if let Some(bucket) = self.advance_cache.values_mut().find(|m| !m.is_empty()) {
+                if let Some(oldest) = bucket.keys().next().cloned() {
+                    bucket.remove(&oldest);
+                    self.advance_cache_len -= 1;
+                }
             }
         }
         let w = self.metrics_provider.measure(text, font);
-        self.advance_cache.insert(key, w);
+        self.advance_cache
+            .entry(font.to_string())
+            .or_default()
+            .insert(text.to_string(), w);
+        self.advance_cache_len += 1;
         w
     }
 
@@ -716,10 +935,15 @@ impl<M: TextMetrics> GhosttyScene<M> {
     fn paint_row_text(&mut self, out: &mut Vec<PaintOp>, y: u16, m: &SceneMetrics) {
         let baseline = self.baseline_for(y as f64 * m.cell_h, m);
         let cell_w = m.cell_w;
-        let Some(runs) = self.rows.get(&y).cloned() else {
+        // Issue #1603: this ran once per row per frame and `.cloned()`
+        // deep-copied every run's cells — ~200 String allocations per
+        // row, ~9k per full repaint, on the UI thread. The row is
+        // checked out of the map for the paint pass and put back
+        // unchanged; `font_for`/`advance_matches` never touch `rows`.
+        let Some(runs) = self.rows.remove(&y) else {
             return;
         };
-        for run in runs {
+        for run in &runs {
             let flags = run.flags;
             if flags & STYLE_INVISIBLE != 0 {
                 continue;
@@ -789,6 +1013,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
                 });
             }
         }
+        self.rows.insert(y, runs);
     }
 
     /// selection and search washes, then the cursor — port of `paintOverlay`.
@@ -838,11 +1063,91 @@ impl<M: TextMetrics> GhosttyScene<M> {
         for range in highlights {
             self.wash(out, range, &search_color, 1.0, viewport_top, m);
         }
-        if self.cursor_on {
+        if let Some(ov) = &self.scrollback {
+            self.paint_scrollback_overlay(
+                out,
+                ov,
+                &selection_color,
+                &search_color,
+                viewport_top,
+                m,
+            );
+        }
+        if self.cursor_on && !self.cursor_suppressed {
             self.paint_cursor(out, m)?;
         }
         Ok(())
     }
+
+    /// Scrollback copy-mode overlay (issue #1265): dim wash on every
+    /// search match with the current one bright, the selection wash,
+    /// the block copy cursor and the mode bar — all in absolute
+    /// kept-row coordinates mapped through `viewport_top`.
+    fn paint_scrollback_overlay(
+        &self,
+        out: &mut Vec<PaintOp>,
+        ov: &ScrollbackOverlay,
+        selection_color: &str,
+        search_color: &str,
+        viewport_top: i64,
+        m: &SceneMetrics,
+    ) {
+        for (range, current) in &ov.matches {
+            self.wash(
+                out,
+                *range,
+                search_color,
+                if *current { 0.30 } else { 0.10 },
+                viewport_top,
+                m,
+            );
+        }
+        if let Some(range) = ov.selection {
+            self.wash(out, range, selection_color, 1.0, viewport_top, m);
+        }
+        if let Some((row, col)) = ov.cursor {
+            let vy = i64::from(row) - viewport_top;
+            if vy >= 0 && vy < m.rows as i64 {
+                let color = self.options.cursor.clone();
+                let x = f64::from(col) * m.cell_w;
+                let y = vy as f64 * m.cell_h;
+                // cell wash + bottom bar — reads as a block cursor without
+                // depending on the engine cursor path
+                out.push(PaintOp::FillRect {
+                    rect: Rect {
+                        x,
+                        y,
+                        w: m.cell_w,
+                        h: m.cell_h,
+                    },
+                    color: color.clone(),
+                    alpha: 0.30,
+                });
+                out.push(PaintOp::FillRect {
+                    rect: Rect {
+                        x,
+                        y: y + m.cell_h - (m.cell_h * 0.18).max(1.0),
+                        w: m.cell_w,
+                        h: (m.cell_h * 0.18).max(1.0),
+                    },
+                    color,
+                    alpha: 1.0,
+                });
+            }
+        }
+        if let Some(bar) = &ov.bar {
+            let font = format!("{}px {}", self.options.font_size, self.options.font_family);
+            out.push(PaintOp::FillText {
+                x: 4.0,
+                y: (m.rows.saturating_sub(1)) as f64 * m.cell_h + m.cell_h * 0.72,
+                text: bar.clone(),
+                font,
+                color: self.options.foreground.clone(),
+                alpha: 0.9,
+            });
+        }
+    }
+
 
     /// The copy-success tick (issue #441): a thin accent strip along the
     /// bottom edge of every selected row segment, in the theme's cursor
@@ -1060,6 +1365,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// the host sheds that half itself.
     pub fn shed_caches(&mut self) {
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
     }
 
     pub fn dispose(&mut self) {
@@ -1069,6 +1375,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.pending_set.clear();
         self.font_strings.clear();
         self.advance_cache.clear();
+        self.advance_cache_len = 0;
         self.session.dispose();
     }
 }

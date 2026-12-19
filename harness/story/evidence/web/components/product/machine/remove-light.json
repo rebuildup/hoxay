@@ -1,0 +1,372 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "machine-remove",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Remove machine",
+        "ok": true
+      },
+      {
+        "want": "Removes the saved SSH endpoint",
+        "ok": true
+      },
+      {
+        "want": "Remove Workstation (me@host)?",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Remove",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Remove machine\n\nRemoves the saved SSH endpoint from herdr's registry. Running sessions are disconnected; panes on that machine are not killed.\n\nRemove Workstation (me@host)?\n\nCancel\nRemove",
+    "text_chars": 188,
+    "node_count": 25,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Remove machineRemoves the saved SSH endpoint from herdr's registry. Running sessions are disconnected; panes on that mac",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Remove machineRemoves the saved SSH endpoint from herdr's registry. Running sessions are disconnected; panes on that mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Remove machine",
+        "bounds": {
+          "x": 464,
+          "y": 338.75,
+          "w": 512,
+          "h": 222.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Remove machineRemoves the saved SSH endpoint from herdr's registry. Running sessions are disconnected; panes on that mac",
+        "bounds": {
+          "x": 465,
+          "y": 339.75,
+          "w": 510,
+          "h": 111.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Remove machine",
+        "bounds": {
+          "x": 489,
+          "y": 363.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Removes the saved SSH endpoint from herdr's registry. Running sessions are disconnected; panes on that machine are not k",
+        "bounds": {
+          "x": 489,
+          "y": 399.25,
+          "w": 462,
+          "h": 40
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Remove Workstation (me@host)?",
+        "bounds": {
+          "x": 465,
+          "y": 451.25,
+          "w": 510,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Remove Workstation (me@host)?",
+        "bounds": {
+          "x": 465,
+          "y": 451.25,
+          "w": 510,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Remove Workstation (me@host)?",
+        "bounds": {
+          "x": 465,
+          "y": 451.25,
+          "w": 510,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Remove Workstation (me@host)?",
+        "bounds": {
+          "x": 489,
+          "y": 455.25,
+          "w": 462,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Remove Workstation (me@host)?",
+        "bounds": {
+          "x": 489,
+          "y": 455.25,
+          "w": 462,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Workstation",
+        "bounds": {
+          "x": 544.328125,
+          "y": 456.25,
+          "w": 79.375,
+          "h": 17
+        }
+      },
+      {
+        "role": "div",
+        "label": "CancelRemove",
+        "bounds": {
+          "x": 465,
+          "y": 499.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 805.0625,
+          "y": 516.25,
+          "w": 65.359375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Remove",
+        "bounds": {
+          "x": 878.421875,
+          "y": 516.25,
+          "w": 72.578125,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 347.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 355.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 359.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 359.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.01133333330353101,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.product-dialogs__machine-remove__light.png"
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.badge",
+  "level": "primitive",
+  "case": "variants",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Default",
+        "ok": true
+      },
+      {
+        "want": "Secondary",
+        "ok": true
+      },
+      {
+        "want": "Destructive",
+        "ok": true
+      },
+      {
+        "want": "Outline",
+        "ok": true
+      },
+      {
+        "want": "Error",
+        "ok": true
+      },
+      {
+        "want": "Info",
+        "ok": true
+      },
+      {
+        "want": "Success",
+        "ok": true
+      },
+      {
+        "want": "Warning",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Default\nSecondary\nDestructive\nOutline\nError\nInfo\nSuccess\nWarning",
+    "text_chars": 64,
+    "node_count": 11,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "DefaultSecondaryDestructiveOutlineErrorInfoSuccessWarning",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "DefaultSecondaryDestructiveOutlineErrorInfoSuccessWarning",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "DefaultSecondaryDestructiveOutlineErrorInfoSuccessWarning",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Default",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 49.84375,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Secondary",
+        "bounds": {
+          "x": 89.84375,
+          "y": 24,
+          "w": 69.875,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Destructive",
+        "bounds": {
+          "x": 175.71875,
+          "y": 24,
+          "w": 74.703125,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Outline",
+        "bounds": {
+          "x": 266.421875,
+          "y": 24,
+          "w": 49.53125,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Error",
+        "bounds": {
+          "x": 331.953125,
+          "y": 24,
+          "w": 36.765625,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Info",
+        "bounds": {
+          "x": 384.71875,
+          "y": 24,
+          "w": 30.09375,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Success",
+        "bounds": {
+          "x": 430.8125,
+          "y": 24,
+          "w": 56.390625,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "Warning",
+        "bounds": {
+          "x": 503.203125,
+          "y": 24,
+          "w": 55.75,
+          "h": 18
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.009666666674117247,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "ui.badge__variants__light.png"
+  }
+}

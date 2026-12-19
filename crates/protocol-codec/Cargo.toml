@@ -17,3 +17,11 @@ proptest = { version = "=1.11.0", default-features = false, features = ["std"] }
 # artifact the product ingress guards load (ADR-0025, issue #315).
 [lib]
 crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "protocol-codec-adapter"
+path = "src/protocol_codec_adapter.rs"
+
+[[test]]
+name = "codec"
+path = "tests.rs"

@@ -7,3 +7,4 @@ publish = false
 
 [dependencies]
 gpui = "0.2.2"
+lyon = "1.0"

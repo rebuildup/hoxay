@@ -1,0 +1,120 @@
+{
+  "actions": [
+    {
+      "action": "click",
+      "capture": null,
+      "delivered": true,
+      "matched": 1,
+      "target": {
+        "count": null,
+        "label": "Disabled",
+        "role": "button",
+        "text": null
+      },
+      "then": null,
+      "then_ok": null
+    }
+  ],
+  "adapter": "cpui",
+  "assets": {
+    "icon": 0,
+    "img": 0,
+    "svg": 0
+  },
+  "captures": {
+    "initial": "ui.button__disabled__light.png"
+  },
+  "case": "disabled",
+  "cpui_version": "0.0.0",
+  "expect": {
+    "role": [
+      {
+        "count": null,
+        "label": "Disabled",
+        "matched": 1,
+        "ok": true,
+        "role": "button",
+        "text": null
+      }
+    ],
+    "role_ok": true,
+    "text": [
+      {
+        "ok": true,
+        "want": "Disabled"
+      }
+    ],
+    "text_ok": true
+  },
+  "format": "herdr-t3/story-evidence",
+  "git_sha": "2ccb06e",
+  "inject_fault": "inflate-first-node",
+  "level": "primitive",
+  "observed": {
+    "node_count": 2,
+    "nodes": [
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 53.0,
+          "x": 35.0,
+          "y": 31.5
+        },
+        "label": "Disabled",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 32.0,
+          "w": 75.0,
+          "x": 24.0,
+          "y": 24.0
+        },
+        "label": "Disabled",
+        "role": "button"
+      }
+    ],
+    "text": "Disabled\nDisabled",
+    "text_chars": 17
+  },
+  "perf": {
+    "frame_ms": 2.9315
+  },
+  "story": "ui.button",
+  "theme": "light",
+  "tokens": {
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "background": "#fcfcfc",
+    "border": "#e4e4e7",
+    "card": "#ffffff",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "foreground": "#18181b",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "input": "#d4d4d8",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "radius": "8px",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)"
+  },
+  "verdict": "PASS",
+  "version": 1,
+  "viewport": {
+    "height": 900.0,
+    "scale": 2.0,
+    "width": 1440.0
+  }
+}

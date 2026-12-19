@@ -68,6 +68,14 @@ contextBridge.exposeInMainWorld("herdrT3", {
   ghosttyImage(filePath) {
     return ipcRenderer.invoke("herdr-t3:ghostty-image", filePath);
   },
+  /**
+   * Raw `<config>/keybinds.json` contents, or null when absent (#1279).
+   * Synchronous on purpose: overrides must be configured before the
+   * first keydown, and the file is tiny.
+   */
+  keybinds() {
+    return ipcRenderer.sendSync("herdr-t3:keybinds");
+  },
   /** Launch-at-login state; { supported:false } outside macOS/Windows. */
   loginItem() {
     return ipcRenderer.invoke("herdr-t3:login-item");
@@ -103,7 +111,7 @@ contextBridge.exposeInMainWorld("herdrT3", {
   /**
    * Renderer->main diagnostic report (stall forensics, issue #649).
    * Metadata only — the main process truncates every field before it hits
-   * the log. Used by src/lib/diagProbe.ts for rpc timeouts and
+   * the log. Used by src/lib/client/diagProbe.ts for rpc timeouts and
    * event-loop stalls.
    */
   diag(payload) {

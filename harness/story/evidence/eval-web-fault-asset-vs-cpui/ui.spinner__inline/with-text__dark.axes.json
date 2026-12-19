@@ -1,0 +1,114 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "ui.spinner",
+  "level": "primitive",
+  "case": "inline-with-text",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web-fault-asset/ui.spinner__inline/with-text__dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/ui/spinner/inline-with/text-dark.json",
+  "axes": {
+    "asset": {
+      "status": "FAIL",
+      "detail": {
+        "web": {
+          "icon": 0,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 1,
+          "img": 0,
+          "svg": 0
+        },
+        "diffs": {
+          "icon": {
+            "web": 0,
+            "cpui": 1
+          }
+        }
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "UNVERIFIED",
+      "detail": {
+        "reason": "no pairable semantic nodes",
+        "web_semantic": 0,
+        "cpui_semantic": 1
+      }
+    },
+    "structure": {
+      "status": "FAIL",
+      "detail": {
+        "web_nodes": 0,
+        "cpui_nodes": 1,
+        "only_web": [],
+        "only_cpui": [
+          {
+            "role": "status",
+            "label": "Loading"
+          }
+        ],
+        "only_web_count": 0,
+        "only_cpui_count": 1
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 0.133,
+        "changed_fraction": 0.0007,
+        "size": "2880x1800",
+        "heatmap": "ui.spinner__inline-with-text__dark.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "FAIL",
+      "detail": {
+        "web_checks": 4,
+        "cpui_checks": 4,
+        "mismatches": [
+          {
+            "path": "role[0].ok",
+            "web": false,
+            "cpui": true
+          },
+          {
+            "path": "role_ok",
+            "web": false,
+            "cpui": true
+          }
+        ],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "UNVERIFIED",
+      "detail": {
+        "web": {},
+        "cpui": {
+          "frame_ms": 2.1008329999999997
+        },
+        "reason": "frame_ms not emitted by both legs"
+      }
+    }
+  },
+  "overall": "FAIL"
+}

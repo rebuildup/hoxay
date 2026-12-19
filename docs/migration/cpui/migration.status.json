@@ -1,0 +1,8 @@
+{
+  "status": "active",
+  "artifacts": [
+    "components.md",
+    "icon-map.json",
+    "layer-state.json"
+  ]
+}

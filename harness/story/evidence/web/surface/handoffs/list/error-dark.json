@@ -1,0 +1,425 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "list-error",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "711b41d6",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "list failed: plugin_call failed: timeout",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\n\nRefresh\n\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\n\nRECORDS\nall\n\nlist failed: plugin_call failed: timeout\n\nPROVIDER RESUME CAPABILITY\nLoad",
+    "text_chars": 495,
+    "node_count": 35,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 216
+        }
+      },
+      {
+        "role": "div",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent gener",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1261.390625,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "p",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Recordsalllist failed: plugin_call failed: timeoutProvider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 88
+        }
+      },
+      {
+        "role": "section",
+        "label": "Recordsalllist failed: plugin_call failed: timeout",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Recordsall",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 26
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48,
+          "y": 133,
+          "w": 55.421875,
+          "h": 16
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264,
+          "y": 128,
+          "w": 128,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "all",
+        "bounds": {
+          "x": 1273,
+          "y": 133,
+          "w": 90,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 134,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1372.5,
+          "y": 139.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "p",
+        "label": "list failed: plugin_call failed: timeout",
+        "bounds": {
+          "x": 48,
+          "y": 160,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "section",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 192,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Provider resume capabilityLoad",
+        "bounds": {
+          "x": 48,
+          "y": 192,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48,
+          "y": 196,
+          "w": 180.140625,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.875,
+          "y": 192,
+          "w": 58.125,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1339.875,
+          "y": 197,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 198.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1349.2083740234375,
+          "y": 198.75,
+          "w": 2.9166259765625,
+          "h": 2.9166717529296875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 204,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1341.625,
+          "y": 206.3333282470703,
+          "w": 2.9166259765625,
+          "h": 2.9166717529296875
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.017333333318432172,
+    "method": "forced-reflow-mean-of-300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.handoffs__list-error__dark.png"
+  }
+}

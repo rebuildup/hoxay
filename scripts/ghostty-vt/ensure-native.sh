@@ -5,11 +5,15 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-if [ -f "$repo/native/static/libghostty-vt.a" ]; then
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) static_lib="$repo/native/static/ghostty-vt.lib" ;;
+  *) static_lib="$repo/native/static/libghostty-vt.a" ;;
+esac
+if [ -f "$static_lib" ]; then
   exit 0
 fi
 if ! command -v "${ZIG:-zig}" >/dev/null 2>&1; then
-  echo "error: native libghostty-vt.a missing and zig not found." >&2
+  echo "error: native libghostty-vt missing and zig not found." >&2
   echo "install zig 0.17.1 or set ZIG=/path/to/zig, then rerun." >&2
   exit 1
 fi

@@ -7,7 +7,7 @@
  *   bun harness/ui/run.ts --adapter gpui [--scenario ID]
  *
  * Evidence: harness/ui/evidence/<adapter>/<scenario>.json — committed;
- * the readiness gate (scripts/check-migration-readiness.ts) requires
+ * the readiness gate (scripts/readiness/check-migration.ts) requires
  * PASS evidence for every scenario on every claimed adapter.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -20,9 +20,9 @@ import type { UiAdapter, UiScenario } from "./lib/types.ts";
 
 const ROOT = join(UI_DIR, "..", "..");
 const EVIDENCE_DIR = join(UI_DIR, "evidence");
-// Must match makeAdapter + the ADAPTERS set in scripts/check-ui-scenarios.ts:
+// Must match makeAdapter + the ADAPTERS set in scripts/ui/check-scenarios.ts:
 // an unknown adapter would otherwise skip every scenario and exit 0.
-const KNOWN_ADAPTERS = new Set(["electron", "gpui"]);
+const KNOWN_ADAPTERS = new Set(["electron", "gpui", "cpui"]);
 
 function parseArgs(argv: string[]) {
   const opts = { adapter: "electron", cdpPort: 9223, scenario: undefined as string | undefined, injectFault: undefined as string | undefined };
@@ -38,7 +38,7 @@ function parseArgs(argv: string[]) {
 
 async function makeAdapter(name: string, opts: ReturnType<typeof parseArgs>): Promise<UiAdapter> {
   if (name === "electron") {
-    // UI_ELECTRON_SPAWN_MS (set by scripts/ui-electron.sh at spawn time)
+    // UI_ELECTRON_SPAWN_MS (set by scripts/electron/ui.sh at spawn time)
     // anchors the single spawn->operable deadline; without it the adapter
     // measures from its own connect, which would hide launch latency.
     const spawnedAt = Number(process.env.UI_ELECTRON_SPAWN_MS);
@@ -51,6 +51,12 @@ async function makeAdapter(name: string, opts: ReturnType<typeof parseArgs>): Pr
   if (name === "gpui") {
     const { createGpuiAdapter } = await import("./adapters/gpui.ts");
     return createGpuiAdapter(
+      opts.injectFault !== undefined ? { injectFault: opts.injectFault } : {},
+    );
+  }
+  if (name === "cpui") {
+    const { createCpuiAdapter } = await import("./adapters/cpui.ts");
+    return createCpuiAdapter(
       opts.injectFault !== undefined ? { injectFault: opts.injectFault } : {},
     );
   }

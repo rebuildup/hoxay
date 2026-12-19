@@ -1,0 +1,46 @@
+{
+ "format": "hoxay/tui-parity-terminal-probes",
+ "version": 1,
+ "git_sha": "95ff8a75346c39967927ba915e657a254b25aeab",
+ "recorded_at": "2026-12-01T03:28:37.290Z",
+ "side": "tui",
+ "session": "ht3probe-tui5",
+ "paneId": "w4:p1",
+ "workspaceId": "w4",
+ "observations": [
+  {
+   "probe": "P4",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "server=true clientText=true fg#ff0000=true bg#00ff00=true boldBlue=true",
+   "detail": {
+    "paneId": "w4:p1",
+    "serverSample": "33[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxa\ny-p8-ht3probe-tui5.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;\n255;0mTC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat |\n tee /tmp/hoxay-p8-ht3probe-tui5.txt'\nTC-RED TC-GREEN TC-BOLDBG\n",
+    "styledSample": "[{\"y\":0,\"runs\":[{\"x\":0,\"text\":\" spaces\",\"fg\":\"#565f89\",\"bg\":null,\"flags\":1},{\"x\":7,\"text\":\"                  \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":25,\"text\":\"│\",\"fg\":\"#1a1b26\",\"bg\":null,\"flags\":0},{\"x\":26,\"text\":\"   1    \",\"fg\":\"#1a1b26\",\"bg\":\"#7aa2f7\",\"flags\":0},{\"x\":34,\"text\":\" \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":35,\"text\":\" + \",\"fg\":\"#697196\",\"bg\":null,\"flags\":0},{\"x\":38,\"text\":\"                                                              \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":1,\"runs\":[{\"x\":0,\"text\":\"                         \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":25,\"text\":\"│\",\"fg\":\"#1a1b26\",\"bg\":null,\"flags\":0},{\"x\":26,\"text\":\"sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":2,\"runs\":[{\"x\":0,\"text\":\" \",\"fg\":null,\""
+   }
+  },
+  {
+   "probe": "P3",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "serverEcho=true clientShows=true deliverMs=387",
+   "detail": {
+    "sent": "こんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ\t後",
+    "serverTail": " \\033[48;2;0;255;0mTC-GREEN\n\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxa\ny-p8-ht3probe-tui5.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;\n255;0mTC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat |\n tee /tmp/hoxay-p8-ht3probe-tui5.txt'\nTC-RED TC-GREEN TC-BOLDBG\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\n",
+    "clientSample": "─────────────────────│\n agents           grouped│\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                         │\n                        «│"
+   }
+  },
+  {
+   "probe": "P8",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "bytes=88800 sendMs=0 captureLines=14/1200 captureRange=0..13 scrollbackLines=18 scrollbackRange=0..13 clientAlive=true",
+   "detail": {
+    "payloadBytes": 88800,
+    "sendMs": 0,
+    "capturePath": "/tmp/hoxay-p8-ht3probe-tui5.txt",
+    "serverTail": "xxxxxxxxxxxxxxxxxxxxxxxxxxx\nx\n8-LINE-0012 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LP8-LINE-0012 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxx\nINE-0013 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-0013 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+   }
+  }
+ ]
+}

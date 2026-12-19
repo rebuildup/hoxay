@@ -1,0 +1,95 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "components.agent-status-badge",
+  "level": "component",
+  "case": "statuses",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web/components/agent/status-badge/statuses-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/components/agent/status-badge/statuses-dark.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 7,
+          "svg": 15,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 7,
+          "svg": 15,
+          "img": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "UNVERIFIED",
+      "detail": {
+        "reason": "no pairable semantic nodes",
+        "web_semantic": 0,
+        "cpui_semantic": 0
+      }
+    },
+    "structure": {
+      "status": "UNVERIFIED",
+      "detail": "no semantic nodes observed on either leg"
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 0.266,
+        "changed_fraction": 0.0026,
+        "size": "2880x1800",
+        "heatmap": "components.agent-status-badge__statuses__dark.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 11,
+        "cpui_checks": 11,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "frame_ms": 0.01,
+          "method": "forced-reflow-blockmedian-of-5x300",
+          "raf_median_ms": 16.699999999999932
+        },
+        "cpui": {
+          "frame_ms": 0.035708,
+          "method": "ctx.frame-median-of-7"
+        },
+        "ratio": 3.571,
+        "budgets": {
+          "web_ms": 0.25,
+          "cpui_ms": 2.0
+        }
+      }
+    }
+  },
+  "overall": "UNVERIFIED"
+}

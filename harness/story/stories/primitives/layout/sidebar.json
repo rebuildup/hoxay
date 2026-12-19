@@ -1,0 +1,149 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.sidebar",
+  "title": "UI/Sidebar",
+  "level": "primitive",
+  "component": "src/components/ui/layout/sidebar.tsx#SidebarProvider",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "component": "src/components/ui/layout/sidebar.tsx#SidebarProvider",
+        "children": [
+          {
+            "component": "src/components/ui/layout/sidebar.tsx#Sidebar",
+            "props": {
+              "collapsible": "none"
+            },
+            "children": [
+              {
+                "component": "src/components/ui/layout/sidebar.tsx#SidebarHeader",
+                "children": [
+                  {
+                    "component": "src/components/ui/layout/sidebar.tsx#SidebarInput",
+                    "props": {
+                      "placeholder": "Search"
+                    }
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/layout/sidebar.tsx#SidebarContent",
+                "children": [
+                  {
+                    "component": "src/components/ui/layout/sidebar.tsx#SidebarMenu",
+                    "children": [
+                      {
+                        "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuItem",
+                        "children": [
+                          {
+                            "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuButton",
+                            "props": {
+                              "isActive": true
+                            },
+                            "children": [
+                              {
+                                "text": "Sessions"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuItem",
+                        "children": [
+                          {
+                            "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuButton",
+                            "children": [
+                              {
+                                "text": "Agents"
+                              }
+                            ]
+                          },
+                          {
+                            "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuSub",
+                            "children": [
+                              {
+                                "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuSubItem",
+                                "children": [
+                                  {
+                                    "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuSubButton",
+                                    "children": [
+                                      {
+                                        "text": "Runner"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/layout/sidebar.tsx#SidebarFooter",
+                "props": {
+                  "variant": "separated"
+                },
+                "children": [
+                  {
+                    "component": "src/components/ui/layout/sidebar.tsx#SidebarMenuButton",
+                    "children": [
+                      {
+                        "text": "Settings"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/ui/layout/sidebar.tsx#SidebarInset",
+            "children": [
+              {
+                "text": "Main content area"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "count": 3
+          },
+          {
+            "role": "link",
+            "count": 1
+          }
+        ],
+        "text": [
+          "Sessions",
+          "Agents",
+          "Runner",
+          "Settings",
+          "Main content area"
+        ]
+      },
+      "actions": [
+        {
+          "action": "type",
+          "target": { "role": "textbox", "label": "Search" },
+          "params": { "text": "story-typed" },
+          "then": { "role": [{ "role": "textbox", "count": 1 }] }
+        },
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Sessions" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.sidebar",
+  "level": "primitive",
+  "case": "default",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Sessions",
+        "ok": true
+      },
+      {
+        "want": "Agents",
+        "ok": true
+      },
+      {
+        "want": "Runner",
+        "ok": true
+      },
+      {
+        "want": "Settings",
+        "ok": true
+      },
+      {
+        "want": "Main content area",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      },
+      {
+        "role": "link",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "type",
+      "target": {
+        "role": "textbox",
+        "label": "Search"
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "textbox",
+            "count": 1,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "ui.sidebar__default__light__post-0.png"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Sessions"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Sessions\nAgents\nRunner\nSettings\nMain content area",
+    "text_chars": 49,
+    "node_count": 21,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunnerSettingsMain content area",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunnerSettingsMain content area",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 948
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunnerSettingsMain content area",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunnerSettings",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 256,
+          "h": 185
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 256,
+          "h": 40
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 32,
+          "y": 32,
+          "w": 240,
+          "h": 24
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search",
+        "bounds": {
+          "x": 32,
+          "y": 34,
+          "w": 240,
+          "h": 21
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "SessionsAgentsRunner",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 100
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunner",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 100
+        }
+      },
+      {
+        "role": "div",
+        "label": "SessionsAgentsRunner",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 100
+        }
+      },
+      {
+        "role": "list",
+        "label": "SessionsAgentsRunner",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 100
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Sessions",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sessions",
+        "bounds": {
+          "x": 24,
+          "y": 64,
+          "w": 256,
+          "h": 32
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "AgentsRunner",
+        "bounds": {
+          "x": 24,
+          "y": 100,
+          "w": 256,
+          "h": 64
+        }
+      },
+      {
+        "role": "button",
+        "label": "Agents",
+        "bounds": {
+          "x": 24,
+          "y": 100,
+          "w": 256,
+          "h": 32
+        }
+      },
+      {
+        "role": "list",
+        "label": "Runner",
+        "bounds": {
+          "x": 39,
+          "y": 132,
+          "w": 228,
+          "h": 32
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Runner",
+        "bounds": {
+          "x": 50,
+          "y": 134,
+          "w": 207,
+          "h": 28
+        }
+      },
+      {
+        "role": "link",
+        "label": "Runner",
+        "bounds": {
+          "x": 49,
+          "y": 134,
+          "w": 207,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "Settings",
+        "bounds": {
+          "x": 24,
+          "y": 164,
+          "w": 256,
+          "h": 45
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settings",
+        "bounds": {
+          "x": 32,
+          "y": 169,
+          "w": 240,
+          "h": 32
+        }
+      },
+      {
+        "role": "main",
+        "label": "Main content area",
+        "bounds": {
+          "x": 280,
+          "y": 24,
+          "w": 1136,
+          "h": 900
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00933333333581686,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "ui.sidebar__default__light.png"
+  }
+}

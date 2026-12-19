@@ -1,0 +1,8 @@
+{
+  "status": "active",
+  "artifacts": [
+    "plugins-conformance.json",
+    "plugins-contract.json",
+    "plugins.md"
+  ]
+}

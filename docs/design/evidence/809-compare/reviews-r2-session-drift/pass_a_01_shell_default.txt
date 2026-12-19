@@ -1,0 +1,42 @@
+████████████
+                                               ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                               ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                               ▒▒  ██                  █
+                                                   ██       v19.3.0
+
+                                     Tip: Psst, omp has a natural habitat 🐦 tern
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.0 is available. Run: omp update
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+ You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
+ 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
+
+ State under review: default workspace shell. Both are desktop captures of the hoxay app (dark theme shell: left
+ sidebar, top bar, terminal canvas, optional right panel).
+ Compare them as a user would. Report ONLY concrete user-noticeable discrepancies: missing or misplaced UI chrome,
+ wrong colors, truncated or overlapping text, layout breaks, missing panels, wrong icons or glyphs. Ignore sub-pixel
+ antialiasing, caret blink, and terminal text-content differences.
+ Output format, at most 8 lines, each: SEVERITY(HIGH|MED|LOW): <one-line discrepancy>
+ If there is no user-noticeable discrepancy output exactly: PARITY-OK
+ Be terse. No preamble.
+
+
+ Error: 429 Your organization reached its limit of concurrent requests. The limit scales with your organization's
+   balance, top up at https://app.requesty.ai/settings/billing or contact support@requesty.ai. See
+   https://docs.requesty.ai/features/in-flight-rate-limits
+
+ Error: 429 The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or
+   add more providers/models to your routing policy
+
+ Error: Retry failed after 2 attempts: Retry requires 1800000ms wait, exceeds retry.maxDelayMs (300000ms). Original
+ error: 429 The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add
+ more providers/models to your routing policy
+
+ π-dotfiles-omp-requesty > ◒ google/gemma-4-31b-it > 🌳 hoxay/hoxay-806 > ⑂ 809 *1 ?2 > ⤴ #849 ▶─3%────────────┃──262K─
+╰─

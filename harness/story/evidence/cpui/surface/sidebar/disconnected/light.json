@@ -1,0 +1,255 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.sidebar",
+  "level": "surface",
+  "case": "disconnected",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Bridge disconnected",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "hoxay\nhoxay home\nGo back\nGo forward\nSearch\nSearch workspaces\nNew workspace\nBridge disconnected — retrying…\nmy-app\n1t · 1p\nLocal Mac\nmy-app1t · 1pLocal Mac\nmy-app1t · 1pLocal Mac\nmy-app1t · 1pLocal Mac\nSettings\nWorkspaces",
+    "text_chars": 228,
+    "node_count": 18,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52.0,
+          "y": 16.0,
+          "w": 40.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay home",
+        "bounds": {
+          "x": 52.0,
+          "y": 12.0,
+          "w": 40.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go back",
+        "bounds": {
+          "x": 92.0,
+          "y": 12.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go forward",
+        "bounds": {
+          "x": 120.0,
+          "y": 12.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 40.0,
+          "y": 66.5,
+          "w": 45.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search workspaces",
+        "bounds": {
+          "x": 40.0,
+          "y": 66.0,
+          "w": 172.0,
+          "h": 21.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace",
+        "bounds": {
+          "x": 224.0,
+          "y": 62.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Bridge disconnected — retrying…",
+        "bounds": {
+          "x": 42.5,
+          "y": 109.0,
+          "w": 175.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "my-app",
+        "bounds": {
+          "x": 44.0,
+          "y": 139.0,
+          "w": 198.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 44.0,
+          "y": 159.0,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 83.0,
+          "y": 159.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 133.0,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 133.0,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "list",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8.0,
+          "y": 133.0,
+          "w": 244.0,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settings",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "list",
+        "label": "",
+        "bounds": {
+          "x": 8.0,
+          "y": 860.0,
+          "w": 244.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 260.0,
+          "h": 900.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 7,
+    "svg": 1,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.010625,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.sidebar__disconnected__light.png"
+  }
+}

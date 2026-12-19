@@ -1,0 +1,267 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.tab-strip",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "d37381908e44b39e5de89f209d69b22e8b737f1c",
+  "recorded_at": "2026-12-01T11:49:16.097Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.tab_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 1,
+      "kind": "assert",
+      "name": "state.tab_labels",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 2,
+      "kind": "assert",
+      "name": "state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "activate tab.new",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 4,
+      "kind": "wait",
+      "name": "wait state.tab_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "assert",
+      "name": "state.tab_labels",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "assert",
+      "name": "state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "contextmenu tab.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 8,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "assert",
+      "name": "state.context_menu_items",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 10,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 11,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 12,
+      "kind": "wait",
+      "name": "wait state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 13,
+      "kind": "action",
+      "name": "activate tab.item",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 14,
+      "kind": "wait",
+      "name": "wait state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 15,
+      "kind": "action",
+      "name": "contextmenu tab.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 16,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 17,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 18,
+      "kind": "wait",
+      "name": "wait state.tab_renaming",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 19,
+      "kind": "assert",
+      "name": "state.tab_rename_draft",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 20,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 21,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 22,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 23,
+      "kind": "action",
+      "name": "type tab.rename-input",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 24,
+      "kind": "wait",
+      "name": "wait state.tab_rename_draft",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 25,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 26,
+      "kind": "wait",
+      "name": "wait state.tab_renaming",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 27,
+      "kind": "wait",
+      "name": "wait state.tab_labels",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 28,
+      "kind": "assert",
+      "name": "state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 29,
+      "kind": "action",
+      "name": "contextmenu tab.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 30,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 31,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 32,
+      "kind": "wait",
+      "name": "wait state.tab_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 33,
+      "kind": "assert",
+      "name": "state.tab_labels",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 34,
+      "kind": "assert",
+      "name": "state.tab_active",
+      "ok": true,
+      "duration_ms": 0
+    }
+  ],
+  "error": null,
+  "duration_ms": 1,
+  "ready_ms": null,
+  "harness_ms": 0
+}

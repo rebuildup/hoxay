@@ -22,6 +22,7 @@ describe("RPC_METHODS allow-list (issue #113)", () => {
       "worktree.open",
       "worktree.remove",
       "pane.send_input",
+      "server.reload_config",
     ]) {
       expect(isRpcMethod(method)).toBe(true);
     }
@@ -35,7 +36,6 @@ describe("RPC_METHODS allow-list (issue #113)", () => {
       "agent.send_keys",
       "agent.view.set",
       "popup.close",
-      "server.reload_config",
     ]) {
       expect(isRpcMethod(method)).toBe(false);
     }
@@ -63,6 +63,12 @@ describe("plugin contract frames (ADR-0011)", () => {
     expect(isClientFrame({ ...base, args: ["ok", 1] })).toBe(false);
     expect(isClientFrame({ ...base, timeout_ms: 100 })).toBe(false);
     expect(isClientFrame({ ...base, timeout_ms: 700_000 })).toBe(false);
+  });
+
+  test("plugin_cancel validates a bare request id (issue #1102)", () => {
+    expect(isClientFrame({ type: "plugin_cancel", id: "1" })).toBe(true);
+    expect(isClientFrame({ type: "plugin_cancel", id: 1 })).toBe(false);
+    expect(isClientFrame({ type: "plugin_cancel" })).toBe(false);
   });
 
   test("plugin_call validates bounded stdin (issue #458)", () => {

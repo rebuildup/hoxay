@@ -1,0 +1,733 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.artifacts",
+  "level": "surface",
+  "case": "register-dialog-record",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Register artifact?",
+        "ok": true
+      },
+      {
+        "want": "art-002",
+        "ok": true
+      },
+      {
+        "want": "Done",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.\nRegister…\nRegister…\nGC…\nGC…\nRefresh\nRefresh artifacts\nkind\nall kinds\nall kinds\npane\nPane filter\ncreator\nany creator\nany creator\nREGISTRY\nRegistry\nSEARCH\nSearch\nSearch artifacts\nfrom\nSince\nto\nUntil\nSearch\nSearch\nfromtoSearch\nINTEGRITY VERIFY\nIntegrity verify\nVerify\nVerify\nread-only health report — ok | corrupt | missing per artifact\nRegister artifact?\nRegister artifact?\nRegisters an existing file on this host into the artifact registry. state_copy (default) copies the payload into plugin state; path_ref stores only the resolved path. HTML payloads must open like a document — the plugin validates shape, never renders.\npath\nArtifact source path /tmp/out/report.html\nkind\nimage\nimage\nstorage\ndefault (state_copy)\ndefault (state_copy)\ntitle\nArtifact title\npane\nOwner pane\ncreated by\nplugin default\nplugin default\nrefs (optional — one per line, e.g. conversations:event/evt-1; referenced records refuse delete/gc without force)\nArtifact refs\nregisters /tmp/out/report.html as image\nimage\nart-002\nchart.png · /tmp/charts/chart.png\nDone\nDone\nClose\nRegister artifact?",
+    "text_chars": 1450,
+    "node_count": 65,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1106.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register…",
+        "bounds": {
+          "x": 1184.0,
+          "y": 52.0,
+          "w": 59.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register…",
+        "bounds": {
+          "x": 1162.0,
+          "y": 48.0,
+          "w": 89.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "GC…",
+        "bounds": {
+          "x": 1277.0,
+          "y": 52.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "GC…",
+        "bounds": {
+          "x": 1255.0,
+          "y": 48.0,
+          "w": 58.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh artifacts",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "kind",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 23.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all kinds",
+        "bounds": {
+          "x": 84.0,
+          "y": 101.0,
+          "w": 43.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all kinds",
+        "bounds": {
+          "x": 75.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane",
+        "bounds": {
+          "x": 195.0,
+          "y": 101.0,
+          "w": 26.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Pane filter",
+        "bounds": {
+          "x": 225.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "creator",
+        "bounds": {
+          "x": 345.0,
+          "y": 101.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "any creator",
+        "bounds": {
+          "x": 396.0,
+          "y": 101.0,
+          "w": 60.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "any creator",
+        "bounds": {
+          "x": 387.0,
+          "y": 96.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "REGISTRY",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 55.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Registry",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SEARCH",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Search",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search artifacts",
+        "bounds": {
+          "x": 48.0,
+          "y": 193.0,
+          "w": 825.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "from",
+        "bounds": {
+          "x": 879.0,
+          "y": 198.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Since",
+        "bounds": {
+          "x": 908.0,
+          "y": 193.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "to",
+        "bounds": {
+          "x": 1100.0,
+          "y": 198.0,
+          "w": 11.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Until",
+        "bounds": {
+          "x": 1115.0,
+          "y": 193.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 1335.0,
+          "y": 196.0,
+          "w": 47.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1307.0,
+          "y": 192.0,
+          "w": 85.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "form",
+        "label": "fromtoSearch",
+        "bounds": {
+          "x": 48.0,
+          "y": 192.0,
+          "w": 1344.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "INTEGRITY VERIFY",
+        "bounds": {
+          "x": 48.0,
+          "y": 240.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Integrity verify",
+        "bounds": {
+          "x": 48.0,
+          "y": 240.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Verify",
+        "bounds": {
+          "x": 1350.0,
+          "y": 240.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Verify",
+        "bounds": {
+          "x": 1328.0,
+          "y": 236.0,
+          "w": 64.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register artifact?",
+        "bounds": {
+          "x": 489.0,
+          "y": 163.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Register artifact?",
+        "bounds": {
+          "x": 489.0,
+          "y": 163.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Registers an existing file on this host into the artifact registry. state_copy (default) copies the payload into plugin state; path_ref stores only the resolved path. HTML payloads must open like a document — the plugin validates shape, never renders.",
+        "bounds": {
+          "x": 489.0,
+          "y": 199.25,
+          "w": 462.0,
+          "h": 80.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "path",
+        "bounds": {
+          "x": 489.0,
+          "y": 300.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact source path",
+        "bounds": {
+          "x": 575.0,
+          "y": 295.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "kind",
+        "bounds": {
+          "x": 489.0,
+          "y": 332.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "image",
+        "bounds": {
+          "x": 584.0,
+          "y": 332.25,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "image",
+        "bounds": {
+          "x": 575.0,
+          "y": 327.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "storage",
+        "bounds": {
+          "x": 489.0,
+          "y": 364.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "default (state_copy)",
+        "bounds": {
+          "x": 584.0,
+          "y": 364.25,
+          "w": 106.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "default (state_copy)",
+        "bounds": {
+          "x": 575.0,
+          "y": 359.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "title",
+        "bounds": {
+          "x": 489.0,
+          "y": 396.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact title",
+        "bounds": {
+          "x": 575.0,
+          "y": 391.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane",
+        "bounds": {
+          "x": 489.0,
+          "y": 428.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Owner pane",
+        "bounds": {
+          "x": 575.0,
+          "y": 423.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created by",
+        "bounds": {
+          "x": 489.0,
+          "y": 460.25,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "plugin default",
+        "bounds": {
+          "x": 584.0,
+          "y": 460.25,
+          "w": 72.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "plugin default",
+        "bounds": {
+          "x": 575.0,
+          "y": 455.25,
+          "w": 376.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "refs (optional — one per line, e.g. conversations:event/evt-1; referenced records refuse delete/gc without force)",
+        "bounds": {
+          "x": 489.0,
+          "y": 493.25,
+          "w": 462.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Artifact refs",
+        "bounds": {
+          "x": 489.0,
+          "y": 529.25,
+          "w": 462.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "registers /tmp/out/report.html as image",
+        "bounds": {
+          "x": 489.0,
+          "y": 597.25,
+          "w": 206.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "image",
+        "bounds": {
+          "x": 498.0,
+          "y": 632.25,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-002",
+        "bounds": {
+          "x": 538.0,
+          "y": 632.25,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "chart.png · /tmp/charts/chart.png",
+        "bounds": {
+          "x": 498.0,
+          "y": 652.25,
+          "w": 444.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Done",
+        "bounds": {
+          "x": 906.0,
+          "y": 720.25,
+          "w": 35.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Done",
+        "bounds": {
+          "x": 896.0,
+          "y": 716.25,
+          "w": 55.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465.0,
+          "y": 139.75,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465.0,
+          "y": 139.75,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 465.0,
+          "y": 139.75,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935.0,
+          "y": 147.75,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Register artifact?",
+        "bounds": {
+          "x": 464.0,
+          "y": 138.75,
+          "w": 512.0,
+          "h": 622.5
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 11,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.076959,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.artifacts__register-dialog-record__dark.png"
+  }
+}

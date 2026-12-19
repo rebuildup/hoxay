@@ -1,0 +1,986 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.usage",
+  "level": "surface",
+  "case": "index-unavailable",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Conversations index unavailable",
+        "ok": true
+      },
+      {
+        "want": "unavailable — index build failed Usage, cost and divergence will be empty",
+        "ok": true
+      },
+      {
+        "want": "Quota is unaffected.",
+        "ok": true
+      },
+      {
+        "want": "claude",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Usage unavailable",
+        "ok": true
+      },
+      {
+        "want": "Loading usage",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true,
+    "role": [
+      {
+        "role": "alert",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage, cost and divergence aggregate the conversations index; estimated cost is a list-price estimate, never a bill.\n\nRefresh\nConversations index unavailable\nunavailable — index build failed Usage, cost and divergence will be empty until the index is built (rebuildup.conversations index). Quota is unaffected.\nQuota\nclaude\nok\nFrom\nTo\nUsage\nEstimated cost\n\nList-price estimate from the plugin's pricing table — never a bill.\n\nQuota vs measured divergence\n\nCompares subscription quota reports against measured usage from the conversations index.",
+    "text_chars": 659,
+    "node_count": 88,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 792
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 792
+        }
+      },
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 792
+        }
+      },
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 792
+        }
+      },
+      {
+        "role": "div",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 40
+        }
+      },
+      {
+        "role": "p",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1261.390625,
+          "h": 40
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh usage",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "alert",
+        "label": "Conversations index unavailableunavailable — index build failed Usage, cost and divergence will be empty until the index",
+        "bounds": {
+          "x": 48,
+          "y": 104,
+          "w": 1344,
+          "h": 68
+        }
+      },
+      {
+        "role": "div",
+        "label": "Conversations index unavailableunavailable — index build failed Usage, cost and divergence will be empty until the index",
+        "bounds": {
+          "x": 63,
+          "y": 117,
+          "w": 1314,
+          "h": 42
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 130,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 130,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 64.32133483886719,
+          "y": 131.99073791503906,
+          "w": 13.343963623046875,
+          "h": 12.009323120117188
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 71,
+          "y": 136,
+          "w": 0,
+          "h": 2.6666717529296875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 71,
+          "y": 141.3333282470703,
+          "w": 0.0066680908203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Conversations index unavailableunavailable — index build failed Usage, cost and divergence will be empty until the index",
+        "bounds": {
+          "x": 87,
+          "y": 117,
+          "w": 1290,
+          "h": 42
+        }
+      },
+      {
+        "role": "div",
+        "label": "Conversations index unavailable",
+        "bounds": {
+          "x": 87,
+          "y": 117,
+          "w": 1290,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "unavailable — index build failed Usage, cost and divergence will be empty until the index is built (rebuildup.conversati",
+        "bounds": {
+          "x": 87,
+          "y": 139,
+          "w": 1290,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "QuotaclaudeokFromToUsageEstimated costList-price estimate from the plugin's pricing table — never a bill.Quota vs measur",
+        "bounds": {
+          "x": 48,
+          "y": 188,
+          "w": 1344,
+          "h": 604
+        }
+      },
+      {
+        "role": "section",
+        "label": "Quotaclaudeok",
+        "bounds": {
+          "x": 48,
+          "y": 188,
+          "w": 1344,
+          "h": 78
+        }
+      },
+      {
+        "role": "div",
+        "label": "Quota",
+        "bounds": {
+          "x": 48,
+          "y": 188,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Quota",
+        "bounds": {
+          "x": 48,
+          "y": 188,
+          "w": 40.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota",
+        "bounds": {
+          "x": 48,
+          "y": 188,
+          "w": 40.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudeok",
+        "bounds": {
+          "x": 48,
+          "y": 216,
+          "w": 1344,
+          "h": 50
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudeok",
+        "bounds": {
+          "x": 49,
+          "y": 217,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudeok",
+        "bounds": {
+          "x": 65,
+          "y": 227,
+          "w": 1310,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude",
+        "bounds": {
+          "x": 65,
+          "y": 227,
+          "w": 43.984375,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "ok",
+        "bounds": {
+          "x": 116.984375,
+          "y": 228,
+          "w": 21.96875,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 65,
+          "y": 255,
+          "w": 1310,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "FromTo",
+        "bounds": {
+          "x": 48,
+          "y": 290,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 48,
+          "y": 290,
+          "w": 144,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Provider filter",
+        "bounds": {
+          "x": 49,
+          "y": 291,
+          "w": 142,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "From",
+        "bounds": {
+          "x": 200,
+          "y": 290,
+          "w": 220.796875,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 232.796875,
+          "y": 290,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "From",
+        "bounds": {
+          "x": 233.796875,
+          "y": 291,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "To",
+        "bounds": {
+          "x": 428.796875,
+          "y": 290,
+          "w": 205.53125,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 446.328125,
+          "y": 290,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "To",
+        "bounds": {
+          "x": 447.328125,
+          "y": 291,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "section",
+        "label": "Usage",
+        "bounds": {
+          "x": 48,
+          "y": 342,
+          "w": 1344,
+          "h": 122
+        }
+      },
+      {
+        "role": "div",
+        "label": "Usage",
+        "bounds": {
+          "x": 48,
+          "y": 342,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Usage",
+        "bounds": {
+          "x": 48,
+          "y": 342,
+          "w": 41.953125,
+          "h": 20
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Usage",
+        "bounds": {
+          "x": 48,
+          "y": 342,
+          "w": 41.953125,
+          "h": 20
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 48,
+          "y": 370,
+          "w": 1344,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 383,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 383,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 384,
+          "w": 878.65625,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 409,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 409,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 410,
+          "w": 659,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 435,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 435,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 436,
+          "w": 790.796875,
+          "h": 14
+        }
+      },
+      {
+        "role": "section",
+        "label": "Estimated costList-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48,
+          "y": 488,
+          "w": 1344,
+          "h": 140
+        }
+      },
+      {
+        "role": "div",
+        "label": "Estimated costList-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48,
+          "y": 488,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "div",
+        "label": "Estimated costList-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48,
+          "y": 488,
+          "w": 361.203125,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Estimated cost",
+        "bounds": {
+          "x": 48,
+          "y": 488,
+          "w": 361.203125,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "List-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48,
+          "y": 510,
+          "w": 361.203125,
+          "h": 16
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 48,
+          "y": 534,
+          "w": 1344,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 547,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 547,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 548,
+          "w": 878.65625,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 573,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 573,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 574,
+          "w": 659,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 599,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 599,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 600,
+          "w": 790.796875,
+          "h": 14
+        }
+      },
+      {
+        "role": "section",
+        "label": "Quota vs measured divergenceCompares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48,
+          "y": 652,
+          "w": 1344,
+          "h": 140
+        }
+      },
+      {
+        "role": "div",
+        "label": "Quota vs measured divergenceCompares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48,
+          "y": 652,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "div",
+        "label": "Quota vs measured divergenceCompares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48,
+          "y": 652,
+          "w": 522.640625,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota vs measured divergence",
+        "bounds": {
+          "x": 48,
+          "y": 652,
+          "w": 522.640625,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Compares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48,
+          "y": 674,
+          "w": 522.640625,
+          "h": 16
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 48,
+          "y": 698,
+          "w": 1344,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 711,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 711,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 712,
+          "w": 878.65625,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 737,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 737,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 738,
+          "w": 659,
+          "h": 14
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 763,
+          "w": 1318,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 61,
+          "y": 763,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 87,
+          "y": 764,
+          "w": 790.796875,
+          "h": 14
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.028999999997516474,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.usage__index-unavailable__dark.png"
+  }
+}

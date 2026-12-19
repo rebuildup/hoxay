@@ -5,12 +5,12 @@
   "targets": {
     "workspace.sidebar": {
       "kind": "region",
-      "evidence": ["src/shell/WorkspaceSidebar.tsx", "role=navigation aria-label=Workspaces"]
+      "evidence": ["src/shell/chrome/WorkspaceSidebar.tsx", "role=navigation aria-label=Workspaces"]
     },
     "workspace.item": {
       "kind": "item",
       "selectable": true,
-      "evidence": ["src/shell/WorkspaceSidebar.tsx"]
+      "evidence": ["src/shell/chrome/WorkspaceSidebar.tsx"]
     },
     "workspace.breadcrumb": {
       "kind": "region",
@@ -18,60 +18,101 @@
     },
     "terminal.pane": {
       "kind": "surface",
-      "evidence": ["src/components/PaneTerminal.tsx", "src/lib/ghostty/session.ts"]
+      "evidence": ["src/components/pane/terminal.tsx", "src/lib/ghostty/session.ts"]
     },
     "terminal.surface": {
       "kind": "surface",
-      "evidence": ["src/components/PaneTerminal.tsx"]
+      "evidence": ["src/components/pane/terminal.tsx"]
     },
     "agent.shelf": {
       "kind": "region",
-      "evidence": ["src/shell/WorkspaceSidebar.tsx", "docs/migration/contracts/agent-inbox.md"]
+      "evidence": ["src/shell/chrome/WorkspaceSidebar.tsx", "docs/migration/contracts/agent-inbox.md"]
     },
     "dialog.settings": {
       "kind": "dialog",
-      "evidence": ["src/shell/SettingsModal.tsx"]
+      "evidence": ["src/shell/overlays/SettingsModal.tsx"]
     },
     "dialog.machine": {
       "kind": "dialog",
-      "evidence": ["src/components/MachineDialog.tsx"]
+      "evidence": ["src/components/dialogs/MachineDialog.tsx"]
     },
     "nav.sidebar-toggle": {
       "kind": "control",
-      "evidence": ["src/shell/AppShell.tsx aria-label=Toggle main sidebar"]
+      "evidence": ["src/AppShell.tsx aria-label=Toggle main sidebar"]
     },
     "nav.settings": {
       "kind": "control",
-      "evidence": ["src/shell/SidebarChrome.tsx data-ui-nav=settings"]
+      "evidence": ["src/shell/chrome/sidebarFrame.tsx data-ui-nav=settings"]
     },
     "nav.settings-appearance": {
       "kind": "control",
-      "evidence": ["src/shell/SettingsModal.tsx data-settings-section=appearance"]
+      "evidence": ["src/shell/overlays/SettingsModal.tsx data-settings-section=appearance"]
     },
     "nav.settings-section": {
       "kind": "control",
-      "evidence": ["src/shell/SettingsModal.tsx data-settings-section=<section>", "issue #407 AC-001"]
+      "evidence": ["src/shell/overlays/SettingsModal.tsx data-settings-section=<section>", "issue #407 AC-001"]
     },
     "theme.mode-tiles": {
       "kind": "control",
-      "evidence": ["src/components/ThemeModeTiles.tsx", "src/lib/theme.ts"]
+      "evidence": ["src/components/ThemeModeTiles.tsx", "src/lib/prefs/theme.ts"]
     },
     "nav.goto": {
       "kind": "control",
-      "evidence": ["src/shell/CommandMenu.tsx data-palette-action=goto", "issue #328"]
+      "evidence": ["src/shell/overlays/CommandMenu.tsx data-palette-action=goto", "issue #328"]
     },
     "goto.dialog": {
       "kind": "dialog",
-      "evidence": ["src/shell/GotoDialog.tsx data-goto-dialog", "crates/ui-test-host/src/main.rs"]
+      "evidence": ["src/shell/overlays/GotoDialog.tsx data-goto-dialog", "crates/ui-test-host/main.rs"]
     },
     "goto.input": {
       "kind": "control",
-      "evidence": ["src/shell/GotoDialog.tsx data-goto-input", "crates/ui-test-host/src/main.rs"]
+      "evidence": ["src/shell/overlays/GotoDialog.tsx data-goto-input", "crates/ui-test-host/main.rs"]
     },
     "goto.row": {
       "kind": "item",
       "selectable": true,
-      "evidence": ["src/shell/GotoDialog.tsx data-goto-row", "crates/ui-test-host/src/main.rs"]
+      "evidence": ["src/shell/overlays/GotoDialog.tsx data-goto-row", "crates/ui-test-host/main.rs"]
+    },
+    "panel.surface": {
+      "kind": "control",
+      "evidence": ["src/shell/chrome/WorkspaceHeader.tsx pane-actions menu -> openSurface", "src/shell/panels/rightPanelStore.ts", "crates/ui-test-host/main.rs"]
+    },
+    "panel.tab": {
+      "kind": "item",
+      "selectable": true,
+      "evidence": ["src/shell/panels/RightPanel.tsx data-panel-tab", "src/shell/panels/rightPanelStore.ts activateSurface", "crates/ui-test-host/main.rs"]
+    },
+    "panel.hide": {
+      "kind": "control",
+      "evidence": ["src/shell/panels/RightPanel.tsx aria-label=Hide panel", "crates/ui-test-host/main.rs"]
+    },
+    "contextmenu": {
+      "kind": "menu",
+      "evidence": ["src/components/ui/overlays/context-menu.tsx", "src/shell/chrome/WorkspaceRow.tsx", "src/shell/canvas/workspace.tsx"]
+    },
+    "contextmenu.item": {
+      "kind": "item",
+      "evidence": ["src/components/ui/overlays/context-menu.tsx role=menuitem", "crates/ui-test-host/main.rs"]
+    },
+    "dialog.input": {
+      "kind": "field",
+      "evidence": ["src/components/dialogs/RenameDialog.tsx", "uiObserve dialog_input"]
+    },
+    "tab.item": {
+      "kind": "item",
+      "evidence": ["src/shell/chrome/TabStrip.tsx data-slot=tab-item data-tab-id", "crates/ui-test-host/main.rs"]
+    },
+    "tab.new": {
+      "kind": "control",
+      "evidence": ["src/shell/chrome/TabStrip.tsx HeaderIconButton aria-label=New tab", "crates/ui-test-host/main.rs"]
+    },
+    "tab.close": {
+      "kind": "control",
+      "evidence": ["src/shell/chrome/TabStrip.tsx Button aria-label=Close tab", "crates/ui-test-host/main.rs"]
+    },
+    "tab.rename-input": {
+      "kind": "field",
+      "evidence": ["src/shell/chrome/TabStrip.tsx inline rename input", "uiObserve tab_rename_draft"]
     }
   }
 }

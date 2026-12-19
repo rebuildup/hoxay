@@ -1,0 +1,275 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "machine-add",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Add machine",
+        "ok": true
+      },
+      {
+        "want": "Save an SSH endpoint in herdr's machine registry",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Add machine",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": null,
+        "text": null,
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "type",
+      "target": {
+        "role": "textbox",
+        "label": "Machine label",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "textbox",
+            "label": null,
+            "text": null,
+            "count": 3,
+            "matched": 3,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "components.product-dialogs__machine-add__light__post-0.png"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "Add machine\nAdd machine\nSave an SSH endpoint in herdr's machine registry. herdr machine add may ask for approval in your terminal.\nMachine label\nSSH target\nRemote herdr session\nCancel\nCancel\nAdd machine\nAdd machine\nClose\nAdd machine",
+    "text_chars": 232,
+    "node_count": 12,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Add machine",
+        "bounds": {
+          "x": 489.0,
+          "y": 312.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Add machine",
+        "bounds": {
+          "x": 489.0,
+          "y": 312.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Save an SSH endpoint in herdr's machine registry. herdr machine add may ask for approval in your terminal.",
+        "bounds": {
+          "x": 489.0,
+          "y": 348.25,
+          "w": 462.0,
+          "h": 40.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Machine label",
+        "bounds": {
+          "x": 489.0,
+          "y": 404.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "SSH target",
+        "bounds": {
+          "x": 489.0,
+          "y": 450.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Remote herdr session",
+        "bounds": {
+          "x": 489.0,
+          "y": 496.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cancel",
+        "bounds": {
+          "x": 781.0,
+          "y": 571.25,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 771.0,
+          "y": 567.25,
+          "w": 66.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Add machine",
+        "bounds": {
+          "x": 855.0,
+          "y": 571.25,
+          "w": 86.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Add machine",
+        "bounds": {
+          "x": 845.0,
+          "y": 567.25,
+          "w": 106.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935.0,
+          "y": 296.75,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Add machine",
+        "bounds": {
+          "x": 464.0,
+          "y": 287.75,
+          "w": 512.0,
+          "h": 324.5
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.0115,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "components.product-dialogs__machine-add__light.png"
+  }
+}

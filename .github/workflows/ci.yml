@@ -10,9 +10,67 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # Full history: check-port-ledger.ts drift detection diffs each
+      # entry's recorded source_sha against HEAD (issue #823).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Docs-only diffs (docs/** and *.md, which covers the migration
+      # ledgers) skip the Rust build/test, guard clippy and vite build —
+      # the dominant CI cost (issue #1599). The check job itself always
+      # runs so the status stays valid; every cheap contract check in
+      # ci.sh (typecheck, bun tests, ADR index, ledgers, scope-gate unit
+      # tests) still executes.
+      - name: Classify changed paths
+        id: paths
+        env:
+          # Parameterized so scripts/ci/classify-docs-only.test.ts can
+          # execute this exact run block against fixture repos.
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA_VALUE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          event="$EVENT_NAME"
+          if [ "$event" = "pull_request" ]; then
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
+          elif [ "$event" = "push" ]; then
+            base="$PUSH_BEFORE_SHA"
+            head="$GITHUB_SHA_VALUE"
+          else
+            # workflow_dispatch and any future event: no diff to classify,
+            # always run the full pipeline.
+            base=""
+            head="$GITHUB_SHA_VALUE"
+          fi
+          docs_only=false
+          # A missing/zero `before` (branch creation, force-push edge)
+          # must fail toward the full pipeline, never toward skipping.
+          if [ -n "$base" ] && ! printf '%s' "$base" | grep -qE '^0+$'; then
+            mb="$(git merge-base "$base" "$head" 2>/dev/null || echo "$base")"
+            # Fail closed (issue #1606): only a successful, non-empty diff
+            # whose every path is docs/** or *.md may skip the heavy steps.
+            # A failed diff (bad ref, shallow/partial clone) or an empty
+            # result is indeterminate — it must run the full pipeline,
+            # never be treated as docs-only.
+            if git diff --name-only "$mb" "$head" > "$RUNNER_TEMP/changed.txt" \
+              && [ -s "$RUNNER_TEMP/changed.txt" ] \
+              && ! grep -qvE '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed.txt"; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          if [ "$docs_only" = "true" ]; then
+            echo "docs-only diff; skipping Rust build/test, guard and vite build"
+          else
+            echo "code diff (or unclassifiable event); full pipeline"
+          fi
       - uses: oven-sh/setup-bun@v2
       - uses: goto-bus-stop/setup-zig@v2
+        if: steps.paths.outputs.docs_only != 'true'
         with:
           version: 0.17.1
       # native/ holds a CPU-specific artifact (zig builds for the host CPU),
@@ -20,18 +78,35 @@ jobs:
       # heterogeneous runner pool restores a binary with instructions the
       # current CPU lacks (SIGILL in terminal-core tests, issue #296).
       - name: Fingerprint runner CPU for the native-artifact cache key
+        if: steps.paths.outputs.docs_only != 'true'
         id: cpu
         run: |
           fp="$( { grep -m1 -E 'model name|CPU part|CPU implementer|Hardware' /proc/cpuinfo || true; grep -m1 '^flags' /proc/cpuinfo || true; grep -m1 '^Features' /proc/cpuinfo || true; } | tr -d '\n' | md5sum | cut -d' ' -f1)"
           echo "key=${fp:-unknown}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        if: steps.paths.outputs.docs_only != 'true'
         with:
           path: native
           key: ghostty-vt-${{ runner.os }}-${{ runner.arch }}-${{ steps.cpu.outputs.key }}-${{ hashFiles('scripts/ghostty-vt/build-native.sh') }}
       - run: bun install --frozen-lockfile
       # GPUI crates (terminal-view, ui-kit, ui-test-host, herdr-ui) link
       # X11/Wayland/EGL on Linux; ubuntu-latest lacks the -dev packages.
+      # Installed before the guard check: its delegated `cargo clippy`
+      # external check compiles the workspace and needs these libs.
       - name: Install Linux GUI deps for GPUI crates
+        if: steps.paths.outputs.docs_only != 'true'
         run: sudo apt-get update && sudo apt-get install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig-dev libwayland-dev libegl-dev libgl-dev libvulkan-dev libasound2-dev
+      # Guard rules contract over every tracked file on the merge
+      # candidate (issue #1146) — the local pre-commit hook alone let
+      # #906-era violations reach release-0-9-0.
+      - uses: actions/cache@v4
+        with:
+          path: .guard-cache
+          key: guard-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/guard/check.sh') }}
+      - run: ./scripts/guard/check.sh
+        if: steps.paths.outputs.docs_only != 'true'
       - run: ./scripts/ci.sh
+        env:
+          CI_SKIP_RUST: ${{ steps.paths.outputs.docs_only == 'true' && '1' || '' }}
       - run: bun run build
+        if: steps.paths.outputs.docs_only != 'true'

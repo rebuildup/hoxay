@@ -1,0 +1,27 @@
+{
+  "format": "herdr-t3/ui-scenario",
+  "version": 1,
+  "id": "shell.settings-section-nav",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "single-workspace",
+  "os": ["macos", "windows-11"],
+  "note": "Settings section navigation (issue #810 first increment). Both adapters expose the same six SettingsModal sections; the host mirrors the Electron default landing section (general) and reports dialog.section from its own settings_section state. Semantic coverage is navigation only — row content is out of scope for v1 vocabulary.",
+  "steps": [
+    { "assert": "state.settings_open", "equals": false },
+    { "action": "activate", "target": "nav.settings" },
+    { "wait": { "until": "state.settings_open", "equals": true, "timeout_ms": 8000 } },
+    { "assert": "dialog.section", "equals": "general" },
+    { "action": "activate", "target": "nav.settings-section", "params": { "section": "appearance" } },
+    { "wait": { "until": "dialog.section", "equals": "appearance", "timeout_ms": 5000 } },
+    { "assert": "dialog.section", "equals": "appearance" },
+    { "action": "activate", "target": "nav.settings-section", "params": { "section": "terminal" } },
+    { "wait": { "until": "dialog.section", "equals": "terminal", "timeout_ms": 5000 } },
+    { "assert": "dialog.section", "equals": "terminal" },
+    { "action": "activate", "target": "nav.settings-section", "params": { "section": "diagnostics" } },
+    { "wait": { "until": "dialog.section", "equals": "diagnostics", "timeout_ms": 5000 } },
+    { "action": "activate", "target": "nav.settings-section", "params": { "section": "about" } },
+    { "wait": { "until": "dialog.section", "equals": "about", "timeout_ms": 5000 } },
+    { "assert": "state.settings_open", "equals": true }
+  ]
+}

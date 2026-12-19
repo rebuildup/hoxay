@@ -1,0 +1,679 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.artifacts",
+  "level": "surface",
+  "case": "verify-report",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "INTEGRITY VERIFY",
+        "ok": true
+      },
+      {
+        "want": "3 checked",
+        "ok": true
+      },
+      {
+        "want": "1 ok",
+        "ok": true
+      },
+      {
+        "want": "1 corrupt",
+        "ok": true
+      },
+      {
+        "want": "1 missing",
+        "ok": true
+      },
+      {
+        "want": "art-001",
+        "ok": true
+      },
+      {
+        "want": "art-003",
+        "ok": true
+      },
+      {
+        "want": "art-009",
+        "ok": true
+      },
+      {
+        "want": "sha256 mismatch",
+        "ok": true
+      },
+      {
+        "want": "failed checks: sha256_match",
+        "ok": true
+      },
+      {
+        "want": "payload missing",
+        "ok": true
+      },
+      {
+        "want": "1 orphan payload dir",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.\nRegister…\nRegister…\nGC…\nGC…\nRefresh\nRefresh artifacts\nkind\nall kinds\nall kinds\npane\nPane filter\ncreator\nany creator\nany creator\nREGISTRY\nRegistry\nSEARCH\nSearch\nSearch artifacts\nfrom\nSince\nto\nUntil\nSearch\nSearch\nfromtoSearch\nINTEGRITY VERIFY\nIntegrity verify\nVerify\nVerify\nread-only health report — ok | corrupt | missing per artifact\n3 checked — \n1 ok\n, \n1 corrupt\n, \n1 missing\nok\nart-001\nhtml\nQ3 report\ncorrupt\nart-003\npdf\nissues: sha256 mismatch\nfailed checks: sha256_match\nMissing payload\nmissing\nart-009\nissues: payload missing\nfailed checks: payload_exists\n1 orphan payload dir (no index record): \norphan-1",
+    "text_chars": 992,
+    "node_count": 56,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1106.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Register…",
+        "bounds": {
+          "x": 1184.0,
+          "y": 52.0,
+          "w": 59.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register…",
+        "bounds": {
+          "x": 1162.0,
+          "y": 48.0,
+          "w": 89.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "GC…",
+        "bounds": {
+          "x": 1277.0,
+          "y": 52.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "GC…",
+        "bounds": {
+          "x": 1255.0,
+          "y": 48.0,
+          "w": 58.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh artifacts",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "kind",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 23.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all kinds",
+        "bounds": {
+          "x": 84.0,
+          "y": 101.0,
+          "w": 43.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all kinds",
+        "bounds": {
+          "x": 75.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pane",
+        "bounds": {
+          "x": 195.0,
+          "y": 101.0,
+          "w": 26.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Pane filter",
+        "bounds": {
+          "x": 225.0,
+          "y": 96.0,
+          "w": 112.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "creator",
+        "bounds": {
+          "x": 345.0,
+          "y": 101.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "any creator",
+        "bounds": {
+          "x": 396.0,
+          "y": 101.0,
+          "w": 60.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "any creator",
+        "bounds": {
+          "x": 387.0,
+          "y": 96.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "REGISTRY",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 55.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Registry",
+        "bounds": {
+          "x": 48.0,
+          "y": 138.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SEARCH",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Search",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search artifacts",
+        "bounds": {
+          "x": 48.0,
+          "y": 193.0,
+          "w": 825.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "from",
+        "bounds": {
+          "x": 879.0,
+          "y": 198.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Since",
+        "bounds": {
+          "x": 908.0,
+          "y": 193.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "to",
+        "bounds": {
+          "x": 1100.0,
+          "y": 198.0,
+          "w": 11.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Until",
+        "bounds": {
+          "x": 1115.0,
+          "y": 193.0,
+          "w": 186.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 1335.0,
+          "y": 196.0,
+          "w": 47.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1307.0,
+          "y": 192.0,
+          "w": 85.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "form",
+        "label": "fromtoSearch",
+        "bounds": {
+          "x": 48.0,
+          "y": 192.0,
+          "w": 1344.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "INTEGRITY VERIFY",
+        "bounds": {
+          "x": 48.0,
+          "y": 240.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Integrity verify",
+        "bounds": {
+          "x": 48.0,
+          "y": 240.0,
+          "w": 101.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Verify",
+        "bounds": {
+          "x": 1350.0,
+          "y": 240.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Verify",
+        "bounds": {
+          "x": 1328.0,
+          "y": 236.0,
+          "w": 64.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "read-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 checked — ",
+        "bounds": {
+          "x": 48.0,
+          "y": 288.0,
+          "w": 71.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 ok",
+        "bounds": {
+          "x": 127.0,
+          "y": 288.0,
+          "w": 22.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": ", ",
+        "bounds": {
+          "x": 157.0,
+          "y": 288.0,
+          "w": 7.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 corrupt",
+        "bounds": {
+          "x": 172.0,
+          "y": 288.0,
+          "w": 49.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": ", ",
+        "bounds": {
+          "x": 229.0,
+          "y": 288.0,
+          "w": 7.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 missing",
+        "bounds": {
+          "x": 244.0,
+          "y": 288.0,
+          "w": 50.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ok",
+        "bounds": {
+          "x": 61.0,
+          "y": 318.0,
+          "w": 12.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-001",
+        "bounds": {
+          "x": 85.0,
+          "y": 315.0,
+          "w": 1266.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "html",
+        "bounds": {
+          "x": 1359.0,
+          "y": 315.0,
+          "w": 24.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Q3 report",
+        "bounds": {
+          "x": 57.0,
+          "y": 333.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "corrupt",
+        "bounds": {
+          "x": 61.0,
+          "y": 370.0,
+          "w": 37.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-003",
+        "bounds": {
+          "x": 110.0,
+          "y": 367.0,
+          "w": 1247.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pdf",
+        "bounds": {
+          "x": 1365.0,
+          "y": 367.0,
+          "w": 18.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "issues: sha256 mismatch",
+        "bounds": {
+          "x": 57.0,
+          "y": 385.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "failed checks: sha256_match",
+        "bounds": {
+          "x": 57.0,
+          "y": 403.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Missing payload",
+        "bounds": {
+          "x": 57.0,
+          "y": 421.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "missing",
+        "bounds": {
+          "x": 61.0,
+          "y": 458.0,
+          "w": 38.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "art-009",
+        "bounds": {
+          "x": 111.0,
+          "y": 455.0,
+          "w": 1272.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "issues: payload missing",
+        "bounds": {
+          "x": 57.0,
+          "y": 473.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "failed checks: payload_exists",
+        "bounds": {
+          "x": 57.0,
+          "y": 491.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 orphan payload dir (no index record): ",
+        "bounds": {
+          "x": 48.0,
+          "y": 518.0,
+          "w": 207.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "orphan-1",
+        "bounds": {
+          "x": 259.0,
+          "y": 518.0,
+          "w": 1133.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 7,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.057541999999999996,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.artifacts__verify-report__dark.png"
+  }
+}

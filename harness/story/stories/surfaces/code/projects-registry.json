@@ -1,0 +1,360 @@
+{
+ "format": "herdr-t3/story-manifest",
+ "version": 1,
+ "id": "surfaces.projects-registry",
+ "title": "Surfaces/ProjectsSurface",
+ "level": "surface",
+ "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+ "cases": [
+  {
+   "id": "probing",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook"
+    }
+   },
+   "expect": {
+    "text": [
+     "Project registry on macbook",
+     "Projects",
+     "Show archived",
+     "Discover"
+    ]
+   }
+  },
+  {
+   "id": "capability-unavailable",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": null
+    }
+   },
+   "expect": {
+    "text": [
+     "Projects plugin unavailable",
+     "Install or enable rebuildup.projects on this host and reopen.",
+     "Not supported by this plugin version"
+    ]
+   }
+  },
+  {
+   "id": "unsupported",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": [],
+      "mutationCommands": [],
+      "readOnly": false
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Not supported by this plugin version",
+     "Projects",
+     "Discover"
+    ]
+   }
+  },
+  {
+   "id": "list-loading",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": ["list", "show", "repos", "settings", "discover"],
+      "mutationCommands": ["update", "pin", "unpin", "archive", "unarchive", "repos add", "repos remove", "settings set", "settings unset", "register"],
+      "readOnly": false
+     },
+     "listLoading": true
+    }
+   },
+   "expect": {
+    "text": [
+     "Git repositories found in session panes that are not yet registered.",
+     "Register project",
+     "Repo path",
+     "Register"
+    ]
+   }
+  },
+  {
+   "id": "list-error",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": ["list", "show", "repos", "settings", "discover"],
+      "mutationCommands": ["update", "pin", "unpin", "archive", "unarchive", "repos add", "repos remove", "settings set", "settings unset", "register"],
+      "readOnly": false
+     },
+     "listError": "plugin call timed out after 10s"
+    }
+   },
+   "expect": {
+    "text": [
+     "List failed",
+     "plugin call timed out after 10s"
+    ]
+   }
+  },
+  {
+   "id": "list-empty",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": ["list", "show", "repos", "settings", "discover"],
+      "mutationCommands": ["update", "pin", "unpin", "archive", "unarchive", "repos add", "repos remove", "settings set", "settings unset", "register"],
+      "readOnly": false
+     },
+     "list": { "projects": [], "generated_at": null }
+    }
+   },
+   "expect": {
+    "text": [
+     "No projects registered",
+     "Discover repos from session panes or register a repo path below."
+    ]
+   }
+  },
+  {
+   "id": "ready",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": ["list", "show", "repos", "settings", "discover"],
+      "mutationCommands": ["update", "pin", "unpin", "archive", "unarchive", "repos add", "repos remove", "settings set", "settings unset", "register"],
+      "readOnly": false
+     },
+     "list": {
+      "projects": [
+       {
+        "id": "web-app",
+        "title": "Web App",
+        "repos": [
+         { "root": "/Users/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
+         { "root": "/Users/me/web-app-docs", "remote": null, "added_at": null }
+        ],
+        "pinned": true,
+        "archived": false,
+        "created_at": null,
+        "updated_at": null
+       },
+       {
+        "id": "api",
+        "title": "API",
+        "repos": [],
+        "pinned": false,
+        "archived": true,
+        "created_at": null,
+        "updated_at": null
+       }
+      ],
+      "generated_at": null
+     },
+     "selectedId": "web-app",
+     "detail": {
+      "project": {
+       "id": "web-app",
+       "title": "Web App",
+       "repos": [
+        { "root": "/Users/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
+        { "root": "/Users/me/web-app-docs", "remote": null, "added_at": null }
+       ],
+       "pinned": true,
+       "archived": false,
+       "created_at": null,
+       "updated_at": null
+      },
+      "repos": {
+       "project_id": "web-app",
+       "repos": [
+        {
+         "root": "/Users/me/web-app",
+         "remote": "github.com/acme/web-app",
+         "added_at": null,
+         "branch": "main",
+         "dirty": true,
+         "has_submodules": true
+        },
+        {
+         "root": "/Users/me/web-app-docs",
+         "remote": null,
+         "added_at": null,
+         "branch": null,
+         "dirty": null,
+         "has_submodules": null
+        }
+       ],
+       "skipped": [
+        { "root": "/Users/me/web-app-old", "reason": "not a git repository" }
+       ],
+       "generated_at": null
+      },
+      "settings": {
+       "op": "get",
+       "project": "web-app",
+       "key": null,
+       "value": null,
+       "settings": {
+        "display.title": "Web App",
+        "editor.fontSize": "14"
+       },
+       "generated_at": null
+      },
+      "titleDraft": "Web App",
+      "repoPaths": "/Users/me/web-app\n/Users/me/other",
+      "settingKey": "editor.fontSize",
+      "settingValue": "14",
+      "busy": false
+     },
+     "discover": {
+      "result": {
+       "repos": [
+        {
+         "cwd": "/Users/me/api",
+         "root": "/Users/me/api",
+         "remote": "github.com/acme/api",
+         "registered_project_id": "api"
+        },
+        {
+         "cwd": "/Users/me/side",
+         "root": "/Users/me/side",
+         "remote": null,
+         "registered_project_id": null
+        }
+       ],
+       "skipped": [
+        { "cwd": "/Users/me/tmp", "reason": "no git repository" }
+       ],
+       "generated_at": null
+      }
+     },
+     "register": {
+      "path": "/Users/me/new-repo",
+      "title": "New Repo",
+      "id": "new-repo"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Web App",
+     "web-app",
+     "Pinned",
+     "2 repos",
+     "API",
+     "Archived",
+     "0 repos",
+     "Rename",
+     "Repos",
+     "Settings",
+     "Add repos",
+     "Remove repos",
+     "Repo paths (one per line)",
+     "display.title",
+     "editor.fontSize",
+     "Unset",
+     "/Users/me/web-app-old — skipped (not a git repository)",
+     "Git repositories found in session panes",
+     "github.com/acme/api · cwd /Users/me/api",
+     "no remote · cwd /Users/me/side",
+     "/Users/me/tmp — skipped (no git repository)",
+     "Register project",
+     "Repo path"
+    ]
+   },
+   "actions": [
+    {
+     "action": "click",
+     "target": {
+      "role": "button",
+      "label": "Refresh projects"
+     },
+     "then": {
+      "role": [
+       {
+        "role": "button",
+        "label": "Refresh projects"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "detail-errors",
+   "root": {
+    "component": "src/components/plugins/code/ProjectsSurface.tsx#ProjectsSurfaceFixture",
+    "props": {
+     "machine": "macbook",
+     "cap": {
+      "contractOk": true,
+      "contract": "herdr-plugins.projects/v1",
+      "commands": ["list", "show", "repos", "settings", "discover"],
+      "mutationCommands": ["update"],
+      "readOnly": false
+     },
+     "list": {
+      "projects": [
+       {
+        "id": "web-app",
+        "title": "Web App",
+        "repos": [],
+        "pinned": false,
+        "archived": false,
+        "created_at": null,
+        "updated_at": null
+       }
+      ],
+      "generated_at": null
+     },
+     "selectedId": "web-app",
+     "detail": {
+      "project": {
+       "id": "web-app",
+       "title": "Web App",
+       "repos": [],
+       "pinned": false,
+       "archived": false,
+       "created_at": null,
+       "updated_at": null
+      },
+      "reposError": "repos plugin error",
+      "settingsError": "settings plugin error"
+     }
+    }
+   },
+   "expect": {
+    "text": [
+     "Repos unavailable",
+     "repos plugin error",
+     "Settings unavailable",
+     "settings plugin error",
+     "Rename"
+    ]
+   }
+  }
+ ]
+}

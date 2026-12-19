@@ -1,0 +1,37 @@
+{
+  "thresholds": {
+    "mean_abs_diff_equiv": 8.0,
+    "pixel_hi": 32,
+    "pixel_frac_ok": 0.02
+  },
+  "pairs": [
+    {
+      "pair": "01-fixture-initial.png",
+      "size": [
+        2880,
+        1800
+      ],
+      "mean_abs_diff": 13.364,
+      "changed_pixel_frac": 0.0825,
+      "verdict": "review",
+      "artifacts": {
+        "diff": "01-fixture-initial.png.diff.png",
+        "side": "01-fixture-initial.png.side.png"
+      }
+    },
+    {
+      "pair": "02-fixture-settled.png",
+      "size": [
+        2880,
+        1800
+      ],
+      "mean_abs_diff": 13.837,
+      "changed_pixel_frac": 0.0852,
+      "verdict": "review",
+      "artifacts": {
+        "diff": "02-fixture-settled.png.diff.png",
+        "side": "02-fixture-settled.png.side.png"
+      }
+    }
+  ]
+}

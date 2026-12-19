@@ -1,6 +1,6 @@
 //! herdr RPC client for the GPUI host (issue #329).
 //!
-//! Port of `server/herdr.ts` semantics onto the `io` transport layer:
+//! Port of `server/herdr/client.ts` semantics onto the `io` transport layer:
 //!
 //! - Wire protocol: newline-delimited JSON over a unix socket (Windows:
 //!   named pipe behind the `herdr.sock` marker file). One request per
@@ -15,13 +15,16 @@
 //!   16 MiB otherwise.
 
 pub mod attach;
+#[path = "client/session.rs"]
 pub mod client_session;
 
 pub use client_session::{base64_decode, base64_encode};
+#[path = "client/link.rs"]
 pub mod client_link;
 pub mod egress;
 pub mod io;
 pub mod lifecycle;
+pub use lifecycle::live_guard;
 pub mod machines;
 pub mod mem;
 pub mod plugins;
@@ -83,29 +86,57 @@ impl std::fmt::Display for HerdrError {
 }
 impl std::error::Error for HerdrError {}
 
-/// herdr's default socket: `$HERDR_SOCKET`, else `~/.config/herdr/herdr.sock`
-/// on Unix, `%APPDATA%\herdr\herdr.sock` on Windows.
-pub fn herdr_socket_path() -> String {
-    herdr_socket_path_from(&|k| std::env::var(k).ok())
+/// Issue #1047 diagnostic trace — `HOXAY_BRIDGE_TRACE=1` enables
+/// `eprintln!` breadcrumbs through the attach-open path so a Windows
+/// stall dump can be correlated with transport milestones. Temporary
+/// instrumentation; remove with the fix.
+pub fn trace_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("HOXAY_BRIDGE_TRACE").is_ok())
 }
 
-/// Path resolution with an injectable env lookup (tests).
+/// Resolves the local herdr endpoint, including explicit socket and session overrides.
+pub fn herdr_socket_path() -> String {
+    herdr_socket_path_from(&|key| std::env::var(key).ok())
+}
+
+/// Path resolution with an injectable environment lookup.
 pub fn herdr_socket_path_from(get: &dyn Fn(&str) -> Option<String>) -> String {
-    if let Some(p) = get("HERDR_SOCKET") {
-        return p;
+    if let Some(path) = get("HERDR_SOCKET").or_else(|| get("HERDR_SOCKET_PATH")) {
+        return path;
     }
+    let config_dir = herdr_config_dir_from(get);
+    let session = get("HERDR_SESSION");
+    let session_dir = match session.as_deref().filter(|name| named_session(name)) {
+        Some(name) => config_dir.join("sessions").join(name),
+        None => config_dir,
+    };
+    session_dir.join("herdr.sock").to_string_lossy().into_owned()
+}
+
+fn herdr_config_dir_from(get: &dyn Fn(&str) -> Option<String>) -> std::path::PathBuf {
+    use std::path::PathBuf;
+
+    let root = get("XDG_CONFIG_HOME").map(PathBuf::from);
     #[cfg(windows)]
-    {
-        let appdata = get("APPDATA").unwrap_or_default();
-        format!("{appdata}\\herdr\\herdr.sock")
-    }
+    let root = root
+        .or_else(|| get("APPDATA").map(PathBuf::from))
+        .or_else(|| {
+            get("USERPROFILE").map(|profile| PathBuf::from(profile).join("AppData").join("Roaming"))
+        })
+        .or_else(|| get("HOME").map(|home| PathBuf::from(home).join(".config")));
     #[cfg(not(windows))]
-    {
-        let home = get("HOME")
-            .or_else(|| get("USERPROFILE"))
-            .unwrap_or_else(|| ".".to_string());
-        format!("{home}/.config/herdr/herdr.sock")
-    }
+    let root = root.or_else(|| get("HOME").map(|home| PathBuf::from(home).join(".config")));
+    root.unwrap_or_else(std::env::temp_dir).join("herdr")
+}
+
+fn named_session(name: &str) -> bool {
+    // Match herdr's named session rules. Its reserved "default" uses the root.
+    !matches!(name, "" | "." | ".." | "default")
+        && name.len() <= 64
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
 }
 
 /// On Windows `herdr.sock` is a marker file (`pid:start`) and the server
@@ -154,10 +185,7 @@ impl LineReader {
             return lines;
         }
         self.pending.extend_from_slice(chunk);
-        loop {
-            let Some(nl) = self.pending.iter().position(|b| *b == b'\n') else {
-                break;
-            };
+        while let Some(nl) = self.pending.iter().position(|b| *b == b'\n') {
             if nl > self.max_bytes {
                 self.overflowed = true;
                 return lines;
@@ -292,7 +320,9 @@ pub fn rpc(
         match conn.events.recv_timeout(remaining) {
             Ok(ConnEvent::Data(chunk)) => {
                 buf.extend_from_slice(&chunk);
-                for line in reader.feed(&chunk) {
+                // Every match arm returns, so at most the first line is
+                // consumed — one connection carries one request/answer.
+                if let Some(line) = reader.feed(&chunk).into_iter().next() {
                     let parsed: Result<Value, _> = serde_json::from_slice(&line);
                     let frame = match parsed {
                         Ok(v) => v,

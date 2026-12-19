@@ -1,0 +1,242 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "ui.spinner",
+  "level": "primitive",
+  "case": "sizes-by-tone",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "2ccb06e",
+  "inject_fault": "drop-first-asset",
+  "verdict": "FAIL",
+  "expect": {
+    "role": [
+      {
+        "role": "status",
+        "count": 8,
+        "matched": 7,
+        "ok": false
+      }
+    ],
+    "role_ok": false
+  },
+  "actions": [],
+  "observed": {
+    "text": "",
+    "text_chars": 0,
+    "node_count": 17,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 64
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 82,
+          "h": 20
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 22.698715209960938,
+          "y": 28.698715209960938,
+          "w": 16.602569580078125,
+          "h": 16.602569580078125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 24.774288177490234,
+          "y": 30.77398109436035,
+          "w": 12.45193099975586,
+          "h": 12.451929092407227
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 52.5128173828125,
+          "y": 26.5128173828125,
+          "w": 18.974365234375,
+          "h": 18.974365234375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 54.88490295410156,
+          "y": 28.884550094604492,
+          "w": 14.23077392578125,
+          "h": 14.230775833129883
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 84.14102172851562,
+          "y": 22.141019821166992,
+          "w": 23.71795654296875,
+          "h": 23.717958450317383
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 87.10612487792969,
+          "y": 25.105688095092773,
+          "w": 17.788467407226562,
+          "h": 17.788469314575195
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 68,
+          "w": 110,
+          "h": 20
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 22.884613037109375,
+          "y": 74.88461303710938,
+          "w": 14.23077392578125,
+          "h": 14.23077392578125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 24.66367530822754,
+          "y": 76.66341400146484,
+          "w": 10.67308235168457,
+          "h": 10.673080444335938
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 50.69871520996094,
+          "y": 72.69871520996094,
+          "w": 16.602569580078125,
+          "h": 16.602569580078125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 52.774288177490234,
+          "y": 74.77397918701172,
+          "w": 12.451923370361328,
+          "h": 12.451927185058594
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 80.5128173828125,
+          "y": 70.5128173828125,
+          "w": 18.974365234375,
+          "h": 18.974365234375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 82.88490295410156,
+          "y": 72.88455200195312,
+          "w": 14.23077392578125,
+          "h": 14.23077392578125
+        }
+      },
+      {
+        "role": "status",
+        "label": "Loading",
+        "bounds": {
+          "x": 112.14102172851562,
+          "y": 66.14102172851562,
+          "w": 23.71795654296875,
+          "h": 23.71795654296875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 115.10612487792969,
+          "y": 69.1056900024414,
+          "w": 17.788467407226562,
+          "h": 17.788467407226562
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 7,
+    "svg": 0,
+    "img": 0
+  },
+  "captures": {
+    "initial": "ui.spinner__sizes-by-tone__light.png"
+  }
+}

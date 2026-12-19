@@ -1,0 +1,235 @@
+{
+ "format": "hoxay/tui-parity-terminal-probes",
+ "version": 1,
+ "git_sha": "5b8305ce7d735ac0abd2a4e308e9fde52953e267",
+ "recorded_at": "2026-12-01T05:49:21.454Z",
+ "side": "native",
+ "session": "f14nat2",
+ "paneId": "w5:p1",
+ "workspaceId": "w5",
+ "observations": [
+  {
+   "probe": "P4",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "server=true clientText=true fg#ff0000=true bg#00ff00=true boldBlue=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "serverSample": "EEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\n\"; exec cat | tee /tmp/hoxay-p8-f14nat2.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mTC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-B\nOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-f14nat2.txt'\nTC-RED TC-GREEN TC-BOLDBG\n",
+    "styledSample": "[{\"y\":0,\"runs\":[{\"x\":0,\"text\":\"sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;2;0;0;255mTC-B\",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":1,\"runs\":[{\"x\":0,\"text\":\"\\\"; exec cat | tee /tmp/hoxay-p8-f14nat2.txt'                                                             \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":2,\"runs\":[{\"x\":0,\"text\":\"rebui@mac ~ % sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;\",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":3,\"runs\":[{\"x\":0,\"text\":\"OLDBG\\\\033[0m\\\\n\\\"; exec cat | tee /tmp/hoxay-p8-f14nat2.txt'                                               \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":4,\"runs\":[{\"x\":0,\"text\":\"TC-RED\",\"fg\":\"#ff0000\",\"bg\":null,\"flags\":0},{\"x\":6,\"text\":\" \",\"fg\":null,\""
+   }
+  },
+  {
+   "probe": "P3",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "serverEcho=true clientShows=true deliverMs=33",
+   "detail": {
+    "sent": "こんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ\t後",
+    "serverTail": "C-RED\\033[0m \\033[48;2;0;255;0mTC-GREEN\\033[0m\n \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-f14nat2.t\nxt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mT\nC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxa\ny-p8-f14nat2.txt'\nTC-RED TC-GREEN TC-BOLDBG\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\n",
+    "clientSample": "                                                                                  \n                                                                                                         \n                                                                                                         \n                                                                                                         "
+   }
+  },
+  {
+   "probe": "P8",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "bytes=88800 sendMs=39 captureLines=1200/1200 captureRange=0..1199 scrollbackLines=994 scrollbackRange=214..1199 clientAlive=true",
+   "detail": {
+    "payloadBytes": 88800,
+    "sendMs": 39,
+    "capturePath": "/tmp/hoxay-p8-f14nat2.txt",
+    "serverTail": "xxx\nP8-LINE-1196 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1197 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1198 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1199 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+   }
+  },
+  {
+   "probe": "P1",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "nvimUp=true clientShows=true paneB=w5:p2",
+   "detail": {
+    "paneId": "w5:p1",
+    "paneB": "w5:p2",
+    "serverSample": "     1   ↲\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n N  /private/tmp/hoxay-p1-f14nat2.txt                         󰦪 text  0|1│ 1|0\n",
+    "clientSample": "                                                                                  \n                                                                                                         \n                                                                                                         \n                                                                                                         ",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":5901,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f14nat2.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/hoxa"
+   }
+  },
+  {
+   "probe": "P2",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "insertShown=true escapeToNormal=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":5901,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f14nat2.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/hoxa"
+   }
+  },
+  {
+   "probe": "P7",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "resizeDir=right nvimAliveAfter=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "paneB": "w5:p2",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":5901,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-f14nat2.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/hoxa"
+   }
+  },
+  {
+   "probe": "P5",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "flickerSamples=14 degraded=0",
+   "detail": {
+    "paneId": "w5:p1",
+    "samples": [
+     " 2 1↲ 1 ↲ 3 2↲ 1 3↲ 2 4↲ 3 5↲ 4 6↲ 5 7↲ 6 8↲ 7 9↲ 8 10↲ 9 11↲ 10 12↲ 11 13↲ 12 14↲ 13 15↲ 14 16↲ 15 ",
+     " 3 1↲ 2 ↲ 1 2↲ 4 3↲ 1 4↲ 2 5↲ 3 6↲ 4 7↲ 5 8↲ 6 9↲ 7 10↲ 8 11↲ 9 12↲ 10 13↲ 11 14↲ 12 15↲ 13 16↲ 14 1",
+     " 4 1↲ 3 ↲ 2 2↲ 1 3↲ 5 4↲ 1 5↲ 2 6↲ 3 7↲ 4 8↲ 5 9↲ 6 10↲ 7 11↲ 8 12↲ 9 13↲ 10 14↲ 11 15↲ 12 16↲ 13 17",
+     " 5 1↲ 4 ↲ 3 2↲ 2 3↲ 1 4↲ 6 5↲ 1 6↲ 2 7↲ 3 8↲ 4 9↲ 5 10↲ 6 11↲ 7 12↲ 8 13↲ 9 14↲ 10 15↲ 11 16↲ 12 17↲",
+     " 6 1↲ 5 ↲ 4 2↲ 3 3↲ 2 4↲ 1 5↲ 7 6↲ 1 7↲ 2 8↲ 3 9↲ 4 10↲ 5 11↲ 6 12↲ 7 13↲ 8 14↲ 9 15↲ 10 16↲ 11 17↲ ",
+     " 7 1↲ 6 ↲ 5 2↲ 4 3↲ 3 4↲ 2 5↲ 1 6↲ 8 7↲ 1 8↲ 2 9↲ 3 10↲ 4 11↲ 5 12↲ 6 13↲ 7 14↲ 8 15↲ 9 16↲ 10 17↲ 1",
+     " 8 1↲ 7 ↲ 6 2↲ 5 3↲ 4 4↲ 3 5↲ 2 6↲ 1 7↲ 9 8↲ 1 9↲ 2 10↲ 3 11↲ 4 12↲ 5 13↲ 6 14↲ 7 15↲ 8 16↲ 9 17↲ 10",
+     " 9 1↲ 8 ↲ 7 2↲ 6 3↲ 5 4↲ 4 5↲ 3 6↲ 2 7↲ 1 8↲ 10 9↲ 1 10↲ 2 11↲ 3 12↲ 4 13↲ 5 14↲ 6 15↲ 7 16↲ 8 17↲ 9",
+     " 10 1↲ 9 ↲ 8 2↲ 7 3↲ 6 4↲ 5 5↲ 4 6↲ 3 7↲ 2 8↲ 1 9↲ 11 10↲ 1 11↲ 2 12↲ 3 13↲ 4 14↲ 5 15↲ 6 16↲ 7 17↲ ",
+     " 11 1↲ 10 ↲ 9 2↲ 8 3↲ 7 4↲ 6 5↲ 5 6↲ 4 7↲ 3 8↲ 2 9↲ 1 10↲ 12 11↲ 1 12↲ 2 13↲ 3 14↲ 4 15↲ 5 16↲ 6 17↲",
+     " 12 1↲ 11 ↲ 10 2↲ 9 3↲ 8 4↲ 7 5↲ 6 6↲ 5 7↲ 4 8↲ 3 9↲ 2 10↲ 1 11↲ 13 12↲ 1 13↲ 2 14↲ 3 15↲ 4 16↲ 5 17",
+     " 13 1↲ 12 ↲ 11 2↲ 10 3↲ 9 4↲ 8 5↲ 7 6↲ 6 7↲ 5 8↲ 4 9↲ 3 10↲ 2 11↲ 1 12↲ 14 13↲ 1 14↲ 2 15↲ 3 16↲ 4 1",
+     " 14 1↲ 13 ↲ 12 2↲ 11 3↲ 10 4↲ 9 5↲ 8 6↲ 7 7↲ 6 8↲ 5 9↲ 4 10↲ 3 11↲ 2 12↲ 1 13↲ 15 14↲ 1 15↲ 2 16↲ 3 ",
+     " 15 1↲ 14 ↲ 13 2↲ 12 3↲ 11 4↲ 10 5↲ 9 6↲ 8 7↲ 7 8↲ 6 9↲ 5 10↲ 4 11↲ 3 12↲ 2 13↲ 1 14↲ 16 15↲ 1 16↲ 2"
+    ]
+   }
+  },
+  {
+   "probe": "P6",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "serverIsolated=true clientIsolation={\"aHasMarker\":true,\"aHasOwn\":true,\"aHasB\":false,\"bHasOwn\":true,\"bHasA\":false} focusA=true focusB=true",
+   "detail": {
+    "paneA": "w5:p1",
+    "paneB": "w5:p2",
+    "focusStates": {
+     "marker-shell": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     },
+     "focusB": {
+      "focused_terminals": [
+       "local:w5:p2"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     },
+     "preBBB": {
+      "focused_terminals": [
+       "local:w5:p2"
+      ],
+      "canvas_focused_pane": "w5:p2",
+      "pending_refocus": false
+     },
+     "focusA": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p2",
+      "pending_refocus": false
+     },
+     "preAAA": {
+      "focused_terminals": [
+       "local:w5:p1"
+      ],
+      "canvas_focused_pane": "w5:p1",
+      "pending_refocus": false
+     }
+    },
+    "readATail": "8-LINE-1199 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n\n\n\n^C\nrebui@mac ~ % nvim /tmp/hoxay-p1-f14nat2.txt\n\nrebui@mac ~ % printf '\\033[31mISO-A-7f3c9e\\033[0m\\n'\nISO-A-7f3c9e\n\n\n\nrebui@mac ~ %\nrebui@mac ~ % AAA-P6-INPUT\nzsh: command not found: AAA-P6-INPUT\nrebui@mac ~ %\nAAA-P6-INPUT\n",
+    "readBTail": "rebui@mac ~ % exec cat\nBBB-P6-INPUT\nBBB-P6-INPUT\n"
+   }
+  },
+  {
+   "probe": "P9",
+   "area": "ワークスペース",
+   "side": "native",
+   "seen": "workspaces=5 selected=probe-term-native-a0rxy chromeHasLabel=true",
+   "detail": {
+    "workspaces": [
+     {
+      "machine": "local",
+      "workspace_id": "w1",
+      "title": "~",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w2",
+      "title": "wf-edit-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w3",
+      "title": "wf-scroll-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w4",
+      "title": "wf-agents-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w5",
+      "title": "probe-term-native-a0rxy",
+      "selected": true
+     }
+    ],
+    "chromeTail": ".txt\n\nrebui@mac ~ % printf '\\033[31mISO-A-7f3c9e\\033[0m\\n'\nISO-A-7f3c9e\n\n\n\nrebui@mac ~ %\nrebui@mac ~ % AAA-P6-INPUT\nzsh: command not found: AAA-P6-INPUT\nrebui@mac ~ %\nAAA-P6-INPUT\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nrebui@mac ~ % exec\nBBB-P6-INPUT\nBBB-P6-INPUT\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+   }
+  },
+  {
+   "probe": "P13",
+   "area": "ワークスペース",
+   "side": "native",
+   "seen": "machines=[\"local\"]",
+   "detail": {
+    "workspaces": [
+     {
+      "machine": "local",
+      "workspace_id": "w1",
+      "title": "~",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w2",
+      "title": "wf-edit-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w3",
+      "title": "wf-scroll-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w4",
+      "title": "wf-agents-a0g2i",
+      "selected": false
+     },
+     {
+      "machine": "local",
+      "workspace_id": "w5",
+      "title": "probe-term-native-a0rxy",
+      "selected": true
+     }
+    ]
+   }
+  }
+ ]
+}

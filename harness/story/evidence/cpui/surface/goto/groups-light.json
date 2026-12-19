@@ -1,0 +1,437 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.goto-picker",
+  "level": "surface",
+  "case": "groups",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "hoxay · main",
+        "ok": true
+      },
+      {
+        "want": "dotfiles",
+        "ok": true
+      },
+      {
+        "want": "refactor auth",
+        "ok": true
+      },
+      {
+        "want": "Navigate",
+        "ok": true
+      },
+      {
+        "want": "Jump",
+        "ok": true
+      },
+      {
+        "want": "Close",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "label": null,
+        "text": null,
+        "count": 4,
+        "matched": 4,
+        "ok": true
+      },
+      {
+        "role": "listbox",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "option",
+        "label": "shelldotfiles",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "option",
+            "label": null,
+            "text": null,
+            "count": 4,
+            "matched": 4,
+            "ok": true
+          },
+          {
+            "role": "listbox",
+            "label": null,
+            "text": null,
+            "count": 1,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.goto-picker__groups__light__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Go to workspace, tab or pane — status: blocked/working/idle/done\nGo to workspace, tab or pane — status: blocked/working/idle/done\nhoxay · main\nhoxay\nmain\n3 tabs · current\nhoxaymain3 tabs · current\neditor\nhoxay / editor\neditorhoxay / editor\nclaude\nrefactor auth\nhoxay / editor / p1\nclauderefactor authhoxay / editor / p1\nhoxay · main\ndotfiles\nshell\ndotfiles / shell\nshelldotfiles / shell\ndotfiles\nhoxay · mainhoxaymain3 tabs · currenteditorhoxay / editorclauderefactor authhoxay / editor / p1dotfilesshelldotfiles / shell\nNavigate\nEnter\nJump\nEsc\nClose\nGo to",
+    "text_chars": 566,
+    "node_count": 28,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Go to workspace, tab or pane — status: blocked/working/idle/done",
+        "bounds": {
+          "x": 469.0,
+          "y": 104.0,
+          "w": 427.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Go to workspace, tab or pane — status: blocked/working/idle/done",
+        "bounds": {
+          "x": 445.0,
+          "y": 97.0,
+          "w": 550.0,
+          "h": 34.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "hoxay · main",
+        "bounds": {
+          "x": 449.0,
+          "y": 151.0,
+          "w": 542.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "hoxay",
+        "bounds": {
+          "x": 473.0,
+          "y": 179.0,
+          "w": 38.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "main",
+        "bounds": {
+          "x": 519.0,
+          "y": 182.056884765625,
+          "w": 26.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "3 tabs · current",
+        "bounds": {
+          "x": 473.0,
+          "y": 199.0,
+          "w": 518.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "hoxaymain3 tabs · current",
+        "bounds": {
+          "x": 441.0,
+          "y": 173.0,
+          "w": 558.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "editor",
+        "bounds": {
+          "x": 489.0,
+          "y": 227.0,
+          "w": 38.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "hoxay / editor",
+        "bounds": {
+          "x": 489.0,
+          "y": 247.0,
+          "w": 502.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "editorhoxay / editor",
+        "bounds": {
+          "x": 441.0,
+          "y": 221.0,
+          "w": 558.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 505.0,
+          "y": 275.0,
+          "w": 43.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "refactor auth",
+        "bounds": {
+          "x": 556.0,
+          "y": 278.056884765625,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "hoxay / editor / p1",
+        "bounds": {
+          "x": 505.0,
+          "y": 295.0,
+          "w": 486.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "clauderefactor authhoxay / editor / p1",
+        "bounds": {
+          "x": 441.0,
+          "y": 269.0,
+          "w": 558.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "hoxay · main",
+        "bounds": {
+          "x": 441.0,
+          "y": 145.0,
+          "w": 558.0,
+          "h": 172.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "dotfiles",
+        "bounds": {
+          "x": 449.0,
+          "y": 329.0,
+          "w": 542.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "shell",
+        "bounds": {
+          "x": 489.0,
+          "y": 357.0,
+          "w": 30.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "dotfiles / shell",
+        "bounds": {
+          "x": 489.0,
+          "y": 377.0,
+          "w": 502.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "option",
+        "label": "shelldotfiles / shell",
+        "bounds": {
+          "x": 441.0,
+          "y": 351.0,
+          "w": 558.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "dotfiles",
+        "bounds": {
+          "x": 441.0,
+          "y": 323.0,
+          "w": 558.0,
+          "h": 76.0
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "hoxay · mainhoxaymain3 tabs · currenteditorhoxay / editorclauderefactor authhoxay / editor / p1dotfilesshelldotfiles / shell",
+        "bounds": {
+          "x": 433.0,
+          "y": 137.0,
+          "w": 574.0,
+          "h": 270.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Navigate",
+        "bounds": {
+          "x": 481.0,
+          "y": 418.0,
+          "w": 59.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Enter",
+        "bounds": {
+          "x": 552.0,
+          "y": 420.0,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Jump",
+        "bounds": {
+          "x": 591.0,
+          "y": 418.0,
+          "w": 37.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Esc",
+        "bounds": {
+          "x": 640.0,
+          "y": 420.0,
+          "w": 21.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Close",
+        "bounds": {
+          "x": 669.0,
+          "y": 418.0,
+          "w": 38.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433.0,
+          "y": 91.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Go to",
+        "bounds": {
+          "x": 432.0,
+          "y": 90.0,
+          "w": 576.0,
+          "h": 359.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 6,
+    "svg": 2,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.098416,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.goto-picker__groups__light.png"
+  }
+}

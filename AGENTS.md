@@ -68,12 +68,38 @@ real failure mode, not a style preference.
   PC's Tailscale address, never `0.0.0.0`. For local development bind
   `127.0.0.1`.
 
+### Installed-app isolation (issue #1606)
+
+- Agents and dev scripts must **never** kill, restart, overwrite or
+  re-stage the user's running managed install (`~/Applications/hoxay.app`
+  on macOS, the pc-setup release selection on Windows) without explicit
+  user permission — including via pc-setup `install.sh`,
+  `update.sh`/`update.ps1`, `rollback.sh`/`rollback.ps1`, or
+  `bun scripts/update/hoxay.ts apply`.
+- Development and verification use isolated builds and bundles only
+  (`native-dist.noindex/`, the dev Electron profile, isolated herdr
+  sessions). The managed app is replaced solely through the user-driven
+  staged update flow: `update.sh [ref]` / `update.ps1 [-Ref]` stages a
+  new release quietly in the background; `update.sh --apply` /
+  `update.ps1 -Apply` is the explicit "update & restart" consent that
+  swaps the bundle and relaunches. `--allow-restart` /
+  `HOXAY_ALLOW_RESTART=1` is the consent escape hatch for direct
+  install/rollback runs and must not be passed on the user's behalf.
+- Updates preserve running herdr sessions (they live in herdr, not in
+  the app process) and keep the superseded release on disk so
+  `rollback.sh`/`rollback.ps1` restores it without a rebuild.
+
 ## 4. UI / design invariants
 
-- T3 Code's real implementation is the design source of truth: primitives in
-  `src/components/ui/`, tokens in `src/index.css`, rules in
-  `docs/design/` (ported from `t3code/docs/internals/web-ui.md`). Approximate
-  "T3-style" CSS is a defect.
+- The Pen document `docs/design/mockups/hoxay-shell.pen` is the canonical
+  visual/structural/information-placement target for the CPUI product
+  (ADR-0043, #1309): its Variables, Components and Panels nodes are
+  normative, mapped in `docs/design/cpui/pen-canonical.md`. Approximate
+  "Pen-style" rendering is a defect. T3 Code's real implementation
+  (`src/components/ui/`, `src/index.css`, `docs/design/`) remains the
+  reference for states Pen does not cover and for ported-primitive
+  rationale; the Electron `src/` tree remains the semantic/behavioral
+  contract where Pen is silent. Approximate "T3-style" CSS is a defect.
 - Controls come from `src/components/ui`; do not restyle raw
   `<button>/<input>/<select>/<textarea>` into controls a primitive provides.
 - Theme-only rules use `@variant dark` / `@variant light`, not `.dark`
@@ -97,15 +123,38 @@ Worktrunk UI, Infisical integration, Agent Router settings UI, new provider
 execution, thread/checkpoint lifecycle ownership, mobile apps, cloud sync,
 changes to dotfiles/herdr/Agent Router/Worktrunk. T3 Code features that do
 not conflict with the herdr boundary are in scope per ADR-0009 and the
-parity inventory in `docs/design/t3-parity.md` (issue #188). Consuming
+parity inventory in `docs/design/parity/t3.md` (issue #188). Consuming
 published `hoxay-plugins` contracts through the ADR-0011 boundary
 (`plugin_list`/`plugin_call`) is in scope; direct CLI implementations must
 not duplicate plugin-owned capabilities.
 
 GPUI staged-migration program (issue #233, ADR-0013): contract,
 verification, CI and readiness groundwork is in scope; product porting to
-Rust/GPUI requires the readiness gate in `docs/design/migration-policy.md`
+Rust/GPUI requires the readiness gate in `docs/migration/gpui-policy.md`
 and starts only via a dedicated ticket after it passes.
+
+CPUI migration program (issue #908, ADR-0041): CPUI is the target native
+UI foundation; GPUI (`crates/herdr-ui`) stays the shipping native canonical
+path until CPUI surfaces pass the same equivalence evidence. New GPUI-only
+UI port tickets pause once the #908 slices land; framework-independent
+bridge/terminal/protocol work continues normally.
+
+#908's 2026-12-04 revision governs CPUI execution: L1b is **not
+established** until #1015 re-accepts the product shell — now measured
+against the Pen visual canonical (ADR-0043) on top of the existing
+semantic contract, not against the old Electron appearance.
+Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
+and dock/overlay/resize structure with formal lower components, not substitute
+UI. Plugin-specific surfaces and #1006 application/data integration remain
+frozen; preserve existing commits/WIP, and do not start the remaining eight
+surfaces. `docs/migration/cpui/layer-state.json` records acceptance and
+scope bookkeeping; `scripts/scope/check-cpui.ts` checks base/head changes
+using the trusted base, never candidate-supplied permission. Since the
+2026-12-18 contract revision the gate enforces the frozen L4 surface path
+guard (`FROZEN_SCOPE_PATH`) plus layer-state integrity — ordinary
+L0–L1d/foundation changes no longer need per-hunk approval records. Old
+story PASS, ledger diffs, or gate edits do not authorize acceptance or
+unfreezing.
 
 ## 6. Delivery workflow
 

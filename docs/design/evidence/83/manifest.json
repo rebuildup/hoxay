@@ -107,12 +107,12 @@
    "sha256": "17f720715bd690fa"
   },
   {
-   "file": "electron/electron-window.webp",
+   "file": "electron/window.webp",
    "bytes": 56016,
    "sha256": "94b23cd79312d672"
   },
   {
-   "file": "electron/electron-chrome-crop.webp",
+   "file": "electron/chrome_crop.webp",
    "bytes": 13468,
    "sha256": "0daf082ffd2e7d0c"
   }

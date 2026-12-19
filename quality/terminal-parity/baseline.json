@@ -1,0 +1,144 @@
+{
+  "format": "hoxay/tui-parity-baseline",
+  "version": 1,
+  "corpus": "quality/terminal-parity/tasks.ts",
+  "updatedAt": "2026-11-29T11:31:39.320Z",
+  "tasks": [
+    {
+      "id": "agents.blocked.prompt",
+      "dimension": "agent-management",
+      "requirement": "A blocked agent must be answerable from the client, and the answer must reach the agent.",
+      "clients": {
+        "tui": {
+          "verdict": "fail",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94",
+          "note": "the answer never reached the blocked agent"
+        },
+        "gui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.063Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "native": {
+          "verdict": "fail",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3",
+          "note": "no agent is waiting for an answer"
+        }
+      }
+    },
+    {
+      "id": "agents.visibility",
+      "dimension": "agent-management",
+      "requirement": "Every agent and its state must be visible at a glance, without opening a second tool.",
+      "clients": {
+        "tui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "gui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.063Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "native": {
+          "verdict": "fail",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3",
+          "note": "agents not visible in the client: gamma-rc97s"
+        }
+      }
+    },
+    {
+      "id": "client.restart.continuity",
+      "dimension": "reconnect",
+      "requirement": "Restarting the client must not cost the user their session, agents or running processes.",
+      "clients": {
+        "tui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "gui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.063Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "native": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3"
+        }
+      }
+    },
+    {
+      "id": "terminal.editor.roundtrip",
+      "dimension": "terminal-compatibility",
+      "requirement": "A full-screen TUI application in a pane must receive the client's keystrokes (insert mode, Escape, a command line) and the resulting edit must reach the file on disk.",
+      "clients": {
+        "tui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "gui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.055Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "native": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3"
+        }
+      }
+    },
+    {
+      "id": "terminal.scrollback.read",
+      "dimension": "information-visibility",
+      "requirement": "The user must be able to scroll back through a long output and read earlier rows without leaving the client.",
+      "clients": {
+        "tui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "gui": {
+          "verdict": "fail",
+          "measuredAt": "2026-11-29T00:18:30.063Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94",
+          "note": "terminal.scrollback.read.act: deadline of 30000ms exceeded"
+        },
+        "native": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3"
+        }
+      }
+    },
+    {
+      "id": "workspace.switch.continuity",
+      "dimension": "response-performance",
+      "requirement": "Moving between workspaces must not lose running processes, editor content or agent state.",
+      "clients": {
+        "tui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.071Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "gui": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T00:18:30.063Z",
+          "gitSha": "4db5ece86eef4132223755c4c09869de6593ee94"
+        },
+        "native": {
+          "verdict": "pass",
+          "measuredAt": "2026-11-29T11:31:39.320Z",
+          "gitSha": "24511b2d5dd2086a47bbb3b9f4ce8247bc6fbff3"
+        }
+      }
+    }
+  ]
+}

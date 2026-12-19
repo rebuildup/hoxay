@@ -1,0 +1,719 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "components.agent-identity-icon",
+  "level": "component",
+  "case": "statuses",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "26455ff",
+  "inject_fault": "drop-first-asset",
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "working",
+        "ok": true
+      },
+      {
+        "want": "blocked",
+        "ok": true
+      },
+      {
+        "want": "done",
+        "ok": true
+      },
+      {
+        "want": "idle",
+        "ok": true
+      },
+      {
+        "want": "unknown",
+        "ok": true
+      },
+      {
+        "want": "sleeping",
+        "ok": true
+      },
+      {
+        "want": "claude",
+        "ok": true
+      },
+      {
+        "want": "codex",
+        "ok": true
+      },
+      {
+        "want": "gemini",
+        "ok": true
+      },
+      {
+        "want": "devin",
+        "ok": true
+      },
+      {
+        "want": "amp",
+        "ok": true
+      },
+      {
+        "want": "generic",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "working\nclaude\ncodex\ngemini\ndevin\namp\ngeneric\nblocked\nclaude\ncodex\ngemini\ndevin\namp\ngeneric\ndone\nclaude\ncodex\ngemini\ndevin\namp\ngeneric\nidle\nclaude\ncodex\ngemini\ndevin\namp\ngeneric\nunknown\nclaude\ncodex\ngemini\ndevin\namp\ngeneric\nsleeping\nclaude\ncodex\ngemini\ndevin\namp\ngeneric",
+    "text_chars": 270,
+    "node_count": 60,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "working",
+        "bounds": {
+          "x": 24.0,
+          "y": 36.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 76.0,
+          "y": 36.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 121.0,
+          "y": 48.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 171.5,
+          "y": 24.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 163.0,
+          "y": 48.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 213.0,
+          "y": 24.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 208.0,
+          "y": 48.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 248.5,
+          "y": 24.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 246.0,
+          "y": 48.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 279.0,
+          "y": 48.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "blocked",
+        "bounds": {
+          "x": 24.0,
+          "y": 92.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 76.0,
+          "y": 104.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 121.0,
+          "y": 104.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 171.5,
+          "y": 80.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 163.0,
+          "y": 104.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 213.0,
+          "y": 80.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 208.0,
+          "y": 104.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 248.5,
+          "y": 80.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 246.0,
+          "y": 104.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 279.0,
+          "y": 104.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "done",
+        "bounds": {
+          "x": 24.0,
+          "y": 148.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 60.0,
+          "y": 160.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 105.0,
+          "y": 160.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 155.5,
+          "y": 136.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 147.0,
+          "y": 160.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 197.0,
+          "y": 136.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 192.0,
+          "y": 160.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 232.5,
+          "y": 136.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 230.0,
+          "y": 160.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 263.0,
+          "y": 160.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "idle",
+        "bounds": {
+          "x": 24.0,
+          "y": 204.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 52.0,
+          "y": 216.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 97.0,
+          "y": 216.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 147.5,
+          "y": 192.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 139.0,
+          "y": 216.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 189.0,
+          "y": 192.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 184.0,
+          "y": 216.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 224.5,
+          "y": 192.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 222.0,
+          "y": 216.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 255.0,
+          "y": 216.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unknown",
+        "bounds": {
+          "x": 24.0,
+          "y": 260.0,
+          "w": 50.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 82.0,
+          "y": 272.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 127.0,
+          "y": 272.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 177.5,
+          "y": 248.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 169.0,
+          "y": 272.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 219.0,
+          "y": 248.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 214.0,
+          "y": 272.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 254.5,
+          "y": 248.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 252.0,
+          "y": 272.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 285.0,
+          "y": 272.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "sleeping",
+        "bounds": {
+          "x": 24.0,
+          "y": 316.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 78.0,
+          "y": 328.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 123.0,
+          "y": 328.0,
+          "w": 34.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 173.5,
+          "y": 304.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gemini",
+        "bounds": {
+          "x": 165.0,
+          "y": 328.0,
+          "w": 37.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 215.0,
+          "y": 304.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "devin",
+        "bounds": {
+          "x": 210.0,
+          "y": 328.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 250.5,
+          "y": 304.0,
+          "w": 20.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "amp",
+        "bounds": {
+          "x": 248.0,
+          "y": 328.0,
+          "w": 25.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generic",
+        "bounds": {
+          "x": 281.0,
+          "y": 328.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 12,
+    "svg": 64,
+    "img": 18
+  },
+  "perf": {
+    "frame_ms": 1.93175,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "components.agent-identity-icon__statuses__light.png"
+  }
+}

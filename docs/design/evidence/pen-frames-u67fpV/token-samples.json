@@ -1,0 +1,128 @@
+{
+ "sidebar-bg": {
+  "pen": [249, 249, 249],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 1
+ },
+ "sidebar-bg-alt": {
+  "pen": [250, 250, 250],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 0
+ },
+ "header-bg": {
+  "pen": [250, 250, 250],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 0
+ },
+ "search-bg": {
+  "pen": [247, 247, 248],
+  "cap": [247, 247, 248],
+  "maxChannelDelta": 0
+ },
+ "search-bg-alt": {
+  "pen": [248, 248, 248],
+  "cap": [248, 248, 249],
+  "maxChannelDelta": 1
+ },
+ "list-bg": {
+  "pen": [250, 250, 250],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 0
+ },
+ "machine-header-bg": {
+  "pen": [250, 250, 250],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 0
+ },
+ "dock-bg": {
+  "pen": [252, 252, 252],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 2
+ },
+ "dock-bg-lower": {
+  "pen": [246, 246, 247],
+  "cap": [246, 246, 246],
+  "maxChannelDelta": 1
+ },
+ "shelf-row-bg": {
+  "pen": [254, 254, 254],
+  "cap": [251, 251, 251],
+  "maxChannelDelta": 3
+ },
+ "shelf-expanded-bg": {
+  "pen": [250, 250, 251],
+  "cap": [248, 248, 249],
+  "maxChannelDelta": 2
+ },
+ "attention-surface-bg": {
+  "pen": [250, 250, 250],
+  "cap": [254, 254, 254],
+  "maxChannelDelta": 4,
+  "note": "probe lands on product-only Attention shelf; no Pen counterpart"
+ },
+ "footer-bg": {
+  "pen": [250, 250, 250],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 0
+ },
+ "canvas-bg": {
+  "pen": [255, 255, 255],
+  "cap": [255, 255, 255],
+  "maxChannelDelta": 0
+ },
+ "canvas-bg-alt": {
+  "pen": [255, 255, 255],
+  "cap": [255, 255, 255],
+  "maxChannelDelta": 0
+ },
+ "tab-strip-bg": {
+  "pen": [255, 255, 255],
+  "cap": [255, 255, 255],
+  "maxChannelDelta": 0,
+  "note": "probes at (600,15)/(620,38) inside strip track"
+ },
+ "tab-selected-bg": {
+  "pen": [251, 251, 251],
+  "cap": [252, 252, 252],
+  "maxChannelDelta": 1
+ },
+ "selector-bg": {
+  "pen": [255, 255, 255],
+  "cap": [255, 255, 255],
+  "maxChannelDelta": 0
+ },
+ "header-capsule-bg": {
+  "pen": [248, 248, 249],
+  "cap": [249, 249, 249],
+  "maxChannelDelta": 1
+ },
+ "divider-line": {
+  "pen": [221, 221, 221],
+  "cap": [221, 221, 221],
+  "maxChannelDelta": 0
+ },
+ "traffic-light-red": {
+  "pen": [255, 95, 87],
+  "cap": [219, 220, 221],
+  "maxChannelDelta": 134,
+  "note": "OS-composited traffic-light hue; adjudicated allowance per #1494 (product renders standard macOS control gray, not Pen's saturated canonical glyphs)"
+ },
+ "traffic-light-yellow": {
+  "pen": [254, 188, 46],
+  "cap": [219, 220, 221],
+  "maxChannelDelta": 175,
+  "note": "same OS-owned hue allowance"
+ },
+ "traffic-light-green": {
+  "pen": [40, 200, 64],
+  "cap": [247, 247, 248],
+  "maxChannelDelta": 207,
+  "note": "same OS-owned hue allowance"
+ },
+ "window-bottom-edge": {
+  "pen": [205, 205, 205],
+  "cap": [250, 250, 250],
+  "maxChannelDelta": 45,
+  "note": "Pen export paints a window bottom-shadow gradient y891-899; product capture bottom 8px is flat window background. Export artifact, not a surface token."
+ }
+}

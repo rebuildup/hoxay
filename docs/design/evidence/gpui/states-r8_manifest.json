@@ -1,0 +1,2018 @@
+{
+ "generated_at": "2026-12-01T06:34:22.063Z",
+ "session": "ht3gpui",
+ "socket": "/Users/rebui/.config/herdr/sessions/ht3gpui/herdr.sock",
+ "fixture": {
+  "workspaces": [
+   "w3G",
+   "w3H"
+  ],
+  "panes": [
+   "w3G:p1",
+   "w3H:p1"
+  ]
+ },
+ "settle_ms": 1200,
+ "log": [
+  {
+   "state": "shell-default",
+   "observe": "state.connected",
+   "reply": {
+    "id": 2,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "shell-default",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 7,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "workspace-b-selected",
+   "act": "select.workspace",
+   "reply": {
+    "id": 8,
+    "ok": true,
+    "value": {
+     "selected": "w3H"
+    }
+   }
+  },
+  {
+   "state": "workspace-b-selected",
+   "observe": "state.selected_workspace",
+   "reply": {
+    "id": 9,
+    "ok": true,
+    "value": "w3H"
+   }
+  },
+  {
+   "state": "workspace-b-selected",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 14,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3H:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "462\n463\n464\n465\n466\n467\n468\n469\n470\n471\n472\n473\n474\n475\n476\n477\n478\n479\n480\n481\n482\n483\n484\n485\n486\n487\n488\n489\n490\n491\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3H:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27ca9be46",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "workspace-a-selected",
+   "act": "select.workspace",
+   "reply": {
+    "id": 15,
+    "ok": true,
+    "value": {
+     "selected": "w3G"
+    }
+   }
+  },
+  {
+   "state": "workspace-a-selected",
+   "observe": "state.selected_workspace",
+   "reply": {
+    "id": 16,
+    "ok": true,
+    "value": "w3G"
+   }
+  },
+  {
+   "state": "workspace-a-selected",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 21,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "sidebar-collapsed",
+   "act": "sidebar.toggle",
+   "reply": {
+    "id": 22,
+    "ok": true,
+    "value": {
+     "sidebar_open": false,
+     "sidebar_open_mobile": false
+    }
+   }
+  },
+  {
+   "state": "sidebar-collapsed",
+   "observe": "state.sidebar_open",
+   "reply": {
+    "id": 23,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "sidebar-collapsed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 28,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 181,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "sidebar-restored",
+   "act": "sidebar.toggle",
+   "reply": {
+    "id": 29,
+    "ok": true,
+    "value": {
+     "sidebar_open": true,
+     "sidebar_open_mobile": false
+    }
+   }
+  },
+  {
+   "state": "sidebar-restored",
+   "observe": "state.sidebar_open",
+   "reply": {
+    "id": 30,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "sidebar-restored",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 35,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "command-palette",
+   "act": "palette.toggle",
+   "reply": {
+    "id": 36,
+    "ok": true,
+    "value": {
+     "palette_open": true
+    }
+   }
+  },
+  {
+   "state": "command-palette",
+   "observe": "state.palette_open",
+   "reply": {
+    "id": 37,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "command-palette",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 42,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "palette-closed",
+   "act": "palette.toggle",
+   "reply": {
+    "id": 43,
+    "ok": true,
+    "value": {
+     "palette_open": false
+    }
+   }
+  },
+  {
+   "state": "palette-closed",
+   "observe": "state.palette_open",
+   "reply": {
+    "id": 44,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "palette-closed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 49,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "goto-picker",
+   "act": "goto.open",
+   "reply": {
+    "id": 50,
+    "ok": true,
+    "value": {
+     "goto_open": true
+    }
+   }
+  },
+  {
+   "state": "goto-picker",
+   "observe": "state.goto_open",
+   "reply": {
+    "id": 51,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "goto-picker",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 56,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "goto-closed",
+   "act": "goto.close",
+   "reply": {
+    "id": 57,
+    "ok": true,
+    "value": {
+     "goto_open": false
+    }
+   }
+  },
+  {
+   "state": "goto-closed",
+   "observe": "state.goto_open",
+   "reply": {
+    "id": 58,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "goto-closed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 63,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "settings-general",
+   "act": "settings.open",
+   "reply": {
+    "id": 64,
+    "ok": true,
+    "value": {
+     "settings_open": true
+    }
+   }
+  },
+  {
+   "state": "settings-general",
+   "observe": "state.settings_section",
+   "reply": {
+    "id": 65,
+    "ok": true,
+    "value": "general"
+   }
+  },
+  {
+   "state": "settings-general",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 70,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "settings-appearance",
+   "act": "settings.open",
+   "reply": {
+    "id": 71,
+    "ok": true,
+    "value": {
+     "settings_open": true
+    }
+   }
+  },
+  {
+   "state": "settings-appearance",
+   "observe": "state.settings_section",
+   "reply": {
+    "id": 72,
+    "ok": true,
+    "value": "appearance"
+   }
+  },
+  {
+   "state": "settings-appearance",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 77,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "settings-closed",
+   "act": "settings.close",
+   "reply": {
+    "id": 78,
+    "ok": true,
+    "value": {
+     "settings_open": false
+    }
+   }
+  },
+  {
+   "state": "settings-closed",
+   "observe": "state.settings_open",
+   "reply": {
+    "id": 79,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "settings-closed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 84,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "pane-split-right",
+   "act": "pane.split",
+   "reply": {
+    "id": 85,
+    "ok": true,
+    "value": {
+     "split": "right"
+    }
+   }
+  },
+  {
+   "state": "pane-split-right",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 90,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "pane-zoomed",
+   "act": "pane.zoom",
+   "reply": {
+    "id": 91,
+    "ok": true,
+    "value": {
+     "zoom": "w3G:p2"
+    }
+   }
+  },
+  {
+   "state": "pane-zoomed",
+   "observe": "state.zoomed",
+   "reply": {
+    "id": 92,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "pane-zoomed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 97,
+    "ok": true,
+    "value": {
+     "terminals": 1,
+     "mounted": [
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 148,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "pane-unzoomed",
+   "act": "pane.zoom",
+   "reply": {
+    "id": 98,
+    "ok": true,
+    "value": {
+     "zoom": "w3G:p2"
+    }
+   }
+  },
+  {
+   "state": "pane-unzoomed",
+   "observe": "state.zoomed",
+   "reply": {
+    "id": 99,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "pane-unzoomed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 104,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "theme-light",
+   "act": "appearance.set",
+   "reply": {
+    "id": 105,
+    "ok": true,
+    "value": {
+     "appearance": "light"
+    }
+   }
+  },
+  {
+   "state": "theme-light",
+   "observe": "state.appearance_mode",
+   "reply": {
+    "id": 106,
+    "ok": true,
+    "value": "light"
+   }
+  },
+  {
+   "state": "theme-light",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 111,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "theme-dark",
+   "act": "appearance.set",
+   "reply": {
+    "id": 112,
+    "ok": true,
+    "value": {
+     "appearance": "dark"
+    }
+   }
+  },
+  {
+   "state": "theme-dark",
+   "observe": "state.appearance_mode",
+   "reply": {
+    "id": 113,
+    "ok": true,
+    "value": "dark"
+   }
+  },
+  {
+   "state": "theme-dark",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 118,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "theme-system",
+   "act": "appearance.set",
+   "reply": {
+    "id": 119,
+    "ok": true,
+    "value": {
+     "appearance": "system"
+    }
+   }
+  },
+  {
+   "state": "theme-system",
+   "observe": "state.appearance_mode",
+   "reply": {
+    "id": 120,
+    "ok": true,
+    "value": "system"
+   }
+  },
+  {
+   "state": "theme-system",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 125,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "context-menu-workspace",
+   "act": "contextmenu.open",
+   "reply": {
+    "id": 126,
+    "ok": true,
+    "value": {
+     "menu": "workspace"
+    }
+   }
+  },
+  {
+   "state": "context-menu-workspace",
+   "observe": "state.context_menu_open",
+   "reply": {
+    "id": 127,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "context-menu-workspace",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 132,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "context-menu-pane",
+   "act": "contextmenu.close",
+   "reply": {
+    "id": 133,
+    "ok": true,
+    "value": {
+     "menu": false
+    }
+   }
+  },
+  {
+   "state": "context-menu-pane",
+   "act": "contextmenu.open",
+   "reply": {
+    "id": 134,
+    "ok": true,
+    "value": {
+     "menu": "pane"
+    }
+   }
+  },
+  {
+   "state": "context-menu-pane",
+   "observe": "state.context_menu_open",
+   "reply": {
+    "id": 135,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "context-menu-pane",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 140,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "context-menu-closed",
+   "act": "contextmenu.close",
+   "reply": {
+    "id": 141,
+    "ok": true,
+    "value": {
+     "menu": false
+    }
+   }
+  },
+  {
+   "state": "context-menu-closed",
+   "observe": "state.context_menu_open",
+   "reply": {
+    "id": 142,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "context-menu-closed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 147,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "right-panel-plugins",
+   "act": "panel.open",
+   "reply": {
+    "id": 148,
+    "ok": true,
+    "value": {
+     "panel": "plugins"
+    }
+   }
+  },
+  {
+   "state": "right-panel-plugins",
+   "observe": "state.panel_open",
+   "reply": {
+    "id": 149,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "right-panel-plugins",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 154,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 39,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 39,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "right-panel-closed",
+   "act": "panel.close",
+   "reply": {
+    "id": 155,
+    "ok": true,
+    "value": {
+     "panel_open": false
+    }
+   }
+  },
+  {
+   "state": "right-panel-closed",
+   "observe": "state.panel_open",
+   "reply": {
+    "id": 156,
+    "ok": true,
+    "value": false
+   }
+  },
+  {
+   "state": "right-panel-closed",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 161,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "notices-toast",
+   "act": "notice.push",
+   "reply": {
+    "id": 162,
+    "ok": true,
+    "value": {
+     "notice": 1
+    }
+   }
+  },
+  {
+   "state": "notices-toast",
+   "observe": "state.notices",
+   "reply": {
+    "id": 163,
+    "ok": true,
+    "value": 1
+   }
+  },
+  {
+   "state": "notices-toast",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 168,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "notices-cleared",
+   "act": "notice.clear",
+   "reply": {
+    "id": 169,
+    "ok": true,
+    "value": {
+     "notices": 0
+    }
+   }
+  },
+  {
+   "state": "notices-cleared",
+   "observe": "state.notices",
+   "reply": {
+    "id": 170,
+    "ok": true,
+    "value": 0
+   }
+  },
+  {
+   "state": "notices-cleared",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 175,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "narrow-viewport",
+   "act": "window.resize",
+   "reply": {
+    "id": 176,
+    "ok": true,
+    "value": {
+     "size": [
+      680,
+      800
+     ]
+    }
+   }
+  },
+  {
+   "state": "narrow-viewport",
+   "observe": "state.viewport",
+   "reply": {
+    "id": 177,
+    "ok": true,
+    "value": {
+     "width": 680,
+     "height": 800
+    }
+   }
+  },
+  {
+   "state": "narrow-viewport",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 182,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 42,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 42,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "window-restored",
+   "act": "window.resize",
+   "reply": {
+    "id": 183,
+    "ok": true,
+    "value": {
+     "size": [
+      1440,
+      900
+     ]
+    }
+   }
+  },
+  {
+   "state": "window-restored",
+   "observe": "state.viewport",
+   "reply": {
+    "id": 184,
+    "ok": true,
+    "value": {
+     "width": 1440,
+     "height": 900
+    }
+   }
+  },
+  {
+   "state": "window-restored",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 189,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 74,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "state": "right-panel-usage",
+   "act": "panel.open",
+   "reply": {
+    "id": 190,
+    "ok": true,
+    "value": {
+     "panel": "usage"
+    }
+   }
+  },
+  {
+   "state": "right-panel-usage",
+   "observe": "state.panel_open",
+   "reply": {
+    "id": 191,
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "state": "right-panel-usage",
+   "observe": "state.debug@capture",
+   "reply": {
+    "id": 196,
+    "ok": true,
+    "value": {
+     "terminals": 2,
+     "mounted": [
+      {
+       "key": "local:w3G:p1",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 39,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n"
+      },
+      {
+       "key": "local:w3G:p2",
+       "subscribed": true,
+       "rows": 54,
+       "cols": 39,
+       "cell_h": 15.1328125,
+       "overlay_ops": 2,
+       "text_head": "rebui@mac ~ %\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      }
+     ],
+     "summary": false,
+     "machine_errors": {
+      "local": "Herdr worktree actions require a path inside a Git work tree"
+     },
+     "canvas": [
+      {
+       "pane_id": "w3G:p1",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb27c139b45",
+       "closed": false,
+       "frame": [
+        0,
+        0,
+        0.5,
+        1
+       ]
+      },
+      {
+       "pane_id": "w3G:p2",
+       "terminal_state": "AttachPending",
+       "terminal_id": "term_6618cb4dd01ae47",
+       "closed": false,
+       "frame": [
+        0.5,
+        0,
+        0.5,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

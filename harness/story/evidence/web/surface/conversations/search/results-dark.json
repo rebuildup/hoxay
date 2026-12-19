@@ -1,0 +1,687 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.conversations",
+  "level": "surface",
+  "case": "search-results",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "claude:sess-alpha",
+        "ok": true
+      },
+      {
+        "want": "user_message",
+        "ok": true
+      },
+      {
+        "want": "fix the flaky retry test",
+        "ok": true
+      },
+      {
+        "want": "codex:sess-beta",
+        "ok": true
+      },
+      {
+        "want": "evt-x9",
+        "ok": true
+      },
+      {
+        "want": "text",
+        "ok": true
+      },
+      {
+        "want": "cwd",
+        "ok": true
+      },
+      {
+        "want": "Load more",
+        "ok": true
+      },
+      {
+        "want": "restarted sessions (log rewritten): codex:sess-beta",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Conversations\n\nIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_call; Index now rescans transcripts on the host and can take a while — it writes only plugin state.\n\nSearch\nclaude:sess-alpha\nuser_message\n—\nfix the flaky retry test\ntext\ncodex:sess-beta\nassistant_message\n—\nevt-x9\ntext\ncwd\nLoad more\n\nrestarted sessions (log rewritten): codex:sess-beta\n\nclaude\nsess-alpha\n/repo/app\n42 events\nlast —",
+    "text_chars": 464,
+    "node_count": 58,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 313
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 313
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 313
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 313
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "div",
+        "label": "ConversationsIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go thro",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1229.46875,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Conversations",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1229.46875,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Indexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_ca",
+        "bounds": {
+          "x": 48,
+          "y": 70,
+          "w": 1229.46875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1368,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh conversations",
+        "bounds": {
+          "x": 1368,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1373,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1382.3333740234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "div",
+        "label": "Searchclaude:sess-alphauser_message—fix the flaky retry testtextcodex:sess-betaassistant_message—evt-x9textcwdLoad morer",
+        "bounds": {
+          "x": 48,
+          "y": 102,
+          "w": 1344,
+          "h": 145
+        }
+      },
+      {
+        "role": "form",
+        "label": "Search",
+        "bounds": {
+          "x": 56,
+          "y": 110,
+          "w": 1328,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 56,
+          "y": 110,
+          "w": 1237.96875,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search conversations",
+        "bounds": {
+          "x": 57,
+          "y": 111,
+          "w": 1235.96875,
+          "h": 26
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1299.96875,
+          "y": 110,
+          "w": 84.03125,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1307.96875,
+          "y": 116,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1319.075439453125,
+          "y": 127.1066665649414,
+          "w": 2.893310546875,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1309.96875,
+          "y": 118,
+          "w": 10.6666259765625,
+          "h": 10.666671752929688
+        }
+      },
+      {
+        "role": "div",
+        "label": "claude:sess-alphauser_message—fix the flaky retry testtextcodex:sess-betaassistant_message—evt-x9textcwdLoad morerestart",
+        "bounds": {
+          "x": 56,
+          "y": 142,
+          "w": 1328,
+          "h": 96
+        }
+      },
+      {
+        "role": "div",
+        "label": "claude:sess-alphauser_message—fix the flaky retry testtext",
+        "bounds": {
+          "x": 56,
+          "y": 142,
+          "w": 1328,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude:sess-alpha",
+        "bounds": {
+          "x": 62,
+          "y": 146,
+          "w": 122.828125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "user_message",
+        "bounds": {
+          "x": 192.828125,
+          "y": 146,
+          "w": 75.796875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 276.625,
+          "y": 146,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "fix the flaky retry test",
+        "bounds": {
+          "x": 295.125,
+          "y": 146,
+          "w": 1054.859375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "text",
+        "bounds": {
+          "x": 1357.984375,
+          "y": 146,
+          "w": 20.015625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "codex:sess-betaassistant_message—evt-x9textcwd",
+        "bounds": {
+          "x": 56,
+          "y": 168,
+          "w": 1328,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "codex:sess-beta",
+        "bounds": {
+          "x": 62,
+          "y": 172,
+          "w": 108.375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "assistant_message",
+        "bounds": {
+          "x": 178.375,
+          "y": 172,
+          "w": 100.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 286.59375,
+          "y": 172,
+          "w": 10.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "evt-x9",
+        "bounds": {
+          "x": 305.09375,
+          "y": 172,
+          "w": 1015.46875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "text",
+        "bounds": {
+          "x": 1328.5625,
+          "y": 172,
+          "w": 20.015625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "cwd",
+        "bounds": {
+          "x": 1356.578125,
+          "y": 172,
+          "w": 21.421875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Load more",
+        "bounds": {
+          "x": 56,
+          "y": 194,
+          "w": 1328,
+          "h": 26
+        }
+      },
+      {
+        "role": "button",
+        "label": "Load more",
+        "bounds": {
+          "x": 56,
+          "y": 196,
+          "w": 76.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "p",
+        "label": "restarted sessions (log rewritten): codex:sess-beta",
+        "bounds": {
+          "x": 56,
+          "y": 222,
+          "w": 1328,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudesess-alpha/repo/app42 eventslast —",
+        "bounds": {
+          "x": 48,
+          "y": 263,
+          "w": 1344,
+          "h": 50
+        }
+      },
+      {
+        "role": "div",
+        "label": "claudesess-alpha/repo/app42 eventslast —",
+        "bounds": {
+          "x": 48,
+          "y": 263,
+          "w": 1344,
+          "h": 50
+        }
+      },
+      {
+        "role": "button",
+        "label": "claudesess-alpha/repo/app42 eventslast —",
+        "bounds": {
+          "x": 49,
+          "y": 264,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 57,
+          "y": 282,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 61.5,
+          "y": 285,
+          "w": 3,
+          "h": 6
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 77,
+          "y": 281,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.16666412353516,
+          "y": 282.1666564941406,
+          "w": 8.166671752929688,
+          "h": 7.580963134765625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 81.66666412353516,
+          "y": 286.25,
+          "w": 8.166671752929688,
+          "h": 7.5809326171875
+        }
+      },
+      {
+        "role": "span",
+        "label": "claudesess-alpha/repo/app42 eventslast —",
+        "bounds": {
+          "x": 99,
+          "y": 270,
+          "w": 1284,
+          "h": 36
+        }
+      },
+      {
+        "role": "span",
+        "label": "claudesess-alpha",
+        "bounds": {
+          "x": 99,
+          "y": 270,
+          "w": 1284,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude",
+        "bounds": {
+          "x": 99,
+          "y": 273,
+          "w": 34.859375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "sess-alpha",
+        "bounds": {
+          "x": 141.859375,
+          "y": 270,
+          "w": 72.453125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "/repo/app42 eventslast —",
+        "bounds": {
+          "x": 99,
+          "y": 290,
+          "w": 1284,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "/repo/app",
+        "bounds": {
+          "x": 99,
+          "y": 290,
+          "w": 50.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "42 events",
+        "bounds": {
+          "x": 157.3125,
+          "y": 290,
+          "w": 51.6875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "last —",
+        "bounds": {
+          "x": 217,
+          "y": 290,
+          "w": 31.65625,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 4,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.022666666669150192,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.conversations__search-results__dark.png"
+  }
+}

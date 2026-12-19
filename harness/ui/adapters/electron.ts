@@ -2,10 +2,10 @@
  * Electron adapter for the UI conformance harness (issue #238).
  *
  * Drives the REAL running app: launches nothing itself — expects the app
- * already up with `--remote-debugging-port` (see scripts/ui-electron.sh).
+ * already up with `--remote-debugging-port` (see scripts/electron/ui.sh).
  * All interaction goes through CDP Input.dispatch* (real mouse/wheel)
  * or Runtime.evaluate for observation. Semantic state comes from the
- * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/uiObserve.ts)
+ * read-only `window.__herdrT3Ui.observe()` bridge (src/lib/desktop/uiState.ts)
  * plus DOM queries — never mocks.
  */
 import type { UiAdapter, UiKind } from "../lib/types.ts";
@@ -44,7 +44,6 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
   const spawnedAt = opts.spawnedAtMs ?? Date.now();
   const readyDeadline = spawnedAt + budgets.readyMs;
   const remaining = () => readyDeadline - Date.now();
-  let measuredReadyMs: number | undefined;
 
   // /json/version comes up before the first page target exists; poll
   // target discovery inside the same shared deadline until a page shows.
@@ -176,7 +175,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
     throw e;
   });
   operable = true;
-  measuredReadyMs = Date.now() - spawnedAt;
+  const measuredReadyMs = Date.now() - spawnedAt;
   console.error(`[electron] operable state reached ${measuredReadyMs}ms after spawn (budget ${budgets.readyMs}ms)`);
 
   async function evaluate<T>(expr: string): Promise<T> {
@@ -197,6 +196,37 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
       `(() => { const els=[...document.querySelectorAll(${JSON.stringify(selector)})]; for (const el of els) { el.scrollIntoView({block:"center",inline:"center"}); const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); if (r.width>0 && r.height>0 && cs.visibility!=="hidden" && cs.display!=="none") return {x:r.x,y:r.y,w:r.width,h:r.height}; } return null; })()`,
     );
     if (!rect) return { ok: false, error: `element not found/visible: ${selector}` };
+    const x = rect.x + rect.w / 2;
+    const y = rect.y + rect.h / 2;
+    for (const type of ["mousePressed", "mouseReleased"] as const) {
+      await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    }
+    return { ok: true };
+  }
+
+  /** Right-click the first visible match — opens context menus through
+   *  the real CDP input path (issue #810). */
+  async function rightClickSelector(selector: string): Promise<{ ok: boolean; error?: string }> {
+    const rect = await evaluate<{ x: number; y: number; w: number; h: number } | null>(
+      `(() => { const els=[...document.querySelectorAll(${JSON.stringify(selector)})]; for (const el of els) { el.scrollIntoView({block:"center",inline:"center"}); const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); if (r.width>0 && r.height>0 && cs.visibility!=="hidden" && cs.display!=="none") return {x:r.x,y:r.y,w:r.width,h:r.height}; } return null; })()`,
+    );
+    if (!rect) return { ok: false, error: `element not found/visible: ${selector}` };
+    const x = rect.x + rect.w / 2;
+    const y = rect.y + rect.h / 2;
+    for (const type of ["mousePressed", "mouseReleased"] as const) {
+      await send("Input.dispatchMouseEvent", { type, x, y, button: "right", clickCount: 1 });
+    }
+    return { ok: true };
+  }
+
+  /** Click the first visible element matching `selector` whose text
+   *  content includes `text` — for menu items that carry no data-*
+   *  hook (issue #810 right-panel surfaces). */
+  async function clickByText(selector: string, text: string): Promise<{ ok: boolean; error?: string }> {
+    const rect = await evaluate<{ x: number; y: number; w: number; h: number } | null>(
+      `(() => { const els=[...document.querySelectorAll(${JSON.stringify(selector)})]; for (const el of els) { if (!el.textContent || !el.textContent.includes(${JSON.stringify(text)})) continue; el.scrollIntoView({block:"center",inline:"center"}); const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); if (r.width>0 && r.height>0 && cs.visibility!=="hidden" && cs.display!=="none") return {x:r.x,y:r.y,w:r.width,h:r.height}; } return null; })()`,
+    );
+    if (!rect) return { ok: false, error: `no visible ${selector} containing "${text}"` };
     const x = rect.x + rect.w / 2;
     const y = rect.y + rect.h / 2;
     for (const type of ["mousePressed", "mouseReleased"] as const) {
@@ -279,6 +309,13 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
           return evaluate<string[]>(
             `[...document.querySelectorAll('[data-goto-row]')].map(e => e.getAttribute('data-goto-row'))`,
           );
+        case "tab":
+          // Mounted tab pills of the routed workspace (issue #810):
+          // [data-slot="tab-item"] carries data-tab-id; the strip only
+          // renders for the selected workspace.
+          return evaluate<string[]>(
+            `[...document.querySelectorAll('[data-slot="tab-item"]')].map(e => e.getAttribute('data-tab-id'))`,
+          );
         case "mode":
           return ["system", "light", "dark"];
         default:
@@ -343,6 +380,95 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
               if (!section) return { ok: false, error: "nav.settings-section requires params.section" };
               return clickSelector(`[data-settings-section="${section.replace(/"/g, '\\"')}"]`);
             }
+            if (target === "panel.surface") {
+              // Right-panel plugin surfaces open from the pane-actions
+              // overflow menu (issue #810). Surface kinds map to their
+              // menu labels; pane-scoped kinds (git/checkpoints) are not
+              // reachable without a focused-pane precondition.
+              const SURFACE_LABELS: Record<string, string> = {
+                scripts: "Project Scripts",
+                worktrees: "Worktrees",
+                projects: "Projects",
+                automations: "Automations",
+                conversations: "Conversations",
+                usage: "Usage",
+                artifacts: "Artifacts",
+                handoffs: "Handoffs",
+                controls: "Controls",
+                textgen: "Text Generation",
+                secrets: "Secrets",
+                machines: "Machines",
+                mcp: "MCP",
+              };
+              const surface = String(params["surface"] ?? "");
+              const label = SURFACE_LABELS[surface];
+              if (!label) return { ok: false, error: `unknown panel surface "${surface}"` };
+              // Open the pane-actions menu; retry the trigger once — a
+              // click landing during panel open/close reflow can miss.
+              let opened = false;
+              for (let attempt = 0; attempt < 2 && !opened; attempt++) {
+                const trigger = await clickSelector(`button[aria-label="Pane actions"]`);
+                if (!trigger.ok) return trigger;
+                const menuDeadline = Date.now() + 5000;
+                for (;;) {
+                  const ready = await evaluate<boolean>(
+      `(() => [...document.querySelectorAll('[role="menuitem"]')].some(e => e.textContent && e.textContent.includes(${JSON.stringify(label)})))()`,
+                  ).catch(() => false);
+                  if (ready) { opened = true; break; }
+                  if (Date.now() > menuDeadline) break;
+                  await sleep(100);
+                }
+                if (!opened && attempt === 0) {
+                  // Menu never mounted — press Escape to clear any stuck
+                  // state, then retry the trigger.
+                  await pressKey("Escape", "Escape", 0, 27, 53);
+                  await sleep(150);
+                }
+              }
+              if (!opened) return { ok: false, error: `pane-actions menu did not open for "${label}"` };
+              const r = await clickByText(`[role="menuitem"]`, label);
+              if (!r.ok) return r;
+              await sleep(200);
+              return { ok: true };
+            }
+            if (target === "panel.hide") {
+              return clickSelector(`button[aria-label="Hide panel"]`);
+            }
+            if (target === "panel.tab") {
+              const surface = String(params["surface"] ?? "");
+              if (!surface) return { ok: false, error: "panel.tab requires params.surface" };
+              return clickSelector(`[data-panel-tab="${surface.replace(/"/g, '\\"')}"]`);
+            }
+            if (target === "contextmenu.item") {
+              // Context-menu item activation (issue #810): items carry no
+              // data-* hook, so match on the rendered label like
+              // panel.surface does for the pane-actions menu.
+              const label = String(params["label"] ?? "");
+              if (!label) return { ok: false, error: "contextmenu.item requires params.label" };
+              const r = await clickByText(`[role="menuitem"]`, label);
+              if (!r.ok) return r;
+              await sleep(200);
+              return { ok: true };
+            }
+            if (target === "tab.new") {
+              // TabStrip's "+" affordance — HeaderIconButton aria-label
+              // (issue #810); fires tab.create {focus:true}.
+              return clickSelector(`button[aria-label="New tab"]`);
+            }
+            if (target === "tab.item" || target === "tab.close") {
+              // Tab pill / its close affordance (issue #810). ids are
+              // canonical tab_ids resolved via enumerate("tab").
+              const id = String(params["id"] ?? "");
+              if (!id) return { ok: false, error: `${target} requires params.id` };
+              const safe = id.replace(/"/g, '\\"');
+              const sel =
+                target === "tab.item"
+                  ? // The label <button> is the tab.focus path — the
+                    // pill's center can land on the close "×" child.
+                    `[data-slot="tab-item"][data-tab-id="${safe}"] > button`
+                  : `[data-slot="tab-item"][data-tab-id="${safe}"] button[aria-label="Close tab"]`;
+              return clickSelector(sel);
+            }
             if (target === "nav.goto") {
               // Real key path: ⌘K/Ctrl+K opens the command palette, type
               // the action query, then click the palette's Go to item —
@@ -382,7 +508,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
             return { ok: false, error: `activate not supported for target ${target}` };
           }
           case "type": {
-            if (target === "goto.input") {
+            if (target === "goto.input" || target === "dialog.input" || target === "tab.rename-input") {
               const text = String(params["text"] ?? "");
               await send("Input.insertText", { text });
               await sleep(150);
@@ -390,8 +516,71 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
             }
             return { ok: false, error: `type not supported for target ${target}` };
           }
+          case "key": {
+            // Generic key press for keyboard-navigation coverage (issue
+            // #810). macVk mirrors the nativeVirtualKeyCode macOS reports
+            // for these keys so Chromium sees a realistic event.
+            const KEYS: Record<string, [string, string, number, number]> = {
+              ArrowUp: ["ArrowUp", "ArrowUp", 38, 126],
+              ArrowDown: ["ArrowDown", "ArrowDown", 40, 125],
+              Enter: ["Enter", "Enter", 13, 76],
+              Escape: ["Escape", "Escape", 27, 53],
+              Backspace: ["Backspace", "Backspace", 8, 51],
+            };
+            const spec = KEYS[String(params["key"] ?? "")];
+            if (!spec) return { ok: false, error: `unknown key "${String(params["key"] ?? "")}"` };
+            await pressKey(spec[0], spec[1], 0, spec[2], spec[3]);
+            await sleep(120);
+            return { ok: true };
+          }
+          case "contextmenu": {
+            // Right-click gesture for context-menu coverage (issue #810).
+            // The trigger is the element the product wraps in
+            // ContextMenuTrigger — the contextmenu event bubbles up to it.
+            const id = String(params["id"] ?? "");
+            if (target === "workspace.item") {
+              if (!id) return { ok: false, error: "contextmenu workspace.item requires params.id" };
+              const r = await rightClickSelector(`[data-sidebar-workspace="${id.replace(/"/g, '\\"')}"]`);
+              if (!r.ok) return r;
+              await sleep(250);
+              return { ok: true };
+            }
+            if (target === "terminal.pane") {
+              if (!id) return { ok: false, error: "contextmenu terminal.pane requires params.id" };
+              // params.id is the canonical pane key (`${machine}\n${paneId}`)
+              // — the same shape [data-ui-terminal] carries and enumerate(
+              // "pane") resolves. A getAttribute lookup (not a selector)
+              // because the key contains a literal newline. Right-clicking
+              // the terminal surface bubbles contextmenu up to the pane's
+              // ContextMenuTrigger.
+              const rect = await evaluate<{ x: number; y: number; w: number; h: number } | null>(
+                `(() => { const el=[...document.querySelectorAll('[data-ui-terminal]')].find(e=>e.getAttribute('data-ui-terminal')===${JSON.stringify(id)}); if(!el) return null; el.scrollIntoView({block:"center",inline:"center"}); const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); if (r.width<=0||r.height<=0||cs.visibility==="hidden"||cs.display==="none") return null; return {x:r.x,y:r.y,w:r.width,h:r.height}; })()`,
+              );
+              if (!rect) return { ok: false, error: `no visible terminal for pane ${id}` };
+              const x = rect.x + rect.w / 2;
+              const y = rect.y + rect.h / 2;
+              for (const type of ["mousePressed", "mouseReleased"] as const) {
+                await send("Input.dispatchMouseEvent", { type, x, y, button: "right", clickCount: 1 });
+              }
+              await sleep(250);
+              return { ok: true };
+            }
+            if (target === "tab.item") {
+              if (!id) return { ok: false, error: "contextmenu tab.item requires params.id" };
+              const r = await rightClickSelector(`[data-slot="tab-item"][data-tab-id="${id.replace(/"/g, '\\"')}"]`);
+              if (!r.ok) return r;
+              await sleep(250);
+              return { ok: true };
+            }
+            return { ok: false, error: `contextmenu not supported for target ${target}` };
+          }
           case "dismiss": {
             if (target === "goto.dialog") {
+              await pressKey("Escape", "Escape", 0, 27, 53);
+              await sleep(150);
+              return { ok: true };
+            }
+            if (target === "contextmenu") {
               await pressKey("Escape", "Escape", 0, 27, 53);
               await sleep(150);
               return { ok: true };
@@ -454,7 +643,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
             return { ok: true, value: m ? (m[1] ?? "general") : null };
           }
           case "dialog.settings_frame_contract": {
-            // AC-001 (docs/design/anti-cases.md): the settings popup frame
+            // AC-001 (docs/design/ux/anti-cases.md): the settings popup frame
             // is viewport-derived, not content-derived. On sm+ the popup
             // must fill the viewport content box up to its max-h cap
             // regardless of which section is active; max-sm is a
@@ -514,8 +703,44 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
           }
           case "state.focused_tab":
             return { ok: true, value: state["focused_tab_id"] ?? null };
-          case "terminal.cursor_visible":
+          case "state.right_panel_open":
+            return { ok: true, value: state["right_panel_open"] ?? null };
+          case "state.right_panel_active":
+            return { ok: true, value: state["right_panel_active"] ?? null };
+          case "state.right_panel_count":
+            return { ok: true, value: Array.isArray(state["right_panel_surfaces"]) ? (state["right_panel_surfaces"] as unknown[]).length : null };
+          case "state.context_menu_open":
+            return { ok: true, value: state["context_menu_open"] ?? null };
+          case "state.context_menu_items":
+            return { ok: true, value: state["context_menu_items"] ?? null };
           case "dialog.open":
+            return { ok: true, value: state["dialog_open"] ?? null };
+          case "dialog.title":
+            return { ok: true, value: state["dialog_title"] ?? null };
+          case "dialog.input":
+            return { ok: true, value: state["dialog_input"] ?? null };
+          case "state.tab_count":
+            return { ok: true, value: Array.isArray(state["tabs"]) ? (state["tabs"] as unknown[]).length : null };
+          case "state.tab_labels":
+            return {
+              ok: true,
+              value: Array.isArray(state["tabs"])
+                ? (state["tabs"] as { label?: string }[]).map((t) => t.label ?? "")
+                : null,
+            };
+          case "state.tab_active": {
+            const tabs = Array.isArray(state["tabs"]) ? (state["tabs"] as { label?: string; active?: boolean }[]) : [];
+            return { ok: true, value: tabs.find((t) => t.active)?.label ?? null };
+          }
+          case "state.tab_renaming":
+            return { ok: true, value: state["tab_renaming"] ?? null };
+          case "state.tab_rename_draft":
+            return { ok: true, value: state["tab_rename_draft"] ?? null };
+          case "state.pane_count":
+            return { ok: true, value: state["pane_count"] ?? null };
+          case "state.pane_zoomed":
+            return { ok: true, value: state["pane_zoomed"] ?? null };
+          case "terminal.cursor_visible":
           case "element.visible":
           case "element.enabled":
             return { ok: false, error: `assert "${assertId}" not implemented in electron adapter yet` };
@@ -554,7 +779,7 @@ export async function createElectronAdapter(opts: ElectronAdapterOptions): Promi
       if (fixture === "single-workspace" || fixture === "two-workspaces-with-scrollback" || fixture === "goto-picker") {
         // Deterministic shell preconditions: sidebar open, home route.
         // Workspace/scrollback content comes from the seeded isolated
-        // herdr session (scripts/ui-electron.sh) — never the live session.
+        // herdr session (scripts/electron/ui.sh) — never the live session.
         await evaluate(`(() => { localStorage.setItem("herdr-t3:sidebar-open","true"); location.hash="#/"; location.reload(); return true; })()`).catch(() => {});
         // Wait until the snapshot has actually rendered workspace rows —
         // a fixed sleep races bridge connect + snapshot + first paint.

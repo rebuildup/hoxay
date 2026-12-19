@@ -1,0 +1,23 @@
+{
+  "thresholds": {
+    "mean_abs_diff_equiv": 8.0,
+    "pixel_hi": 32,
+    "pixel_frac_ok": 0.02
+  },
+  "pairs": [
+    {
+      "pair": "01-initial.png",
+      "size": [
+        2880,
+        1800
+      ],
+      "mean_abs_diff": 14.525,
+      "changed_pixel_frac": 0.1139,
+      "verdict": "review",
+      "artifacts": {
+        "diff": "01-initial.png.diff.png",
+        "side": "01-initial.png.side.png"
+      }
+    }
+  ]
+}

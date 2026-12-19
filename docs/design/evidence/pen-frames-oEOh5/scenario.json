@@ -1,0 +1,272 @@
+{
+ "expected": {
+  "theme": "dark",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "fixture": "ht3pen",
+  "fixtureSha256": "5ad291cba65e6888ec9a85c6a059ecf86b9a7cb60d774229c04b05d6be43f223",
+  "state": "right-panel-docked",
+  "shell": {
+   "machine": "local",
+   "canvas": "live",
+   "workspaceId": "w2K",
+   "tabId": "w2K:t1",
+   "focusedPaneId": "w2K:pA",
+   "visiblePaneIds": [
+    "w2K:p1",
+    "w2K:pA",
+    "w2K:p9",
+    "w2K:p8",
+    "w2K:p3",
+    "w2K:p7",
+    "w2K:p4"
+   ],
+   "zoomed": false,
+   "sidebarOpen": true,
+   "rightPanel": "docked",
+   "overlays": []
+  },
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frameNodeId": "oEOh5"
+ },
+ "regions": [
+  {
+   "name": "sidebar",
+   "basis": "pen-node",
+   "penNode": "fBzBt",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "sidebar-header",
+   "basis": "pen-node",
+   "penNode": "kid2G",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "workspace-list",
+   "basis": "pen-node",
+   "penNode": "s8B29R",
+   "axes": [
+    "geometry",
+    "structure"
+   ]
+  },
+  {
+   "name": "agents-dock",
+   "basis": "pen-node",
+   "penNode": "ZbYJS",
+   "axes": [
+    "material",
+    "structure"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-attention",
+   "basis": "pen-node",
+   "penNode": "WBFFh",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-done",
+   "basis": "pen-node",
+   "penNode": "n1Q3Sq",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-working",
+   "basis": "pen-node",
+   "penNode": "Z5bWCc",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-idle",
+   "basis": "pen-node",
+   "penNode": "s6LXYW",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-settled",
+   "basis": "pen-node",
+   "penNode": "n5elvD",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "header-capsule",
+   "basis": "pen-node",
+   "penNode": "O5yrr",
+   "axes": [
+    "material"
+   ],
+   "requiresReview": true,
+   "osOwnedHue": {
+    "control": "traffic-lights",
+    "platform": "macos",
+    "axes": [
+     "material"
+    ]
+   }
+  },
+  {
+   "name": "workspace-header",
+   "basis": "pen-node",
+   "penNode": "ObqcY",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "tab-strip",
+   "basis": "pen-node",
+   "penNode": "oYxBP",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "canvas",
+   "basis": "pen-node",
+   "penNode": "g9PFIi",
+   "axes": [
+    "geometry",
+    "image"
+   ]
+  },
+  {
+   "name": "pane-grid",
+   "basis": "pen-node",
+   "penNode": "LnHSA",
+   "axes": [
+    "geometry",
+    "structure"
+   ]
+  },
+  {
+   "name": "sidebar-footer",
+   "basis": "pen-node",
+   "penNode": "x1VmV",
+   "axes": [
+    "geometry",
+    "token"
+   ]
+  },
+  {
+   "name": "right-panel",
+   "basis": "pen-node",
+   "penNode": "N69q2W",
+   "axes": [
+    "geometry",
+    "structure"
+   ],
+   "acceptedDivergence": {
+    "issue": "#1511",
+    "elements": [
+     "tab-bar add-surface button",
+     "tab-bar Hide panel button",
+     "chip close slot",
+     "overflow chevrons"
+    ],
+    "axes": [
+     "structure"
+    ]
+   }
+  },
+  {
+   "name": "panel-tab-bar",
+   "basis": "pen-node",
+   "penNode": "goOMN",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ],
+   "acceptedDivergence": {
+    "issue": "#1511",
+    "elements": [
+     "tab-bar add-surface button",
+     "tab-bar Hide panel button",
+     "chip close slot",
+     "overflow chevrons"
+    ],
+    "axes": [
+     "structure"
+    ]
+   }
+  },
+  {
+   "name": "panel-tabs",
+   "basis": "pen-node",
+   "penNode": "mSGe8",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "add-surface",
+   "basis": "pen-node",
+   "penNode": "T7VmT",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true,
+   "acceptedDivergence": {
+    "issue": "#1511",
+    "elements": [
+     "tab-bar add-surface button"
+    ],
+    "axes": [
+     "component-state"
+    ]
+   }
+  },
+  {
+   "name": "surface-float",
+   "basis": "pen-node",
+   "penNode": "Cu42k",
+   "axes": [
+    "geometry",
+    "material"
+   ]
+  },
+  {
+   "name": "surface-host",
+   "basis": "pen-node",
+   "penNode": "cMhrY",
+   "axes": [
+    "geometry"
+   ]
+  }
+ ]
+}

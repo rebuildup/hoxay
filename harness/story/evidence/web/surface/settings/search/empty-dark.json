@@ -1,0 +1,875 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.settings",
+  "level": "surface",
+  "case": "search-empty",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No settings found",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "No settings found\n\nSettings\n/\nGeneral\nRestore app defaults\nApplication\nLaunch at login\n\nAvailable in the desktop app.\n\nConfirm before closing workspace\n\nAsk before closing a workspace that still has panes.\n\nNotifications\nNotification position\n\nWhere in-app notices stack. Top positions stay clear of the window titlebar.\n\nTop right",
+    "text_chars": 331,
+    "node_count": 80,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "No settings foundGeneralSettings/GeneralRestore app defaultsApplicationLaunch at loginAvailable in the desktop app.Confi",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "No settings foundGeneralSettings/GeneralRestore app defaultsApplicationLaunch at loginAvailable in the desktop app.Confi",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Settings",
+        "bounds": {
+          "x": 144,
+          "y": 40,
+          "w": 1152,
+          "h": 820
+        }
+      },
+      {
+        "role": "div",
+        "label": "No settings foundGeneralSettings/GeneralRestore app defaultsApplicationLaunch at loginAvailable in the desktop app.Confi",
+        "bounds": {
+          "x": 145,
+          "y": 41,
+          "w": 1150,
+          "h": 818
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "No settings found",
+        "bounds": {
+          "x": 145,
+          "y": 41,
+          "w": 240,
+          "h": 818
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 153,
+          "y": 49,
+          "w": 223,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 161,
+          "y": 57,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 172.10665893554688,
+          "y": 68.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 163,
+          "y": 59,
+          "w": 10.666671752929688,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 185,
+          "y": 54.5,
+          "w": 155,
+          "h": 21
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search settings",
+        "bounds": {
+          "x": 185,
+          "y": 54.5,
+          "w": 155,
+          "h": 21
+        }
+      },
+      {
+        "role": "button",
+        "label": "Clear settings search",
+        "bounds": {
+          "x": 348,
+          "y": 55,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 352,
+          "y": 59,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 355,
+          "y": 62,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 355,
+          "y": 62,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "p",
+        "label": "No settings found",
+        "bounds": {
+          "x": 153,
+          "y": 85,
+          "w": 223,
+          "h": 64
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 153,
+          "y": 157,
+          "w": 223,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "GeneralSettings/GeneralRestore app defaultsApplicationLaunch at loginAvailable in the desktop app.Confirm before closing",
+        "bounds": {
+          "x": 385,
+          "y": 41,
+          "w": 910,
+          "h": 818
+        }
+      },
+      {
+        "role": "header",
+        "label": "GeneralSettings/GeneralRestore app defaults",
+        "bounds": {
+          "x": 385,
+          "y": 41,
+          "w": 910,
+          "h": 48
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Settings breadcrumb",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 134.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "list",
+        "label": "Settings/General",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 134.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Settings",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 54.9375,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Settings",
+        "bounds": {
+          "x": 405,
+          "y": 54.5,
+          "w": 54.9375,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "/",
+        "bounds": {
+          "x": 471.9375,
+          "y": 54.5,
+          "w": 4.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "General",
+        "bounds": {
+          "x": 488.0625,
+          "y": 54.5,
+          "w": 51.296875,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "General",
+        "bounds": {
+          "x": 488.0625,
+          "y": 54.5,
+          "w": 51.296875,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.328125,
+          "y": 50.5,
+          "w": 181.671875,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.328125,
+          "y": 52.5,
+          "w": 149.671875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1111.328125,
+          "y": 57.5,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1113.078125,
+          "y": 59.25,
+          "w": 10.5,
+          "h": 10.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1113.078125,
+          "y": 59.25,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "span",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1127.328125,
+          "y": 56.5,
+          "w": 119.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1259,
+          "y": 50.5,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1265,
+          "y": 56.5,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1269,
+          "y": 60.5,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1269,
+          "y": 60.5,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "div",
+        "label": "ApplicationLaunch at loginAvailable in the desktop app.Confirm before closing workspaceAsk before closing a workspace th",
+        "bounds": {
+          "x": 385,
+          "y": 89,
+          "w": 910,
+          "h": 770
+        }
+      },
+      {
+        "role": "div",
+        "label": "ApplicationLaunch at loginAvailable in the desktop app.Confirm before closing workspaceAsk before closing a workspace th",
+        "bounds": {
+          "x": 392,
+          "y": 89,
+          "w": 896,
+          "h": 383
+        }
+      },
+      {
+        "role": "div",
+        "label": "ApplicationLaunch at loginAvailable in the desktop app.Confirm before closing workspaceAsk before closing a workspace th",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 311
+        }
+      },
+      {
+        "role": "section",
+        "label": "ApplicationLaunch at loginAvailable in the desktop app.Confirm before closing workspaceAsk before closing a workspace th",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 173
+        }
+      },
+      {
+        "role": "div",
+        "label": "Application",
+        "bounds": {
+          "x": 416,
+          "y": 113,
+          "w": 848,
+          "h": 28
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Application",
+        "bounds": {
+          "x": 432,
+          "y": 113,
+          "w": 85.921875,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "Launch at loginAvailable in the desktop app.Confirm before closing workspaceAsk before closing a workspace that still ha",
+        "bounds": {
+          "x": 416,
+          "y": 151,
+          "w": 848,
+          "h": 135
+        }
+      },
+      {
+        "role": "div",
+        "label": "Launch at loginAvailable in the desktop app.",
+        "bounds": {
+          "x": 417,
+          "y": 152,
+          "w": 846,
+          "h": 66
+        }
+      },
+      {
+        "role": "div",
+        "label": "Launch at loginAvailable in the desktop app.",
+        "bounds": {
+          "x": 433,
+          "y": 164,
+          "w": 768,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Launch at login",
+        "bounds": {
+          "x": 433,
+          "y": 164,
+          "w": 768,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Available in the desktop app.",
+        "bounds": {
+          "x": 433,
+          "y": 188,
+          "w": 768,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1217,
+          "y": 176,
+          "w": 30,
+          "h": 18
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Launch at login",
+        "bounds": {
+          "x": 1217,
+          "y": 176,
+          "w": 30,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1219,
+          "y": 178,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "Confirm before closing workspaceAsk before closing a workspace that still has panes.",
+        "bounds": {
+          "x": 417,
+          "y": 218,
+          "w": 846,
+          "h": 67
+        }
+      },
+      {
+        "role": "div",
+        "label": "Confirm before closing workspaceAsk before closing a workspace that still has panes.",
+        "bounds": {
+          "x": 433,
+          "y": 231,
+          "w": 768,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Confirm before closing workspace",
+        "bounds": {
+          "x": 433,
+          "y": 231,
+          "w": 768,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Ask before closing a workspace that still has panes.",
+        "bounds": {
+          "x": 433,
+          "y": 255,
+          "w": 768,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1217,
+          "y": 243,
+          "w": 30,
+          "h": 18
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Confirm before closing workspace",
+        "bounds": {
+          "x": 1217,
+          "y": 243,
+          "w": 30,
+          "h": 18
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1219,
+          "y": 245,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "section",
+        "label": "NotificationsNotification positionWhere in-app notices stack. Top positions stay clear of the window titlebar.Top right",
+        "bounds": {
+          "x": 416,
+          "y": 318,
+          "w": 848,
+          "h": 106
+        }
+      },
+      {
+        "role": "div",
+        "label": "Notifications",
+        "bounds": {
+          "x": 416,
+          "y": 318,
+          "w": 848,
+          "h": 28
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Notifications",
+        "bounds": {
+          "x": 432,
+          "y": 318,
+          "w": 96.828125,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "Notification positionWhere in-app notices stack. Top positions stay clear of the window titlebar.Top right",
+        "bounds": {
+          "x": 416,
+          "y": 356,
+          "w": 848,
+          "h": 68
+        }
+      },
+      {
+        "role": "div",
+        "label": "Notification positionWhere in-app notices stack. Top positions stay clear of the window titlebar.Top right",
+        "bounds": {
+          "x": 417,
+          "y": 357,
+          "w": 846,
+          "h": 66
+        }
+      },
+      {
+        "role": "div",
+        "label": "Notification positionWhere in-app notices stack. Top positions stay clear of the window titlebar.",
+        "bounds": {
+          "x": 433,
+          "y": 369,
+          "w": 654,
+          "h": 42
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Notification position",
+        "bounds": {
+          "x": 433,
+          "y": 369,
+          "w": 654,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Where in-app notices stack. Top positions stay clear of the window titlebar.",
+        "bounds": {
+          "x": 433,
+          "y": 393,
+          "w": 654,
+          "h": 18
+        }
+      },
+      {
+        "role": "div",
+        "label": "Top right",
+        "bounds": {
+          "x": 1103,
+          "y": 377,
+          "w": 144,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Top right",
+        "bounds": {
+          "x": 1103,
+          "y": 377,
+          "w": 144,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "Top right",
+        "bounds": {
+          "x": 1112,
+          "y": 382,
+          "w": 106,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1224,
+          "y": 383,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1224,
+          "y": 383,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1227.5,
+          "y": 388.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 6,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.013666666646798453,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.settings__search-empty__dark.png"
+  }
+}

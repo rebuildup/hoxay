@@ -1,0 +1,455 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "detail-minimal",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "h-020",
+        "ok": true
+      },
+      {
+        "want": "pending",
+        "ok": true
+      },
+      {
+        "want": "never executed",
+        "ok": true
+      },
+      {
+        "want": "no payload refs or excerpt",
+        "ok": true
+      },
+      {
+        "want": "ref resolution not requested for this read",
+        "ok": true
+      },
+      {
+        "want": "snapshot_unavailable",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\nRefresh\nRefresh handoffs\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\nRECORDS\nRecords\nall\nall\nRECORD DETAIL\nRecord detail\nh-020\npending\ncreated —\nupdated —\nExecute\nExecute\nDelegate\nDelegate\nCHECKS\nChecks\ntransfer\nunchecked\nsnapshot_unavailable\nPAYLOAD\nPayload\nno payload refs or excerpt\nref resolution not requested for this read\nEXECUTION\nExecution\nnever executed\nstatus fetched — · read with --no-reconcile (no state writes)\nPROVIDER RESUME CAPABILITY\nProvider resume capability\nLoad\nShow resume info",
+    "text_chars": 865,
+    "node_count": 36,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "RECORDS",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all",
+        "bounds": {
+          "x": 1273.0,
+          "y": 133.0,
+          "w": 12.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264.0,
+          "y": 128.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "RECORD DETAIL",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 88.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Record detail",
+        "bounds": {
+          "x": 48.0,
+          "y": 170.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "h-020",
+        "bounds": {
+          "x": 57.0,
+          "y": 199.0,
+          "w": 1270.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pending",
+        "bounds": {
+          "x": 1339.0,
+          "y": 202.0,
+          "w": 40.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "created —",
+        "bounds": {
+          "x": 57.0,
+          "y": 227.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "updated —",
+        "bounds": {
+          "x": 122.0,
+          "y": 227.0,
+          "w": 57.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Execute",
+        "bounds": {
+          "x": 79.0,
+          "y": 259.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Execute",
+        "bounds": {
+          "x": 57.0,
+          "y": 255.0,
+          "w": 76.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Delegate",
+        "bounds": {
+          "x": 159.0,
+          "y": 259.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delegate",
+        "bounds": {
+          "x": 137.0,
+          "y": 255.0,
+          "w": 82.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "CHECKS",
+        "bounds": {
+          "x": 57.0,
+          "y": 291.0,
+          "w": 46.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Checks",
+        "bounds": {
+          "x": 57.0,
+          "y": 291.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "transfer",
+        "bounds": {
+          "x": 57.0,
+          "y": 309.0,
+          "w": 80.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unchecked",
+        "bounds": {
+          "x": 149.0,
+          "y": 312.0,
+          "w": 54.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "snapshot_unavailable",
+        "bounds": {
+          "x": 215.0,
+          "y": 309.0,
+          "w": 1168.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PAYLOAD",
+        "bounds": {
+          "x": 57.0,
+          "y": 337.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Payload",
+        "bounds": {
+          "x": 57.0,
+          "y": 337.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no payload refs or excerpt",
+        "bounds": {
+          "x": 57.0,
+          "y": 357.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ref resolution not requested for this read",
+        "bounds": {
+          "x": 57.0,
+          "y": 377.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "EXECUTION",
+        "bounds": {
+          "x": 57.0,
+          "y": 405.0,
+          "w": 65.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Execution",
+        "bounds": {
+          "x": 57.0,
+          "y": 405.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "never executed",
+        "bounds": {
+          "x": 57.0,
+          "y": 425.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "status fetched — · read with --no-reconcile (no state writes)",
+        "bounds": {
+          "x": 57.0,
+          "y": 453.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PROVIDER RESUME CAPABILITY",
+        "bounds": {
+          "x": 48.0,
+          "y": 496.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48.0,
+          "y": 496.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Load",
+        "bounds": {
+          "x": 1355.0,
+          "y": 496.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show resume info",
+        "bounds": {
+          "x": 1333.0,
+          "y": 492.0,
+          "w": 59.0,
+          "h": 24.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 5,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.045333,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.handoffs__detail-minimal__dark.png"
+  }
+}

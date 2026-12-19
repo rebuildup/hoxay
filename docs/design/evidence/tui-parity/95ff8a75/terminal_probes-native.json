@@ -1,0 +1,46 @@
+{
+ "format": "hoxay/tui-parity-terminal-probes",
+ "version": 1,
+ "git_sha": "95ff8a75346c39967927ba915e657a254b25aeab",
+ "recorded_at": "2026-12-01T03:28:04.483Z",
+ "side": "native",
+ "session": "ht3probe-native8",
+ "paneId": "w5:p1",
+ "workspaceId": "w5",
+ "observations": [
+  {
+   "probe": "P4",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "server=true clientText=true fg#ff0000=true bg#00ff00=true boldBlue=true",
+   "detail": {
+    "paneId": "w5:p1",
+    "serverSample": "38;2;0;0;255mTC-BOLDBG\\033[0m\\n\n\"; exec cat | tee /tmp/hoxay-p8-ht3probe-native8.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mTC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-B\nOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-ht3probe-native8.txt'\nTC-RED TC-GREEN TC-BOLDBG\n",
+    "styledSample": "[{\"y\":0,\"runs\":[{\"x\":0,\"text\":\"sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;2;0;0;255mTC-BOLDBG\\\\033[0m\\\\n                                                                                            \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":1,\"runs\":[{\"x\":0,\"text\":\"\\\"; exec cat | tee /tmp/hoxay-p8-ht3probe-native8.txt'                                                                                                                                                              \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":2,\"runs\":[{\"x\":0,\"text\":\"rebui@mac ~ % sh -c 'printf \\\"\\\\033[38;2;255;0;0mTC-RED\\\\033[0m \\\\033[48;2;0;255;0mTC-GREEN\\\\033[0m \\\\033[1;38;2;0;0;255mTC-B                                                                                   "
+   }
+  },
+  {
+   "probe": "P3",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "serverEcho=true clientShows=true deliverMs=38",
+   "detail": {
+    "sent": "こんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ\t後",
+    "serverTail": "48;2;0;255;0mTC-GREEN\\033[0m\n \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxay-p8-ht3probe-\nnative8.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[38;2;255;0;0mTC-RED\\033[0m \\033[48;2;0;255;0mT\nC-GREEN\\033[0m \\033[1;38;2;0;0;255mTC-BOLDBG\\033[0m\\n\"; exec cat | tee /tmp/hoxa\ny-p8-ht3probe-native8.txt'\nTC-RED TC-GREEN TC-BOLDBG\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\nこんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ   後\n",
+    "clientSample": "                                                                                                                                                                                            \n                                                                                                                                                                                                                   "
+   }
+  },
+  {
+   "probe": "P8",
+   "area": "端末互換性",
+   "side": "native",
+   "seen": "bytes=88800 sendMs=39 captureLines=1200/1200 captureRange=0..1199 scrollbackLines=987 scrollbackRange=240..1199 clientAlive=true",
+   "detail": {
+    "payloadBytes": 88800,
+    "sendMs": 39,
+    "capturePath": "/tmp/hoxay-p8-ht3probe-native8.txt",
+    "serverTail": "xxx\nP8-LINE-1196 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1197 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1198 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-1199 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+   }
+  }
+ ]
+}

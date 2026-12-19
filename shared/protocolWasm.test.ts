@@ -1,6 +1,6 @@
 /**
  * Consumer-path equivalence evidence for issue #315: the exact wasm
- * artifact the product ingress guards vendor (`shared/protocol-codec.wasm`)
+ * artifact the product ingress guards vendor (`./protocol-codec.wasm`)
  * must return the same `isClientFrame` verdict as the recorded
  * `json_is_client_frame` scenario steps — the expectations both harness
  * adapters already proved differentially.

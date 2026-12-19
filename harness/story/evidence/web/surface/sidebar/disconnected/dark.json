@@ -1,0 +1,755 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.sidebar",
+  "level": "surface",
+  "case": "disconnected",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Bridge disconnected",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "hoxay\n\nBridge disconnected — retrying…\n\nmy-app\n1t · 1p\nLocal Mac",
+    "text_chars": 64,
+    "node_count": 68,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayBridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayBridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 948
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayBridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayBridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 260,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 260,
+          "h": 0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 260,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayBridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 259,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle Sidebarhoxay",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 259,
+          "h": 52
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay",
+        "bounds": {
+          "x": 0,
+          "y": 10,
+          "w": 247,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay",
+        "bounds": {
+          "x": 0,
+          "y": 12,
+          "w": 150.0625,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay home",
+        "bounds": {
+          "x": 52,
+          "y": 12,
+          "w": 38.0625,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52,
+          "y": 16,
+          "w": 38.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52,
+          "y": 16,
+          "w": 38.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 94.0625,
+          "y": 12,
+          "w": 56,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go back",
+        "bounds": {
+          "x": 94.0625,
+          "y": 12,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 101.0625,
+          "y": 19,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 103.97916412353516,
+          "y": 21.91666603088379,
+          "w": 4.083335876464844,
+          "h": 8.166666030883789
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 103.97916412353516,
+          "y": 26,
+          "w": 8.166671752929688,
+          "h": 0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go forward",
+        "bounds": {
+          "x": 122.0625,
+          "y": 12,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 129.0625,
+          "y": 19,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 131.9791717529297,
+          "y": 26,
+          "w": 8.166656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 136.0625,
+          "y": 21.91666603088379,
+          "w": 4.0833282470703125,
+          "h": 8.166666030883789
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 52,
+          "w": 259,
+          "h": 49
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 52,
+          "w": 259,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 60,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 60,
+          "w": 211,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 16,
+          "y": 68,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 27.106666564941406,
+          "y": 79.1066665649414,
+          "w": 2.8933334350585938,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 70,
+          "w": 10.666667938232422,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 40,
+          "y": 65.5,
+          "w": 171,
+          "h": 21
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search workspaces",
+        "bounds": {
+          "x": 40,
+          "y": 65.5,
+          "w": 171,
+          "h": 21
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 223,
+          "y": 62,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace",
+        "bounds": {
+          "x": 223,
+          "y": 62,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 229,
+          "y": 68,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 231,
+          "y": 70,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 234.33067321777344,
+          "y": 69.33627319335938,
+          "w": 9.333053588867188,
+          "h": 9.333061218261719
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 100,
+          "w": 259,
+          "h": 1
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Bridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 754
+        }
+      },
+      {
+        "role": "div",
+        "label": "Bridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 754
+        }
+      },
+      {
+        "role": "div",
+        "label": "Bridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 83.25
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Bridge disconnected — retrying…my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 83.25
+        }
+      },
+      {
+        "role": "p",
+        "label": "Bridge disconnected — retrying…",
+        "bounds": {
+          "x": 8,
+          "y": 101,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "list",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8,
+          "y": 133,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8,
+          "y": 133,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "div",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8,
+          "y": 133,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 8,
+          "y": 133,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 146.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 21,
+          "y": 149.625,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 24.33333396911621,
+          "y": 151.2916717529297,
+          "w": 1.666666030883789,
+          "h": 1.666656494140625
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 22.66666603088379,
+          "y": 152.9583282470703,
+          "w": 6.666666030883789,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 21.83333396911621,
+          "y": 155.4583282470703,
+          "w": 0.8333320617675781,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 29.333332061767578,
+          "y": 155.4583282470703,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 27.25,
+          "y": 155.0416717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 24.75,
+          "y": 155.0416717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 146.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 19,
+          "y": 147.625,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app1t · 1pLocal Mac",
+        "bounds": {
+          "x": 44,
+          "y": 139,
+          "w": 197,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app",
+        "bounds": {
+          "x": 44,
+          "y": 139,
+          "w": 197,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1pLocal Mac",
+        "bounds": {
+          "x": 44,
+          "y": 156.5,
+          "w": 197,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 44,
+          "y": 156.5,
+          "w": 35.140625,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 87.140625,
+          "y": 156.5,
+          "w": 53.875,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 855,
+          "w": 259,
+          "h": 45
+        }
+      },
+      {
+        "role": "list",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settings",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 16,
+          "y": 868,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 18.029098510742188,
+          "y": 869.344970703125,
+          "w": 11.941802978515625,
+          "h": 13.30938720703125
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 22,
+          "y": 874,
+          "w": 4,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 7,
+    "svg": 1,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.008333333333333333,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "surface.sidebar__disconnected__dark.png"
+  }
+}

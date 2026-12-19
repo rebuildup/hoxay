@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish = false
-description = "Product-intended Rust terminal paint scene for herdr-t3 (issue #294): DOM-free port of src/lib/ghostty/scene.ts per contract terminal-render@1 — row cache, dirty tracking, band compositing, text batching, overlays, Kitty image placement, background-image fitting. Emits ordered PaintOp lists a runtime painter executes."
+description = "Product-intended Rust terminal paint scene for herdr-t3 (issue #294): DOM-free port of src/lib/ghostty/canvas/scene.ts per contract terminal-render@1 — row cache, dirty tracking, band compositing, text batching, overlays, Kitty image placement, background-image fitting. Emits ordered PaintOp lists a runtime painter executes."
 
 [dependencies]
 terminal-core = { path = "../terminal-core" }
@@ -20,3 +20,7 @@ windows-sys = { version = "0.60", features = [
     "Win32_System_ProcessStatus",
     "Win32_System_Threading",
 ] }
+
+[[bin]]
+name = "terminal-render-adapter"
+path = "src/terminal_render_adapter.rs"

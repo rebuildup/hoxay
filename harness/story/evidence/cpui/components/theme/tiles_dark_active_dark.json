@@ -1,0 +1,187 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "components.theme-tiles",
+  "level": "component",
+  "case": "dark-active",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "System",
+        "ok": true
+      },
+      {
+        "want": "Light",
+        "ok": true
+      },
+      {
+        "want": "Dark",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "group",
+        "label": null,
+        "text": null,
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": null,
+        "text": null,
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Use dark mode",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": null,
+      "then_ok": null,
+      "capture": null
+    }
+  ],
+  "observed": {
+    "text": "System\nFollow the system appearance\nLight\nUse light mode\nDark\nUse dark mode\nAppearance mode",
+    "text_chars": 91,
+    "node_count": 7,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "System",
+        "bounds": {
+          "x": 230.5,
+          "y": 180.0,
+          "w": 43.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Follow the system appearance",
+        "bounds": {
+          "x": 24.0,
+          "y": 25.0,
+          "w": 456.0,
+          "h": 180.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Light",
+        "bounds": {
+          "x": 705.0,
+          "y": 180.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Use light mode",
+        "bounds": {
+          "x": 492.0,
+          "y": 25.0,
+          "w": 456.0,
+          "h": 180.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Dark",
+        "bounds": {
+          "x": 1174.0,
+          "y": 180.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Use dark mode",
+        "bounds": {
+          "x": 960.0,
+          "y": 24.0,
+          "w": 456.0,
+          "h": 182.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Appearance mode",
+        "bounds": {
+          "x": 24.0,
+          "y": 24.0,
+          "w": 1392.0,
+          "h": 182.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.0035,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "components.theme-tiles__dark-active__dark.png"
+  }
+}

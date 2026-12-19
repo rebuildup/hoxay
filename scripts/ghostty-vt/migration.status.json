@@ -1,0 +1,9 @@
+{
+  "status": "active",
+  "artifacts": [
+    "build-native.sh",
+    "build.sh",
+    "ensure-native.sh",
+    "kitty_on_wasm.patch"
+  ]
+}

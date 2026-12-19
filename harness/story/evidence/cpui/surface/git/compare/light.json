@@ -1,0 +1,526 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "compare",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "origin/main…HEAD",
+        "ok": true
+      },
+      {
+        "want": "2 ahead / 1 behind",
+        "ok": true
+      },
+      {
+        "want": "merge-base aaaabbb",
+        "ok": true
+      },
+      {
+        "want": "src/App.tsx",
+        "ok": true
+      },
+      {
+        "want": "src/new.ts",
+        "ok": true
+      },
+      {
+        "want": "diff --git a/src/App.tsx b/src/App.tsx",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "No differences",
+        "ok": true
+      },
+      {
+        "want": "compare unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Git status and history for pane-1 via the host's git plugin.\nRepository\nRepository\nRefresh git status\nmain\n2 ahead / 0 behind origin/main\n4 changed\n1 staged\n2 unstaged\n1 untracked\n/repo/hoxay\nRepositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay\nChanges\nChanges\nCommit\nCommit\nHistory\nHistory\nCompare\nCompare\nSync\nSync\nPRs\nPRs\nGit surface sections\nCompare base revision\n…\nCompare head revision\nCompare\nCompare\norigin/main…HEAD\n2 ahead / 1 behind\nmerge-base aaaabbb\n src/App.tsx | 4 ++--\n src/new.ts  | 9 +++++++++\n 2 files changed\nM\nsrc/App.tsx\nA\nsrc/new.ts\ndiff --git a/src/App.tsx b/src/App.tsx\n+added line",
+    "text_chars": 651,
+    "node_count": 42,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Git status and history for pane-1 via the host's git plugin.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh git status",
+        "bounds": {
+          "x": 1368.0,
+          "y": 97.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "main",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 ahead / 0 behind origin/main",
+        "bounds": {
+          "x": 48.0,
+          "y": 157.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "4 changed",
+        "bounds": {
+          "x": 48.0,
+          "y": 181.0,
+          "w": 61.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 staged",
+        "bounds": {
+          "x": 121.0,
+          "y": 181.0,
+          "w": 48.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 unstaged",
+        "bounds": {
+          "x": 181.0,
+          "y": 181.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 untracked",
+        "bounds": {
+          "x": 257.0,
+          "y": 181.0,
+          "w": 66.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 205.0,
+          "w": 1344.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Repositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 219.0,
+          "w": 1344.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Changes",
+        "bounds": {
+          "x": 60.0,
+          "y": 239.0,
+          "w": 59.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Changes",
+        "bounds": {
+          "x": 50.0,
+          "y": 237.0,
+          "w": 79.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Commit",
+        "bounds": {
+          "x": 141.0,
+          "y": 239.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Commit",
+        "bounds": {
+          "x": 131.0,
+          "y": 237.0,
+          "w": 72.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "History",
+        "bounds": {
+          "x": 215.0,
+          "y": 239.0,
+          "w": 48.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "History",
+        "bounds": {
+          "x": 205.0,
+          "y": 237.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compare",
+        "bounds": {
+          "x": 285.0,
+          "y": 239.0,
+          "w": 61.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 275.0,
+          "y": 237.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Sync",
+        "bounds": {
+          "x": 368.0,
+          "y": 239.0,
+          "w": 33.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sync",
+        "bounds": {
+          "x": 358.0,
+          "y": 237.0,
+          "w": 53.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PRs",
+        "bounds": {
+          "x": 423.0,
+          "y": 239.0,
+          "w": 26.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "PRs",
+        "bounds": {
+          "x": 413.0,
+          "y": 237.0,
+          "w": 46.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Git surface sections",
+        "bounds": {
+          "x": 48.0,
+          "y": 235.0,
+          "w": 413.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Compare base revision",
+        "bounds": {
+          "x": 48.0,
+          "y": 279.0,
+          "w": 624.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "…",
+        "bounds": {
+          "x": 678.0,
+          "y": 286.0,
+          "w": 9.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Compare head revision",
+        "bounds": {
+          "x": 693.0,
+          "y": 279.0,
+          "w": 624.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compare",
+        "bounds": {
+          "x": 1331.0,
+          "y": 285.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 1323.0,
+          "y": 281.0,
+          "w": 69.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "origin/main…HEAD",
+        "bounds": {
+          "x": 48.0,
+          "y": 315.0,
+          "w": 106.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 ahead / 1 behind",
+        "bounds": {
+          "x": 166.0,
+          "y": 315.0,
+          "w": 104.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "merge-base aaaabbb",
+        "bounds": {
+          "x": 282.0,
+          "y": 316.0,
+          "w": 103.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": " src/App.tsx | 4 ++--",
+        "bounds": {
+          "x": 57.0,
+          "y": 348.0,
+          "w": 1326.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": " src/new.ts  | 9 +++++++++",
+        "bounds": {
+          "x": 57.0,
+          "y": 362.0,
+          "w": 1326.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": " 2 files changed",
+        "bounds": {
+          "x": 57.0,
+          "y": 376.0,
+          "w": 1326.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "M",
+        "bounds": {
+          "x": 54.0,
+          "y": 410.0,
+          "w": 9.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "src/App.tsx",
+        "bounds": {
+          "x": 69.0,
+          "y": 409.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "A",
+        "bounds": {
+          "x": 54.0,
+          "y": 432.0,
+          "w": 7.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "src/new.ts",
+        "bounds": {
+          "x": 67.0,
+          "y": 431.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "diff --git a/src/App.tsx b/src/App.tsx",
+        "bounds": {
+          "x": 57.0,
+          "y": 466.0,
+          "w": 1326.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "+added line",
+        "bounds": {
+          "x": 57.0,
+          "y": 480.0,
+          "w": 1326.0,
+          "h": 14.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.033125,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.git__compare__light.png"
+  }
+}

@@ -19,11 +19,13 @@ use terminal_render::history::{HistoryReadFormat, TerminalHistoryPage};
 use terminal_render::memory_host::MemoryHost;
 use terminal_render::viewport::HostScrollInfo as ViewportScrollInfo;
 use terminal_render::{
-    data_plane::ContentGeometry, GhosttyScene, GhosttySceneOptions, TextMetrics,
+    data_plane::ContentGeometry, GhosttyScene, GhosttySceneOptions, SceneBackgroundImage,
+    ScrollbackOverlay, TextMetrics,
 };
+use terminal_surface::scrollback_mode::CopyKey;
 use terminal_surface::{
-    CoreResult, HostScrollInfo, KeyInput, MeasureInput, PointerInput, SessionProvider,
-    SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceRect, WheelInput,
+    CoreResult, HostScrollInfo, KeyInput, MeasureInput, PointerInput, ScrollbackSnapshotJson,
+    SessionProvider, SurfaceColors, SurfaceCore, SurfaceEffect, SurfaceRect, WheelInput,
 };
 
 use crate::effects::{apply_core_result, FxKind, FxPlayer, FxRequest, HostAction, HostRequest};
@@ -43,7 +45,7 @@ impl<M: TextMetrics> SessionProvider for SceneProvider<M> {
     }
 }
 
-/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/theme.ts`
+/// Default 16-slot ANSI ramp — `FALLBACK_ANSI` from `src/lib/prefs/theme.ts`
 /// (the xterm.js hues the TS surface falls back to without Ghostty
 /// sync). Dark-background tuned, same as the TS default.
 const DEFAULT_ANSI: [&str; 16] = [
@@ -65,6 +67,9 @@ pub struct SurfaceConfig {
     pub has_on_mouse: bool,
     /// the pane reports wheel events (DEC 1007 mode)
     pub has_on_wheel: bool,
+    /// host OS is macOS — selects the Ghostty `super` chord table
+    /// (issue #1255); native builds use `cfg!` like ui-cpui
+    pub is_mac: bool,
     /// data-plane identity for [`TerminalDataPlane`] / history pages
     pub terminal_id: String,
 }
@@ -78,19 +83,37 @@ impl Default for SurfaceConfig {
                 cursor: "#ffcc00".into(),
                 cursor_text: None,
                 // The xterm.js default hues — `FALLBACK_ANSI` in
-                // src/lib/theme.ts — so a host that never sets colors
+                // src/lib/prefs/theme.ts — so a host that never sets colors
                 // still gets a real 16-color ramp, not 16 blacks
                 // (issue #644). Palette-driven hosts override via
                 // `SurfaceConfig::colors` / `set_colors`.
                 ansi: DEFAULT_ANSI.iter().map(|c| c.to_string()).collect(),
             },
-            font_family: "monospace".into(),
+            font_family: terminal_surface::default_font_family().into(),
             font_size: 12.0,
             line_height: None,
             read_only: false,
             has_on_mouse: false,
             has_on_wheel: false,
+            is_mac: cfg!(target_os = "macos"),
             terminal_id: "terminal".into(),
+        }
+    }
+}
+
+impl From<&SurfaceConfig> for terminal_surface::SurfaceParams {
+    fn from(config: &SurfaceConfig) -> Self {
+        Self {
+            colors: config.colors.clone(),
+            font_family: config.font_family.clone(),
+            font_size: config.font_size,
+            line_height: config.line_height,
+            read_only: config.read_only,
+            has_on_mouse: config.has_on_mouse,
+            has_on_wheel: config.has_on_wheel,
+            is_mac: config.is_mac,
+            keybinds_leg: "herdr-ui",
+            keybinds: keybinds::effective().clone(),
         }
     }
 }
@@ -157,16 +180,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         let provider = SceneProvider {
             scene: Arc::clone(&scene),
         };
-        let core = SurfaceCore::new(
-            provider,
-            config.colors.clone(),
-            config.font_family.clone(),
-            config.font_size,
-            config.line_height,
-            config.read_only,
-            config.has_on_mouse,
-            config.has_on_wheel,
-        );
+        let core = SurfaceCore::new(provider, terminal_surface::SurfaceParams::from(&config));
         Ok(Self {
             scene,
             core,
@@ -208,7 +222,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
                 self.last_metrics = Some(metrics.clone());
                 self.grid_cols = metrics.cols;
                 self.frame_cache
-                    .set_cell_metrics(metrics.cell_h, metrics.cols);
+                    .set_cell_metrics(metrics.cell_h, metrics.cell_w, metrics.cols);
             }
         }
         let mut fx = Vec::new();
@@ -286,6 +300,18 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         scene.visible_text()
     }
 
+    /// Styled visible rows — the same cache `visible_text` reads, but
+    /// each run keeps resolved colours/flags for parity probes that
+    /// verify truecolor, not just glyphs (issue #640).
+    pub fn visible_runs(&mut self) -> Vec<(u16, Vec<terminal_core::GhosttyRun>)> {
+        let mut scene = match self.scene.lock() {
+            Ok(g) => g,
+            Err(_) => return Vec::new(),
+        };
+        let _ = scene.collect();
+        scene.visible_runs()
+    }
+
     /// One painted frame: advance the selection fx, run the core tick
     /// (hover/drag flush, cursor phase, collect+render effects). Call
     /// once per GPUI frame from the canvas prepaint.
@@ -299,8 +325,28 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
                 .map_err(|_| "scene mutex poisoned".to_string())?;
             scene.set_selection_fx(fx);
         }
-        let result = self.core.tick();
-        self.apply(result)
+        // `tick_at` carries the frame clock so edge auto-scroll's rate
+        // is refresh-rate independent (issue #1603).
+        let result = self.core.tick_at(now_ms);
+        self.apply(result)?;
+        if self.core.scrollback_active() {
+            // per-frame reconcile (non-key updates: output, wheel,
+            // resize) + overlay refresh — the TS `refreshAwaiting`
+            // copy-mode path (issue #1265)
+            let r = self.core.scrollback_frame();
+            self.apply(r)?;
+        }
+        self.sync_scrollback_overlay();
+        Ok(())
+    }
+
+    /// Push the core's scrollback snapshot into the scene overlay —
+    /// `None` clears it (mode inactive or snapshot unavailable).
+    fn sync_scrollback_overlay(&mut self) {
+        let overlay = self.core.scrollback_snapshot().map(overlay_from_json);
+        if let Ok(mut scene) = self.scene.lock() {
+            scene.set_scrollback_overlay(overlay);
+        }
     }
 
     /// Host-initiated copy-success fx — the TS host calls
@@ -393,6 +439,44 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         self.apply(r)
     }
 
+    // ---- scrollback copy mode (issue #1265) --------------------------------
+
+    /// Whether copy mode is active — the view routes every key to
+    /// [`Self::scrollback_key`] while true (herdr modal contract).
+    pub fn scrollback_active(&self) -> bool {
+        self.core.scrollback_active()
+    }
+
+    /// Enter scrollback copy mode (entry chord is the host's choice).
+    pub fn enter_scrollback_mode(&mut self) -> Result<(), String> {
+        let r = self.core.enter_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
+    /// Route one copy-mode key; effects (scroll, yank, exit) are already
+    /// translated by the core — yank surfaces as `HostAction::CopyText`.
+    pub fn scrollback_key(&mut self, key: &CopyKey) -> Result<(), String> {
+        let r = self.core.scrollback_key(key);
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
+    /// Leave copy mode without yanking — restores the entry scroll
+    /// offset. The host calls this on sibling surfaces when another
+    /// pane enters copy mode (single-owner handoff).
+    pub fn exit_scrollback_mode(&mut self) -> Result<(), String> {
+        if !self.core.scrollback_active() {
+            return Ok(());
+        }
+        let r = self.core.exit_scrollback_mode();
+        let out = self.apply(r);
+        self.sync_scrollback_overlay();
+        out
+    }
+
     /// Interim path: the host's authoritative scroll report (herdr
     /// `pane.scroll_changed`) — the core projects it via
     /// `RenderSetViewportShift`.
@@ -425,6 +509,21 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         self.core.viewport_cell_at_client_point(client_x, client_y, rect)
     }
 
+    /// The OSC 8 hyperlink URI under a visible-viewport cell — the
+    /// local engine's own refs; `pane.link.resolve` excludes OSC 8 by
+    /// design (issue #1374). Returns the core's JSON value (string or
+    /// null).
+    pub fn hyperlink_uri_at_viewport(
+        &mut self,
+        col: i64,
+        row: i64,
+    ) -> Result<serde_json::Value, String> {
+        let r = self.core.hyperlink_uri_at_viewport(col, row);
+        let value = r.value.clone();
+        self.apply(r)?;
+        Ok(value)
+    }
+
     /// Install `pane.link.resolve` regions — `[]` clears the hover
     /// affordance (issue #751).
     pub fn set_link_regions(
@@ -439,6 +538,17 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
     /// pointer cursor (the TS `is-link` class).
     pub fn link_hover_active(&self) -> bool {
         self.core.link_hover_active()
+    }
+
+    /// Install the host's OSC 8 hover verdict — the local engine's
+    /// hyperlink refs stand in for `pane.link.resolve` regions, which
+    /// exclude OSC 8 by design (issue #1374). Returns whether the
+    /// flag changed.
+    pub fn set_link_hover_local(&mut self, on: bool) -> Result<bool, String> {
+        let r = self.core.set_link_hover_local(on);
+        let changed = r.value.as_bool().unwrap_or(false);
+        self.apply(r)?;
+        Ok(changed)
     }
 
     /// A link press is mid-gesture — the view routes an
@@ -477,6 +587,26 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         self.apply(r)
     }
 
+    /// `background-image` placement spec — the TS `setBackgroundImage`
+    /// bypasses the core and hits the renderer directly (issue #807);
+    /// the decoded pixels arrive separately through
+    /// [`Self::images`] (`GpuiImageResolver::set_background`). `None`
+    /// clears the image and falls back to the plain background.
+    pub fn set_background_image(
+        &mut self,
+        spec: Option<SceneBackgroundImage>,
+    ) -> Result<(), String> {
+        {
+            let mut scene = self
+                .scene
+                .lock()
+                .map_err(|_| "scene mutex poisoned".to_string())?;
+            scene.set_background_image(spec);
+        }
+        self.pending_actions.push(HostAction::ScheduleFrame);
+        Ok(())
+    }
+
     pub fn set_read_only(&mut self, read_only: bool) -> Result<(), String> {
         let r = self.core.set_read_only(read_only);
         self.apply(r)
@@ -504,6 +634,19 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
 
     pub fn set_mouse_capture(&mut self, enabled: Option<bool>) -> Result<(), String> {
         let r = self.core.set_mouse_capture(enabled);
+        self.apply(r)
+    }
+
+    /// Pane keyboard encoding state from `terminal_keyboard_protocol`
+    /// server frames (herdr `DirectTerminalKeyboardProtocol`).
+    pub fn set_keyboard_protocol(
+        &mut self,
+        flags: u16,
+        modify_other_keys_level: u8,
+    ) -> Result<(), String> {
+        let r = self
+            .core
+            .set_keyboard_protocol(flags, modify_other_keys_level);
         self.apply(r)
     }
 
@@ -633,7 +776,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
         }
         let cols = self.grid_cols.min(u16::MAX as u32) as u16;
         self.awaiting_prompt = self
-            .with_session(|s| crate::awaiting_input::awaiting_input(s, cols).unwrap_or(None));
+            .with_session(|s| terminal_core::awaiting_input::awaiting_input(s, cols).unwrap_or(None));
     }
 
     pub fn is_dead(&self) -> bool {
@@ -790,7 +933,7 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
 
     /// Register this surface with the [`MemoryHost`]: session byte probe
     /// + scene shedder (the `scene_probe`/`scene_shedder` helpers over
-    /// the shared scene) + decoded-image shedder.
+    ///   the shared scene) + decoded-image shedder.
     pub fn register_memory(&self, host: &mut MemoryHost, id: impl Into<String>) {
         let id = id.into();
         host.register_probe(
@@ -828,5 +971,32 @@ impl<M: TextMetrics + 'static> TerminalSurface<M> {
             guard.shed();
             Ok(())
         }
+    }
+}
+
+/// `ScrollbackSnapshotJson` → render-side overlay — absolute kept rows
+/// pass through; the scene subtracts `viewport_top` itself.
+fn overlay_from_json(j: ScrollbackSnapshotJson) -> ScrollbackOverlay {
+    fn range(r: &terminal_surface::RangeJson) -> terminal_core::ScreenRange {
+        terminal_core::ScreenRange {
+            start: terminal_core::ScreenPoint {
+                x: r.start.x,
+                y: r.start.y,
+            },
+            end: terminal_core::ScreenPoint {
+                x: r.end.x,
+                y: r.end.y,
+            },
+        }
+    }
+    ScrollbackOverlay {
+        cursor: Some((j.cursor_row, j.cursor_col.min(u32::from(u16::MAX)) as u16)),
+        selection: j.selection.as_ref().map(range),
+        matches: j
+            .matches
+            .iter()
+            .map(|m| (range(&m.range), m.current))
+            .collect(),
+        bar: j.bar,
     }
 }

@@ -20,17 +20,49 @@ out="$repo/native"
 mkdir -p "$out"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if [ ! -d "$work/ghostty/.git" ]; then
-  git -C "$work" init -q ghostty
-  git -C "$work/ghostty" fetch -q --depth 1 https://github.com/ghostty-org/ghostty "$GHOSTTY_COMMIT"
-  git -C "$work/ghostty" checkout -q FETCH_HEAD
-fi
-(cd "$work/ghostty" && "$zig" build -Demit-lib-vt -Doptimize=ReleaseFast --prefix "$work/out")
+# zig's package fetch (translate_c pulls arocc from codeberg) and the
+# ghostty fetch itself occasionally die with transient git ProtocolError
+# on CI runners (issue #918). Retry both; a persistent failure still
+# fails the build — retries never mask a real error.
+attempts="${HOXAY_NATIVE_BUILD_ATTEMPTS:-3}"
+for attempt in $(seq 1 "$attempts"); do
+  ok=1
+  if [ ! -d "$work/ghostty/.git" ]; then
+    if ! git -C "$work" init -q ghostty \
+      || ! git -C "$work/ghostty" fetch -q --depth 1 https://github.com/ghostty-org/ghostty "$GHOSTTY_COMMIT" \
+      || ! git -C "$work/ghostty" checkout -q FETCH_HEAD; then
+      ok=0
+    fi
+  fi
+  if [ "$ok" -eq 1 ] && ! (cd "$work/ghostty" && "$zig" build -Demit-lib-vt -Doptimize=ReleaseFast --prefix "$work/out"); then
+    ok=0
+  fi
+  [ "$ok" -eq 1 ] && break
+  if [ "$attempt" -lt "$attempts" ]; then
+    echo "build-native: attempt $attempt/$attempts failed (transient fetch/build error?); retrying in $((attempt * 15))s" >&2
+    sleep $((attempt * 15))
+    rm -rf "$work/ghostty" "$work/out"
+  fi
+done
+[ "$ok" -eq 1 ] || { echo "error: native build failed after $attempts attempts" >&2; exit 1; }
 # libghostty-vt lands as libghostty-vt.{a,dylib,so} under bin/ or lib/
-find "$work/out" -name "libghostty-vt*" -exec cp {} "$out/" \;
+# (Windows: ghostty-vt.lib — no lib prefix, COFF archive).
+find "$work/out" -name "*ghostty-vt*" -type f -exec cp {} "$out/" \;
 # crates/terminal-core links the archive alone (see its build.rs)
 mkdir -p "$out/static"
-cp "$out/libghostty-vt.a" "$out/static/libghostty-vt.a"
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    static_src=""
+    for cand in "$out/ghostty-vt.lib" "$out/libghostty-vt.lib" "$out/libghostty-vt.a"; do
+      [ -f "$cand" ] && static_src="$cand" && break
+    done
+    [ -n "$static_src" ] || { echo "error: no ghostty-vt static library under $out" >&2; exit 1; }
+    cp "$static_src" "$out/static/ghostty-vt.lib"
+    ;;
+  *)
+    cp "$out/libghostty-vt.a" "$out/static/libghostty-vt.a"
+    ;;
+esac
 {
   echo "ghostty_commit=$GHOSTTY_COMMIT"
   echo "zig_version=$("$zig" version)"

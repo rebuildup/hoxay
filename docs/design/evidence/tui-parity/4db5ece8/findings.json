@@ -11,7 +11,7 @@
       "severity": "minor",
       "symptom": "接続直後の最初の prefix chord が client に飲まれ、action key が focus 中の pane に漏れる (Go to picker は開かず、'g' がシェルに入る)",
       "repro": "herdr TUI に attach した直後に ctrl+b → g。2 回目で picker は開く",
-      "evidence": "docs/design/evidence/tui-parity/9963a41d/report.json",
+      "evidence": "docs/design/evidence/tui-parity/9963a41d_report.json",
       "verdict": "equivalent",
       "note": "baseline 側の欠陥。harness は picker が開いたことを screen で proof するまでは chord を送らない"
     },
@@ -33,7 +33,7 @@
       "severity": "major",
       "symptom": "herdr の pane.report_agent は agent session を先に作らない限り no-op (ok を返すが agent として現れない)。さらに session なしの報告は既存の agent を消す",
       "repro": "herdr pane report-agent <pane> --source x --agent a --state working を agent session なしで叩く → agent list は空。以後同じ報告で既存 agent が消える",
-      "existingIssue": "docs/design/herdr-parity.md §1.1 に 2026-11-29 追記",
+      "existingIssue": "docs/design/parity/herdr.md §1.1 に 2026-11-29 追記",
       "verdict": "equivalent",
       "note": "hoxay の欠陥ではなく herdr API の挙動。harness は herdr agent start (実プロセス) を使う",
       "evidence": "docs/design/evidence/tui-parity/4db5ece8/report.json"

@@ -1,0 +1,260 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "gpui",
+  "scenario": "shell.goto-picker-keyboard",
+  "capability": "ui.goto-picker",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "1c01cf998bfee3e3c29952d860c7281cb7f27b64",
+  "recorded_at": "2026-11-30T17:27:43.439Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.goto_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "activate nav.goto",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 4
+    },
+    {
+      "index": 3,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 4,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 5,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 6,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 8,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 9,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.selected_workspace",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 11,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 12,
+      "kind": "action",
+      "name": "activate nav.goto",
+      "ok": true,
+      "duration_ms": 5
+    },
+    {
+      "index": 13,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 4
+    },
+    {
+      "index": 14,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 15,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 16,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 4
+    },
+    {
+      "index": 17,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 18,
+      "kind": "wait",
+      "name": "wait state.focused_pane",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 19,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 20,
+      "kind": "assert",
+      "name": "state.focused_pane",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 21,
+      "kind": "action",
+      "name": "activate nav.goto",
+      "ok": true,
+      "duration_ms": 5
+    },
+    {
+      "index": 22,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 23,
+      "kind": "assert",
+      "name": "goto.row_count",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 24,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 25,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 26,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 7
+    },
+    {
+      "index": 27,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 6
+    },
+    {
+      "index": 28,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 8
+    },
+    {
+      "index": 29,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 30,
+      "kind": "wait",
+      "name": "wait state.goto_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 31,
+      "kind": "wait",
+      "name": "wait state.focused_pane",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 32,
+      "kind": "assert",
+      "name": "state.selected_workspace",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 33,
+      "kind": "assert",
+      "name": "state.focused_pane",
+      "ok": true,
+      "duration_ms": 0
+    }
+  ],
+  "error": null,
+  "duration_ms": 186,
+  "ready_ms": null,
+  "harness_ms": 60
+}

@@ -1,0 +1,591 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.settings",
+  "level": "surface",
+  "case": "general",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Launch at login",
+        "ok": true
+      },
+      {
+        "want": "Available in the desktop app.",
+        "ok": true
+      },
+      {
+        "want": "Confirm before closing workspace",
+        "ok": true
+      },
+      {
+        "want": "Ask before closing a workspace that still has panes.",
+        "ok": true
+      },
+      {
+        "want": "Notification position",
+        "ok": true
+      },
+      {
+        "want": "Where in-app notices stack. Top positions stay clear of the window titlebar.",
+        "ok": true
+      },
+      {
+        "want": "Top right",
+        "ok": true
+      },
+      {
+        "want": "Application",
+        "ok": true
+      },
+      {
+        "want": "Notifications",
+        "ok": true
+      },
+      {
+        "want": "Restore app defaults",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Search\nSearch settings\n/\nGeneral\nGeneral\nAppearance\nAppearance\nConnections\nConnections\nTerminal\nTerminal\nDiagnostics\nDiagnostics\nAbout\nAbout\n/GeneralAppearanceConnectionsTerminalDiagnosticsAbout\nSettings\nSettings\n/\n/\nGeneral\nGeneral\nSettings/General\nSettings breadcrumb\nRestore app defaults\nRestore app defaults\nClose\nApplication\nApplication\nLaunch at login\nLaunch at login\nAvailable in the desktop app.\nLaunch at login\nConfirm before closing workspace\nConfirm before closing workspace\nAsk before closing a workspace that still has panes.\nConfirm before closing workspace\nNotifications\nNotifications\nNotification position\nNotification position\nWhere in-app notices stack. Top positions stay clear of the window titlebar.\nTop right\nTop right\nSettings",
+    "text_chars": 749,
+    "node_count": 48,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 185.0,
+          "y": 55.5,
+          "w": 45.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search settings",
+        "bounds": {
+          "x": 185.0,
+          "y": 55.0,
+          "w": 156.0,
+          "h": 21.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/",
+        "bounds": {
+          "x": 357.0,
+          "y": 57.0,
+          "w": 4.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "General",
+        "bounds": {
+          "x": 187.0,
+          "y": 95.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "General",
+        "bounds": {
+          "x": 153.0,
+          "y": 89.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Appearance",
+        "bounds": {
+          "x": 187.0,
+          "y": 131.0,
+          "w": 78.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Appearance",
+        "bounds": {
+          "x": 153.0,
+          "y": 125.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Connections",
+        "bounds": {
+          "x": 187.0,
+          "y": 167.0,
+          "w": 82.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Connections",
+        "bounds": {
+          "x": 153.0,
+          "y": 161.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Terminal",
+        "bounds": {
+          "x": 187.0,
+          "y": 203.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Terminal",
+        "bounds": {
+          "x": 153.0,
+          "y": 197.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 187.0,
+          "y": 239.0,
+          "w": 76.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 153.0,
+          "y": 233.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "About",
+        "bounds": {
+          "x": 187.0,
+          "y": 275.0,
+          "w": 39.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "About",
+        "bounds": {
+          "x": 153.0,
+          "y": 269.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAbout",
+        "bounds": {
+          "x": 145.0,
+          "y": 41.0,
+          "w": 240.0,
+          "h": 818.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Settings",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Settings",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/",
+        "bounds": {
+          "x": 473.0,
+          "y": 55.0,
+          "w": 11.115234375,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "/",
+        "bounds": {
+          "x": 473.0,
+          "y": 55.0,
+          "w": 5.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "General",
+        "bounds": {
+          "x": 490.0,
+          "y": 55.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "General",
+        "bounds": {
+          "x": 490.0,
+          "y": 55.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "list",
+        "label": "Settings/General",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 136.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Settings breadcrumb",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 136.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1127.0,
+          "y": 57.0,
+          "w": 120.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.0,
+          "y": 53.0,
+          "w": 150.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1259.0,
+          "y": 51.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Application",
+        "bounds": {
+          "x": 432.5,
+          "y": 116.0,
+          "w": 86.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Application",
+        "bounds": {
+          "x": 432.5,
+          "y": 114.0,
+          "w": 86.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Launch at login",
+        "bounds": {
+          "x": 433.5,
+          "y": 165.0,
+          "w": 101.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Launch at login",
+        "bounds": {
+          "x": 433.5,
+          "y": 165.0,
+          "w": 768.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Available in the desktop app.",
+        "bounds": {
+          "x": 433.5,
+          "y": 189.0,
+          "w": 768.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Launch at login",
+        "bounds": {
+          "x": 1217.5,
+          "y": 176.0,
+          "w": 30.0,
+          "h": 18.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Confirm before closing workspace",
+        "bounds": {
+          "x": 433.5,
+          "y": 230.0,
+          "w": 226.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Confirm before closing workspace",
+        "bounds": {
+          "x": 433.5,
+          "y": 230.0,
+          "w": 768.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Ask before closing a workspace that still has panes.",
+        "bounds": {
+          "x": 433.5,
+          "y": 254.0,
+          "w": 768.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Confirm before closing workspace",
+        "bounds": {
+          "x": 1217.5,
+          "y": 241.0,
+          "w": 30.0,
+          "h": 18.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Notifications",
+        "bounds": {
+          "x": 432.5,
+          "y": 317.0,
+          "w": 97.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Notifications",
+        "bounds": {
+          "x": 432.5,
+          "y": 315.0,
+          "w": 97.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Notification position",
+        "bounds": {
+          "x": 433.5,
+          "y": 366.0,
+          "w": 134.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Notification position",
+        "bounds": {
+          "x": 433.5,
+          "y": 366.0,
+          "w": 654.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Where in-app notices stack. Top positions stay clear of the window titlebar.",
+        "bounds": {
+          "x": 433.5,
+          "y": 390.0,
+          "w": 654.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Top right",
+        "bounds": {
+          "x": 1112.5,
+          "y": 378.0,
+          "w": 47.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Top right",
+        "bounds": {
+          "x": 1103.5,
+          "y": 373.0,
+          "w": 144.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Settings",
+        "bounds": {
+          "x": 144.0,
+          "y": 40.0,
+          "w": 1152.0,
+          "h": 820.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 11,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.028959,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.settings__general__dark.png"
+  }
+}

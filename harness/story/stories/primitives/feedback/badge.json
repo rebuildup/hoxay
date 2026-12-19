@@ -1,0 +1,66 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.badge",
+  "title": "UI/Badge",
+  "level": "primitive",
+  "component": "src/components/ui/feedback/badge.tsx#Badge",
+  "cases": [
+    {
+      "id": "variants",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "center",
+        "children": [
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "default" }, "children": [{ "text": "Default" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "secondary" }, "children": [{ "text": "Secondary" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "destructive" }, "children": [{ "text": "Destructive" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "outline" }, "children": [{ "text": "Outline" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "error" }, "children": [{ "text": "Error" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "info" }, "children": [{ "text": "Info" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "success" }, "children": [{ "text": "Success" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "variant": "warning" }, "children": [{ "text": "Warning" }] }
+        ]
+      },
+      "expect": {
+        "text": ["Default", "Secondary", "Destructive", "Outline", "Error", "Info", "Success", "Warning"]
+      }
+    },
+    {
+      "id": "sizes",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "end",
+        "children": [
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "size": "sm" }, "children": [{ "text": "SM" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "size": "default" }, "children": [{ "text": "MD" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "size": "lg" }, "children": [{ "text": "LG" }] },
+          { "component": "src/components/ui/feedback/badge.tsx#Badge", "props": { "size": "control" }, "children": [{ "text": "CTL" }] }
+        ]
+      },
+      "expect": {
+        "text": ["SM", "MD", "LG", "CTL"]
+      }
+    },
+    {
+      "id": "status-badge",
+      "root": {
+        "layout": "row",
+        "gap": "md",
+        "align": "center",
+        "children": [
+          { "component": "src/components/ui/feedback/status-badge.tsx#StatusBadge", "props": { "status": "ok" }, "children": [{ "text": "Healthy" }] },
+          { "component": "src/components/ui/feedback/status-badge.tsx#StatusBadge", "props": { "status": "info" }, "children": [{ "text": "Info" }] },
+          { "component": "src/components/ui/feedback/status-badge.tsx#StatusBadge", "props": { "status": "warning" }, "children": [{ "text": "Degraded" }] },
+          { "component": "src/components/ui/feedback/status-badge.tsx#StatusBadge", "props": { "status": "error" }, "children": [{ "text": "Down" }] },
+          { "component": "src/components/ui/feedback/status-badge.tsx#StatusBadge", "props": { "status": "neutral" }, "children": [{ "text": "Idle" }] }
+        ]
+      },
+      "expect": {
+        "text": ["Healthy", "Info", "Degraded", "Down", "Idle"]
+      }
+    }
+  ]
+}
