@@ -492,24 +492,27 @@ impl SettingsView {
                         ui.column().w_fill().gap(2.0).children(|ui| {
                             for s in &nav_sections {
                                 let active = *s == section && !searching;
-                                let row = ui
-                                    .row()
-                                    .w_fill()
-                                    .h(32.0)
-                                    .items_center()
-                                    .gap(8.0)
-                                    .px(8.0)
-                                    .rounded(8.0)
-                                    .text_size(13.0)
-                                    .text_color(if active {
-                                        t.sidebar_global_foreground
-                                    } else {
-                                        t.sidebar_global_muted_foreground
-                                    })
-                                    .when(active, |el| el.bg(t.sidebar_global_row_selected))
-                                    .when(!active, |el| {
-                                        el.hover(|h| h.bg(t.sidebar_global_row_hover))
-                                    });
+                                let row = crate::components::overlay::aria_row(
+                                    ui,
+                                    Role::Button,
+                                    s.label(),
+                                )
+                                .w_fill()
+                                .h(32.0)
+                                .items_center()
+                                .gap(8.0)
+                                .px(8.0)
+                                .rounded(8.0)
+                                .text_size(13.0)
+                                .text_color(if active {
+                                    t.sidebar_global_foreground
+                                } else {
+                                    t.sidebar_global_muted_foreground
+                                })
+                                .when(active, |el| el.bg(t.sidebar_global_row_selected))
+                                .when(!active, |el| {
+                                    el.hover(|h| h.bg(t.sidebar_global_row_hover))
+                                });
                                 let response = row.children_with_response(|ui| {
                                     ui.icon(section_icon(*s))
                                         .size(15.0)
@@ -531,26 +534,29 @@ impl SettingsView {
                             if searching && !search_results.is_empty() {
                                 ui.column().w_fill().pt(8.0).gap(2.0).children(|ui| {
                                     for entry in &search_results {
-                                        let row = ui
-                                            .row()
-                                            .w_fill()
-                                            .h(28.0)
-                                            .items_center()
-                                            .px(8.0)
-                                            .rounded(6.0)
-                                            .text_size(12.0)
-                                            .text_color(t.sidebar_global_muted_foreground)
-                                            .hover(|h| h.bg(t.sidebar_global_row_hover));
-                                        let response = row.children_with_response(|ui| {
-                                            ui.text(entry.label);
-                                        });
-                                        if response.1.clicked() {
-                                            self.query.clear();
-                                            router.navigate(&Router::settings_hash(Some(
-                                                entry.section.id(),
-                                            )));
-                                        }
+                                        let row = crate::components::overlay::aria_row(
+                                            ui,
+                                            Role::Button,
+                                            entry.label,
+                                        )
+                                        .w_fill()
+                                        .h(28.0)
+                                        .items_center()
+                                        .px(8.0)
+                                        .rounded(6.0)
+                                        .text_size(12.0)
+                                        .text_color(t.sidebar_global_muted_foreground)
+                                        .hover(|h| h.bg(t.sidebar_global_row_hover));
+                                    let response = row.children_with_response(|ui| {
+                                        ui.text(entry.label);
+                                    });
+                                    if response.1.clicked() {
+                                        self.query.clear();
+                                        router.navigate(&Router::settings_hash(Some(
+                                            entry.section.id(),
+                                        )));
                                     }
+                                }
                                 });
                             }
                         });
