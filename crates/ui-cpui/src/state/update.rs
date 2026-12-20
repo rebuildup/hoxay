@@ -94,9 +94,23 @@ pub enum ActionKind {
 impl ActionKind {
     pub fn label(self) -> &'static str {
         match self {
-            ActionKind::Stage => "update.sh",
-            ActionKind::Apply => "update.sh --apply",
-            ActionKind::Rollback => "rollback.sh",
+            ActionKind::Stage => {
+                if cfg!(windows) { "update.ps1" } else { "update.sh" }
+            }
+            ActionKind::Apply => {
+                if cfg!(windows) {
+                    "update.ps1 -Apply"
+                } else {
+                    "update.sh --apply"
+                }
+            }
+            ActionKind::Rollback => {
+                if cfg!(windows) {
+                    "rollback.ps1"
+                } else {
+                    "rollback.sh"
+                }
+            }
         }
     }
 }
@@ -338,12 +352,55 @@ fn unix_now() -> u64 {
 enum UpdateCommand {
     /// Fetch latest stable tag (TTL-gated unless forced).
     Check { force: bool },
-    /// `update.sh <tag>` stage-only build.
+    /// Stage-only build of the latest tag.
     Stage,
-    /// `update.sh --apply` — the explicit "update & restart" consent.
+    /// Apply the staged update — the explicit "update & restart"
+    /// consent.
     Apply,
-    /// `rollback.sh --allow-restart`.
+    /// Roll back to `previous`.
     Rollback,
+}
+
+/// Lifecycle operation in logical form — `lifecycle_invocation` maps
+/// it to the platform entry point and that script's own argument
+/// syntax (issue #1614: POSIX `update.sh`/`rollback.sh` flags are not
+/// valid for the Windows `update.ps1`/`rollback.ps1` parameters).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum LifecycleOp {
+    /// `update.sh <tag>` / `update.ps1 -Ref <tag>` — stage-only;
+    /// `None` lets the script pick the newest stable tag.
+    Stage(Option<String>),
+    /// `update.sh --apply` / `update.ps1 -Apply`.
+    Apply,
+    /// `rollback.sh --allow-restart` / `rollback.ps1` — the .ps1 has
+    /// no parameters; it only flips the pointers and asks the user to
+    /// relaunch, so there is no restart consent flag to pass.
+    Rollback,
+}
+
+/// Resolve an op to `(script file name, args)` for the platform.
+/// Pure — unit-tested for both syntaxes on any host.
+fn lifecycle_invocation(op: &LifecycleOp, windows: bool) -> (&'static str, Vec<String>) {
+    match (op, windows) {
+        (LifecycleOp::Stage(tag), false) => (
+            "update.sh",
+            tag.iter().cloned().collect::<Vec<String>>(),
+        ),
+        (LifecycleOp::Stage(tag), true) => {
+            let mut args = Vec::new();
+            if let Some(t) = tag {
+                args.push("-Ref".to_string());
+                args.push(t.clone());
+            }
+            ("update.ps1", args)
+        }
+        (LifecycleOp::Apply, false) => ("update.sh", vec!["--apply".to_string()]),
+        (LifecycleOp::Apply, true) => ("update.ps1", vec!["-Apply".to_string()]),
+        (LifecycleOp::Rollback, false) => {
+            ("rollback.sh", vec!["--allow-restart".to_string()])
+        }
+        (LifecycleOp::Rollback, true) => ("rollback.ps1", Vec::new()),
+    }
 }
 
 /// A spawned child plus the file its output lands in. For the tag
@@ -670,15 +727,11 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() {
                 return;
             }
-            let mut args: Vec<String> = Vec::new();
-            if let Some(tag) = &st.latest {
-                args.push(tag.name.clone());
-            }
+            let op = LifecycleOp::Stage(st.latest.as_ref().map(|t| t.name.clone()));
             let Some(cp) = spawn_lifecycle(
                 &st.state_dir,
                 st.deploy_dir.as_ref().unwrap(),
-                "update.sh",
-                &args,
+                &op,
             ) else {
                 st.check = CheckState::Error("pc-setup lifecycle not found".into());
                 return;
@@ -695,8 +748,7 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             let Some(cp) = spawn_lifecycle(
                 &st.state_dir,
                 st.deploy_dir.as_ref().unwrap(),
-                "update.sh",
-                &["--apply".into()],
+                &LifecycleOp::Apply,
             ) else {
                 return;
             };
@@ -712,8 +764,7 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             let Some(cp) = spawn_lifecycle(
                 &st.state_dir,
                 st.deploy_dir.as_ref().unwrap(),
-                "rollback.sh",
-                &["--allow-restart".into()],
+                &LifecycleOp::Rollback,
             ) else {
                 return;
             };
@@ -752,20 +803,26 @@ fn spawn_check(state_dir: &Path) -> Option<ChildProc> {
 /// Spawn a lifecycle script — stdout+stderr append to a fresh log
 /// under `$STATE_DIR/logs/`. The child is not killed when this app
 /// exits: `--apply`/rollback legitimately outlive the UI process.
+/// `lifecycle_invocation` picks the platform entry point and args —
+/// the existence check must look at the resolved script, or Windows
+/// would probe for a `.sh` that is never shipped (issue #1614).
 fn spawn_lifecycle(
     state_dir: &Path,
     deploy_dir: &Path,
-    script: &str,
-    args: &[String],
+    op: &LifecycleOp,
 ) -> Option<ChildProc> {
     let lifecycle = deploy_dir.join("hoxay").join("lifecycle");
-    let path = lifecycle.join(script);
+    let (script_name, args) = lifecycle_invocation(op, cfg!(windows));
+    let path = lifecycle.join(script_name);
     if !path.is_file() {
         return None;
     }
     let log = state_dir.join("logs").join(format!(
         "ui-{}-{}.log",
-        script.trim_end_matches(".sh"),
+        Path::new(script_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(script_name),
         unix_now()
     ));
     if let Some(parent) = log.parent() {
@@ -782,7 +839,7 @@ fn spawn_lifecycle(
         let mut c = Command::new("pwsh");
         c.arg("-NoProfile")
             .arg("-File")
-            .arg(path.with_extension("ps1"));
+            .arg(&path);
         c
     } else {
         let mut c = Command::new("bash");
@@ -932,6 +989,45 @@ ffff000000000000000000000000000000000006\trefs/tags/v1.0.0
         let snap = store.snapshot();
         assert!(!snap.update_available);
         assert!(!snap.badge());
+    }
+
+    #[test]
+    fn lifecycle_invocation_maps_posix_and_powershell() {
+        // POSIX keeps the .sh entry points and flag syntax.
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Stage(Some("v0.10.1".into())), false),
+            ("update.sh", vec!["v0.10.1".to_string()])
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Stage(None), false),
+            ("update.sh", Vec::<String>::new())
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Apply, false),
+            ("update.sh", vec!["--apply".to_string()])
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Rollback, false),
+            ("rollback.sh", vec!["--allow-restart".to_string()])
+        );
+        // Windows resolves the .ps1 that actually ships and translates
+        // the arguments to PowerShell parameters (issue #1614).
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Stage(Some("v0.10.1".into())), true),
+            ("update.ps1", vec!["-Ref".to_string(), "v0.10.1".to_string()])
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Stage(None), true),
+            ("update.ps1", Vec::<String>::new())
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Apply, true),
+            ("update.ps1", vec!["-Apply".to_string()])
+        );
+        assert_eq!(
+            lifecycle_invocation(&LifecycleOp::Rollback, true),
+            ("rollback.ps1", Vec::<String>::new())
+        );
     }
 
     #[test]

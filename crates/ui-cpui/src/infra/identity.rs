@@ -77,6 +77,32 @@ fn build_commit() -> &'static str {
     option_env!("HOXAY_COMMIT").unwrap_or("unknown")
 }
 
+/// Release tag stamped by `build.rs` (`HOXAY_BUILD_TAG`) — non-empty
+/// only when HEAD is exactly a tag commit (issue #1614). Untagged
+/// builds carry `""` so the display falls back to `version (sha)`.
+fn build_tag() -> &'static str {
+    option_env!("HOXAY_BUILD_TAG").unwrap_or("")
+}
+
+/// User-facing version string (issue #1614): a tag-exact build shows
+/// the tag (`v0.10.1`); any other build shows `version (short-sha)`
+/// so staged/untagged installs are distinguishable at a glance.
+pub fn display_version() -> String {
+    display_version_for(build_version(), build_commit(), build_tag())
+}
+
+/// Display rule as a pure function — testable without rebuilds.
+fn display_version_for(version: &str, commit: &str, tag: &str) -> String {
+    if !tag.is_empty() {
+        return tag.to_string();
+    }
+    let short: String = commit.chars().take(8).collect();
+    if short.is_empty() || short == "unknown" {
+        return version.to_string();
+    }
+    format!("{version} ({short})")
+}
+
 /// The provider map for this binary — structural composition only.
 /// `ui` is the CPUI shell host family this crate builds; `terminal` is
 /// the vendored libghostty-vt cell-grid core; `bridge` is the
@@ -97,6 +123,8 @@ pub fn as_json(host: &str) -> Value {
         "host": host,
         "version": build_version(),
         "commit": build_commit(),
+        "tag": build_tag(),
+        "display": display_version(),
         "providers": providers(),
     })
 }
@@ -119,6 +147,16 @@ mod tests {
         assert_eq!(v["providers"]["ui"], "cpui");
         assert_eq!(v["providers"]["terminal"], "ghostty-vt");
         assert_eq!(v["providers"]["bridge"], "herdr-bridge");
+    }
+
+    #[test]
+    fn display_version_prefers_tag_then_sha() {
+        assert_eq!(display_version_for("0.10.1", "abc123", "v0.10.1"), "v0.10.1");
+        assert_eq!(
+            display_version_for("0.10.1", "0123456789abcdef", ""),
+            "0.10.1 (01234567)"
+        );
+        assert_eq!(display_version_for("0.10.1", "unknown", ""), "0.10.1");
     }
 
     #[test]

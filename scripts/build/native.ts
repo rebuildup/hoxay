@@ -57,6 +57,27 @@ const ICON = join(ROOT, "build", "icon.icns");
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
+// Build identifier for CFBundleVersion (issue #1614): the marketing
+// version alone cannot distinguish two builds of the same version, so
+// the bundle version embeds the commit — same stamp order as
+// crates/ui-cpui/build.rs (env wins, else git HEAD).
+function buildCommit(): string {
+  for (const v of ["HOXAY_COMMIT", "HERDR_T3_COMMIT"]) {
+    const s = process.env[v]?.trim();
+    if (s) return s.slice(0, 8);
+  }
+  try {
+    return execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+const BUNDLE_VERSION = `${pkg.version}.${buildCommit()}`;
+
 // crates/terminal-core links the native libghostty-vt archive; on a clean
 // checkout (managed installs, fresh clones) it must be built first —
 // ensure-native.sh is a no-op when the artifact already exists (#746).
@@ -138,7 +159,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 \t<key>CFBundleDisplayName</key><string>${BUNDLE_NAME}</string>
 \t<key>CFBundlePackageType</key><string>APPL</string>
 \t<key>CFBundleShortVersionString</key><string>${pkg.version}</string>
-\t<key>CFBundleVersion</key><string>${pkg.version}</string>
+\t<key>CFBundleVersion</key><string>${BUNDLE_VERSION}</string>
 \t<key>CFBundleIconFile</key><string>icon</string>
 \t<key>LSMinimumSystemVersion</key><string>13.0</string>
 \t<key>NSHighResolutionCapable</key><true/>
