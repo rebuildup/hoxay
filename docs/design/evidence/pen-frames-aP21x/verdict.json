@@ -1,0 +1,15 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "workspace-header/geometry: edge-measure: header band y0-60 both (content edge y60/61); lit content zone pen x~94-556 vs cap x~10-437 then black — cap header content ends ~119px earlier mismatch (header lit-content extent pen to ~x556 vs cap to ~x437; both go black thereafter but at different x)",
+    "workspace-header/token: pixel-sample: header bg pen(19,19,19)@450,32 vs cap(0,0,0)@450,32 delta19 — cap header is black where pen still shows header surface mismatch (delta19 exceeds <=4 tolerance)",
+    "workspace-header/structure: independent vision review (agy/Gemini): MISMATCH — top bar split by docked right panel; breadcrumb overlaps traffic lights visually; right-side header controls sit at canvas right edge (~x880) not window right (~x1400) mismatch",
+    "breadcrumb/token: pixel-sample: breadcrumb surface pen(19,19,19)@195,30 vs cap(25,25,27) delta6 — cap renders a raised pill, pen text sits on header bg mismatch (delta6 exceeds <=4 tolerance; surface treatment differs)",
+    "tab-strip/geometry: edge-measure: pen tab clusters x246-558 (dev/tests/git/shell + add); cap clusters x216-530 — cap strip shifted ~30-40px left, right edge ~28px short mismatch (strip origin delta ~30px)",
+    "canvas/geometry: edge-measure: canvas top y60/61 both, bottom ~y891 both; right edge pen ~x1147 (panel card left) vs cap x891 (docked panel left) — cap canvas 256px narrower; left edge x8 both mismatch (canvas width pen ~1140 vs cap ~884; pen panel is floating card so canvas runs beneath it)",
+    "pane-grid/geometry: edge-measure: h-divider y472-479 both; v-divider pen x860-867 vs cap x536-543 — cap divider at ~37% canvas width vs pen ~75% (canvas narrower + different split ratio) mismatch (v-divider x delta ~324px; h-divider matches)",
+    "pane-grid/structure: independent vision review (agy/Gemini): MISMATCH — same L topology (full-height left + right split) but divider position shifted left because docked panel narrows canvas mismatch",
+    "thread-details/material: pixel-sample+review: pen floating glass card x1148-1428 y64-497 w280 h433 — header band (32,32,32)@y100, body (21,21,21)@y450, rounded elevated card; cap flat docked panel x900-1431 y64-891 w531 h828 — uniform (13,13,13) same as canvas, tab-style header, no card elevation/border mismatch (card vs dock; header band delta19, body delta8; size 280x433 vs 531x828)",
+    "thread-details-button/component-state: independent vision review (agy/Gemini): MISMATCH — header toggle for the panel sits at canvas right edge (~x825-890) left of docked panel, not at window top-right (~x1360-1410) where pen places it; open-state affordance present both mismatch"
+  ]
+}
