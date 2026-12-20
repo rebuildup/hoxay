@@ -5,5 +5,7 @@
 //! tokens; DOM structure is deliberately not reproduced (contract
 //! `ui-shell@1`).
 
+pub mod metrics;
 pub mod primitives;
+pub mod surface;
 pub mod tokens;

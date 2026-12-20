@@ -1,0 +1,164 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.pane-grid",
+  "level": "surface",
+  "case": "disabled",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Office PC is disabled",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "Open Connections",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Office PC is disabled\nEnable this machine in Settings → Connections to view its panes.\nOpen Connections",
+    "text_chars": 103,
+    "node_count": 8,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Office PC is disabledEnable this machine in Settings → Connections to view its panes.Open Connections",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Office PC is disabledEnable this machine in Settings → Connections to view its panes.Open Connections",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Office PC is disabledEnable this machine in Settings → Connections to view its panes.Open Connections",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 188
+        }
+      },
+      {
+        "role": "div",
+        "label": "Office PC is disabledEnable this machine in Settings → Connections to view its panes.",
+        "bounds": {
+          "x": 528,
+          "y": 64,
+          "w": 384,
+          "h": 64
+        }
+      },
+      {
+        "role": "div",
+        "label": "Office PC is disabled",
+        "bounds": {
+          "x": 637.640625,
+          "y": 64,
+          "w": 164.71875,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Enable this machine in Settings → Connections to view its panes.",
+        "bounds": {
+          "x": 528,
+          "y": 92,
+          "w": 384,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "Open Connections",
+        "bounds": {
+          "x": 528,
+          "y": 144,
+          "w": 384,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Open Connections",
+        "bounds": {
+          "x": 648.84375,
+          "y": 144,
+          "w": 142.296875,
+          "h": 28
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00866666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.pane-grid__disabled__dark.png"
+  }
+}

@@ -1,0 +1,290 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.sessions",
+  "level": "surface",
+  "case": "ready",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Logical sessions from the rebuildup.sessions plugin",
+        "ok": true
+      },
+      {
+        "want": "active",
+        "ok": true
+      },
+      {
+        "want": "closed",
+        "ok": true
+      },
+      {
+        "want": "ses_01J5XKQ8…",
+        "ok": true
+      },
+      {
+        "want": "adopt",
+        "ok": true
+      },
+      {
+        "want": "parent ses_01J5XKQ8…",
+        "ok": true
+      },
+      {
+        "want": "2b/3e",
+        "ok": true
+      },
+      {
+        "want": "contract herdr-plugins.session/v1",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Refresh sessions",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Refresh sessions",
+            "text": null,
+            "count": null,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.sessions__ready__dark__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Logical sessions from the rebuildup.sessions plugin — a harness/provider/execution-independent ledger. Reads plus allowlisted close/fork mutations; bindings link native sessions, executions record where the logical session ran.\nRefresh\nRefresh sessions\nactive\nses_01J5XKQ8…\nadopt\n2b/3e · herdr\n—\nactiveses_01J5XKQ8…adopt2b/3e · herdr—\nclosed\nses_01J7ABCD…\ncreate · parent ses_01J5XKQ8…\n1b/1e · rex\n—\nclosedses_01J7ABCD…create · parent ses_01J5XKQ8…1b/1e · rex—\ncontract herdr-plugins.session/v1 · plugin rebuildup.sessions v0.1.0",
+    "text_chars": 558,
+    "node_count": 16,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Logical sessions from the rebuildup.sessions plugin — a harness/provider/execution-independent ledger. Reads plus allowlisted close/fork mutations; bindings link native sessions, executions record where the logical session ran.",
+        "bounds": {
+          "x": 36.0,
+          "y": 36.0,
+          "w": 1285.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1351.0,
+          "y": 40.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh sessions",
+        "bounds": {
+          "x": 1329.0,
+          "y": 36.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "active",
+        "bounds": {
+          "x": 49.0,
+          "y": 70.0,
+          "w": 30.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ses_01J5XKQ8…",
+        "bounds": {
+          "x": 91.0,
+          "y": 67.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "adopt",
+        "bounds": {
+          "x": 186.0,
+          "y": 67.0,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2b/3e · herdr",
+        "bounds": {
+          "x": 225.0,
+          "y": 67.0,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "—",
+        "bounds": {
+          "x": 301.0,
+          "y": 67.0,
+          "w": 10.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "activeses_01J5XKQ8…adopt2b/3e · herdr—",
+        "bounds": {
+          "x": 37.0,
+          "y": 61.0,
+          "w": 1366.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "closed",
+        "bounds": {
+          "x": 49.0,
+          "y": 106.0,
+          "w": 33.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "ses_01J7ABCD…",
+        "bounds": {
+          "x": 94.0,
+          "y": 103.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "create · parent ses_01J5XKQ8…",
+        "bounds": {
+          "x": 189.0,
+          "y": 103.0,
+          "w": 168.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1b/1e · rex",
+        "bounds": {
+          "x": 365.0,
+          "y": 103.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "—",
+        "bounds": {
+          "x": 426.0,
+          "y": 103.0,
+          "w": 10.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "closedses_01J7ABCD…create · parent ses_01J5XKQ8…1b/1e · rex—",
+        "bounds": {
+          "x": 37.0,
+          "y": 97.0,
+          "w": 1366.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.session/v1 · plugin rebuildup.sessions v0.1.0",
+        "bounds": {
+          "x": 36.0,
+          "y": 140.0,
+          "w": 1368.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.019959,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.sessions__ready__dark.png"
+  }
+}

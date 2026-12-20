@@ -1,0 +1,106 @@
+{
+ "sidebar-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   3,
+   3,
+   3
+  ],
+  "maxChannelDelta": 3
+ },
+ "canvas-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0
+ },
+ "header-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0
+ },
+ "dock-bg": {
+  "pen": [
+   30,
+   30,
+   32
+  ],
+  "cap": [
+   31,
+   31,
+   33
+  ],
+  "maxChannelDelta": 1
+ },
+ "footer-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   4,
+   3,
+   4
+  ],
+  "maxChannelDelta": 4
+ },
+ "capsule-bg": {
+  "pen": [
+   40,
+   200,
+   64
+  ],
+  "cap": [
+   26,
+   26,
+   28
+  ],
+  "maxChannelDelta": 174
+ },
+ "search-bg": {
+  "pen": [
+   28,
+   28,
+   30
+  ],
+  "cap": [
+   28,
+   28,
+   30
+  ],
+  "maxChannelDelta": 0
+ },
+ "list-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   4,
+   3,
+   4
+  ],
+  "maxChannelDelta": 4
+ }
+}

@@ -6,45 +6,52 @@
  */
 import { useEffect, useState } from "react";
 
-import { TooltipProvider } from "./components/ui/tooltip";
-import { SidebarInset } from "./components/ui/sidebar";
+import { TooltipProvider } from "./components/ui/overlays/tooltip.tsx";
+import { SidebarInset } from "./components/ui/layout/sidebar.tsx";
 import {
   initAppearance,
   onAppearanceChange,
   type AppearanceMode,
-} from "./lib/theme";
-import { getAppearanceMode } from "./lib/theme";
-import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/windowControlsOverlay";
-import { AppShell } from "./shell/AppShell";
-import { WorkspaceHeader } from "./shell/WorkspaceHeader";
-import { WorkspaceCanvas } from "./shell/WorkspaceCanvas";
-import { RightPanel } from "./shell/RightPanel";
-import { SettingsModal } from "./shell/SettingsModal";
-import { CommandMenu } from "./shell/CommandMenu";
-import { NoticeToasts } from "./shell/NoticeToasts";
-import { observeSnapshotAttention } from "./shell/attention";
-import { initRouter, useRoute } from "./shell/router";
-import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/bridge";
-import { useMachineSelection } from "./shell/view";
-import { initInbox } from "./shell/inbox";
-import { initAutomations } from "./shell/automations";
-import { initConversations } from "./shell/conversations";
-import { initUsage } from "./shell/usage";
-import { initArtifacts } from "./shell/artifacts";
-import { initHandoffs } from "./shell/handoffs";
-import { initControls } from "./shell/controls";
-import { initTextgen } from "./shell/textgen";
-import { initSecrets } from "./shell/secrets";
-import { initMachines } from "./shell/machines";
-import { initMcp } from "./shell/mcp";
+} from "./lib/prefs/theme.ts";
+import { getAppearanceMode } from "./lib/prefs/theme.ts";
+import { syncDocumentElectronPlatformClasses, syncDocumentWindowControlsOverlayClass } from "./lib/desktop/controlsOverlay.ts";
+import { AppShell } from "./AppShell.tsx";
+import { WorkspaceHeader } from "./shell/chrome/WorkspaceHeader.tsx";
+import { WorkspaceCanvas } from "./shell/canvas/workspace.tsx";
+import { RightPanel } from "./shell/panels/RightPanel.tsx";
+import { SettingsModal } from "./shell/overlays/SettingsModal.tsx";
+import { CommandMenu } from "./shell/overlays/CommandMenu.tsx";
+import { HelpOverlay } from "./shell/overlays/HelpOverlay.tsx";
+import { matchKeybind } from "./lib/keybinds.ts";
+import { isAppChordAction, runAppChord } from "./shell/chords.ts";
+import { isEditableTarget } from "./lib/prefs/shortcuts.ts";
+import { NoticeToasts } from "./shell/overlays/NoticeToasts.tsx";
+import { observeSnapshotAttention } from "./shell/notifications/attention.ts";
+import { initRouter, useRoute } from "./shell/nav/router.ts";
+import { callRpc, ensureMachine, getBridgeState, initBridge, selectWorkspace } from "./shell/bridge/connection.ts";
+import { useMachineSelection } from "./shell/bridge/view.ts";
+import { initInbox } from "./shell/plugins/agent/inbox.ts";
+import { initAutomations } from "./shell/plugins/activity/automations.ts";
+import { initConversations } from "./shell/plugins/agent/conversations.ts";
+import { initUsage } from "./shell/plugins/platform/usage.ts";
+import { initArtifacts } from "./shell/plugins/activity/artifacts.ts";
+import { initHandoffs } from "./shell/plugins/agent/handoffs.ts";
+import { initLastPaneTracking } from "./lib/pane/previousFocus.ts";
+import { initSessions } from "./shell/plugins/agent/sessions.ts";
+import { initControls } from "./shell/plugins/agent/controls.ts";
+import { initTextgen } from "./shell/plugins/platform/textgen.ts";
+import { initSecrets } from "./shell/plugins/platform/secrets.ts";
+import { initMachines } from "./shell/plugins/platform/machines.ts";
+import { initMcp } from "./shell/plugins/platform/mcp.ts";
 
-import { onSnapshot } from "./lib/api";
+import { onSnapshot } from "./lib/client/api.ts";
 import type { SessionSnapshot } from "../shared/protocol";
-import { isElectron } from "./lib/env";
+import { isElectron } from "./lib/client/env.ts";
 
 export default function App() {
   const route = useRoute();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [, setAppearance] = useState<AppearanceMode>(getAppearanceMode());
   // Demand-driven detail (issue #585): declare which machine may render
   // full session detail; every other connected machine stays in summary
@@ -60,6 +67,8 @@ export default function App() {
     initUsage();
     initArtifacts();
     initHandoffs();
+    initLastPaneTracking();
+    initSessions();
     initControls();
     initTextgen();
     initSecrets();
@@ -109,14 +118,45 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      // App chords resolve through the canonical registry
+      // (shared/keybinds.json via src/lib/keybinds.ts, #1287) — the
+      // same source the help overlay renders.
+      const matched = matchKeybind(event, "global");
+      if (!matched) return;
+      const id = matched.action.id;
+      if (id === "app.palette") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
+      } else if (id === "app.help") {
+        // ⌘/ / Ctrl+/ — herdr's `help` keybind equivalent (issue #1287).
+        event.preventDefault();
+        setHelpOpen((open) => !open);
+      } else if (paletteOpen || helpOpen) {
+        // Overlay-owned chords stay swallowed: ⌘W must never reach the
+        // window-close accelerator while a dialog is up (issue #1278).
+        event.preventDefault();
+      } else if (isAppChordAction(id)) {
+        // Tab/pane chords (issue #1278) — tab.*/pane.* RPCs against the
+        // routed workspace. The chord is always consumed, even with no
+        // reachable target, so ⌘W/⌘⌥W can never fall through to the
+        // window-close accelerator. Dispatch is skipped while key
+        // repeat, IME composition, an editable target (the
+        // `.ghostty-input` terminal exemption included) or an open
+        // dialog/menu/palette owns the key — the same guard contract
+        // the canvas pane chords apply (workspace.tsx).
+        event.preventDefault();
+        if (event.repeat || event.isComposing) return;
+        const target = event.target;
+        if (target instanceof HTMLElement) {
+          if (target.closest(".ghostty-input") === null && isEditableTarget(target)) return;
+          if (target.closest('[role="dialog"], [role="menu"], [data-command-palette]')) return;
+        }
+        runAppChord(id, matched.arg);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [paletteOpen, helpOpen]);
 
   const isSettingsOpen = route.name === "settings";
 
@@ -136,7 +176,15 @@ export default function App() {
           </div>
         </SidebarInset>
         {isSettingsOpen ? <SettingsModal /> : null}
-        <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
+        <CommandMenu
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          onOpenHelp={() => {
+            setPaletteOpen(false);
+            setHelpOpen(true);
+          }}
+        />
+        <HelpOverlay open={helpOpen} onOpenChange={setHelpOpen} />
         <NoticeToasts />
       </AppShell>
     </TooltipProvider>

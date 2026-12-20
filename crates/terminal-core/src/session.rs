@@ -12,8 +12,9 @@
 use crate::engine::{
     EngineColors, EngineCursor, EngineEffect, EngineEvents, EngineHistory, EngineKey, EngineModes,
     EngineMouse, EngineOptions, GhosttyCursor, GhosttyEngine, GhosttyImage, GhosttyPixels,
-    GhosttyRun, ScreenPoint, ScreenRange, Widths,
+    GhosttyRun, ScreenPoint, ScreenRange, TextRow, Widths,
 };
+use crate::ffi::Handle;
 
 /// bytes of decoded Kitty pictures one pane keeps
 pub const IMAGE_STORAGE_BYTES: u64 = 64 * 1024 * 1024;
@@ -34,26 +35,26 @@ const SESSION_FIXED_BYTES: u64 = 1024 * 1024;
 /// this, so the estimate stays honest without pretending it is zero.
 const UNCONFIGURED_HISTORY_BYTES: u64 = 4 * 1024 * 1024;
 
+/// Optional session hook: one `GhosttySessionOptions` handler ported to a
+/// boxed callback; each alias fixes the hook's argument type.
+pub type ReplyHook = Option<Box<dyn FnMut(&[u8]) -> Result<(), String>>>;
+pub type ClipboardHook = Option<Box<dyn FnMut(&ClipboardWriteEffect) -> Result<(), String>>>;
+pub type HoldHook = Option<Box<dyn FnMut(bool) -> Result<(), String>>>;
+
 /// Callbacks the session routes — the port of `GhosttySessionOptions`'s four
 /// optional hooks. Each returns `Result` like the TS callbacks can throw;
 /// the first error is deferred by the engine's callback-error mechanism.
+#[derive(Default)]
 pub struct SessionCallbacks {
     /// the program's answers to its host: cursor/size reports and the like —
     /// send them to the pane, never treat as typed input
-    pub on_reply: Option<Box<dyn FnMut(&[u8]) -> Result<(), String>>>,
+    pub on_reply: ReplyHook,
     pub on_bell: Option<Box<dyn FnMut() -> Result<(), String>>>,
     /// a clipboard write the program asked for (OSC 52 and its kin): the host
     /// decides whether it may land
-    pub on_clipboard_write:
-        Option<Box<dyn FnMut(&ClipboardWriteEffect) -> Result<(), String>>>,
+    pub on_clipboard_write: ClipboardHook,
     /// a synchronized-output hold began (true) or ended (false)
-    pub on_hold: Option<Box<dyn FnMut(bool) -> Result<(), String>>>,
-}
-
-impl Default for SessionCallbacks {
-    fn default() -> Self {
-        Self { on_reply: None, on_bell: None, on_clipboard_write: None, on_hold: None }
-    }
+    pub on_hold: HoldHook,
 }
 
 /// The clipboard-write payload the host sees — mirrors the TS
@@ -194,8 +195,8 @@ impl GhosttySession {
         if cell_w.is_some() || cell_h.is_some() {
             session.resize(cols, rows, cell_w.unwrap_or(0.0), cell_h.unwrap_or(0.0))?;
         }
-        if scrollback_lines.is_some() {
-            session.set_scrollback(scrollback_lines.unwrap())?;
+        if let Some(lines) = scrollback_lines {
+            session.set_scrollback(lines)?;
         }
         Ok(session)
     }
@@ -392,6 +393,35 @@ impl GhosttySession {
         self.call(|this| this.engine.row_continues(y))
     }
 
+    /// the cells of kept rows `[start_y, end_y)` for copy-mode text
+    /// buffers (issue #1265): per-column grapheme text + width class +
+    /// soft-wrap flags; `None` for rows pruned mid-read
+    pub fn text_rows(&mut self, start_y: u32, end_y: u32) -> Result<Vec<Option<TextRow>>, String> {
+        self.call(|this| this.engine.text_rows(start_y, end_y))
+    }
+
+    /// pin kept-row `y` — stable row identity across scrollback growth/prune
+    /// for copy mode (#1265); `None` when the row can't be resolved
+    pub fn track_row(&mut self, y: u32) -> Result<Option<Handle>, String> {
+        self.call(|this| this.engine.track_row(y))
+    }
+
+    /// the kept-row y a tracked ref currently addresses, or `None` once the
+    /// row is gone
+    pub fn tracked_row_y(&mut self, handle: Handle) -> Result<Option<u32>, String> {
+        self.call(|this| this.engine.tracked_row_y(handle))
+    }
+
+    /// move a tracked ref onto kept-row `y`; false when unresolvable
+    pub fn set_tracked_row(&mut self, handle: Handle, y: u32) -> Result<bool, String> {
+        self.call(|this| this.engine.set_tracked_row(handle, y))
+    }
+
+    /// release a tracked ref
+    pub fn free_tracked_row(&mut self, handle: Handle) {
+        self.engine.free_tracked_row(handle);
+    }
+
     /// the word under a point, as a double click selects it
     pub fn word_at(&mut self, point: ScreenPoint) -> Result<Option<ScreenRange>, String> {
         self.call(|this| this.engine.word_at(point))
@@ -400,6 +430,11 @@ impl GhosttySession {
     /// the line under a point, as a triple click selects it
     pub fn line_at(&mut self, point: ScreenPoint) -> Result<Option<ScreenRange>, String> {
         self.call(|this| this.engine.line_at(point))
+    }
+
+    /// the OSC 8 hyperlink URI under a screen point; null on a plain cell
+    pub fn hyperlink_uri_at(&mut self, point: ScreenPoint) -> Result<Option<String>, String> {
+        self.call(|this| this.engine.hyperlink_uri_at(point))
     }
 
     /// every match of `needle` in the screen and the history, newest first

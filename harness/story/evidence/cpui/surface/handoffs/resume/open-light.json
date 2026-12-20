@@ -1,0 +1,387 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.handoffs",
+  "level": "surface",
+  "case": "resume-open",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Hide",
+        "ok": true
+      },
+      {
+        "want": "claude",
+        "ok": true
+      },
+      {
+        "want": "supported",
+        "ok": true
+      },
+      {
+        "want": "id: ~/.claude/projects/-repo/*.jsonl",
+        "ok": true
+      },
+      {
+        "want": "resume --resume <session-id>",
+        "ok": true
+      },
+      {
+        "want": "model flag --model",
+        "ok": true
+      },
+      {
+        "want": "resume via --resume <session-id>",
+        "ok": true
+      },
+      {
+        "want": "codex",
+        "ok": true
+      },
+      {
+        "want": "unknown",
+        "ok": true
+      },
+      {
+        "want": "opencode",
+        "ok": true
+      },
+      {
+        "want": "unsupported",
+        "ok": true
+      },
+      {
+        "want": "no native resume",
+        "ok": true
+      },
+      {
+        "want": "resume is never guessed",
+        "ok": true
+      },
+      {
+        "want": "native_resume=supported means",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).\nRefresh\nRefresh handoffs\ncontract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines\nRECORDS\nRecords\nall\nall\nPROVIDER RESUME CAPABILITY\nProvider resume capability\nHide\nHide resume info\nclaude\nsupported\nid: ~/.claude/projects/-repo/*.jsonl\nresume --resume <session-id>\nmodel flag --model\nresume via --resume <session-id>\ncodex\nunknown\nopencode\nunsupported\nno native resume\nresume is never guessed\nnative_resume=supported means the provider CLI documents session resume; unknown/unsupported fall back to portable_context — resume is never guessed",
+    "text_chars": 887,
+    "node_count": 26,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Handoff and delegation records from the rebuildup.handoff plugin — payload references bound to a source pane/agent generation with a status lifecycle, execution targets, and lineage. execute/delegate/merge-back are offered per host capability behind a confirmation dialog; create stays agent-side (CLI/MCP).",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh handoffs",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.handoff/v1 v0.9.0 · execution: same_host_and_remote_saved_machines",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "RECORDS",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Records",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 54.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "all",
+        "bounds": {
+          "x": 1273.0,
+          "y": 133.0,
+          "w": 12.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all",
+        "bounds": {
+          "x": 1264.0,
+          "y": 128.0,
+          "w": 128.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PROVIDER RESUME CAPABILITY",
+        "bounds": {
+          "x": 48.0,
+          "y": 174.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Provider resume capability",
+        "bounds": {
+          "x": 48.0,
+          "y": 174.0,
+          "w": 173.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Hide",
+        "bounds": {
+          "x": 1357.0,
+          "y": 174.0,
+          "w": 27.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Hide resume info",
+        "bounds": {
+          "x": 1335.0,
+          "y": 170.0,
+          "w": 57.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 57.0,
+          "y": 207.0,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "supported",
+        "bounds": {
+          "x": 104.0,
+          "y": 210.0,
+          "w": 51.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "id: ~/.claude/projects/-repo/*.jsonl",
+        "bounds": {
+          "x": 167.0,
+          "y": 207.0,
+          "w": 1216.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "resume --resume <session-id>",
+        "bounds": {
+          "x": 57.0,
+          "y": 225.0,
+          "w": 186.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "model flag --model",
+        "bounds": {
+          "x": 255.0,
+          "y": 225.0,
+          "w": 102.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "resume via --resume <session-id>",
+        "bounds": {
+          "x": 57.0,
+          "y": 243.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 57.0,
+          "y": 277.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unknown",
+        "bounds": {
+          "x": 101.0,
+          "y": 280.0,
+          "w": 45.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "opencode",
+        "bounds": {
+          "x": 57.0,
+          "y": 313.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unsupported",
+        "bounds": {
+          "x": 122.0,
+          "y": 316.0,
+          "w": 63.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no native resume",
+        "bounds": {
+          "x": 57.0,
+          "y": 333.0,
+          "w": 1326.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "resume is never guessed",
+        "bounds": {
+          "x": 48.0,
+          "y": 362.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "native_resume=supported means the provider CLI documents session resume; unknown/unsupported fall back to portable_context — resume is never guessed",
+        "bounds": {
+          "x": 48.0,
+          "y": 384.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.043000000000000003,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.handoffs__resume-open__light.png"
+  }
+}

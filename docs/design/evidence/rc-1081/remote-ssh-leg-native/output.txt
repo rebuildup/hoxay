@@ -1,0 +1,15 @@
+   Compiling herdr-bridge v0.0.0 (/Users/rebui/work/hoxay/crates/herdr-bridge)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.89s
+     Running tests/remote_live.rs (target/debug/build/herdr-bridge/a576cb887b587cd1/out/remote_live-a576cb887b587cd1)
+
+running 1 test
+remote_live: machine=3f85952ba63e2beab71a5325cb3376d9 ready=1 snapshot_frames=3 machines_frames=1 machine_status_frames=5 workspaces=["(5)mace", "test-otu-2026-3q", "仮にそうだとして", "test-workspace"]
+remote_live: status frame: {"type":"machine_status","machine":{"id":"3f85952ba63e2beab71a5325cb3376d9","label":"Windows","kind":"ssh","target":"device-windows","session":"default","enabled":true,"status":"connecting","os":"windows"}}
+remote_live: status frame: {"type":"machine_status","machine":{"id":"local","label":"Local","kind":"local","enabled":true,"status":"online","version":"0.9.5","protocol":22.0}}
+remote_live: status frame: {"type":"machine_status","machine":{"id":"eac12154e4d008ece731a9f2580ebc10","label":"Hoody dev node","kind":"ssh","target":"device-hoody","session":"hoody","enabled":true,"status":"online","version":"0.9.5","protocol":22.0,"os":"linux"}}
+remote_live: status frame: {"type":"machine_status","machine":{"id":"d01516d8031875a390329c6647813211","label":"Ubuntu (WSL)","kind":"ssh","target":"device-wsl","session":"default","enabled":true,"status":"online","version":"0.9.5","protocol":22.0,"os":"linux"}}
+remote_live: status frame: {"type":"machine_status","machine":{"id":"3f85952ba63e2beab71a5325cb3376d9","label":"Windows","kind":"ssh","target":"device-windows","session":"default","enabled":true,"status":"online","version":"0.9.5","protocol":22.0,"os":"windows"}}
+test remote_machine_connect_delivers_snapshot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.29s
+

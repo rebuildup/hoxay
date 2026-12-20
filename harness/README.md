@@ -28,7 +28,7 @@ crates/protocol-codec/    product-intended protocol.codec crate (issue
                           to whichever binary implements them
 ```
 
-`lib/adapters/bridge.ts` drives `server/bridge-core.ts`
+`lib/adapters/bridge.ts` drives `server/bridge/core.ts`
 (`createBridgeSession`) in-process against fake API/client connectors and
 exposes attach ops (`subscribe_terminal`, `unsubscribe_terminal`,
 `terminal_input`/`resize`/`scroll`/`mouse`), scripted link delivery

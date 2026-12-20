@@ -1,0 +1,12 @@
+[package]
+name = "cpui-spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Detached from the root workspace: this is a non-product spike for issue
+# #910 and must not join `cargo build --workspace` or CI gates.
+[workspace]
+
+[dependencies]
+cpui = "=0.1.2"

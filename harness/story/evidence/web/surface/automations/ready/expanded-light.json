@@ -1,0 +1,1655 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.automations",
+  "level": "surface",
+  "case": "ready-expanded",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "success",
+        "ok": true
+      },
+      {
+        "want": "derived",
+        "ok": true
+      },
+      {
+        "want": "schedule",
+        "ok": true
+      },
+      {
+        "want": "manual",
+        "ok": true
+      },
+      {
+        "want": "agent: done",
+        "ok": true
+      },
+      {
+        "want": "reviewed 4 PRs",
+        "ok": true
+      },
+      {
+        "want": "missed — occurrence passed with no run record",
+        "ok": true
+      },
+      {
+        "want": "agent_error — exit 1",
+        "ok": true
+      },
+      {
+        "want": "runs unavailable: plugin_call timed out",
+        "ok": true
+      },
+      {
+        "want": "no runs recorded",
+        "ok": true
+      },
+      {
+        "want": "once at 2026-03-02T09:00:00.000Z",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Automations\n\nScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through plugin_call; drivers (OS scheduler/watch) run on the host.\n\nnightly review\nevery 1d\npane w1:t1:p1\nnext —\n12 runs\nenabled\nos-scheduler\nDisable\nRun now\nDelete\nsuccess\nschedule\n—\nagent: done\nreviewed 4 PRs\nmissed\nderived\nschedule\n—\nmissed — occurrence passed with no run record\nfailed\nmanual\n—\nagent_error — exit 1\npr triage\non pane.agent_status_changed\nclaude → new workspace\nnext —\n0 runs\ndisabled\nwatch\nEnable\nRun now\nDelete\n\nruns unavailable: plugin_call timed out\n\ndeploy watch\nonce at 2026-03-02T09:00:00.000Z\npane w1:t1:p2\nnext —\n0 runs\nenabled\nos-scheduler\nDisable\nRun now\nDelete\n\nno runs recorded",
+    "text_chars": 725,
+    "node_count": 154,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 478
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 478
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 478
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 478
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 38
+        }
+      },
+      {
+        "role": "div",
+        "label": "AutomationsScheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 959.3125,
+          "h": 38
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Automations",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 959.3125,
+          "h": 20
+        }
+      },
+      {
+        "role": "p",
+        "label": "Scheduled and event-triggered agent tasks from the rebuildup.automations plugin. Lifecycle actions go through plugin_cal",
+        "bounds": {
+          "x": 48,
+          "y": 70,
+          "w": 959.3125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1340,
+          "y": 48,
+          "w": 52,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Reconcile missed runs",
+        "bounds": {
+          "x": 1340,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1345,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1346.75,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 10.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1346.75,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1352,
+          "y": 57.08333206176758,
+          "w": 2.3333740234375,
+          "h": 4.083335876464844
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh automations",
+        "bounds": {
+          "x": 1368,
+          "y": 48,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1373,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1382.3333740234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1374.75,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "div",
+        "label": "nightly reviewevery 1dpane w1:t1:p1next —12 runsenabledos-schedulerDisableRun nowDeletesuccessschedule—agent: donereview",
+        "bounds": {
+          "x": 48,
+          "y": 102,
+          "w": 1344,
+          "h": 376
+        }
+      },
+      {
+        "role": "div",
+        "label": "nightly reviewevery 1dpane w1:t1:p1next —12 runsenabledos-schedulerDisableRun nowDeletesuccessschedule—agent: donereview",
+        "bounds": {
+          "x": 48,
+          "y": 102,
+          "w": 1344,
+          "h": 160
+        }
+      },
+      {
+        "role": "button",
+        "label": "nightly reviewevery 1dpane w1:t1:p1next —12 runsenabledos-scheduler",
+        "bounds": {
+          "x": 49,
+          "y": 103,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 57,
+          "y": 121,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 60,
+          "y": 125.5,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 77,
+          "y": 120,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 128.1666717529297,
+          "w": 0.9333267211914062,
+          "h": 1.866668701171875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 121.16666412353516,
+          "w": 0,
+          "h": 2.3333358764648438
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 122.33333587646484,
+          "w": 10.5,
+          "h": 10.499992370605469
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 125.83333587646484,
+          "w": 2.9166641235351562,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 81.66666412353516,
+          "y": 121.16666412353516,
+          "w": 0,
+          "h": 2.3333358764648438
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 82.83333587646484,
+          "y": 125.83333587646484,
+          "w": 7,
+          "h": 6.999992370605469
+        }
+      },
+      {
+        "role": "span",
+        "label": "nightly reviewevery 1dpane w1:t1:p1next —12 runs",
+        "bounds": {
+          "x": 99,
+          "y": 109,
+          "w": 1147.546875,
+          "h": 36
+        }
+      },
+      {
+        "role": "span",
+        "label": "nightly reviewevery 1d",
+        "bounds": {
+          "x": 99,
+          "y": 109,
+          "w": 1147.546875,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "nightly review",
+        "bounds": {
+          "x": 99,
+          "y": 109,
+          "w": 91.859375,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "every 1d",
+        "bounds": {
+          "x": 198.859375,
+          "y": 112,
+          "w": 43.90625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p1next —12 runs",
+        "bounds": {
+          "x": 99,
+          "y": 129,
+          "w": 1147.546875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p1",
+        "bounds": {
+          "x": 99,
+          "y": 129,
+          "w": 70.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "next —",
+        "bounds": {
+          "x": 177.21875,
+          "y": 129,
+          "w": 35.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "12 runs",
+        "bounds": {
+          "x": 220.578125,
+          "y": 129,
+          "w": 38.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "enabled",
+        "bounds": {
+          "x": 1254.546875,
+          "y": 119,
+          "w": 47.28125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "os-scheduler",
+        "bounds": {
+          "x": 1309.828125,
+          "y": 119,
+          "w": 73.171875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "DisableRun nowDelete",
+        "bounds": {
+          "x": 49,
+          "y": 151,
+          "w": 1342,
+          "h": 30
+        }
+      },
+      {
+        "role": "div",
+        "label": "DisableRun nowDelete",
+        "bounds": {
+          "x": 57,
+          "y": 151,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Disable",
+        "bounds": {
+          "x": 57,
+          "y": 151,
+          "w": 72.84375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 156,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 70,
+          "y": 157.1666717529297,
+          "w": 0,
+          "h": 5.8333282470703125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 64.77033996582031,
+          "y": 159.85000610351562,
+          "w": 10.5,
+          "h": 8.961624145507812
+        }
+      },
+      {
+        "role": "button",
+        "label": "Run now",
+        "bounds": {
+          "x": 133.84375,
+          "y": 151,
+          "w": 79.375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 139.84375,
+          "y": 156,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 142.7604217529297,
+          "y": 157.74964904785156,
+          "w": 9.33404541015625,
+          "h": 10.500701904296875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 217.21875,
+          "y": 151,
+          "w": 67.421875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 223.21875,
+          "y": 156,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 229.0520782470703,
+          "y": 162.4166717529297,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 231.3854217529297,
+          "y": 162.4166717529297,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 226.1354217529297,
+          "y": 159.5,
+          "w": 8.166656494140625,
+          "h": 9.333328247070312
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 224.96875,
+          "y": 159.5,
+          "w": 10.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 227.8854217529297,
+          "y": 157.1666717529297,
+          "w": 4.666656494140625,
+          "h": 2.3333282470703125
+        }
+      },
+      {
+        "role": "div",
+        "label": "successschedule—agent: donereviewed 4 PRsmissedderivedschedule—missed — occurrence passed with no run recordfailedmanual",
+        "bounds": {
+          "x": 49,
+          "y": 181,
+          "w": 1342,
+          "h": 80
+        }
+      },
+      {
+        "role": "div",
+        "label": "successschedule—agent: donereviewed 4 PRs",
+        "bounds": {
+          "x": 49,
+          "y": 181,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "success",
+        "bounds": {
+          "x": 55,
+          "y": 185,
+          "w": 48.03125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "schedule",
+        "bounds": {
+          "x": 111.03125,
+          "y": 185,
+          "w": 51.1875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 170.21875,
+          "y": 185,
+          "w": 565.671875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "agent: done",
+        "bounds": {
+          "x": 743.890625,
+          "y": 185,
+          "w": 67.421875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "reviewed 4 PRs",
+        "bounds": {
+          "x": 819.3125,
+          "y": 185,
+          "w": 565.6875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "missedderivedschedule—missed — occurrence passed with no run record",
+        "bounds": {
+          "x": 49,
+          "y": 207,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "missed",
+        "bounds": {
+          "x": 55,
+          "y": 211,
+          "w": 42.953125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "derived",
+        "bounds": {
+          "x": 105.953125,
+          "y": 211,
+          "w": 44.921875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "schedule",
+        "bounds": {
+          "x": 158.875,
+          "y": 211,
+          "w": 51.1875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 218.0625,
+          "y": 211,
+          "w": 886.921875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "missed — occurrence passed with no run record",
+        "bounds": {
+          "x": 1112.984375,
+          "y": 211,
+          "w": 272.015625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "failedmanual—agent_error — exit 1",
+        "bounds": {
+          "x": 49,
+          "y": 233,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "failed",
+        "bounds": {
+          "x": 55,
+          "y": 237,
+          "w": 35.328125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "manual",
+        "bounds": {
+          "x": 98.328125,
+          "y": 237,
+          "w": 40.734375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "—",
+        "bounds": {
+          "x": 147.0625,
+          "y": 237,
+          "w": 1117.109375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "agent_error — exit 1",
+        "bounds": {
+          "x": 1272.171875,
+          "y": 237,
+          "w": 112.828125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "pr triageon pane.agent_status_changedclaude → new workspacenext —0 runsdisabledwatchEnableRun nowDeleteruns unavailable:",
+        "bounds": {
+          "x": 48,
+          "y": 266,
+          "w": 1344,
+          "h": 104
+        }
+      },
+      {
+        "role": "button",
+        "label": "pr triageon pane.agent_status_changedclaude → new workspacenext —0 runsdisabledwatch",
+        "bounds": {
+          "x": 49,
+          "y": 267,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 57,
+          "y": 285,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 60,
+          "y": 289.5,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 77,
+          "y": 284,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 292.1666564941406,
+          "w": 0.9333267211914062,
+          "h": 1.866668701171875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 285.1666564941406,
+          "w": 0,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 286.3333435058594,
+          "w": 10.5,
+          "h": 10.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 289.8333435058594,
+          "w": 2.9166641235351562,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 81.66666412353516,
+          "y": 285.1666564941406,
+          "w": 0,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 82.83333587646484,
+          "y": 289.8333435058594,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "role": "span",
+        "label": "pr triageon pane.agent_status_changedclaude → new workspacenext —0 runs",
+        "bounds": {
+          "x": 99,
+          "y": 273,
+          "w": 1180.625,
+          "h": 36
+        }
+      },
+      {
+        "role": "span",
+        "label": "pr triageon pane.agent_status_changed",
+        "bounds": {
+          "x": 99,
+          "y": 273,
+          "w": 1180.625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "pr triage",
+        "bounds": {
+          "x": 99,
+          "y": 273,
+          "w": 56.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "on pane.agent_status_changed",
+        "bounds": {
+          "x": 163.0625,
+          "y": 276,
+          "w": 165.140625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude → new workspacenext —0 runs",
+        "bounds": {
+          "x": 99,
+          "y": 293,
+          "w": 1180.625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "claude → new workspace",
+        "bounds": {
+          "x": 99,
+          "y": 293,
+          "w": 132.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "next —",
+        "bounds": {
+          "x": 239.09375,
+          "y": 293,
+          "w": 35.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "0 runs",
+        "bounds": {
+          "x": 282.453125,
+          "y": 293,
+          "w": 33.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "disabled",
+        "bounds": {
+          "x": 1287.625,
+          "y": 283,
+          "w": 49.84375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "watch",
+        "bounds": {
+          "x": 1345.46875,
+          "y": 283,
+          "w": 37.53125,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "EnableRun nowDelete",
+        "bounds": {
+          "x": 49,
+          "y": 315,
+          "w": 1342,
+          "h": 30
+        }
+      },
+      {
+        "role": "div",
+        "label": "EnableRun nowDelete",
+        "bounds": {
+          "x": 57,
+          "y": 315,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Enable",
+        "bounds": {
+          "x": 57,
+          "y": 315,
+          "w": 68.90625,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 320,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 70,
+          "y": 321.1666564941406,
+          "w": 0,
+          "h": 5.833343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 64.77033996582031,
+          "y": 323.8500061035156,
+          "w": 10.5,
+          "h": 8.96160888671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Run now",
+        "bounds": {
+          "x": 129.90625,
+          "y": 315,
+          "w": 79.375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 135.90625,
+          "y": 320,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 138.8229217529297,
+          "y": 321.7496643066406,
+          "w": 9.33404541015625,
+          "h": 10.50067138671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 213.28125,
+          "y": 315,
+          "w": 67.421875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 219.28125,
+          "y": 320,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 225.1145782470703,
+          "y": 326.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 227.4479217529297,
+          "y": 326.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 222.1979217529297,
+          "y": 323.5,
+          "w": 8.166656494140625,
+          "h": 9.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 221.03125,
+          "y": 323.5,
+          "w": 10.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 223.9479217529297,
+          "y": 321.1666564941406,
+          "w": 4.666656494140625,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "p",
+        "label": "runs unavailable: plugin_call timed out",
+        "bounds": {
+          "x": 49,
+          "y": 345,
+          "w": 1342,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "deploy watchonce at 2026-03-02T09:00:00.000Zpane w1:t1:p2next —0 runsenabledos-schedulerDisableRun nowDeleteno runs reco",
+        "bounds": {
+          "x": 48,
+          "y": 374,
+          "w": 1344,
+          "h": 104
+        }
+      },
+      {
+        "role": "button",
+        "label": "deploy watchonce at 2026-03-02T09:00:00.000Zpane w1:t1:p2next —0 runsenabledos-scheduler",
+        "bounds": {
+          "x": 49,
+          "y": 375,
+          "w": 1342,
+          "h": 48
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 57,
+          "y": 393,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 60,
+          "y": 397.5,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 77,
+          "y": 392,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 400.1666564941406,
+          "w": 0.9333267211914062,
+          "h": 1.866668701171875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 86.33333587646484,
+          "y": 393.1666564941406,
+          "w": 0,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 394.3333435058594,
+          "w": 10.5,
+          "h": 10.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 78.75,
+          "y": 397.8333435058594,
+          "w": 2.9166641235351562,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 81.66666412353516,
+          "y": 393.1666564941406,
+          "w": 0,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 82.83333587646484,
+          "y": 397.8333435058594,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "role": "span",
+        "label": "deploy watchonce at 2026-03-02T09:00:00.000Zpane w1:t1:p2next —0 runs",
+        "bounds": {
+          "x": 99,
+          "y": 381,
+          "w": 1147.546875,
+          "h": 36
+        }
+      },
+      {
+        "role": "span",
+        "label": "deploy watchonce at 2026-03-02T09:00:00.000Z",
+        "bounds": {
+          "x": 99,
+          "y": 381,
+          "w": 1147.546875,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "deploy watch",
+        "bounds": {
+          "x": 99,
+          "y": 381,
+          "w": 87.890625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "once at 2026-03-02T09:00:00.000Z",
+        "bounds": {
+          "x": 194.890625,
+          "y": 384,
+          "w": 193.84375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p2next —0 runs",
+        "bounds": {
+          "x": 99,
+          "y": 401,
+          "w": 1147.546875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:t1:p2",
+        "bounds": {
+          "x": 99,
+          "y": 401,
+          "w": 72.03125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "next —",
+        "bounds": {
+          "x": 179.03125,
+          "y": 401,
+          "w": 35.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "0 runs",
+        "bounds": {
+          "x": 222.390625,
+          "y": 401,
+          "w": 33.21875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "enabled",
+        "bounds": {
+          "x": 1254.546875,
+          "y": 391,
+          "w": 47.28125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "os-scheduler",
+        "bounds": {
+          "x": 1309.828125,
+          "y": 391,
+          "w": 73.171875,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "DisableRun nowDelete",
+        "bounds": {
+          "x": 49,
+          "y": 423,
+          "w": 1342,
+          "h": 30
+        }
+      },
+      {
+        "role": "div",
+        "label": "DisableRun nowDelete",
+        "bounds": {
+          "x": 57,
+          "y": 423,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Disable",
+        "bounds": {
+          "x": 57,
+          "y": 423,
+          "w": 72.84375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 428,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 70,
+          "y": 429.1666564941406,
+          "w": 0,
+          "h": 5.833343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 64.77033996582031,
+          "y": 431.8500061035156,
+          "w": 10.5,
+          "h": 8.96160888671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Run now",
+        "bounds": {
+          "x": 133.84375,
+          "y": 423,
+          "w": 79.375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 139.84375,
+          "y": 428,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 142.7604217529297,
+          "y": 429.7496643066406,
+          "w": 9.33404541015625,
+          "h": 10.50067138671875
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 217.21875,
+          "y": 423,
+          "w": 67.421875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 223.21875,
+          "y": 428,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 229.0520782470703,
+          "y": 434.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 231.3854217529297,
+          "y": 434.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 226.1354217529297,
+          "y": 431.5,
+          "w": 8.166656494140625,
+          "h": 9.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 224.96875,
+          "y": 431.5,
+          "w": 10.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 227.8854217529297,
+          "y": 429.1666564941406,
+          "w": 4.666656494140625,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "p",
+        "label": "no runs recorded",
+        "bounds": {
+          "x": 49,
+          "y": 453,
+          "w": 1342,
+          "h": 24
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 17,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.031000000002483527,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.automations__ready-expanded__light.png"
+  }
+}

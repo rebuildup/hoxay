@@ -1,0 +1,14 @@
+cpui: ime allowed=false
+cpui: ime allowed=true
+cpui: ime enabled
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: ime preedit "こ" cursor=Some((3, 3))
+cpui: ime preedit "こn" cursor=Some((4, 4))
+cpui: ime preedit "こん" cursor=Some((6, 6))
+cpui: ime preedit "こんい" cursor=Some((9, 9))
+cpui: ime preedit "こんいt" cursor=Some((10, 10))
+cpui: ime preedit "今日" cursor=Some((6, 6))
+cpui: ime preedit "こんいちh" cursor=Some((13, 13))
+cpui: ime preedit "こんにちは" cursor=Some((15, 15))
+cpui: ime preedit "" cursor=None
+cpui: ime commit "こんにちは"

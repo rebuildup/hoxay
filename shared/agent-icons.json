@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Canonical herdr agent-kind -> icon-source manifest (issue #335). Single source of truth for kind identity normalization, icon resolution and vendored-asset provenance; the GPUI renderer must consume this file rather than duplicating the table. `icon` selects the renderer family: `t3` = path data in src/components/agentIconData.ts, `svg` = bundled monochrome SVG in src/components/agent-icons/ (recolored via SVG filter), `generic` = lucide Bot fallback. `source` names the provenance pin recorded in THIRD_PARTY_NOTICES.md.",
+  "comment": "Canonical herdr agent-kind -> icon-source manifest (issue #335). Single source of truth for kind identity normalization, icon resolution and vendored-asset provenance; the GPUI renderer must consume this file rather than duplicating the table. `icon` selects the renderer family: `t3` = path data in src/components/agent/iconData.ts, `svg` = bundled monochrome SVG in src/components/agent/icons/ (recolored via SVG filter), `generic` = lucide Bot fallback. `source` names the provenance pin recorded in THIRD_PARTY_NOTICES.md.",
   "provenance": {
     "t3Code": "t3code @ 9cc4018c75ff4c61be8e86a6391d49a6c2d79830",
     "acpRegistry": "agentclientprotocol/registry @ b150ba592b85f8ee5f9f3457ce080197e3a1922e",

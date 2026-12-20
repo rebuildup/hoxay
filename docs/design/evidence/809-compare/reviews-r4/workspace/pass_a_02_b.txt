@@ -1,0 +1,1 @@
+{"error": {"category": "rate-limit", "exhausted": false, "observedAt": "2026-11-30T19:29:57.327Z", "quotaScopeKey": null, "reason": "HTTP 429: rate limited", "resetAt": null, "retryAfterMs": null}, "success": false, "taskId": "task-2026-11-30T19-29-24-462Z-4a44339e"}

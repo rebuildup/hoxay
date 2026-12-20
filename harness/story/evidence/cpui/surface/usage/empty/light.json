@@ -1,0 +1,376 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.usage",
+  "level": "surface",
+  "case": "empty",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "No quota providers reported",
+        "ok": true
+      },
+      {
+        "want": "No measured usage in this window",
+        "ok": true
+      },
+      {
+        "want": "Coverage: 0 indexed sessions",
+        "ok": true
+      },
+      {
+        "want": "No cost estimate in this window",
+        "ok": true
+      },
+      {
+        "want": "No comparisons reported",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Usage warnings",
+        "ok": true
+      },
+      {
+        "want": "Partial — unpriced models excluded",
+        "ok": true
+      },
+      {
+        "want": "Usage unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage, cost and divergence aggregate the conversations index; estimated cost is a list-price estimate, never a bill.\nRefresh\nRefresh usage\nQuota\nQuota\nNo quota providers reported\nNo quota providers reported\nThe usage plugin returned an empty quota report.\nProvider filter\nFrom\nFrom\nTo\nTo\nUsage\nUsage\nNo measured usage in this window — indexed sessions contributed no usage events; the plugin reports zeros, not measured zero usage.\nCoverage: 0 indexed sessions (0 ok)\nEstimated cost\nEstimated cost\nList-price estimate from the plugin's pricing table — never a bill.\nNo cost estimate in this window\nNo cost estimate in this window\nQuota vs measured divergence\nQuota vs measured divergence\nCompares subscription quota reports against measured usage from the conversations index.\nNo comparisons reported\nNo comparisons reported",
+    "text_chars": 943,
+    "node_count": 27,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Token usage, subscription quota, estimated cost, and quota-vs-measured divergence from the rebuildup.usage plugin. Usage, cost and divergence aggregate the conversations index; estimated cost is a list-price estimate, never a bill.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 40.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh usage",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota",
+        "bounds": {
+          "x": 48.0,
+          "y": 104.0,
+          "w": 41.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota",
+        "bounds": {
+          "x": 48.0,
+          "y": 104.0,
+          "w": 41.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No quota providers reported",
+        "bounds": {
+          "x": 65.0,
+          "y": 143.0,
+          "w": 188.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "No quota providers reported",
+        "bounds": {
+          "x": 65.0,
+          "y": 143.0,
+          "w": 1310.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "The usage plugin returned an empty quota report.",
+        "bounds": {
+          "x": 65.0,
+          "y": 165.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Provider filter",
+        "bounds": {
+          "x": 48.0,
+          "y": 216.0,
+          "w": 144.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "From",
+        "bounds": {
+          "x": 200.0,
+          "y": 221.0,
+          "w": 29.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "From",
+        "bounds": {
+          "x": 233.0,
+          "y": 216.0,
+          "w": 180.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "To",
+        "bounds": {
+          "x": 421.0,
+          "y": 221.0,
+          "w": 14.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "To",
+        "bounds": {
+          "x": 439.0,
+          "y": 216.0,
+          "w": 180.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Usage",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 42.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Usage",
+        "bounds": {
+          "x": 48.0,
+          "y": 266.0,
+          "w": 42.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No measured usage in this window — indexed sessions contributed no usage events; the plugin reports zeros, not measured zero usage.",
+        "bounds": {
+          "x": 48.0,
+          "y": 294.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Coverage: 0 indexed sessions (0 ok)",
+        "bounds": {
+          "x": 48.0,
+          "y": 326.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Estimated cost",
+        "bounds": {
+          "x": 48.0,
+          "y": 366.0,
+          "w": 99.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Estimated cost",
+        "bounds": {
+          "x": 48.0,
+          "y": 366.0,
+          "w": 362.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "List-price estimate from the plugin's pricing table — never a bill.",
+        "bounds": {
+          "x": 48.0,
+          "y": 388.0,
+          "w": 362.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No cost estimate in this window",
+        "bounds": {
+          "x": 65.0,
+          "y": 423.0,
+          "w": 210.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "No cost estimate in this window",
+        "bounds": {
+          "x": 65.0,
+          "y": 423.0,
+          "w": 1310.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Quota vs measured divergence",
+        "bounds": {
+          "x": 48.0,
+          "y": 478.0,
+          "w": 205.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Quota vs measured divergence",
+        "bounds": {
+          "x": 48.0,
+          "y": 478.0,
+          "w": 523.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compares subscription quota reports against measured usage from the conversations index.",
+        "bounds": {
+          "x": 48.0,
+          "y": 500.0,
+          "w": 523.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No comparisons reported",
+        "bounds": {
+          "x": 65.0,
+          "y": 535.0,
+          "w": 169.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "No comparisons reported",
+        "bounds": {
+          "x": 65.0,
+          "y": 535.0,
+          "w": 1310.0,
+          "h": 20.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.0635,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.usage__empty__light.png"
+  }
+}

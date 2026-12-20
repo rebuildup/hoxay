@@ -1,0 +1,657 @@
+{
+  "issue": 1250,
+  "source": {
+    "binary": "/Applications/Ghostty.app/Contents/MacOS/ghostty",
+    "version": "1.4.0 stable",
+    "command": "ghostty +list-keybinds",
+    "input_path": "ghostty_keybinds_installed.txt",
+    "semantics_path": "ghostty@83fb9562:src/input/Binding.zig"
+  },
+  "method": "Parse the installed binary's effective keybind list. Trigging modifiers use Ghostty names (super = Cmd on macOS); `copy`/`paste` are the platform edit-menu triggers. Conformance statuses are adjudicated separately — this file is the denominator only.",
+  "binding_count": 93,
+  "action_count": 45,
+  "actions": [
+    {
+      "action": "reload_config",
+      "bindings": [
+        {
+          "trigger": "super+shift+,",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.reload_config"
+    },
+    {
+      "action": "open_config",
+      "bindings": [
+        {
+          "trigger": "super+,",
+          "argument": "os_open"
+        }
+      ],
+      "id": "ghostty.action.open_config"
+    },
+    {
+      "action": "copy_to_clipboard",
+      "bindings": [
+        {
+          "trigger": "copy",
+          "argument": "mixed"
+        },
+        {
+          "trigger": "super+c",
+          "argument": "mixed"
+        }
+      ],
+      "id": "ghostty.action.copy_to_clipboard"
+    },
+    {
+      "action": "paste_from_clipboard",
+      "bindings": [
+        {
+          "trigger": "paste",
+          "argument": null
+        },
+        {
+          "trigger": "super+v",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.paste_from_clipboard"
+    },
+    {
+      "action": "increase_font_size",
+      "bindings": [
+        {
+          "trigger": "super+=",
+          "argument": "1"
+        },
+        {
+          "trigger": "super++",
+          "argument": "1"
+        }
+      ],
+      "id": "ghostty.action.increase_font_size"
+    },
+    {
+      "action": "decrease_font_size",
+      "bindings": [
+        {
+          "trigger": "super+-",
+          "argument": "1"
+        }
+      ],
+      "id": "ghostty.action.decrease_font_size"
+    },
+    {
+      "action": "reset_font_size",
+      "bindings": [
+        {
+          "trigger": "super+0",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.reset_font_size"
+    },
+    {
+      "action": "write_screen_file",
+      "bindings": [
+        {
+          "trigger": "super+ctrl+shift+j",
+          "argument": "copy,plain"
+        },
+        {
+          "trigger": "super+shift+j",
+          "argument": "paste,plain"
+        },
+        {
+          "trigger": "super+alt+shift+j",
+          "argument": "open,plain"
+        }
+      ],
+      "id": "ghostty.action.write_screen_file"
+    },
+    {
+      "action": "adjust_selection",
+      "bindings": [
+        {
+          "trigger": "shift+arrow_left",
+          "argument": "left"
+        },
+        {
+          "trigger": "shift+arrow_right",
+          "argument": "right"
+        },
+        {
+          "trigger": "shift+arrow_up",
+          "argument": "up"
+        },
+        {
+          "trigger": "shift+arrow_down",
+          "argument": "down"
+        },
+        {
+          "trigger": "shift+page_up",
+          "argument": "page_up"
+        },
+        {
+          "trigger": "shift+page_down",
+          "argument": "page_down"
+        },
+        {
+          "trigger": "shift+home",
+          "argument": "home"
+        },
+        {
+          "trigger": "shift+end",
+          "argument": "end"
+        }
+      ],
+      "id": "ghostty.action.adjust_selection"
+    },
+    {
+      "action": "previous_tab",
+      "bindings": [
+        {
+          "trigger": "ctrl+shift+tab",
+          "argument": null
+        },
+        {
+          "trigger": "super+shift+[",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.previous_tab"
+    },
+    {
+      "action": "next_tab",
+      "bindings": [
+        {
+          "trigger": "ctrl+tab",
+          "argument": null
+        },
+        {
+          "trigger": "super+shift+]",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.next_tab"
+    },
+    {
+      "action": "goto_tab",
+      "bindings": [
+        {
+          "trigger": "super+digit_1",
+          "argument": "1"
+        },
+        {
+          "trigger": "super+1",
+          "argument": "1"
+        },
+        {
+          "trigger": "super+digit_2",
+          "argument": "2"
+        },
+        {
+          "trigger": "super+2",
+          "argument": "2"
+        },
+        {
+          "trigger": "super+digit_3",
+          "argument": "3"
+        },
+        {
+          "trigger": "super+3",
+          "argument": "3"
+        },
+        {
+          "trigger": "super+digit_4",
+          "argument": "4"
+        },
+        {
+          "trigger": "super+4",
+          "argument": "4"
+        },
+        {
+          "trigger": "super+digit_5",
+          "argument": "5"
+        },
+        {
+          "trigger": "super+5",
+          "argument": "5"
+        },
+        {
+          "trigger": "super+digit_6",
+          "argument": "6"
+        },
+        {
+          "trigger": "super+6",
+          "argument": "6"
+        },
+        {
+          "trigger": "super+digit_7",
+          "argument": "7"
+        },
+        {
+          "trigger": "super+7",
+          "argument": "7"
+        },
+        {
+          "trigger": "super+digit_8",
+          "argument": "8"
+        },
+        {
+          "trigger": "super+8",
+          "argument": "8"
+        }
+      ],
+      "id": "ghostty.action.goto_tab"
+    },
+    {
+      "action": "last_tab",
+      "bindings": [
+        {
+          "trigger": "super+9",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.last_tab"
+    },
+    {
+      "action": "toggle_fullscreen",
+      "bindings": [
+        {
+          "trigger": "super+enter",
+          "argument": null
+        },
+        {
+          "trigger": "super+ctrl+f",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.toggle_fullscreen"
+    },
+    {
+      "action": "toggle_split_zoom",
+      "bindings": [
+        {
+          "trigger": "super+shift+enter",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.toggle_split_zoom"
+    },
+    {
+      "action": "toggle_command_palette",
+      "bindings": [
+        {
+          "trigger": "super+shift+p",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.toggle_command_palette"
+    },
+    {
+      "action": "quit",
+      "bindings": [
+        {
+          "trigger": "super+q",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.quit"
+    },
+    {
+      "action": "clear_screen",
+      "bindings": [
+        {
+          "trigger": "super+k",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.clear_screen"
+    },
+    {
+      "action": "select_all",
+      "bindings": [
+        {
+          "trigger": "super+a",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.select_all"
+    },
+    {
+      "action": "undo",
+      "bindings": [
+        {
+          "trigger": "super+shift+t",
+          "argument": null
+        },
+        {
+          "trigger": "super+z",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.undo"
+    },
+    {
+      "action": "redo",
+      "bindings": [
+        {
+          "trigger": "super+shift+z",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.redo"
+    },
+    {
+      "action": "scroll_to_top",
+      "bindings": [
+        {
+          "trigger": "super+home",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.scroll_to_top"
+    },
+    {
+      "action": "scroll_to_bottom",
+      "bindings": [
+        {
+          "trigger": "super+end",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.scroll_to_bottom"
+    },
+    {
+      "action": "scroll_page_up",
+      "bindings": [
+        {
+          "trigger": "super+page_up",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.scroll_page_up"
+    },
+    {
+      "action": "scroll_page_down",
+      "bindings": [
+        {
+          "trigger": "super+page_down",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.scroll_page_down"
+    },
+    {
+      "action": "scroll_to_selection",
+      "bindings": [
+        {
+          "trigger": "super+j",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.scroll_to_selection"
+    },
+    {
+      "action": "jump_to_prompt",
+      "bindings": [
+        {
+          "trigger": "super+shift+arrow_up",
+          "argument": "-1"
+        },
+        {
+          "trigger": "super+shift+arrow_down",
+          "argument": "1"
+        },
+        {
+          "trigger": "super+arrow_up",
+          "argument": "-1"
+        },
+        {
+          "trigger": "super+arrow_down",
+          "argument": "1"
+        }
+      ],
+      "id": "ghostty.action.jump_to_prompt"
+    },
+    {
+      "action": "new_window",
+      "bindings": [
+        {
+          "trigger": "super+n",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.new_window"
+    },
+    {
+      "action": "close_surface",
+      "bindings": [
+        {
+          "trigger": "super+w",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.close_surface"
+    },
+    {
+      "action": "close_tab",
+      "bindings": [
+        {
+          "trigger": "super+alt+w",
+          "argument": "this"
+        }
+      ],
+      "id": "ghostty.action.close_tab"
+    },
+    {
+      "action": "close_window",
+      "bindings": [
+        {
+          "trigger": "super+shift+w",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.close_window"
+    },
+    {
+      "action": "close_all_windows",
+      "bindings": [
+        {
+          "trigger": "super+alt+shift+w",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.close_all_windows"
+    },
+    {
+      "action": "new_tab",
+      "bindings": [
+        {
+          "trigger": "super+t",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.new_tab"
+    },
+    {
+      "action": "new_split",
+      "bindings": [
+        {
+          "trigger": "super+d",
+          "argument": "right"
+        },
+        {
+          "trigger": "super+shift+d",
+          "argument": "down"
+        }
+      ],
+      "id": "ghostty.action.new_split"
+    },
+    {
+      "action": "goto_split",
+      "bindings": [
+        {
+          "trigger": "super+[",
+          "argument": "previous"
+        },
+        {
+          "trigger": "super+]",
+          "argument": "next"
+        },
+        {
+          "trigger": "super+alt+arrow_up",
+          "argument": "up"
+        },
+        {
+          "trigger": "super+alt+arrow_down",
+          "argument": "down"
+        },
+        {
+          "trigger": "super+alt+arrow_left",
+          "argument": "left"
+        },
+        {
+          "trigger": "super+alt+arrow_right",
+          "argument": "right"
+        }
+      ],
+      "id": "ghostty.action.goto_split"
+    },
+    {
+      "action": "resize_split",
+      "bindings": [
+        {
+          "trigger": "super+ctrl+arrow_up",
+          "argument": "up,10"
+        },
+        {
+          "trigger": "super+ctrl+arrow_down",
+          "argument": "down,10"
+        },
+        {
+          "trigger": "super+ctrl+arrow_left",
+          "argument": "left,10"
+        },
+        {
+          "trigger": "super+ctrl+arrow_right",
+          "argument": "right,10"
+        }
+      ],
+      "id": "ghostty.action.resize_split"
+    },
+    {
+      "action": "equalize_splits",
+      "bindings": [
+        {
+          "trigger": "super+ctrl+=",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.equalize_splits"
+    },
+    {
+      "action": "start_search",
+      "bindings": [
+        {
+          "trigger": "super+f",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.start_search"
+    },
+    {
+      "action": "search_selection",
+      "bindings": [
+        {
+          "trigger": "super+e",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.search_selection"
+    },
+    {
+      "action": "end_search",
+      "bindings": [
+        {
+          "trigger": "super+shift+f",
+          "argument": null
+        },
+        {
+          "trigger": "escape",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.end_search"
+    },
+    {
+      "action": "navigate_search",
+      "bindings": [
+        {
+          "trigger": "super+g",
+          "argument": "next"
+        },
+        {
+          "trigger": "super+shift+g",
+          "argument": "previous"
+        }
+      ],
+      "id": "ghostty.action.navigate_search"
+    },
+    {
+      "action": "inspector",
+      "bindings": [
+        {
+          "trigger": "super+alt+i",
+          "argument": "toggle"
+        }
+      ],
+      "id": "ghostty.action.inspector"
+    },
+    {
+      "action": "paste_from_selection",
+      "bindings": [
+        {
+          "trigger": "super+shift+v",
+          "argument": null
+        }
+      ],
+      "id": "ghostty.action.paste_from_selection"
+    },
+    {
+      "action": "text",
+      "bindings": [
+        {
+          "trigger": "super+arrow_right",
+          "argument": "\\x05"
+        },
+        {
+          "trigger": "super+arrow_left",
+          "argument": "\\x01"
+        },
+        {
+          "trigger": "super+backspace",
+          "argument": "\\x15"
+        }
+      ],
+      "id": "ghostty.action.text"
+    },
+    {
+      "action": "esc",
+      "bindings": [
+        {
+          "trigger": "alt+arrow_left",
+          "argument": "b"
+        },
+        {
+          "trigger": "alt+arrow_right",
+          "argument": "f"
+        }
+      ],
+      "id": "ghostty.action.esc"
+    }
+  ]
+}

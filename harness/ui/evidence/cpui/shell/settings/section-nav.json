@@ -1,0 +1,127 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.settings-section-nav",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "single-workspace",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "d37381908e44b39e5de89f209d69b22e8b737f1c",
+  "recorded_at": "2026-12-01T11:49:16.088Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.settings_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "activate nav.settings",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.settings_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 3,
+      "kind": "assert",
+      "name": "dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 4,
+      "kind": "action",
+      "name": "activate nav.settings-section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "wait",
+      "name": "wait dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "assert",
+      "name": "dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 7,
+      "kind": "action",
+      "name": "activate nav.settings-section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 8,
+      "kind": "wait",
+      "name": "wait dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "assert",
+      "name": "dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 10,
+      "kind": "action",
+      "name": "activate nav.settings-section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 11,
+      "kind": "wait",
+      "name": "wait dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 12,
+      "kind": "action",
+      "name": "activate nav.settings-section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 13,
+      "kind": "wait",
+      "name": "wait dialog.section",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 14,
+      "kind": "assert",
+      "name": "state.settings_open",
+      "ok": true,
+      "duration_ms": 1
+    }
+  ],
+  "error": null,
+  "duration_ms": 1,
+  "ready_ms": null,
+  "harness_ms": 0
+}

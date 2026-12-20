@@ -1,8 +1,8 @@
 //! `machines.rs` contract tests (issue #619): the saved-machine
 //! registry parse, remote metadata, ssh failure classification, the
 //! `herdr machine …` output conventions and `MachineInfo` wire shape —
-//! mirroring `server/machines.test.ts` and the classify half of
-//! `server/ssh.test.ts`.
+//! mirroring `server/machine/registry.test.ts` and the classify half of
+//! `server/machine/ssh.test.ts`.
 
 use herdr_bridge::machines::{
     classify_ssh_failure, load_machine_metadata, load_saved_machines, machine_output_ok,
@@ -113,6 +113,20 @@ fn load_saved_machines_parses_endpoints_json() {
     let plain = &machines[2];
     assert_eq!(plain.label, "plain.local");
     assert!(plain.enabled);
+}
+
+#[test]
+fn load_saved_machines_tolerates_utf8_bom() {
+    // PowerShell 5.1 `Set-Content -Encoding utf8` prefixes a BOM that
+    // serde_json rejects; the registry must stay visible (issue #1268).
+    let home = TempHome::new();
+    home.write_endpoints(
+        "\u{feff}{\"version\":1,\"ssh\":[{\"id\":\"box\",\"target\":\"dev@box\"}]}",
+    );
+    let machines = load(&home);
+    assert_eq!(machines.len(), 1);
+    assert_eq!(machines[0].id, "box");
+    assert_eq!(machines[0].target, "dev@box");
 }
 
 #[test]

@@ -29,7 +29,10 @@ use terminal_render::data_plane::HistoryFetch;
 use terminal_surface::SurfaceRect;
 
 use crate::effects::{HostAction, HostRequest};
-use crate::gpui_input::{dom_button, is_find_chord, key_input, pointer_input, wheel_input};
+use crate::gpui_input::{
+    copy_key, dom_button, is_find_chord, is_scrollback_entry_chord, key_input, pointer_input,
+    wheel_input,
+};
 use crate::painter::paint_ops;
 use crate::surface::{SurfaceConfig, TerminalSurface};
 use crate::text_metrics::GpuiTextMetrics;
@@ -41,34 +44,68 @@ pub enum SurfaceEvent {
     Request(HostRequest),
 }
 
+/// Raw input bytes sink — attach-stream writes.
+pub type InputHandler = Rc<dyn Fn(&[u8])>;
+/// `HostAction` push (mouse report, wheel, etc.).
+pub type HostActionHandler = Rc<dyn Fn(&HostAction)>;
+/// Scroll offset push in lines.
+pub type ScrollHandler = Rc<dyn Fn(i64)>;
+/// Viewport resize push `(cols, rows)`.
+pub type ResizeHandler = Rc<dyn Fn(u32, u32)>;
+/// Selection text push — `None` when the selection clears.
+pub type SelectionChangeHandler = Rc<dyn Fn(Option<&str>)>;
+/// Committed selection text.
+pub type SelectionCommitHandler = Rc<dyn Fn(&str)>;
+/// `paste_from_selection` / middle-click `primary-paste` request
+/// (issue #1275): the host resolves its app-global selection
+/// clipboard and delivers the text itself — an empty slot is a no-op
+/// like Ghostty's UNAVAILABLE clipboard read.
+pub type SelectionPasteHandler = Rc<dyn Fn()>;
+/// Surface death notice.
+pub type DeadHandler = Rc<dyn Fn(&str)>;
+/// Named scroll request `(direction, lines)`.
+pub type ScrollRequestHandler = Rc<dyn Fn(&'static str, u32)>;
+/// Absolute scroll-viewport position.
+pub type ScrollViewportHandler = Rc<dyn Fn(u64)>;
+/// History fetch request.
+pub type HistoryFetchHandler = Rc<dyn Fn(&HistoryFetch)>;
+/// Pointer cell probe for pane links — `Some((col,row))` in
+/// visible-viewport coordinates, `None` when the pointer leaves.
+pub type LinkProbeHandler = Rc<dyn Fn(Option<(i64, i64)>)>;
+/// Link press/release at `(col,row)`.
+pub type LinkCellHandler = Rc<dyn Fn(i64, i64)>;
+/// Raw paste text for the host's mode-aware paste channel.
+pub type PasteTextHandler = Rc<dyn Fn(&str)>;
+
 /// Optional push callbacks — when unset the events still land in
 /// [`TerminalView::drain_events`] for pull-style hosts. herdr-ui sets
 /// the callbacks for everything it consumes and never drains the log;
 /// the log is bounded ([`EVENT_LOG_MAX`]) so that is safe (issue #713).
 #[derive(Default)]
 pub struct SurfaceHandlers {
-    pub on_input: Option<Rc<dyn Fn(&[u8])>>,
-    pub on_mouse_report: Option<Rc<dyn Fn(&HostAction)>>,
-    pub on_wheel: Option<Rc<dyn Fn(&HostAction)>>,
-    pub on_scroll: Option<Rc<dyn Fn(i64)>>,
-    pub on_resize: Option<Rc<dyn Fn(u32, u32)>>,
-    pub on_selection_change: Option<Rc<dyn Fn(Option<&str>)>>,
-    pub on_selection_commit: Option<Rc<dyn Fn(&str)>>,
-    pub on_dead: Option<Rc<dyn Fn(&str)>>,
-    pub on_scroll_request: Option<Rc<dyn Fn(&'static str, u32)>>,
-    pub on_scroll_viewport: Option<Rc<dyn Fn(u64)>>,
-    pub on_history_fetch: Option<Rc<dyn Fn(&HistoryFetch)>>,
+    pub on_input: Option<InputHandler>,
+    pub on_mouse_report: Option<HostActionHandler>,
+    pub on_wheel: Option<HostActionHandler>,
+    pub on_scroll: Option<ScrollHandler>,
+    pub on_resize: Option<ResizeHandler>,
+    pub on_selection_change: Option<SelectionChangeHandler>,
+    pub on_selection_commit: Option<SelectionCommitHandler>,
+    pub on_selection_paste: Option<SelectionPasteHandler>,
+    pub on_dead: Option<DeadHandler>,
+    pub on_scroll_request: Option<ScrollRequestHandler>,
+    pub on_scroll_viewport: Option<ScrollViewportHandler>,
+    pub on_history_fetch: Option<HistoryFetchHandler>,
     /// pointer cell probe for pane links (issue #751): `Some((col,row))`
     /// in visible-viewport coordinates while the pointer is over the
     /// grid, `None` when it leaves — the host debounces `Some` into
     /// `pane.link.resolve` and clears regions on `None`.
-    pub on_link_probe: Option<Rc<dyn Fn(Option<(i64, i64)>)>>,
+    pub on_link_probe: Option<LinkProbeHandler>,
     /// primary press inside a resolved link region — the host runs the
     /// TS `onLinkPointerDown` tail: operator intent + `pane.focus`.
-    pub on_link_press: Option<Rc<dyn Fn(i64, i64)>>,
+    pub on_link_press: Option<LinkCellHandler>,
     /// link press released on the same cell — the host sends
     /// `pane.link.activate` (and opens the returned URL).
-    pub on_link_activate: Option<Rc<dyn Fn(i64, i64)>>,
+    pub on_link_activate: Option<LinkCellHandler>,
     /// raw paste text for the host's mode-aware paste channel (issue
     /// #434 — the TS `onPasteText` → herdr `pane.send_input` path).
     /// The attach stream carries no DECSET state, so the engine can
@@ -76,18 +113,30 @@ pub struct SurfaceHandlers {
     /// `insertText` (a clipboard paste — typed Enter is a keystroke and
     /// IME commits arrive marked) is handed here as text instead of
     /// engine-encoded attach bytes.
-    pub on_paste_text: Option<Rc<dyn Fn(&str)>>,
+    pub on_paste_text: Option<PasteTextHandler>,
 }
+
+/// Shared single-owner cell for scrollback copy mode (issue #1265):
+/// every mounted [`TerminalView`] in one shell holds a clone; the
+/// cell records which view currently owns the mode so a new entry
+/// can exit the previous owner's mode first — the herdr
+/// `enter_copy_mode` contract (one copy mode app-wide at a time).
+/// Stale entries are harmless: `exit_scrollback_mode` is a no-op on
+/// an inactive surface and dead weak refs fail `update` silently.
+pub type ScrollbackOwner = Rc<RefCell<Option<gpui::WeakEntity<TerminalView>>>>;
 
 /// Mount-time configuration.
 pub struct TerminalViewConfig {
     pub surface: SurfaceConfig,
     /// attach-stream bytes sink — the product path writes these to the
     /// pane bridge; when unset they are only logged as events
-    pub input_handler: Option<Rc<dyn Fn(&[u8])>>,
+    pub input_handler: Option<InputHandler>,
     /// write committed selections to the GPUI clipboard (TS `copy()`)
     pub clipboard: bool,
     pub handlers: SurfaceHandlers,
+    /// shared scrollback copy-mode owner cell — `None` disables the
+    /// single-owner handoff (standalone/test mounts).
+    pub scrollback_owner: Option<ScrollbackOwner>,
 }
 
 impl Default for TerminalViewConfig {
@@ -97,6 +146,7 @@ impl Default for TerminalViewConfig {
             input_handler: None,
             clipboard: true,
             handlers: SurfaceHandlers::default(),
+            scrollback_owner: None,
         }
     }
 }
@@ -176,11 +226,14 @@ pub struct TerminalView {
     /// Events shed by the log bound (issue #713) — diagnostics/tests.
     events_dropped: u64,
     handlers: SurfaceHandlers,
-    input_handler: Option<Rc<dyn Fn(&[u8])>>,
+    input_handler: Option<InputHandler>,
     clipboard: bool,
     blink_task: Option<gpui::Task<()>>,
     /// Font-probe cache shared with the prepaint closure (issue #741).
     font_probe_cache: Rc<RefCell<FontProbeCache>>,
+    /// Shared scrollback copy-mode owner cell (issue #1265) — see
+    /// [`ScrollbackOwner`].
+    scrollback_owner: Option<ScrollbackOwner>,
 }
 
 impl TerminalView {
@@ -207,6 +260,7 @@ impl TerminalView {
             clipboard: config.clipboard,
             blink_task: None,
             font_probe_cache: Rc::new(RefCell::new(FontProbeCache::default())),
+            scrollback_owner: config.scrollback_owner,
         }
     }
 
@@ -221,6 +275,12 @@ impl TerminalView {
     /// Empty before the first measure/paint.
     pub fn visible_text(&self) -> String {
         self.surface.borrow_mut().visible_text()
+    }
+
+    /// Styled visible rows — parity probes that verify colours and
+    /// attributes, not just glyphs (issue #640).
+    pub fn visible_runs(&self) -> Vec<(u16, Vec<terminal_core::GhosttyRun>)> {
+        self.surface.borrow_mut().visible_runs()
     }
 
     /// Live copy-on-select gate — `clipboard` config is mount-time;
@@ -300,6 +360,11 @@ impl TerminalView {
                     cb(text);
                 }
             }
+            SurfaceEvent::Action(HostAction::SelectionPaste) => {
+                if let Some(cb) = &self.handlers.on_selection_paste {
+                    cb();
+                }
+            }
             SurfaceEvent::Action(HostAction::Dead { message }) => {
                 if let Some(cb) = &self.handlers.on_dead {
                     cb(message);
@@ -322,9 +387,9 @@ impl TerminalView {
             }) => {
                 if let Some(cb) = &self.handlers.on_history_fetch {
                     cb(&HistoryFetch {
-                        anchor: anchor.clone(),
+                        anchor: *anchor,
                         rows: *rows,
-                        format: format.clone(),
+                        format: *format,
                     });
                 }
             }
@@ -377,6 +442,12 @@ impl TerminalView {
                         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
                         self.surface.borrow_mut().play_copy_fx();
                     }
+                    self.emit(SurfaceEvent::Action(action));
+                }
+                // scrollback yank is an explicit user copy — bypasses
+                // the copy-on-select gate like the TS `yankSelection`
+                HostAction::CopyText { ref text } => {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
                     self.emit(SurfaceEvent::Action(action));
                 }
                 other => self.emit(SurfaceEvent::Action(other)),
@@ -730,7 +801,7 @@ impl Render for TerminalView {
                         .map(Arc::new)
                 };
                 let images = &mut *images;
-                for (_, ops) in fc.rows.iter() {
+                for ops in fc.rows.values() {
                     let _ = paint_ops(ops, base, cell_h, images, &mut fetch, window, cx);
                 }
                 let overlay = fc.overlay.clone();
@@ -750,6 +821,40 @@ impl Render for TerminalView {
                 // the pty. It still bubbles to the shell's key handler,
                 // which opens the bar for this focused surface.
                 if is_find_chord(&event.keystroke) {
+                    return;
+                }
+                // Scrollback copy mode (issue #1265): while active every
+                // key routes to the mode — unrecognized ones are
+                // swallowed, matching herdr's modal contract.
+                if view.surface.borrow().scrollback_active() {
+                    if let Some(ck) = copy_key(&event.keystroke) {
+                        view.run_op(|s| s.scrollback_key(&ck), window, cx);
+                    }
+                    return;
+                }
+                // Entry chord — the canonical `pane.scrollback_mode`
+                // registry binding (issue #1265). Single-owner
+                // handoff (herdr `enter_copy_mode`): the previous
+                // owner's mode exits first — its entry offset is
+                // restored — before this surface enters.
+                if is_scrollback_entry_chord(&event.keystroke) {
+                    if let Some(cell) = &view.scrollback_owner {
+                        let prev = cell.borrow_mut().take();
+                        if let Some(weak) = prev {
+                            let _ = weak.update(cx, |v, cx| {
+                                v.run_op(
+                                    |s| {
+                                        let _ = s.exit_scrollback_mode();
+                                        Ok(())
+                                    },
+                                    window,
+                                    cx,
+                                );
+                            });
+                        }
+                        *cell.borrow_mut() = Some(cx.entity().downgrade());
+                    }
+                    view.run_op(|s| s.enter_scrollback_mode(), window, cx);
                     return;
                 }
                 let is_composing = view.surface.borrow().composition_active();
@@ -862,8 +967,28 @@ impl Render for TerminalView {
                 // pane-link hover probe (issue #751): the TS host's
                 // `pointermove` → debounced `pane.link.resolve`. Fires
                 // on every move — the host dedupes cells and debounces.
+                let cell = view.link_probe_cell(x, y);
                 if let Some(cb) = view.handlers.on_link_probe.clone() {
-                    cb(view.link_probe_cell(x, y));
+                    cb(cell);
+                }
+                // OSC 8 hover (issue #1374): `pane.link.resolve`
+                // excludes OSC 8 regions by design, so the local
+                // engine's own hyperlink refs drive the same
+                // pointer-cursor affordance via `link_hover_active`.
+                let uri = cell.and_then(|(c, r)| {
+                    view.surface
+                        .borrow_mut()
+                        .hyperlink_uri_at_viewport(c, r)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string))
+                });
+                let changed = view
+                    .surface
+                    .borrow_mut()
+                    .set_link_hover_local(uri.is_some())
+                    .unwrap_or(false);
+                if changed {
+                    cx.notify();
                 }
             }))
             // a link press released outside the grid still ends the
@@ -889,17 +1014,17 @@ impl Render for TerminalView {
             )
             .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, window, cx| {
                 let (x, y) = view.client_point(event.position);
-                let (dx, dy) = match event.delta {
+                let (dx, dy, pixel_delta) = match event.delta {
                     ScrollDelta::Pixels(p) => {
-                        (f64::from(f32::from(p.x)), f64::from(f32::from(p.y)))
+                        (f64::from(f32::from(p.x)), f64::from(f32::from(p.y)), true)
                     }
                     ScrollDelta::Lines(l) => {
                         // the core divides by WHEEL_PIXELS_PER_LINE (40) —
                         // convert line deltas to the same pixel magnitudes
-                        (f64::from(l.x) * 40.0, f64::from(l.y) * 40.0)
+                        (f64::from(l.x) * 40.0, f64::from(l.y) * 40.0, false)
                     }
                 };
-                let input = wheel_input(dx, dy, &event.modifiers, x, y);
+                let input = wheel_input(dx, dy, pixel_delta, &event.modifiers, x, y);
                 let rect = view.surface_rect();
                 view.run_op(|s| s.wheel(&input, rect), window, cx);
             }))
@@ -911,9 +1036,13 @@ impl Render for TerminalView {
         // unavailable; the imperative `Interactivity` hook takes a
         // plain closure — the probe callback is already an `Rc`.
         if let Some(cb) = self.handlers.on_link_probe.clone() {
+            let surface = Rc::clone(&self.surface);
             root.interactivity().on_hover(move |hovered, _window, _cx| {
                 if !*hovered {
                     cb(None);
+                    // OSC 8 hover flag clears with the probe (issue
+                    // #1374) — `link_hover_active` feeds the cursor.
+                    let _ = surface.borrow_mut().set_link_hover_local(false);
                 }
             });
         }

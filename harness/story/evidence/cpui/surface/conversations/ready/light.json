@@ -1,0 +1,472 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.conversations",
+  "level": "surface",
+  "case": "ready",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Conversations",
+        "ok": true
+      },
+      {
+        "want": "claude",
+        "ok": true
+      },
+      {
+        "want": "sess-alpha",
+        "ok": true
+      },
+      {
+        "want": "/repo/app",
+        "ok": true
+      },
+      {
+        "want": "42 events",
+        "ok": true
+      },
+      {
+        "want": "unknown cwd",
+        "ok": true
+      },
+      {
+        "want": "1 event",
+        "ok": true
+      },
+      {
+        "want": "stale: index older than transcript",
+        "ok": true
+      },
+      {
+        "want": "missing: transcript rotated",
+        "ok": true
+      },
+      {
+        "want": "transcript missing",
+        "ok": true
+      },
+      {
+        "want": "error: parse failed at line 88",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Refresh conversations",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "button",
+            "label": "Refresh conversations",
+            "text": null,
+            "count": null,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.conversations__ready__light__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Conversations\nConversations\nIndexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_call; Index now rescans transcripts on the host and can take a while — it writes only plugin state.\nIndex now\nRefresh conversations\nSearch conversations\nSearch\nSearch\nSearch\nclaude\nsess-alpha\n/repo/app\n42 events\nlast —\nw1:t1:p2\nclaudesess-alpha/repo/app42 eventslast —w1:t1:p2\ncodex\nsess-beta\nunknown cwd\n? events\nlast —\nw1:t1:p5\nstale: index older than transcript\nmissing: transcript rotated\ntranscript missing\ncodexsess-betaunknown cwd? eventslast —w1:t1:p5stale: index older than transcriptmissing: transcript rotatedtranscript missing\nopencode\nsess-gamma\n/tmp/oc\n1 event\nlast —\nerror: parse failed at line 88\nopencodesess-gamma/tmp/oc1 eventlast —error: parse failed at line 88",
+    "text_chars": 841,
+    "node_count": 33,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Conversations",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 95.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Conversations",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1230.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Indexed provider transcripts (claude/codex/opencode) from the rebuildup.conversations plugin. Reads go through plugin_call; Index now rescans transcripts on the host and can take a while — it writes only plugin state.",
+        "bounds": {
+          "x": 48.0,
+          "y": 70.0,
+          "w": 1230.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Index now",
+        "bounds": {
+          "x": 1340.0,
+          "y": 48.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh conversations",
+        "bounds": {
+          "x": 1368.0,
+          "y": 48.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search conversations",
+        "bounds": {
+          "x": 56.0,
+          "y": 111.0,
+          "w": 1237.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 1327.0,
+          "y": 114.0,
+          "w": 47.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1299.0,
+          "y": 110.0,
+          "w": 85.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "form",
+        "label": "Search",
+        "bounds": {
+          "x": 56.0,
+          "y": 110.0,
+          "w": 1328.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "claude",
+        "bounds": {
+          "x": 91.0,
+          "y": 173.056884765625,
+          "w": 35.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "sess-alpha",
+        "bounds": {
+          "x": 134.0,
+          "y": 170.0,
+          "w": 73.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repo/app",
+        "bounds": {
+          "x": 91.0,
+          "y": 190.0,
+          "w": 51.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "42 events",
+        "bounds": {
+          "x": 150.0,
+          "y": 190.0,
+          "w": 52.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "last —",
+        "bounds": {
+          "x": 210.0,
+          "y": 190.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "w1:t1:p2",
+        "bounds": {
+          "x": 250.0,
+          "y": 190.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "claudesess-alpha/repo/app42 eventslast —w1:t1:p2",
+        "bounds": {
+          "x": 49.0,
+          "y": 164.0,
+          "w": 1342.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "codex",
+        "bounds": {
+          "x": 91.0,
+          "y": 227.056884765625,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "sess-beta",
+        "bounds": {
+          "x": 131.0,
+          "y": 224.0,
+          "w": 67.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "unknown cwd",
+        "bounds": {
+          "x": 91.0,
+          "y": 244.0,
+          "w": 72.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "? events",
+        "bounds": {
+          "x": 171.0,
+          "y": 244.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "last —",
+        "bounds": {
+          "x": 223.0,
+          "y": 244.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "w1:t1:p5",
+        "bounds": {
+          "x": 263.0,
+          "y": 244.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "stale: index older than transcript",
+        "bounds": {
+          "x": 966.0,
+          "y": 237.0,
+          "w": 161.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "missing: transcript rotated",
+        "bounds": {
+          "x": 1143.0,
+          "y": 237.0,
+          "w": 131.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "transcript missing",
+        "bounds": {
+          "x": 1290.0,
+          "y": 237.0,
+          "w": 89.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "codexsess-betaunknown cwd? eventslast —w1:t1:p5stale: index older than transcriptmissing: transcript rotatedtranscript missing",
+        "bounds": {
+          "x": 49.0,
+          "y": 218.0,
+          "w": 1342.0,
+          "h": 48.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "opencode",
+        "bounds": {
+          "x": 91.0,
+          "y": 281.056884765625,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "sess-gamma",
+        "bounds": {
+          "x": 152.0,
+          "y": 278.0,
+          "w": 86.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/tmp/oc",
+        "bounds": {
+          "x": 91.0,
+          "y": 298.0,
+          "w": 41.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 event",
+        "bounds": {
+          "x": 140.0,
+          "y": 298.0,
+          "w": 38.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "last —",
+        "bounds": {
+          "x": 186.0,
+          "y": 298.0,
+          "w": 32.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "error: parse failed at line 88",
+        "bounds": {
+          "x": 1241.0,
+          "y": 291.0,
+          "w": 138.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "opencodesess-gamma/tmp/oc1 eventlast —error: parse failed at line 88",
+        "bounds": {
+          "x": 49.0,
+          "y": 272.0,
+          "w": 1342.0,
+          "h": 48.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 9,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.036792000000000005,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.conversations__ready__light.png"
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "components.breadcrumb",
+  "title": "Components/WorkspaceBreadcrumb",
+  "level": "component",
+  "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+  "cases": [
+    {
+      "id": "default",
+      "root": {
+        "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+        "props": {
+          "ariaLabel": "Workspace path"
+        },
+        "children": [
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "children": [
+              {
+                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "children": [
+                  {
+                    "text": "mbp"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
+          },
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "props": {
+              "current": true
+            },
+            "children": [
+              {
+                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "children": [
+                  {
+                    "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+                    "props": {
+                      "value": "auth-refactor \u00b7 main"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "navigation",
+            "count": 1
+          },
+          {
+            "role": "list",
+            "count": 1
+          },
+          {
+            "role": "listitem",
+            "count": 3
+          }
+        ],
+        "text": [
+          "mbp",
+          "auth-",
+          "refactor \u00b7 main"
+        ]
+      }
+    },
+    {
+      "id": "long-title",
+      "root": {
+        "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumb",
+        "props": {
+          "ariaLabel": "Workspace path"
+        },
+        "children": [
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "children": [
+              {
+                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "children": [
+                  {
+                    "text": "work-laptop-02"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbSeparator"
+          },
+          {
+            "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbItem",
+            "props": {
+              "current": true
+            },
+            "children": [
+              {
+                "component": "src/components/WorkspaceBreadcrumb.tsx#WorkspaceBreadcrumbText",
+                "children": [
+                  {
+                    "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
+                    "props": {
+                      "value": "feature/very-long-workspace-name-that-overflows \u00b7 topic/agent-status-indicator-unification"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "navigation",
+            "count": 1
+          },
+          {
+            "role": "listitem",
+            "count": 3
+          }
+        ],
+        "text": [
+          "work-laptop-02",
+          "feature/very-long-workspace-name-that-overflows \u00b7 topic/agent-status-indicator-",
+          "unification"
+        ]
+      }
+    }
+  ]
+}

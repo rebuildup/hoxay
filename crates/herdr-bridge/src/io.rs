@@ -170,53 +170,94 @@ mod platform {
 mod platform {
     use super::*;
     use std::os::windows::io::RawHandle;
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
-    use windows_sys::Win32::System::Threading::{DuplicateHandle, GetCurrentProcess};
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, DuplicateHandle, GetLastError, HANDLE, INVALID_HANDLE_VALUE,
+        ERROR_IO_PENDING,
+    };
+    use windows_sys::Win32::System::IO::{GetOverlappedResult, OVERLAPPED};
+    use windows_sys::Win32::System::Threading::{
+        CreateEventW, GetCurrentProcess, WaitForSingleObject,
+    };
     use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, ReadFile, WriteFile, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_READ,
-        FILE_GENERIC_WRITE, OPEN_EXISTING,
+        CreateFileW, ReadFile, WriteFile, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_OVERLAPPED,
+        FILE_GENERIC_READ, FILE_GENERIC_WRITE, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::IO::CancelIoEx;
 
-    /// Synchronous handle wrapper: `ReadFile`/`WriteFile` block, which is
-    /// fine — reads run on the reader thread, writes are small requests.
+    /// Overlapped handle wrapper: `ReadFile`/`WriteFile` go through
+    /// `overlapped_op`, which waits on a per-call event. Blocking waits
+    /// are fine — reads run on the reader thread, writes are small
+    /// requests — but the *kernel* I/O is asynchronous so a pending
+    /// read never serializes a concurrent write (issue #1047).
+    /// `HANDLE` values are valid to move between threads (each `PipeHandle`
+    /// owns its own duplicated reference), so the raw pointer is `Send`.
     struct PipeHandle(RawHandle);
+
+    unsafe impl Send for PipeHandle {}
+
+    /// Run one overlapped pipe operation to completion. The handle is
+    /// opened `FILE_FLAG_OVERLAPPED`, so every `ReadFile`/`WriteFile`
+    /// must carry an `OVERLAPPED`; the kernel signals `hEvent` on
+    /// completion and `GetOverlappedResult` reports the byte count.
+    ///
+    /// Overlapped is required, not cosmetic: `DuplicateHandle` gives
+    /// reader and writer references to the *same* pipe file object,
+    /// and a pending synchronous `ReadFile` blocks a concurrent
+    /// `WriteFile` on the sibling handle (observed on Windows 11 as an
+    /// attach handshake that never sends `TerminalHello` — issue
+    /// #1047). Async kernel I/O does not hold that serialization.
+    unsafe fn overlapped_op(
+        handle: RawHandle,
+        write: bool,
+        buf: *mut u8,
+        len: u32,
+    ) -> io::Result<u32> {
+        let event = CreateEventW(std::ptr::null(), 0, 0, std::ptr::null());
+        if event.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let mut ov = OVERLAPPED {
+            hEvent: event,
+            ..Default::default()
+        };
+        let mut done: u32 = 0;
+        let ok = if write {
+            WriteFile(handle, buf as *const u8, len, std::ptr::null_mut(), &mut ov)
+        } else {
+            ReadFile(handle, buf, len, std::ptr::null_mut(), &mut ov)
+        };
+        let result = if ok != 0 {
+            GetOverlappedResult(handle, &ov, &mut done, 0)
+        } else {
+            let err = GetLastError();
+            if err == ERROR_IO_PENDING {
+                WaitForSingleObject(event, u32::MAX);
+                GetOverlappedResult(handle, &ov, &mut done, 0)
+            } else {
+                0
+            }
+        };
+        CloseHandle(event);
+        if result == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(done)
+    }
 
     impl Read for PipeHandle {
         fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-            let mut read: u32 = 0;
-            let ok = unsafe {
-                ReadFile(
-                    self.0,
-                    buf.as_mut_ptr(),
-                    buf.len() as u32,
-                    &mut read,
-                    std::ptr::null_mut(),
-                )
-            };
-            if ok == 0 {
-                return Err(io::Error::last_os_error());
+            if buf.is_empty() {
+                return Ok(0);
             }
-            Ok(read as usize)
+            unsafe { overlapped_op(self.0, false, buf.as_mut_ptr(), buf.len() as u32) }
+                .map(|n| n as usize)
         }
     }
 
     impl Write for PipeHandle {
         fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            let mut written: u32 = 0;
-            let ok = unsafe {
-                WriteFile(
-                    self.0,
-                    buf.as_ptr(),
-                    buf.len() as u32,
-                    &mut written,
-                    std::ptr::null_mut(),
-                )
-            };
-            if ok == 0 {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(written as usize)
+            unsafe { overlapped_op(self.0, true, buf.as_ptr() as *mut u8, buf.len() as u32) }
+                .map(|n| n as usize)
         }
         fn flush(&mut self) -> io::Result<()> {
             Ok(())
@@ -226,6 +267,9 @@ mod platform {
     impl Drop for PipeHandle {
         fn drop(&mut self) {
             unsafe {
+                // A pending overlapped op would otherwise keep the file
+                // object alive past CloseHandle; cancel first.
+                CancelIoEx(self.0, std::ptr::null());
                 CloseHandle(self.0);
             }
         }
@@ -236,6 +280,9 @@ mod platform {
     /// independent references.
     pub fn connect(address: &str) -> Result<Connection, String> {
         let wide: Vec<u16> = address.encode_utf16().chain(std::iter::once(0)).collect();
+        if crate::trace_enabled() {
+            eprintln!("[trace] pipe.CreateFileW begin {address}");
+        }
         let handle: HANDLE = unsafe {
             CreateFileW(
                 wide.as_ptr(),
@@ -243,15 +290,21 @@ mod platform {
                 0,
                 std::ptr::null(),
                 OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
+                FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED,
                 std::ptr::null_mut(),
             )
         };
         if handle == INVALID_HANDLE_VALUE {
+            if crate::trace_enabled() {
+                eprintln!("[trace] pipe.CreateFileW INVALID {address} err={}", io::Error::last_os_error());
+            }
             return Err(format!(
                 "cannot reach herdr at {address}: {}",
                 io::Error::last_os_error()
             ));
+        }
+        if crate::trace_enabled() {
+            eprintln!("[trace] pipe.CreateFileW ok {address}");
         }
         let mut dup: HANDLE = std::ptr::null_mut();
         let ok = unsafe {
@@ -276,13 +329,15 @@ mod platform {
         }
         // `end()` cancels the blocked ReadFile on the reader thread so
         // `join` can return; the handle stays owned by PipeHandle until
-        // the Connection drops after join.
-        let read_handle = handle;
+        // the Connection drops after join. The cancel closure crosses
+        // threads, so the raw handle travels as a usize (Send) — HANDLE
+        // values remain valid because PipeHandle owns the reference.
+        let read_handle = handle as usize;
         Ok(spawn_reader(
             Box::new(PipeHandle(handle)),
             Box::new(PipeHandle(dup)),
             Box::new(move || unsafe {
-                CancelIoEx(read_handle, std::ptr::null());
+                CancelIoEx(read_handle as HANDLE, std::ptr::null());
             }),
         ))
     }

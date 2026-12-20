@@ -138,7 +138,7 @@ fn parse_rgb_components(inner: &str) -> Option<Rgba> {
         None => (inner, None),
     };
     let parts: Vec<&str> = channels
-        .split(|c: char| c == ' ' || c == '\t')
+        .split([' ', '\t'])
         .filter(|p| !p.is_empty())
         .collect();
     if parts.len() != 3 {
@@ -146,7 +146,7 @@ fn parse_rgb_components(inner: &str) -> Option<Rgba> {
     }
     let alpha = match alpha {
         None => 1.0,
-        Some(a) if a.is_empty() => 1.0,
+        Some("") => 1.0,
         Some(a) => alpha_of(a)?,
     };
     Some(Rgba {

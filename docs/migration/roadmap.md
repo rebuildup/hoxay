@@ -1,47 +1,34 @@
 # Migration roadmap (issue #241)
 
-## Current priority override (issue #718, 2026-11-29; updated same day)
+## Current priority override (issue #718 resolved by v0.9.0; updated 2026-11-30)
 
-Real-usage evaluation narrowed the practical blockers to two
-(#718): **B1** hoxay cannot start herdr itself and **B2** the native
-terminal is not on the product path (#720). Status:
+**v0.9.0 shipped** (release PRs #770/#786, tag `v0.9.0` on `14898d7`).
+Per ADR-0040 the native GPUI shell is the canonical macOS desktop
+path; Electron/Web remain explicit fallbacks and Windows stays on
+Electron until #744 lands. macOS native is now the primary
+development target.
 
-- **B1 resolved**: hoxay ensures the local herdr server at connect
-  time and never owns it (ADR-0039, amended by #730/#737). Auto-start,
-  coexistence, retry and post-exit persistence are verified on the
-  real product path.
-- **B2 distribution leg landed**: the GPUI host bundles as
-  `hoxay.app` (#728), the repo pins Rust for managed builds (#734),
-  and pc-setup installs either flavor under one bundle identity
-  (rebuildup/pc-setup#275/#276). **ADR-0040 makes the native shell the
-  canonical desktop path for v0.9.0; Electron/Web remain explicit,
-  supported fallbacks.**
-- **B2 product-path remainder**: native-leg defects tracked as
-  ordinary tickets — #729 and #736 are closed (agent names render;
-  scroll seed + Enter/Tab encoder fixed, full `workflow.native`
-  tui-parity leg green). #716 (plugin surfaces) remains: the generic
-  panel gains structured `plugin_call` argv, dedicated
-  surface ports continue under the ticket. These are release-blocking
-  for the canonical path; comprehensive comparison stays deferred to
-  RC freeze.
-- **Windows stays on Electron** (ADR-0040 §4, #744): the GPUI host is
-  the canonical desktop path on macOS only for v0.9.0. Verified so
-  far: `zig build -Demit-lib-vt -Dtarget=x86_64-windows-gnu` produces
-  `ghostty-vt.dll`/import lib/static lib from the pinned ghostty
-  commit, and gpui 0.2.2 ships a `src/platform/windows/` backend.
-  Remaining before Windows can leave the Electron fallback: Rust
-  toolchain choice (`x86_64-pc-windows-gnu` self-contained vs MSVC +
-  SDK), `terminal-core/build.rs` archive naming/linking per target,
-  a Windows bundle + pc-setup `install.ps1` flavor path, and a
-  Windows CI build leg. None of that is scheduled for v0.9.0; #744
-  tracks it as B7/B8 boundary work.
+Post-release priorities, in order:
 
-Until the B2 remainder closes, other migration boundaries, feature
-work and performance comparisons still yield to #718: work continues
-only where it does not impede the blockers, heavy in-flight
-verification is deferred, and integration uses minimal contract
-verification. Boundary order below is unchanged; the override governs
-*what gets scheduled next*, not the dependency rules.
+- **#716 plugin surfaces**: dedicated-surface ports continue as
+  ordinary tickets — generic panel argv (#763) covers ad-hoc calls;
+  read surfaces (conversations/usage/handoffs/artifacts) port first
+  per the #716 handoff. Electron fallback keeps full coverage until
+  each surface lands.
+- **#640 comprehensive TUI comparison**: stays open as the
+  RC-aggregated acceptance; it did not gate v0.9.0.
+- **#744 Windows native**: B7/B8 boundary work on the roadmap
+  (toolchain / build.rs / bundle / install.ps1 / CI leg); not
+  scheduled for the current train.
+- Perf/soak carry-overs that apply to the native path get re-verified
+  there (#649 workspace-switch stalls, #609 spawn floor is
+  Electron-specific and expected to improve on native).
+
+Pre-release state for reference: B1 (herdr auto-start, ADR-0039) and
+the B2 distribution leg (#728/#734, pc-setup #275/#276/#280) are
+resolved and verified on the real product path; the native-leg
+defects #729/#736 are closed and `workflow.native` is 6/6 green at
+`ee76a25` (evidence `docs/design/evidence/tui-parity/ee76a253/`).
 
 Ordered candidate boundaries for the staged GPUI migration, grounded in
 the capability registry (`capabilities.json`), behavioral contracts
@@ -55,7 +42,7 @@ evidence is collected at RC freeze — see below).
 
 ## Readiness gate status (machine-checked)
 
-`bun scripts/check-migration-readiness.ts [--json]` — wired into
+`bun scripts/readiness/check-migration.ts [--json]` — wired into
 `scripts/ci.sh`. Verdicts:
 
 | Gate | Verdict | Note |
@@ -105,7 +92,7 @@ report.
    vs TS/WASM (see #286). Exit-criteria remainder: `switched` awaits
    a Rust consumer (boundary 4).
 4. **streaming/render pipeline** (B5/B6): **in progress** (#294).
-   `src/lib/ghostty/scene.ts` extracts the DOM-free paint-scene core
+   `src/lib/ghostty/canvas/scene.ts` extracts the DOM-free paint-scene core
    out of `renderer.ts` (the Canvas2D painter is now a thin consumer of
    the ordered `PaintOp` list, contract `terminal-render@1`);
    `crates/terminal-render` mirrors it in Rust over `terminal-core`.
@@ -145,7 +132,7 @@ remaining work before old-path removal:
 | Capability | rust-implemented | switched (product consumer) | old impl removal |
 |---|---|---|---|
 | protocol.codec | #275/#277 + #315 (**switched**: ingress guards → protocol-codec.wasm via shared/protocolWasm.ts; encode/decode ops have no product call sites) | old impl removal — #359 | shared/protocol.ts codec path |
-| agent.projection | #281 (+#287 perf, #288 conformance) + #316 (**equivalence-verified**: agent_view_model/workspace_view_model ops + facade + consumer-path tests; wasm consumer measured ~21ms/~10ms per call at 200 agents vs ~0.8ms/~0.05ms TS — state-scale payloads are outside ADR-0025 small-data scope, Electron keeps TS) | switched with GPUI cutover — Rust runs natively | src/lib/workspace.ts, src/shell/agents.ts |
+| agent.projection | #281 (+#287 perf, #288 conformance) + #316 (**equivalence-verified**: agent_view_model/workspace_view_model ops + facade + consumer-path tests; wasm consumer measured ~21ms/~10ms per call at 200 agents vs ~0.8ms/~0.05ms TS — state-scale payloads are outside ADR-0025 small-data scope, Electron keeps TS) | switched with GPUI cutover — Rust runs natively | src/lib/model/workspace.ts, src/shell/agents/logic.ts |
 | terminal.engine | #286 | no transitional consumer — switches with GPUI surface (ADR-0025) — #317 re-scoped | shared/ghostty engine/session TS path |
 | terminal.scene | #298 | no transitional consumer — switches with GPUI surface (ADR-0025) — #318 re-scoped | renderer.ts Canvas2D path |
 | terminal.input | #304 + #319 (**switched**: inputRuntime facade → terminal-input.wasm; TS fallback retained for rollback) | old impl removal — #348 | inputPolicy.ts/keys.ts call sites |

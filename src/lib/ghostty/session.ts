@@ -11,8 +11,8 @@
  * renderer. A host that cannot offer a feature the engine lacks (iTerm2 or sixel pictures, which
  * libghostty does not take) must say so rather than hide it.
  */
-import wasmUrl from "../../../shared/ghostty/ghostty-vt.wasm?url";
-import { wasmAssetBytes } from "../wasmAsset.ts";
+import wasmUrl from "../../../shared/ghostty/libghostty-vt.wasm?url";
+import { wasmAssetBytes } from "../client/wasmAsset.ts";
 import {
   GhosttyEngine,
   GhosttyModule,
@@ -29,6 +29,7 @@ import {
   type GhosttyRun,
   type ScreenPoint,
   type ScreenRange,
+  type TextRow,
   type WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 
@@ -46,6 +47,7 @@ export type {
   Rgb,
   ScreenPoint,
   ScreenRange,
+  TextRow,
   WrittenColor,
 } from "../../../shared/ghostty/engine.ts";
 export {
@@ -113,7 +115,7 @@ export function onGhosttyEngineStatus(listener: () => void): () => void {
  * The engine file, compiled once for the page; each session gets an instance of its own so a trap
  * in one pane's parse reaches no other pane's memory. `?url` resolves to a real asset URL in
  * dev; the production build emits it as a dist/assets file the packaged app reads through the
- * IPC asset channel (src/lib/wasmAsset.ts) because fetch() of a file:// URL is refused.
+ * IPC asset channel (src/lib/client/wasmAsset.ts) because fetch() of a file:// URL is refused.
  */
 export function compileGhostty(): Promise<WebAssembly.Module> {
   compiled ??= wasmAssetBytes(wasmUrl).then((bytes) => WebAssembly.compile(bytes));
@@ -254,12 +256,41 @@ export class GhosttySession {
     return this.call(() => this.engine.rowContinues(y));
   }
 
+  textRows(startY: number, endY: number): (TextRow | null)[] {
+    return this.call(() => this.engine.textRows(startY, endY));
+  }
+
+  /** pin kept-row `y` — stable row identity across scrollback growth/prune
+   *  for copy mode (#1265); 0 when the row can't be resolved */
+  trackRow(y: number): number {
+    return this.call(() => this.engine.trackRow(y));
+  }
+
+  /** the kept-row y a tracked ref currently addresses, or null once the row is gone */
+  trackedRowY(handle: number): number | null {
+    return this.call(() => this.engine.trackedRowY(handle));
+  }
+
+  /** move a tracked ref onto kept-row `y`; false when unresolvable */
+  setTrackedRow(handle: number, y: number): boolean {
+    return this.call(() => this.engine.setTrackedRow(handle, y));
+  }
+
+  freeTrackedRow(handle: number): void {
+    this.engine.freeTrackedRow(handle);
+  }
+
   wordAt(point: ScreenPoint): ScreenRange | null {
     return this.call(() => this.engine.wordAt(point));
   }
 
   lineAt(point: ScreenPoint): ScreenRange | null {
     return this.call(() => this.engine.lineAt(point));
+  }
+
+  /** the OSC 8 hyperlink URI under a screen point; null on a plain cell (issue #1374) */
+  hyperlinkUriAt(point: ScreenPoint): string | null {
+    return this.call(() => this.engine.hyperlinkUriAt(point));
   }
 
   search(needle: string): ScreenRange[] {

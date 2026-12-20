@@ -1,0 +1,41 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surfaces.settings-modal",
+  "title": "Surfaces/SettingsModal",
+  "level": "surface",
+  "component": "src/shell/overlays/SettingsModal.tsx#SettingsModal",
+  "fixture": "none",
+  "theme": ["dark", "light"],
+  "cases": [
+    {
+      "id": "general",
+      "root": {
+        "component": "src/shell/overlays/SettingsModal.tsx#SettingsModal",
+        "props": {}
+      },
+      "expect": {
+        "text": [
+          "Settings",
+          "General",
+          "Application",
+          "Launch at login",
+          "Confirm before closing workspace",
+          "Notifications",
+          "Notification position",
+          "Top right"
+        ]
+      },
+      "actions": [
+        {
+          "action": "hover",
+          "target": { "role": "textbox", "label": "Search settings" }
+        },
+        {
+          "action": "hover",
+          "target": { "role": "button", "label": "Close" }
+        }
+      ]
+    }
+  ]
+}

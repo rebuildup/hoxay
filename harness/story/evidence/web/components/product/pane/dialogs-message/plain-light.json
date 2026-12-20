@@ -1,0 +1,370 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "components.product-dialogs",
+  "level": "component",
+  "case": "pane-message-plain",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "7fd7eebe",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Send text",
+        "ok": true
+      },
+      {
+        "want": "Typed into w1:t1:p2",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      },
+      {
+        "want": "Send",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "dialog",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "heading",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "count": 3,
+        "matched": 3,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "type",
+      "target": {
+        "role": "textbox",
+        "label": "Text to type into the pane…"
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "textbox",
+            "count": 1,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "components.product-dialogs__pane-message-plain__light__post-0.png"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Close"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "Send text\n\nTyped into w1:t1:p2 through pane.send_text + enter.\n\nCancel\nSend",
+    "text_chars": 75,
+    "node_count": 23,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Send textTyped into w1:t1:p2 through pane.send_text + enter.CancelSend",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Send textTyped into w1:t1:p2 through pane.send_text + enter.CancelSend",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Send text",
+        "bounds": {
+          "x": 464,
+          "y": 308.75,
+          "w": 512,
+          "h": 282.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Send textTyped into w1:t1:p2 through pane.send_text + enter.",
+        "bounds": {
+          "x": 465,
+          "y": 309.75,
+          "w": 510,
+          "h": 91.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Send text",
+        "bounds": {
+          "x": 489,
+          "y": 333.75,
+          "w": 462,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "Typed into w1:t1:p2 through pane.send_text + enter.",
+        "bounds": {
+          "x": 489,
+          "y": 369.25,
+          "w": 462,
+          "h": 20
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 401.25,
+          "w": 510,
+          "h": 128
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 401.25,
+          "w": 510,
+          "h": 128
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 465,
+          "y": 401.25,
+          "w": 510,
+          "h": 128
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Text to type into the pane…",
+        "bounds": {
+          "x": 489,
+          "y": 405.25,
+          "w": 462,
+          "h": 94
+        }
+      },
+      {
+        "role": "div",
+        "label": "CancelSend",
+        "bounds": {
+          "x": 465,
+          "y": 529.25,
+          "w": 510,
+          "h": 61
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 823.859375,
+          "y": 546.25,
+          "w": 65.359375,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Send",
+        "bounds": {
+          "x": 897.21875,
+          "y": 546.25,
+          "w": 53.78125,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935,
+          "y": 317.75,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 943,
+          "y": 325.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 329.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 947,
+          "y": 329.75,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.01133333330353101,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "components.product-dialogs__pane-message-plain__light.png"
+  }
+}

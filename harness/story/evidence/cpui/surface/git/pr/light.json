@@ -1,0 +1,789 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.git",
+  "level": "surface",
+  "case": "pr",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Current branch",
+        "ok": true
+      },
+      {
+        "want": "main",
+        "ok": true
+      },
+      {
+        "want": "rebuildup/hoxay",
+        "ok": true
+      },
+      {
+        "want": "#42",
+        "ok": true
+      },
+      {
+        "want": "CPUI migration",
+        "ok": true
+      },
+      {
+        "want": "Pull requests",
+        "ok": true
+      },
+      {
+        "want": "Docs refresh",
+        "ok": true
+      },
+      {
+        "want": "New pull request",
+        "ok": true
+      },
+      {
+        "want": "Select a pull request to view it",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "No pull requests",
+        "ok": true
+      },
+      {
+        "want": "list unavailable",
+        "ok": true
+      },
+      {
+        "want": "status unavailable",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "View",
+        "text": null,
+        "count": null
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "text": [
+          {
+            "want": "Port git surface to CPUI.",
+            "ok": true
+          },
+          {
+            "want": "mergeable: MERGEABLE",
+            "ok": true
+          }
+        ],
+        "text_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.git__pr__light__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Git status and history for pane-1 via the host's git plugin.\nRepository\nRepository\nRefresh git status\nmain\n2 ahead / 0 behind origin/main\n4 changed\n1 staged\n2 unstaged\n1 untracked\n/repo/hoxay\nRepositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay\nChanges\nChanges\nCommit\nCommit\nHistory\nHistory\nCompare\nCompare\nSync\nSync\nPRs\nPRs\nGit surface sections\nCurrent branch\nCurrent branch\nRefresh branch status\nmain\nrebuildup/hoxay\n#42\nCPUI migration\nopen\nView\nView\nCurrent branchmainrebuildup/hoxay#42CPUI migrationopenViewopenView\nPull requests\n2\nPull requests2\nReload pull requests\nopen\nopen\nFilter by head branch\nForge repo override\n#42\nCPUI migration\nopen\n939-git→release-0-9-0\n#42CPUI migrationopen939-git→release-0-9-0\n#41\nDocs refresh\nmerged\ndocs→release-0-9-0\n#41Docs refreshmergeddocs→release-0-9-0\nPull requests2open#42CPUI migrationopen939-git→release-0-9-0open#41Docs refreshmergeddocs→release-0-9-0merged\nNew pull request\nNew pull request\nShow new pull request form\nNew pull request\nPull request\nPull request\nSelect a pull request to view it\nPull requestSelect a pull request to view it",
+    "text_chars": 1140,
+    "node_count": 64,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Git status and history for pane-1 via the host's git plugin.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Repository",
+        "bounds": {
+          "x": 48.0,
+          "y": 101.0,
+          "w": 58.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh git status",
+        "bounds": {
+          "x": 1368.0,
+          "y": 97.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "main",
+        "bounds": {
+          "x": 48.0,
+          "y": 133.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 ahead / 0 behind origin/main",
+        "bounds": {
+          "x": 48.0,
+          "y": 157.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "4 changed",
+        "bounds": {
+          "x": 48.0,
+          "y": 181.0,
+          "w": 61.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 staged",
+        "bounds": {
+          "x": 121.0,
+          "y": 181.0,
+          "w": 48.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2 unstaged",
+        "bounds": {
+          "x": 181.0,
+          "y": 181.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "1 untracked",
+        "bounds": {
+          "x": 257.0,
+          "y": 181.0,
+          "w": 66.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 205.0,
+          "w": 1344.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Repositorymain2 ahead / 0 behind origin/main4 changed1 staged2 unstaged1 untracked/repo/hoxay",
+        "bounds": {
+          "x": 48.0,
+          "y": 219.0,
+          "w": 1344.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Changes",
+        "bounds": {
+          "x": 60.0,
+          "y": 239.0,
+          "w": 59.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Changes",
+        "bounds": {
+          "x": 50.0,
+          "y": 237.0,
+          "w": 79.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Commit",
+        "bounds": {
+          "x": 141.0,
+          "y": 239.0,
+          "w": 52.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Commit",
+        "bounds": {
+          "x": 131.0,
+          "y": 237.0,
+          "w": 72.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "History",
+        "bounds": {
+          "x": 215.0,
+          "y": 239.0,
+          "w": 48.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "History",
+        "bounds": {
+          "x": 205.0,
+          "y": 237.0,
+          "w": 68.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compare",
+        "bounds": {
+          "x": 285.0,
+          "y": 239.0,
+          "w": 61.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 275.0,
+          "y": 237.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Sync",
+        "bounds": {
+          "x": 368.0,
+          "y": 239.0,
+          "w": 33.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Sync",
+        "bounds": {
+          "x": 358.0,
+          "y": 237.0,
+          "w": 53.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PRs",
+        "bounds": {
+          "x": 423.0,
+          "y": 239.0,
+          "w": 26.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "PRs",
+        "bounds": {
+          "x": 413.0,
+          "y": 237.0,
+          "w": 46.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "group",
+        "label": "Git surface sections",
+        "bounds": {
+          "x": 48.0,
+          "y": 235.0,
+          "w": 413.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Current branch",
+        "bounds": {
+          "x": 48.0,
+          "y": 287.0,
+          "w": 82.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Current branch",
+        "bounds": {
+          "x": 48.0,
+          "y": 287.0,
+          "w": 82.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh branch status",
+        "bounds": {
+          "x": 688.0,
+          "y": 283.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "main",
+        "bounds": {
+          "x": 48.0,
+          "y": 319.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "rebuildup/hoxay",
+        "bounds": {
+          "x": 82.0,
+          "y": 320.0,
+          "w": 77.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "#42",
+        "bounds": {
+          "x": 48.0,
+          "y": 344.0,
+          "w": 20.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "CPUI migration",
+        "bounds": {
+          "x": 74.0,
+          "y": 343.0,
+          "w": 85.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "open",
+        "bounds": {
+          "x": 633.0,
+          "y": 346.0,
+          "w": 25.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "View",
+        "bounds": {
+          "x": 676.0,
+          "y": 343.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "View",
+        "bounds": {
+          "x": 668.0,
+          "y": 339.0,
+          "w": 44.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Current branchmainrebuildup/hoxay#42CPUI migrationopenViewopenView",
+        "bounds": {
+          "x": 48.0,
+          "y": 363.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pull requests",
+        "bounds": {
+          "x": 48.0,
+          "y": 400.0,
+          "w": 70.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "2",
+        "bounds": {
+          "x": 124.0,
+          "y": 400.0,
+          "w": 7.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Pull requests2",
+        "bounds": {
+          "x": 48.0,
+          "y": 400.0,
+          "w": 83.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Reload pull requests",
+        "bounds": {
+          "x": 688.0,
+          "y": 396.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "open",
+        "bounds": {
+          "x": 57.0,
+          "y": 438.0,
+          "w": 27.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "open",
+        "bounds": {
+          "x": 48.0,
+          "y": 433.0,
+          "w": 96.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Filter by head branch",
+        "bounds": {
+          "x": 150.0,
+          "y": 432.0,
+          "w": 160.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Forge repo override",
+        "bounds": {
+          "x": 48.0,
+          "y": 468.0,
+          "w": 664.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "#42",
+        "bounds": {
+          "x": 54.0,
+          "y": 509.0,
+          "w": 20.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "CPUI migration",
+        "bounds": {
+          "x": 80.0,
+          "y": 508.0,
+          "w": 85.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "open",
+        "bounds": {
+          "x": 556.0,
+          "y": 511.0,
+          "w": 25.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "939-git→release-0-9-0",
+        "bounds": {
+          "x": 591.0,
+          "y": 509.0,
+          "w": 115.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "#42CPUI migrationopen939-git→release-0-9-0",
+        "bounds": {
+          "x": 48.0,
+          "y": 504.0,
+          "w": 664.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "#41",
+        "bounds": {
+          "x": 54.0,
+          "y": 535.0,
+          "w": 18.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Docs refresh",
+        "bounds": {
+          "x": 78.0,
+          "y": 534.0,
+          "w": 73.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "merged",
+        "bounds": {
+          "x": 556.0,
+          "y": 537.0,
+          "w": 38.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "docs→release-0-9-0",
+        "bounds": {
+          "x": 604.0,
+          "y": 535.0,
+          "w": 102.0,
+          "h": 14.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "#41Docs refreshmergeddocs→release-0-9-0",
+        "bounds": {
+          "x": 48.0,
+          "y": 530.0,
+          "w": 664.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Pull requests2open#42CPUI migrationopen939-git→release-0-9-0open#41Docs refreshmergeddocs→release-0-9-0merged",
+        "bounds": {
+          "x": 48.0,
+          "y": 554.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "New pull request",
+        "bounds": {
+          "x": 48.0,
+          "y": 591.0,
+          "w": 91.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "New pull request",
+        "bounds": {
+          "x": 48.0,
+          "y": 591.0,
+          "w": 91.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Show new pull request form",
+        "bounds": {
+          "x": 688.0,
+          "y": 587.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "New pull request",
+        "bounds": {
+          "x": 48.0,
+          "y": 615.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pull request",
+        "bounds": {
+          "x": 728.0,
+          "y": 287.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Pull request",
+        "bounds": {
+          "x": 728.0,
+          "y": 287.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Select a pull request to view it",
+        "bounds": {
+          "x": 963.0,
+          "y": 343.0,
+          "w": 194.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Pull requestSelect a pull request to view it",
+        "bounds": {
+          "x": 728.0,
+          "y": 387.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 5,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.055708,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.git__pr__light.png"
+  }
+}

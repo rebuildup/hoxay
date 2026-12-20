@@ -1,0 +1,92 @@
+{
+ "format": "hoxay/tui-parity-terminal-probes",
+ "version": 1,
+ "git_sha": "74bdda8a5ca2fd0b2fb0693ff1def5701bd7255a",
+ "recorded_at": "2026-12-01T03:59:34.922Z",
+ "side": "tui",
+ "session": "ht3probe",
+ "paneId": "w2E:p1",
+ "workspaceId": "w2E",
+ "observations": [
+  {
+   "probe": "P4",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "server=true clientText=true fg#ff0000=true bg#00ff00=true boldBlue=true",
+   "detail": {
+    "paneId": "w2E:p1",
+    "serverSample": "3[0m \\033[1;38;2;0;0;255mT\nC-BOLDBG\\033[0m\\n\"; exec cat | tee\n /tmp/hoxay-p8-ht3probe.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[\n38;2;255;0;0mTC-RED\\033[0m \\033[48\n;2;0;255;0mTC-GREEN\\033[0m \\033[1;\n38;2;0;0;255mTC-BOLDBG\\033[0m\\n\";\nexec cat | tee /tmp/hoxay-p8-ht3pr\nobe.txt'\nTC-RED TC-GREEN TC-BOLDBG\n",
+    "styledSample": "[{\"y\":0,\"runs\":[{\"x\":0,\"text\":\" spaces\",\"fg\":\"#565f89\",\"bg\":null,\"flags\":1},{\"x\":7,\"text\":\"                  \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":25,\"text\":\"│\",\"fg\":\"#1a1b26\",\"bg\":null,\"flags\":0},{\"x\":26,\"text\":\"   1    \",\"fg\":\"#1a1b26\",\"bg\":\"#7aa2f7\",\"flags\":0},{\"x\":34,\"text\":\" \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":35,\"text\":\" + \",\"fg\":\"#697196\",\"bg\":null,\"flags\":0},{\"x\":38,\"text\":\"                                                              \",\"fg\":null,\"bg\":null,\"flags\":0}]},{\"y\":1,\"runs\":[{\"x\":0,\"text\":\"                         \",\"fg\":null,\"bg\":null,\"flags\":0},{\"x\":25,\"text\":\"│\",\"fg\":\"#1a1b26\",\"bg\":null,\"flags\":0},{\"x\":26,\"text\":\"┌───────────────────────────────────┐\",\"fg\":\"#7aa2f7\",\"bg\":null,\"flags\":0},{\"x\":63,\"text\":\"┌───────────────────────────────────┐\",\"fg\":\"#565f89\",\"bg\":null,\"f"
+   }
+  },
+  {
+   "probe": "P3",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "serverEcho=true clientShows=true deliverMs=361",
+   "detail": {
+    "sent": "こんにちは世界、🗾 結合文字é 全角ＡＢＣ　タブ\t後",
+    "serverTail": "[0m \\033[48;2;0;255;0mTC-\nGREEN\\033[0m \\033[1;38;2;0;0;255mT\nC-BOLDBG\\033[0m\\n\"; exec cat | tee\n /tmp/hoxay-p8-ht3probe.txt'\nrebui@mac ~ % sh -c 'printf \"\\033[\n38;2;255;0;0mTC-RED\\033[0m \\033[48\n;2;0;255;0mTC-GREEN\\033[0m \\033[1;\n38;2;0;0;255mTC-BOLDBG\\033[0m\\n\";\nexec cat | tee /tmp/hoxay-p8-ht3pr\nobe.txt'\nTC-RED TC-GREEN TC-BOLDBG\nこんにちは世界、🗾 結合文字é 全角\nＡＢＣ　タブ    後\nこんにちは世界、🗾 結合文字é 全角\nＡＢＣ　タブ    後\n",
+    "clientSample": "                      ││                                   ││                                   │\n                         ││                                   ││                                   │\n                         ││                                   ││                                   │\n                        «│└───────────────────────────────────┘└───────────────────────────────────┘"
+   }
+  },
+  {
+   "probe": "P8",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "bytes=88800 sendMs=0 captureLines=14/1200 captureRange=0..13 scrollbackLines=17 scrollbackRange=0..13 clientAlive=true",
+   "detail": {
+    "payloadBytes": 88800,
+    "sendMs": 0,
+    "capturePath": "/tmp/hoxay-p8-ht3probe.txt",
+    "serverTail": "xxxxxxxxxxxxxxxxx\nxxxxxxxx\nLINE-0012 xxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxx\nP8-LINP8-LINE-0012 xxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxx\nE-0013 xxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nP8-LINE-0013 xxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+   }
+  },
+  {
+   "probe": "P1",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "nvimUp=true clientShows=true paneB=w2E:p2",
+   "detail": {
+    "paneId": "w2E:p1",
+    "paneB": "w2E:p2",
+    "serverSample": "     1   ↲\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n N <-p1-ht3probe.txt  󰦪 text  0│ 1\n",
+    "clientSample": "                     ││~                                  ││                                   │\n                         ││ N <-p1-ht3probe.txt  󰦪 text  0│ 1 ││                                   │\n                         ││                                   ││                                   │\n                        «│└───────────────────────────────────┘└───────────────────────────────────┘",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":44527,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-ht3probe.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P2",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "insertShown=true escapeToNormal=true",
+   "detail": {
+    "paneId": "w2E:p1",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":44527,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-ht3probe.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P7",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "resizeDir=right nvimAliveAfter=true",
+   "detail": {
+    "paneId": "w2E:p1",
+    "paneB": "w2E:p2",
+    "fgProc": "{\"id\":\"cli:pane:process_info\",\"result\":{\"process_info\":{\"foreground_process_group_id\":44527,\"foreground_processes\":[{\"argv\":[\"nvim\",\"/tmp/hoxay-p1-ht3probe.txt\"],\"argv0\":\"nvim\",\"cmdline\":\"nvim /tmp/ho"
+   }
+  },
+  {
+   "probe": "P6",
+   "area": "端末互換性",
+   "side": "tui",
+   "seen": "serverIsolated=true clientIsolation=n/a-whole-screen focusA=true focusB=true",
+   "detail": {
+    "paneA": "w2E:p1",
+    "paneB": "w2E:p2",
+    "readATail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nP8-LINE-0013 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n^C\nrebui@mac ~ % nvim /tmp/hoxay-p1-ht3probe.txt\nrebui@mac ~ % printf '\\033[31mISO-A-7f3c9e\\033[0m\\n'\nISO-A-7f3c9e\nrebui@mac ~ % AAA-P6-INPUT\nzsh: command not found: AAA-P6-INPUT\nrebui@mac ~ %\n",
+    "readBTail": "rebu\ni@ma\nc ~\n% ex\nec c\nat\nBBB-\nP6-I\nNPUT\nBBB-\nP6-I\nNPUT\n"
+   }
+  }
+ ]
+}

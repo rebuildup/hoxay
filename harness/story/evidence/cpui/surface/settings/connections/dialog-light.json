@@ -1,0 +1,543 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.settings",
+  "level": "surface",
+  "case": "connections-dialog",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Add machine",
+        "ok": true
+      },
+      {
+        "want": "Save an SSH endpoint in herdr's machine registry. herdr machine add may ask for approval in your terminal.",
+        "ok": true
+      },
+      {
+        "want": "Cancel",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Search\nSearch settings\n/\nGeneral\nGeneral\nAppearance\nAppearance\nConnections\nConnections\nTerminal\nTerminal\nDiagnostics\nDiagnostics\nAbout\nAbout\n/GeneralAppearanceConnectionsTerminalDiagnosticsAbout\nSettings\nSettings\n/\n/\nConnections\nConnections\nSettings/Connections\nSettings breadcrumb\nRestore app defaults\nRestore app defaults\nClose\nMachines\nMachines\nAdd machine\nAdd machine\nSSH endpoints and the local session hoxay can attach to.\nNo machines configured yet.\nAdd machine\nAdd machine\nSave an SSH endpoint in herdr's machine registry. herdr machine add may ask for approval in your terminal.\nMachine label\nSSH target\nRemote herdr session\nCancel\nCancel\nAdd machine\nAdd machine\nClose\nAdd machine\nSettings",
+    "text_chars": 698,
+    "node_count": 46,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Search",
+        "bounds": {
+          "x": 185.0,
+          "y": 55.5,
+          "w": 45.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search settings",
+        "bounds": {
+          "x": 185.0,
+          "y": 55.0,
+          "w": 156.0,
+          "h": 21.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/",
+        "bounds": {
+          "x": 357.0,
+          "y": 57.0,
+          "w": 4.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "General",
+        "bounds": {
+          "x": 187.0,
+          "y": 95.0,
+          "w": 51.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "General",
+        "bounds": {
+          "x": 153.0,
+          "y": 89.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Appearance",
+        "bounds": {
+          "x": 187.0,
+          "y": 131.0,
+          "w": 78.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Appearance",
+        "bounds": {
+          "x": 153.0,
+          "y": 125.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Connections",
+        "bounds": {
+          "x": 187.0,
+          "y": 167.0,
+          "w": 84.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Connections",
+        "bounds": {
+          "x": 153.0,
+          "y": 161.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Terminal",
+        "bounds": {
+          "x": 187.0,
+          "y": 203.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Terminal",
+        "bounds": {
+          "x": 153.0,
+          "y": 197.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 187.0,
+          "y": 239.0,
+          "w": 76.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Diagnostics",
+        "bounds": {
+          "x": 153.0,
+          "y": 233.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "About",
+        "bounds": {
+          "x": 187.0,
+          "y": 275.0,
+          "w": 39.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "About",
+        "bounds": {
+          "x": 153.0,
+          "y": 269.0,
+          "w": 224.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "/GeneralAppearanceConnectionsTerminalDiagnosticsAbout",
+        "bounds": {
+          "x": 145.0,
+          "y": 41.0,
+          "w": 240.0,
+          "h": 818.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Settings",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Settings",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/",
+        "bounds": {
+          "x": 473.0,
+          "y": 55.0,
+          "w": 11.115234375,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "/",
+        "bounds": {
+          "x": 473.0,
+          "y": 55.0,
+          "w": 5.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Connections",
+        "bounds": {
+          "x": 490.0,
+          "y": 55.0,
+          "w": 84.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Connections",
+        "bounds": {
+          "x": 490.0,
+          "y": 55.0,
+          "w": 84.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "list",
+        "label": "Settings/Connections",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 168.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Settings breadcrumb",
+        "bounds": {
+          "x": 406.0,
+          "y": 55.0,
+          "w": 168.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1127.0,
+          "y": 57.0,
+          "w": 120.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Restore app defaults",
+        "bounds": {
+          "x": 1105.0,
+          "y": 53.0,
+          "w": 150.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 1259.0,
+          "y": 51.0,
+          "w": 28.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Machines",
+        "bounds": {
+          "x": 432.5,
+          "y": 116.0,
+          "w": 73.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Machines",
+        "bounds": {
+          "x": 432.5,
+          "y": 114.0,
+          "w": 73.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Add machine",
+        "bounds": {
+          "x": 1164.5,
+          "y": 120.0,
+          "w": 76.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Add machine",
+        "bounds": {
+          "x": 1144.5,
+          "y": 116.0,
+          "w": 104.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "SSH endpoints and the local session hoxay can attach to.",
+        "bounds": {
+          "x": 433.5,
+          "y": 165.0,
+          "w": 324.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "No machines configured yet.",
+        "bounds": {
+          "x": 433.5,
+          "y": 190.0,
+          "w": 163.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Add machine",
+        "bounds": {
+          "x": 489.0,
+          "y": 312.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Add machine",
+        "bounds": {
+          "x": 489.0,
+          "y": 312.75,
+          "w": 462.0,
+          "h": 27.5
+        }
+      },
+      {
+        "role": "label",
+        "label": "Save an SSH endpoint in herdr's machine registry. herdr machine add may ask for approval in your terminal.",
+        "bounds": {
+          "x": 489.0,
+          "y": 348.25,
+          "w": 462.0,
+          "h": 40.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Machine label",
+        "bounds": {
+          "x": 489.0,
+          "y": 404.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "SSH target",
+        "bounds": {
+          "x": 489.0,
+          "y": 450.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Remote herdr session",
+        "bounds": {
+          "x": 489.0,
+          "y": 496.25,
+          "w": 462.0,
+          "h": 30.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Cancel",
+        "bounds": {
+          "x": 781.0,
+          "y": 571.25,
+          "w": 46.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Cancel",
+        "bounds": {
+          "x": 771.0,
+          "y": 567.25,
+          "w": 66.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Add machine",
+        "bounds": {
+          "x": 855.0,
+          "y": 571.25,
+          "w": 86.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Add machine",
+        "bounds": {
+          "x": 845.0,
+          "y": 567.25,
+          "w": 106.0,
+          "h": 28.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Close",
+        "bounds": {
+          "x": 935.0,
+          "y": 296.75,
+          "w": 32.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Add machine",
+        "bounds": {
+          "x": 464.0,
+          "y": 287.75,
+          "w": 512.0,
+          "h": 324.5
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Settings",
+        "bounds": {
+          "x": 144.0,
+          "y": 40.0,
+          "w": 1152.0,
+          "h": 820.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 12,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.031875,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.settings__connections-dialog__light.png"
+  }
+}

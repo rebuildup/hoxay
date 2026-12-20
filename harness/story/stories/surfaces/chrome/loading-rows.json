@@ -1,0 +1,37 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surface.loading-rows",
+  "title": "Surfaces/Loading",
+  "level": "surface",
+  "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRows",
+  "cases": [
+    {
+      "id": "loading-and-skeleton",
+      "root": {
+        "layout": "column",
+        "gap": "lg",
+        "children": [
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRows",
+            "props": { "label": "Loading git status", "rows": 2 }
+          },
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceLoadingRows",
+            "props": { "label": "Loading pull requests", "rows": 5 }
+          },
+          {
+            "component": "src/components/plugins/surfaceLayout.tsx#SurfaceSkeletonRows",
+            "props": { "rows": 3 }
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          { "role": "status", "label": "Loading git status" },
+          { "role": "status", "label": "Loading pull requests" }
+        ]
+      }
+    }
+  ]
+}

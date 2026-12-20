@@ -8,3 +8,7 @@ description = "Non-product reference adapter for the herdr-t3 differential harne
 
 [dependencies]
 serde_json = "1"
+
+[[bin]]
+name = "diff-adapter"
+path = "main.rs"

@@ -1,0 +1,97 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.select",
+  "title": "UI/Select",
+  "level": "primitive",
+  "component": "src/components/ui/fields/select.tsx#Select",
+  "cases": [
+    {
+      "id": "open",
+      "root": {
+        "component": "src/components/ui/fields/select.tsx#Select",
+        "props": {
+          "value": "dark",
+          "open": true
+        },
+        "children": [
+          {
+            "component": "src/components/ui/fields/select.tsx#SelectTrigger",
+            "children": [
+              {
+                "component": "src/components/ui/fields/select.tsx#SelectValue",
+                "children": [
+                  {
+                    "text": "Dark"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/ui/fields/select.tsx#SelectContent",
+            "children": [
+              {
+                "component": "src/components/ui/fields/select.tsx#SelectItem",
+                "props": {
+                  "value": "dark",
+                  "selected": true
+                },
+                "children": [
+                  {
+                    "text": "Dark"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/fields/select.tsx#SelectItem",
+                "props": {
+                  "value": "light"
+                },
+                "children": [
+                  {
+                    "text": "Light"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/fields/select.tsx#SelectItem",
+                "props": {
+                  "value": "system"
+                },
+                "children": [
+                  {
+                    "text": "System"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "combobox",
+            "count": 1
+          },
+          {
+            "role": "option",
+            "count": 3
+          }
+        ],
+        "text": [
+          "Dark",
+          "Light",
+          "System"
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "combobox", "label": "Dark" }
+        }
+      ]
+    }
+  ]
+}

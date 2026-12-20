@@ -1,6 +1,6 @@
 //! Saved SSH machine registry + machine status model (issue #619).
 //!
-//! Port of `server/machines.ts` plus the `MachineInfo`/`MachineStatus`
+//! Port of `server/machine/registry.ts` plus the `MachineInfo`/`MachineStatus`
 //! half of `machine-manager.ts`:
 //!
 //! - herdr keeps machines in `<state>/client/endpoints.json`
@@ -41,6 +41,20 @@ pub struct MachineMetadata {
 /// Env lookup used by the registry readers; production passes
 /// `std::env::var`-backed `system_env`, tests pass a fake map.
 pub type EnvGet = dyn Fn(&str) -> Option<String>;
+
+/// Saved-machine list source — the `endpoints.json` reader injection
+/// point (`machines::load_saved_machines` on the process env).
+pub type MachineListSource = std::sync::Arc<dyn Fn() -> Vec<SavedMachine> + Send + Sync>;
+/// `herdr machine …` shell-out — `(args, timeout) -> stdout`.
+pub type RunHerdr =
+    std::sync::Arc<dyn Fn(&[String], Duration) -> String + Send + Sync>;
+/// ssh-metadata cache loader (`<state>/client/ssh-metadata/<id>.json`).
+pub type MachineMetadataLoader =
+    std::sync::Arc<dyn Fn(&str) -> Option<MachineMetadata> + Send + Sync>;
+/// Remote snapshot fetch used by reachability probes for machines
+/// without a session (issue #212).
+pub type SnapshotProbe =
+    std::sync::Arc<dyn Fn(&str) -> Result<Value, crate::HerdrError> + Send + Sync>;
 
 /// The process environment lookup (`std::env::var` semantics).
 pub fn system_env(key: &str) -> Option<String> {
@@ -109,7 +123,11 @@ pub fn load_saved_machines(get: &EnvGet) -> Vec<SavedMachine> {
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Vec::new();
     };
-    let Ok(raw) = serde_json::from_str::<Value>(&text) else {
+    // PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM that
+    // serde_json rejects; tolerate it so edited registries stay visible
+    // (issue #1268).
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let Ok(raw) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
     if !is_record(&raw) {
@@ -294,7 +312,7 @@ pub enum SshFailureKind {
     Error,
 }
 
-/// `classifySshFailure` in server/ssh.ts: substring classification of
+/// `classifySshFailure` in server/machine/ssh.ts: substring classification of
 /// ssh/transport diagnostics into a status kind plus the trimmed detail.
 pub fn classify_ssh_failure(text: &str) -> (SshFailureKind, String) {
     let t = text.to_lowercase();

@@ -6,7 +6,7 @@
  * hoxay's own light/dark token approximations — the wireframe is a
  * stylized preview, not a live theme render.
  */
-import { cn } from "~/lib/utils";
+import { cn } from "~/lib/prefs/shared.ts";
 
 interface PreviewColors {
   canvas: string;
@@ -198,4 +198,12 @@ export function ThemeModeTiles({
       })}
     </div>
   );
+}
+
+/// Story-only wrapper: injects a no-op `onChange` so manifest-driven
+/// interactions exercise the real click path without a host.
+export function ThemeModeTilesFixture(
+  props: Omit<Parameters<typeof ThemeModeTiles>[0], "onChange">,
+) {
+  return <ThemeModeTiles {...props} onChange={() => {}} />;
 }

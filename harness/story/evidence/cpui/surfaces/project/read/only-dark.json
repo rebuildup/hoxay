@@ -1,0 +1,641 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surfaces.project-scripts",
+  "level": "surface",
+  "case": "read-only",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "dev",
+        "ok": true
+      },
+      {
+        "want": "bun run dev",
+        "ok": true
+      },
+      {
+        "want": "not supported by this plugin version",
+        "ok": true
+      },
+      {
+        "want": "(scripts run)",
+        "ok": true
+      },
+      {
+        "want": "(scripts stop)",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs are reported as the plugin records them.\nProjects\nProjects\nRefresh projects\nWeb App\nweb-app · 2 repos\nPinned\nWeb Appweb-app · 2 reposPinned\nAPI Service\napi · 1 repo\nAPI Serviceapi · 1 repo\nWeb App\nweb-app\nPinned\nRepo\n/repos/web-app\n/repos/web-app\ndev\nt3.json\nbun run dev\nAuto: worktree create · not wired\ntest\nbuiltin\nbun test\nlint\noverride\nbun run lint\nAuto: settle, stop on settle · not wired\nnot supported by this plugin version\nnot supported by this plugin version\n(scripts run)\nRuns\nRuns\nRefresh runs\nrunning\ndev\n/repos/web-app · —\nrunningdev/repos/web-app · —\nstopping\ntest\n/repos/web-app · —\nstoppingtest/repos/web-app · —\nfailed\nlint\n/repos/web-app · —\nexit 1\nfailedlint/repos/web-app · —exit 1\nstopped\ndev\n/repos/web-app · —\nstoppeddev/repos/web-app · —\nnot supported by this plugin version\nnot supported by this plugin version\n(scripts stop)",
+    "text_chars": 1002,
+    "node_count": 55,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Project-defined scripts from the rebuildup.projects plugin. Runs execute in dedicated herdr workspaces; results and logs are reported as the plugin records them.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Projects",
+        "bounds": {
+          "x": 48.0,
+          "y": 84.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Projects",
+        "bounds": {
+          "x": 48.0,
+          "y": 84.0,
+          "w": 55.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh projects",
+        "bounds": {
+          "x": 688.0,
+          "y": 84.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Web App",
+        "bounds": {
+          "x": 65.0,
+          "y": 127.0,
+          "w": 580.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "web-app · 2 repos",
+        "bounds": {
+          "x": 65.0,
+          "y": 147.0,
+          "w": 580.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pinned",
+        "bounds": {
+          "x": 657.0,
+          "y": 140.0,
+          "w": 34.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Web Appweb-app · 2 reposPinned",
+        "bounds": {
+          "x": 49.0,
+          "y": 117.0,
+          "w": 662.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "API Service",
+        "bounds": {
+          "x": 65.0,
+          "y": 184.0,
+          "w": 630.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "api · 1 repo",
+        "bounds": {
+          "x": 65.0,
+          "y": 204.0,
+          "w": 630.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "API Serviceapi · 1 repo",
+        "bounds": {
+          "x": 49.0,
+          "y": 174.0,
+          "w": 662.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Web App",
+        "bounds": {
+          "x": 745.0,
+          "y": 84.0,
+          "w": 597.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "web-app",
+        "bounds": {
+          "x": 745.0,
+          "y": 104.0,
+          "w": 597.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Pinned",
+        "bounds": {
+          "x": 1354.0,
+          "y": 97.0,
+          "w": 34.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repo",
+        "bounds": {
+          "x": 745.0,
+          "y": 132.0,
+          "w": 647.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repos/web-app",
+        "bounds": {
+          "x": 754.0,
+          "y": 157.0,
+          "w": 83.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "/repos/web-app",
+        "bounds": {
+          "x": 745.0,
+          "y": 152.0,
+          "w": 647.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "dev",
+        "bounds": {
+          "x": 762.0,
+          "y": 201.0,
+          "w": 25.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "t3.json",
+        "bounds": {
+          "x": 793.0,
+          "y": 203.0,
+          "w": 36.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "bun run dev",
+        "bounds": {
+          "x": 762.0,
+          "y": 221.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Auto: worktree create · not wired",
+        "bounds": {
+          "x": 762.0,
+          "y": 237.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "test",
+        "bounds": {
+          "x": 762.0,
+          "y": 274.0,
+          "w": 26.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "builtin",
+        "bounds": {
+          "x": 794.0,
+          "y": 276.0,
+          "w": 33.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "bun test",
+        "bounds": {
+          "x": 762.0,
+          "y": 294.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "lint",
+        "bounds": {
+          "x": 762.0,
+          "y": 331.0,
+          "w": 21.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "override",
+        "bounds": {
+          "x": 789.0,
+          "y": 333.0,
+          "w": 44.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "bun run lint",
+        "bounds": {
+          "x": 762.0,
+          "y": 351.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Auto: settle, stop on settle · not wired",
+        "bounds": {
+          "x": 762.0,
+          "y": 367.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not supported by this plugin version",
+        "bounds": {
+          "x": 762.0,
+          "y": 417.0,
+          "w": 238.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "not supported by this plugin version",
+        "bounds": {
+          "x": 762.0,
+          "y": 417.0,
+          "w": 613.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "(scripts run)",
+        "bounds": {
+          "x": 762.0,
+          "y": 439.0,
+          "w": 613.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Runs",
+        "bounds": {
+          "x": 48.0,
+          "y": 482.0,
+          "w": 34.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Runs",
+        "bounds": {
+          "x": 48.0,
+          "y": 482.0,
+          "w": 34.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh runs",
+        "bounds": {
+          "x": 1368.0,
+          "y": 482.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "running",
+        "bounds": {
+          "x": 69.0,
+          "y": 538.0,
+          "w": 38.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "dev",
+        "bounds": {
+          "x": 119.0,
+          "y": 525.0,
+          "w": 1256.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repos/web-app · —",
+        "bounds": {
+          "x": 119.0,
+          "y": 545.0,
+          "w": 1256.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "runningdev/repos/web-app · —",
+        "bounds": {
+          "x": 49.0,
+          "y": 515.0,
+          "w": 1342.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "stopping",
+        "bounds": {
+          "x": 69.0,
+          "y": 595.0,
+          "w": 44.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "test",
+        "bounds": {
+          "x": 125.0,
+          "y": 582.0,
+          "w": 1250.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repos/web-app · —",
+        "bounds": {
+          "x": 125.0,
+          "y": 602.0,
+          "w": 1250.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "stoppingtest/repos/web-app · —",
+        "bounds": {
+          "x": 49.0,
+          "y": 572.0,
+          "w": 1342.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "failed",
+        "bounds": {
+          "x": 69.0,
+          "y": 652.0,
+          "w": 28.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "lint",
+        "bounds": {
+          "x": 109.0,
+          "y": 639.0,
+          "w": 1228.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repos/web-app · —",
+        "bounds": {
+          "x": 109.0,
+          "y": 659.0,
+          "w": 1228.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "exit 1",
+        "bounds": {
+          "x": 1345.0,
+          "y": 649.0,
+          "w": 30.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "failedlint/repos/web-app · —exit 1",
+        "bounds": {
+          "x": 49.0,
+          "y": 629.0,
+          "w": 1342.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "stopped",
+        "bounds": {
+          "x": 69.0,
+          "y": 709.0,
+          "w": 41.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "dev",
+        "bounds": {
+          "x": 122.0,
+          "y": 696.0,
+          "w": 1253.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/repos/web-app · —",
+        "bounds": {
+          "x": 122.0,
+          "y": 716.0,
+          "w": 1253.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "stoppeddev/repos/web-app · —",
+        "bounds": {
+          "x": 49.0,
+          "y": 686.0,
+          "w": 1342.0,
+          "h": 56.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not supported by this plugin version",
+        "bounds": {
+          "x": 65.0,
+          "y": 762.0,
+          "w": 238.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "not supported by this plugin version",
+        "bounds": {
+          "x": 65.0,
+          "y": 762.0,
+          "w": 1310.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "(scripts stop)",
+        "bounds": {
+          "x": 65.0,
+          "y": 784.0,
+          "w": 1310.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 3,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.050041999999999996,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surfaces.project-scripts__read-only__dark.png"
+  }
+}

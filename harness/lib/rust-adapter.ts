@@ -8,18 +8,18 @@ import type { Adapter, Observation } from "./types.ts";
  * Rust adapter client (issue #237, extended #275). Two binaries share the
  * "rust" adapter name, routed by op:
  *
- * - `crates/diff-adapter` — non-product reference for the attach codec
+ * - `../../crates/diff-adapter` — non-product reference for the attach codec
  *   (bincode-2 varint frames). Proves the harness pattern.
- * - `crates/protocol-codec` (`protocol-codec-adapter` bin) — the
+ * - `../../crates/protocol-codec` (`protocol-codec-adapter` bin) — the
  *   product-intended protocol.codec implementation (issue #275).
- * - `crates/state-projections` (`state-projections-adapter` bin) — the
+ * - `../../crates/state-projections` (`state-projections-adapter` bin) — the
  *   product-intended state projections (issue #281).
- * - `crates/terminal-core` (`terminal-core-adapter` bin) — the
+ * - `../../crates/terminal-core` (`terminal-core-adapter` bin) — the
  *   product-intended terminal engine/session (issue #286), native
  *   libghostty-vt via FFI.
- * - `crates/terminal-render` (`terminal-render-adapter` bin) — the
+ * - `../../crates/terminal-render` (`terminal-render-adapter` bin) — the
  *   product-intended paint scene (issue #294), port of
- *   src/lib/ghostty/scene.ts.
+ *   src/lib/ghostty/canvas/scene.ts.
  *
  * Both read a batch of steps as JSON and emit observations in the same
  * shape as the TS adapters, so the same fixtures and the same comparator
@@ -127,8 +127,15 @@ const SURFACE_OPS = new Set([
   "surface_scroll_to",
   "surface_scroll_by",
   "surface_scroll_to_bottom",
+  "surface_scroll_page",
+  "surface_scroll_viewport_top",
+  "surface_scroll_viewport_bottom",
+  "surface_scroll_to_selection",
+  "surface_select_all",
+  "surface_adjust_selection",
   "surface_host_scroll",
   "surface_cell_at",
+  "surface_hyperlink_uri_at",
   "surface_search",
   "surface_search_step",
   "surface_set_colors",
@@ -153,6 +160,12 @@ const SURFACE_OPS = new Set([
   "surface_paste",
   "surface_get_selection_text",
   "surface_clear_selection",
+  "surface_scrollback_enter",
+  "surface_scrollback_key",
+  "surface_scrollback_frame",
+  "surface_scrollback_snapshot",
+  "surface_scrollback_active",
+  "surface_scrollback_exit",
   "surface_dispose",
 ]);
 
@@ -254,9 +267,11 @@ function cargoAvailable(): boolean {
 
 function binPath(bin: RustBin): string | null {
   if (bin.path) return bin.path;
+  const exeName =
+    process.platform === "win32" ? `${bin.fileName}.exe` : bin.fileName;
   const candidates = [
     process.env[bin.envVar],
-    join(REPO_ROOT, "target/debug", bin.fileName),
+    join(REPO_ROOT, "target/debug", exeName),
   ].filter((p): p is string => typeof p === "string" && p.length > 0);
   const found = candidates.find((p) => existsSync(p));
   if (found) {

@@ -1,0 +1,260 @@
+{
+  "binding": {
+    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "frame": {
+      "nodeId": "u67fpV",
+      "exportSha256": "eb72bb7a41a2f5595ff64bc563dd568f67b3476c00c3e5c4880c211ac3ed202f",
+      "width": 1440,
+      "height": 924
+    }
+  },
+  "candidate": {
+    "sha": "38173311c678bcc2c2d5689413045293ebbcd2da",
+    "tool": "scripts/capture22/cpui.sh",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "theme": "light",
+    "fixture": "ht3pen",
+    "state": "multi-machine-zoomed",
+    "present": true,
+    "captureSha256": "64dc540a7174714bc109fe38a7a2972ce518a4f559b89ad7d3ab0c7319e61d3e"
+  },
+  "evidence": [
+    {
+      "region": "sidebar",
+      "axis": "geometry",
+      "method": "edge-measure: sidebar content edge pen x=303 / product x=304 (<=1px), divider pen x303-304 / product x304-305, header bottom y=60 both, content bottom y=891 both",
+      "basis": "pen",
+      "result": "match",
+      "detail": "max deviation 1px"
+    },
+    {
+      "region": "sidebar",
+      "axis": "token",
+      "method": "pixel-sample: bg probes (150,400)(30,300)(150,550)(150,600) deltas <=1/255",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "sidebar",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12): left sidebar width, light gray surface, vertical section cadence match the reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "sidebar-header",
+      "axis": "geometry",
+      "method": "edge-measure: header band y0-60 both; capsule slot x8-200 y10-42 both; traffic-light cluster x16-67 y20-31 pen / x16-64 y20-32 product; independent review confirms capsule geometry",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true,
+      "detail": "light glyph positions within ~2px"
+    },
+    {
+      "region": "sidebar-header",
+      "axis": "token",
+      "method": "pixel-sample: header bg (1200,30) exact 250; capsule bg delta<=1; traffic-light hue is OS-owned — product disc modal RGB(219,220,221) equals stock AppKit reference window RGB(219,220,221) on same OS build 26B131, light appearance, active window (#1494 osOwnedHue)",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true,
+      "osOwnedHueMatch": true,
+      "osControl": {
+        "osBuild": "26B131",
+        "appearance": "light",
+        "active": true,
+        "productHue": [219, 220, 221],
+        "standardCaptureSha256": "5c01729f273afe0bb8e693a90b4caff6dc6208c32c7cd37c302932b42244db0b",
+        "standardHue": [219, 220, 221]
+      },
+      "detail": "standard reference = stock AppKit Finder window (unified titlebar, OS-painted standardWindowButton discs); synthetic flat-backdrop test windows produce lighter material (240-245) because the titlebar material samples real window content — the Finder window reproduces production material conditions"
+    },
+    {
+      "region": "sidebar-header",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12): traffic-light + hoxay pill, sidebar toggle, back/forward buttons match in layout and styling",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "search-row",
+      "axis": "geometry",
+      "method": "edge-measure: row band y60-95 both; field bottom edge y=91 both, separator y91-94 both; field spans sidebar width",
+      "basis": "pen",
+      "result": "match",
+      "detail": "max deviation ~1px"
+    },
+    {
+      "region": "search-row",
+      "axis": "token",
+      "method": "pixel-sample: field bg probes (150,80)(220,78) deltas <=1/255",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "workspace-list",
+      "axis": "geometry",
+      "method": "edge-measure: list top ~y100-118 both; list bottom follows dock top: pen y676 / product y613 (dock-top divergence = known Attention shelf, see agents-dock); row pitch ~40-45px both, collapsed Ubuntu (WSL) group in both; active selection on Lab/herdr row both",
+      "basis": "pen",
+      "result": "match",
+      "detail": "list extent deviation driven by known dock divergence, not list metrics"
+    },
+    {
+      "region": "workspace-list",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12): Local (4), Lab (2, 'herdr' selected pill), collapsed Ubuntu (WSL) (1) match reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "agents-dock",
+      "axis": "material",
+      "method": "independent vision review (agy/Gemini, capture-v12): elevated white rounded card with border/shadow matches reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true,
+      "detail": "product dock card x8-288 y613-848 vs pen x8-288 y676-848; card edges match within 1px; top offset ~63px = product-only expanded Attention shelf (KNOWN adjudicated divergence, not a new finding)"
+    },
+    {
+      "region": "agents-dock",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12): product shelves Attention(expanded) Done2(collapsed) Working1(expanded) Idle6(collapsed) Settled1(collapsed); pen: Done3 Working1(expanded) Idle5 Settled1 — Attention shelf is the documented divergence; Done/Idle census delta is fixture semantics (herdr marks agents on the visible tab as seen -> done)",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "shelf-done",
+      "axis": "component-state",
+      "method": "independent vision review (agy/Gemini, capture-v12): collapsed 'Done >' row matches typography and icon styling; count 2 vs pen 3 per known census divergence",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "shelf-working",
+      "axis": "component-state",
+      "method": "independent vision review (agy/Gemini, capture-v12): expanded 'Working' header, 'ui-a' text fade, asterisk icon match; product row shows a subtle rounded pill border absent in reference — recorded as candidate finding for adjudication",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true,
+      "detail": "component state (expanded, agent prompt, count) matches; pill-border nuance flagged on #1474"
+    },
+    {
+      "region": "shelf-idle",
+      "axis": "component-state",
+      "method": "independent vision review (agy/Gemini, capture-v12): collapsed 'Idle >' row matches typography and icon cluster; count 6 vs pen 5 per known census divergence",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "shelf-settled",
+      "axis": "component-state",
+      "method": "independent vision review (agy/Gemini, capture-v12): collapsed 'Settled >' row with 1 OpenAI icon and count 1 matches reference exactly",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "sidebar-footer",
+      "axis": "geometry",
+      "method": "edge-measure: footer top border pen y851-853 / product y850-851; bottom = content edge y891 both; height ~40 both",
+      "basis": "pen",
+      "result": "match",
+      "detail": "max deviation 1px"
+    },
+    {
+      "region": "sidebar-footer",
+      "axis": "token",
+      "method": "pixel-sample: footer bg probe (150,870) exact 250 both",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "workspace-header",
+      "axis": "geometry",
+      "method": "edge-measure: header band y0-60 both across x296-1440; machine/workspace selector 'Lab / herdr' text at x318 both, y21-30",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "workspace-header",
+      "axis": "token",
+      "method": "pixel-sample: header bg (1200,30) exact 250; selector bg (350,30) 255 both; right controls x1380-1423 same both",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "workspace-header",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12): 'Lab / herdr' breadcrumb and top-right chat and right-panel toggle buttons match reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "tab-strip",
+      "axis": "geometry",
+      "method": "edge-measure + review: strip track y10-42 h32 both; 3 tabs (herdr/build/logs) + add button both; selected 'herdr' pill present both; strip right edge within ~5px after tab-set alignment (earlier 4-tab divergence resolved by fixture tab restructure)",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "tab-strip",
+      "axis": "token",
+      "method": "pixel-sample: strip bg (600,15)(620,38) 255 both; selected-tab pill bg pen 251 / product 252 delta 1",
+      "basis": "pen",
+      "result": "match",
+      "detail": "selected pill position/size within ~5px"
+    },
+    {
+      "region": "tab-strip",
+      "axis": "structure",
+      "method": "independent vision review (agy/Gemini, capture-v12) + OCR: pen tab labels 'herdr > build > logs' (3 tabs) vs product 'herdr >_ build >_ logs' + add — tab set and agent/terminal glyph variants now match",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    },
+    {
+      "region": "canvas",
+      "axis": "geometry",
+      "method": "edge-measure: canvas x296-1440 y60-891 both; right window border pen x1431-1433 / product x1426-1432 (rounded corner); uniform white surface, single zoomed pane borderless",
+      "basis": "pen",
+      "result": "match",
+      "detail": "max deviation ~5px at rounded right edge"
+    },
+    {
+      "region": "canvas",
+      "axis": "image",
+      "method": "independent vision review (agy/Gemini, capture-v12): outer light gray gutter and rounded white pane container border, radius, shadow match reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true,
+      "detail": "pen export paints bottom window-shadow gradient y891-899 (RGB~205-214) vs product flat 250 — export artifact, not surface token"
+    },
+    {
+      "region": "pane-grid",
+      "axis": "geometry",
+      "method": "edge-measure: single zoomed terminal fills canvas x~310-1431 y60-891 both; no dividers/scrollbars; terminal text starts x~316 both",
+      "basis": "pen",
+      "result": "match",
+      "detail": "internal terminal padding not separable from canvas bg (both pure white)"
+    },
+    {
+      "region": "pane-grid",
+      "axis": "structure",
+      "method": "observation sidecar: visiblePaneIds [w4:p8], tabId w4:t3, focusedPaneId w4:p8, zoomed=true, rightPanel closed, overlays []; independent review: single zoomed terminal pane with header, 4 right-side pane controls, divider, crisp monospace white surface matches reference",
+      "basis": "pen",
+      "result": "match",
+      "independentReview": true
+    }
+  ]
+}

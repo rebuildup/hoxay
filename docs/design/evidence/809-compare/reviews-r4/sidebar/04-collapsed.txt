@@ -1,0 +1,199 @@
+████████████
+                                               ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                               ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                               ▒▒  ██                  █
+                                                   ██       v19.3.0
+
+                        Tip: Log in to several accounts of the same provider — `/login` again —
+                                    and omp load-balances across them automatically
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.0 is available. Run: omp update
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+ You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
+ 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/04-sidebar-collapsed.png
+ 2. PORT UNDER REVIEW (GPUI/Rust):
+    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/04-sidebar-collapsed.png
+
+ State under review: sidebar collapsed to rail. Both are desktop captures of the hoxay app (dark theme shell: left
+ sidebar, top bar, terminal canvas, optional right panel).
+ Compare them as a user would. Report ONLY concrete user-noticeable discrepancies: missing or misplaced UI chrome,
+ wrong colors, truncated or overlapping text, layout breaks, missing panels, wrong icons or glyphs. Ignore sub-pixel
+ antialiasing, caret blink, and terminal text-content differences.
+ Output format, at most 8 lines, each: SEVERITY(HIGH|MED|LOW): <one-line discrepancy>
+ If there is no user-noticeable discrepancy output exactly: PARITY-OK
+ Be terse. No preamble.
+
+
+ The user wants me to act as a visual-parity reviewer.
+ I need to compare two screenshots:
+ 1. Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/04-sidebar-collapsed.png
+ 2. Port (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/04-sidebar-collapsed.png
+
+ State: sidebar collapsed to rail.
+ Theme: dark.
+
+ I need to look for:
+ - Missing/misplaced UI chrome.
+ - Wrong colors.
+ - Truncated/overlapping text.
+ - Layout breaks.
+ - Missing panels.
+ - Wrong icons/glyphs.
+
+ I will ignore:
+ - Sub-pixel antialiasing.
+ - Caret blink.
+ - Terminal text-content differences.
+
+ I will output in the format SEVERITY(HIGH|MED|LOW): <description> or PARITY-OK.
+
+ First, I need to read the images. Since I cannot "see" images directly via read, I have to assume the system provided
+ them or I need to use a tool to "see" them if available. Wait, I am a model that can process images. I should just
+ "look" at them if they are provided in the prompt's context or via files.
+
+ The prompt provides paths. I should use the tool to get the images or if I have an image-processing capability, I
+ should invoke it. As an AI agent with vision, I can see images if they are passed to me. In this environment, I can't
+ "read" an image file into text, but I can see them if the platform supports it.
+
+ Wait, looking at the tool definitions, read is for "static web; browser only if needed". It can read PDFs, etc. but
+ for images it says "decoded inline".
+
+ Actually, the system prompt says: "Visuals: first fit wins; one form per idea...". And "Picture that exists (file,
+ URL)... <img src="…" alt="…">... renders inline".
+
+ However, I am the one producing the output. To review the images, I need to see them.
+
+ I will use read to see if I can get the images. But usually, for visual parity, I should be able to see the images
+ provided by the user. In this case, the user provided paths.
+
+ I'll try to "read" them to see if they are rendered for me.
+
+ [Image: image/webp]
+ [Image: image/webp]
+
+ • Read (2)
+   ├─ docs/design/evidence/809-electron/04-sidebar-collapsed.png
+   └─ docs/design/evidence/gpui-states/04-sidebar-collapsed.png
+
+ The user wants a visual parity review between two screenshots:
+ 1. Reference (Electron): docs/design/evidence/809-electron/04-sidebar-collapsed.png
+ 2. Port (GPUI/Rust): docs/design/evidence/gpui-states/04-sidebar-collapsed.png
+
+ State: Sidebar collapsed to rail.
+
+ Comparing the two images:
+ - Top Bar (Left):
+   - Reference: [Icon] Local / ui-a [Tab: 1 x] +
+   - Port: [Icon] [Icon] Plugins local > ui-a [Tab: 1 x]
+   - Discrepancy: The labels are different. "Local / ui-a" vs "Plugins local > ui-a". The port has an extra icon and
+     different separator.
+ - Top Bar (Right):
+   - Reference: w0:p1 [Icon] [Icon] [Icon] ...
+   - Port: + w1A:p1 [Icon] [Icon] [Icon] ...
+   - Discrepancy: Label "w0:p1" vs "w1A:p1". There is a + sign in the port that isn't in the reference.
+ - Main Content / Terminal Area:
+   - Reference: Black background, line numbers (362-400) visible on the left.
+   - Port: Dark grey background, no line numbers. A label "w1A:p1" is visible in a header bar above the terminal area.
+   - Discrepancy: The port has a terminal header bar (w1A:p1) that the reference lacks. The background colors differ
+     (black vs dark grey). The line numbers are missing in the port.
+ - Sidebar (Rail):
+   - Both have a very thin left rail.
+ - General Layout:
+   - The port has a distinct header bar for the terminal pane which is not present in the reference.
+
+ Wait, the prompt says "Ignore ... terminal text-content differences". Line numbers are part of the terminal
+ content/rendering. However, a whole header bar is a UI chrome discrepancy.
+
+ Let's re-evaluate.
+ Reference:
+ - Top bar: Local / ui-a
+ - Right side: w0:p1
+ - No pane header.
+ - Background: pure black.
+
+ Port:
+ - Top bar: Plugins local > ui-a
+ - Right side: + w1A:p1
+ - Has pane header: w1A:p1
+ - Background: dark grey.
+
+ Severities:
+ - Pane header missing in reference / added in port: HIGH (layout/chrome difference)
+ - Top bar labels/structure different: MED
+ - Background color difference: MED
+
+ Let's look at the images again.
+ Reference:
+ - Top bar left: Local / ui-a
+ - Top bar right: w0:p1
+ - No pane title bar.
+
+ Port:
+ - Top bar left: Plugins local > ui-a
+ - Top bar right: + w1A:p1
+ - Pane title bar present: w1A:p1
+
+ Wait, is the "w1A:p1" in the top bar and the pane header the same thing?
+ In Reference, w0:p1 is in the top right.
+ In Port, w1A:p1 is in the top right AND in a pane header.
+
+ The background color is significantly different (Reference is ■ #000000, Port is a dark grey).
+
+ Discrepancies:
+ 1. HIGH: Port has a pane title bar ("w1A:p1") that is missing in the reference.
+ 2. MED: Top bar left breadcrumbs differ ("Local / ui-a" vs "Plugins local > ui-a").
+ 3. MED: Top bar right labels differ ("w0:p1" vs "+ w1A:p1").
+ 4. MED: Terminal background color is dark grey in port, black in reference.
+
+ Actually, is the pane title bar a "missing or misplaced UI chrome"? Yes.
+ Is the background color "wrong colors"? Yes.
+
+ Let's refine.
+ HIGH: Port includes a pane header bar (w1A:p1) not present in reference.
+ MED: Top bar left labels/separator differ (Local / ui-a vs Plugins local > ui-a).
+ MED: Top bar right label differs and has unexpected + prefix (w0:p1 vs + w1A:p1).
+ MED: Terminal background is dark grey instead of black.
+
+ Wait, looking closer at the port screenshot:
+ Top left: [Circle] [Circle] Plugins local > ui-a [Tab]
+ Reference top left: [Icon] Local / ui-a [Tab]
+
+ One more thing: The "Local" in reference is capitalized, "local" in port is lowercase.
+
+ Summary:
+ HIGH: Port has a pane header bar (w1A:p1) absent in reference.
+ MED: Top bar breadcrumbs differ in content and separators (Local / ui-a vs Plugins local > ui-a).
+ MED: Top bar right identifier differs and has a leading + (w0:p1 vs + w1A:p1).
+ MED: Terminal background color is dark grey instead of black.
+
+ The prompt asks for "at most 8 lines".
+
+ Let's double check the "Plugins" part. In the port, there are two icons then "Plugins local > ui-a".
+ In reference, one icon then "Local / ui-a".
+
+ Check background again.
+ Reference: ■ #000000
+ Port: looks like ■ #1a1a1a or similar. Definitely not black.
+
+ Wait, the prompt says "Ignore ... terminal text-content differences".
+ Line numbers are terminal content.
+ But the pane header is definitely UI chrome.
+
+ Final list:
+ HIGH: Port has a pane title bar (w1A:p1) that is missing in the reference.
+ MED: Top bar breadcrumbs differ in wording and separators (Local / ui-a vs Plugins local > ui-a).
+ MED: Top bar right label differs and has an extra + prefix (w0:p1 vs + w1A:p1).
+ MED: Terminal background color is dark grey in port, black in reference.
+
+ HIGH: Port has a pane title bar (w1A:p1) that is missing in the reference.
+ MED: Top bar breadcrumbs differ in wording and separators (Local / ui-a vs Plugins local > ui-a).
+ MED: Top bar right label differs and has an extra + prefix (w0:p1 vs + w1A:p1).
+ MED: Terminal background color is dark grey in port, black in reference.
+
+ π-dotfiles-omp-requesty > ◒ google/gemma-4-31b-it > 🌳 hoxay/hoxay-806 > ⑂ 809 ?1 > ⤴ #854 > $0.00 ▶─4%────────┃─262K─
+╰─

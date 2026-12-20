@@ -1,0 +1,391 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surfaces.agent-row",
+  "level": "surface",
+  "case": "working",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "hoxay · Editor · This Mac",
+        "ok": true
+      },
+      {
+        "want": "cargo test --workspace",
+        "ok": true
+      },
+      {
+        "want": "p2",
+        "ok": true
+      },
+      {
+        "want": "hoxay",
+        "ok": true
+      },
+      {
+        "want": "needs review",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2working"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "hoxay · Editor · This Mac\ncargo test --workspace\np2\nworking\nhoxay\ncodex\nneeds review\nidle",
+    "text_chars": 89,
+    "node_count": 29,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2workinghoxaycodexneeds reviewidle",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2workinghoxaycodexneeds reviewidle",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2workinghoxaycodexneeds reviewidle",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 95.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2working",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2working",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 36.875,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 38,
+          "y": 40.875,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 38.023345947265625,
+          "y": 40.875,
+          "w": 11.95330810546875,
+          "h": 11.962364196777344
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 36.875,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 35.25,
+          "y": 38.125,
+          "w": 17.5,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay · Editor · This Maccargo test --workspacep2",
+        "bounds": {
+          "x": 62,
+          "y": 30,
+          "w": 1344,
+          "h": 33.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay · Editor · This Mac",
+        "bounds": {
+          "x": 62,
+          "y": 30,
+          "w": 1344,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "cargo test --workspacep2",
+        "bounds": {
+          "x": 62,
+          "y": 43.75,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "cargo test --workspace",
+        "bounds": {
+          "x": 62,
+          "y": 43.75,
+          "w": 1321.125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "p2",
+        "bounds": {
+          "x": 1391.125,
+          "y": 45.75,
+          "w": 14.875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "working",
+        "bounds": {
+          "x": 33,
+          "y": 46.375,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxaycodexneeds reviewidle",
+        "bounds": {
+          "x": 24,
+          "y": 73.75,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxaycodexneeds reviewidle",
+        "bounds": {
+          "x": 24,
+          "y": 73.75,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 86.625,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 38,
+          "y": 90.625,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 38.15494155883789,
+          "y": 90.77994537353516,
+          "w": 11.69009780883789,
+          "h": 11.690109252929688
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 86.625,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 35.25,
+          "y": 87.875,
+          "w": 17.5,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxaycodexneeds review",
+        "bounds": {
+          "x": 62,
+          "y": 79.75,
+          "w": 1344,
+          "h": 33.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 62,
+          "y": 79.75,
+          "w": 1344,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "codexneeds review",
+        "bounds": {
+          "x": 62,
+          "y": 93.5,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "codex",
+        "bounds": {
+          "x": 62,
+          "y": 93.5,
+          "w": 1261.5,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "needs review",
+        "bounds": {
+          "x": 1331.5,
+          "y": 95.5,
+          "w": 74.5,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "idle",
+        "bounds": {
+          "x": 33,
+          "y": 96.125,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 0,
+    "svg": 4,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.024000000009934106,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "surfaces.agent-row__working__light.png"
+  }
+}

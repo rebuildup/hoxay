@@ -1,0 +1,392 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "attention.notices",
+  "level": "surface",
+  "case": "attention",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Agent needs input",
+        "ok": true
+      },
+      {
+        "want": "claude · refactor auth flow",
+        "ok": true
+      },
+      {
+        "want": "my-app · mbp · main · 2m ago",
+        "ok": true
+      },
+      {
+        "want": "Open",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "Open",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "Dismiss notification"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "!\nAgent needs input\n\nclaude · refactor auth flow\n\nmy-app · mbp · main · 2m ago\nOpen\nAgent needs input\nclaude · refactor auth flow",
+    "text_chars": 129,
+    "node_count": 28,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "!Agent needs inputclaude · refactor auth flowmy-app · mbp · main · 2m agoOpenAgent needs inputclaude · refactor auth flo",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "region",
+        "label": "Notifications",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 0
+        }
+      },
+      {
+        "role": "alertdialog",
+        "label": "Agent needs input",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 77
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1395,
+          "y": 85,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "div",
+        "label": "!Agent needs inputclaude · refactor auth flowmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1049,
+          "y": 85,
+          "w": 358,
+          "h": 75
+        }
+      },
+      {
+        "role": "div",
+        "label": "!Agent needs inputclaude · refactor auth flowmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1061,
+          "y": 93,
+          "w": 322,
+          "h": 59
+        }
+      },
+      {
+        "role": "span",
+        "label": "!",
+        "bounds": {
+          "x": 1061,
+          "y": 110.5,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1066,
+          "y": 115.5,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1066.0272216796875,
+          "y": 115.5,
+          "w": 13.945556640625,
+          "h": 13.956085205078125
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1061,
+          "y": 110.5,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1062.5,
+          "y": 112,
+          "w": 21,
+          "h": 21
+        }
+      },
+      {
+        "role": "span",
+        "label": "!",
+        "bounds": {
+          "x": 1065,
+          "y": 114.5,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent needs inputclaude · refactor auth flowmy-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 59
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Agent needs input",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "p",
+        "label": "claude · refactor auth flow",
+        "bounds": {
+          "x": 1095,
+          "y": 110.5,
+          "w": 288,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "my-app · mbp · main · 2m agoOpen",
+        "bounds": {
+          "x": 1095,
+          "y": 132,
+          "w": 288,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app · mbp · main · 2m ago",
+        "bounds": {
+          "x": 1095,
+          "y": 134,
+          "w": 239.375,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Open",
+        "bounds": {
+          "x": 1342.375,
+          "y": 132,
+          "w": 40.625,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent needs inputclaude · refactor auth flow",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "alert",
+        "label": "Agent needs inputclaude · refactor auth flow",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "Agent needs input",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "claude · refactor auth flow",
+        "bounds": {
+          "x": 0,
+          "y": 24,
+          "w": 1,
+          "h": 24
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 2,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.007999999995032946,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.700000000000045
+  },
+  "captures": {
+    "initial": "attention.notices__attention__dark.png"
+  }
+}

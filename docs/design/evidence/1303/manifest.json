@@ -1,0 +1,150 @@
+{
+  "source": "../../mockups/hoxay-shell.pen",
+  "scale": 1,
+  "exports": [
+    {
+      "page": "Pages",
+      "id": "rQn7x",
+      "name": "01 · Workspace view — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "rQn7x.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "oEOh5",
+      "name": "02 · Right panel docked — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "oEOh5.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "u67fpV",
+      "name": "03 · Multi-machine, zoomed pane — light",
+      "width": 1440,
+      "height": 924,
+      "file": "u67fpV.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "TPVUE",
+      "name": "04 · Settings — routed overlay",
+      "width": 1440,
+      "height": 924,
+      "file": "TPVUE.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "nuoTs",
+      "name": "05 · Command menu (⌘K) — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "nuoTs.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "kFTd7",
+      "name": "06 · Machine offline — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "kFTd7.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "B1BIYI",
+      "name": "07 · Windows 11 — windowed, right panel docked",
+      "width": 1480,
+      "height": 940,
+      "file": "window-modes/B1BIYI.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "IvaOi",
+      "name": "08 · Windows 11 — maximized",
+      "width": 1440,
+      "height": 948,
+      "file": "window-modes/IvaOi.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "Po1RF",
+      "name": "09 · Windows 11 — fullscreen",
+      "width": 1440,
+      "height": 900,
+      "file": "window-modes/Po1RF.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "rN8DH",
+      "name": "10 · macOS — fullscreen, header on hover",
+      "width": 1440,
+      "height": 900,
+      "file": "window-modes/rN8DH.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "aP21x",
+      "name": "11 · Sidebar collapsed, thread details — dark",
+      "width": 1440,
+      "height": 924,
+      "file": "aP21x.webp"
+    },
+    {
+      "page": "Clean Source Control Verification",
+      "id": "JoPwB",
+      "name": "Source Control · Clean",
+      "width": 540,
+      "height": 900,
+      "file": "JoPwB.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "nhwoS",
+      "name": "Workspace row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/nhwoS.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "hNwFL",
+      "name": "Device row · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hNwFL.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "d8olD",
+      "name": "Terminal tab · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/d8olD.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "CyyNH",
+      "name": "Terminal pane · Context menu",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/CyyNH.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "FO9PY",
+      "name": "Agent row · Hover details",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/FO9PY.webp"
+    },
+    {
+      "page": "Pages",
+      "id": "hg349",
+      "name": "Device add · Hover tooltip",
+      "width": 1440,
+      "height": 924,
+      "file": "overlays/hg349.webp"
+    }
+  ]
+}

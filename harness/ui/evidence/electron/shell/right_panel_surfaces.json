@@ -1,0 +1,183 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "electron",
+  "scenario": "shell.right-panel-surfaces",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "single-workspace",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "fcabb2aeef80d3b438bae1e92c671c62cfdb7a78",
+  "recorded_at": "2026-11-30T18:04:52.914Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "state.right_panel_open",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 1,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 11
+    },
+    {
+      "index": 2,
+      "kind": "action",
+      "name": "activate panel.surface",
+      "ok": true,
+      "duration_ms": 320
+    },
+    {
+      "index": 3,
+      "kind": "wait",
+      "name": "wait state.right_panel_open",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 4,
+      "kind": "assert",
+      "name": "state.right_panel_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 5,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 6,
+      "kind": "action",
+      "name": "activate panel.surface",
+      "ok": true,
+      "duration_ms": 332
+    },
+    {
+      "index": 7,
+      "kind": "wait",
+      "name": "wait state.right_panel_active",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 8,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 9,
+      "kind": "action",
+      "name": "activate panel.tab",
+      "ok": true,
+      "duration_ms": 29
+    },
+    {
+      "index": 10,
+      "kind": "wait",
+      "name": "wait state.right_panel_active",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 11,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 12,
+      "kind": "action",
+      "name": "activate panel.hide",
+      "ok": true,
+      "duration_ms": 15
+    },
+    {
+      "index": 13,
+      "kind": "wait",
+      "name": "wait state.right_panel_open",
+      "ok": true,
+      "duration_ms": 9
+    },
+    {
+      "index": 14,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 15,
+      "kind": "action",
+      "name": "activate panel.surface",
+      "ok": true,
+      "duration_ms": 369
+    },
+    {
+      "index": 16,
+      "kind": "wait",
+      "name": "wait state.right_panel_open",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 17,
+      "kind": "wait",
+      "name": "wait state.right_panel_active",
+      "ok": true,
+      "duration_ms": 1
+    },
+    {
+      "index": 18,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 19,
+      "kind": "assert",
+      "name": "state.right_panel_active",
+      "ok": true,
+      "duration_ms": 0
+    },
+    {
+      "index": 20,
+      "kind": "action",
+      "name": "activate panel.hide",
+      "ok": true,
+      "duration_ms": 13
+    },
+    {
+      "index": 21,
+      "kind": "wait",
+      "name": "wait state.right_panel_open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 22,
+      "kind": "assert",
+      "name": "state.right_panel_count",
+      "ok": true,
+      "duration_ms": 1
+    }
+  ],
+  "error": null,
+  "duration_ms": 1578,
+  "ready_ms": 1390,
+  "harness_ms": 469
+}

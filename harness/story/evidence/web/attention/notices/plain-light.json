@@ -1,0 +1,301 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "attention.notices",
+  "level": "surface",
+  "case": "plain",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Workspace created",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": " · ",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true,
+    "role": [
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Workspace created\njust now",
+    "text_chars": 26,
+    "node_count": 21,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace createdjust now",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "region",
+        "label": "Notifications",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 0
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Workspace created",
+        "bounds": {
+          "x": 1048,
+          "y": 84,
+          "w": 360,
+          "h": 55.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Dismiss notification",
+        "bounds": {
+          "x": 1389,
+          "y": 79,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1395,
+          "y": 85,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1398,
+          "y": 88,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace createdjust now",
+        "bounds": {
+          "x": 1049,
+          "y": 85,
+          "w": 358,
+          "h": 53.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace createdjust now",
+        "bounds": {
+          "x": 1061,
+          "y": 93,
+          "w": 322,
+          "h": 37.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1061,
+          "y": 99.75,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1061,
+          "y": 99.75,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1063,
+          "y": 101.75,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1073,
+          "y": 111.75,
+          "w": 0,
+          "h": 4
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1073,
+          "y": 107.75,
+          "w": 0.010009765625,
+          "h": 0
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspace createdjust now",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 37.5
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Workspace created",
+        "bounds": {
+          "x": 1095,
+          "y": 93,
+          "w": 288,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "div",
+        "label": "just now",
+        "bounds": {
+          "x": 1095,
+          "y": 114.5,
+          "w": 288,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "just now",
+        "bounds": {
+          "x": 1095,
+          "y": 114.5,
+          "w": 288,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 2,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.009333333323399225,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "attention.notices__plain__light.png"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "gpui",
+  "scenario": "shell.pane-details-dialog",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "pass": true,
+  "skipped": false,
+  "skip_reason": null,
+  "adapters_note": null,
+  "injected_fault": null,
+  "git_sha": "438d237416af486ab298910f2e1912d42cffa219",
+  "recorded_at": "2026-11-30T19:10:31.748Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "assert",
+      "name": "dialog.open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 1,
+      "kind": "action",
+      "name": "contextmenu terminal.pane",
+      "ok": true,
+      "duration_ms": 9
+    },
+    {
+      "index": 2,
+      "kind": "wait",
+      "name": "wait state.context_menu_open",
+      "ok": true,
+      "duration_ms": 3
+    },
+    {
+      "index": 3,
+      "kind": "action",
+      "name": "activate contextmenu.item",
+      "ok": true,
+      "duration_ms": 11
+    },
+    {
+      "index": 4,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 5,
+      "kind": "assert",
+      "name": "dialog.title",
+      "ok": true,
+      "duration_ms": 2
+    },
+    {
+      "index": 6,
+      "kind": "action",
+      "name": "key ",
+      "ok": true,
+      "duration_ms": 4
+    },
+    {
+      "index": 7,
+      "kind": "wait",
+      "name": "wait dialog.open",
+      "ok": true,
+      "duration_ms": 2
+    }
+  ],
+  "error": null,
+  "duration_ms": 1049,
+  "ready_ms": null,
+  "harness_ms": 1014
+}

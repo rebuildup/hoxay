@@ -1,0 +1,240 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.textgen",
+  "level": "surface",
+  "case": "generate-gated-off",
+  "theme": "light",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "gated off",
+        "ok": true
+      },
+      {
+        "want": "generate is not in this host's mutation_commands (or not allowlisted client-side)",
+        "ok": true
+      },
+      {
+        "want": "no tasks advertised",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Run generate?",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Text generation from the rebuildup.textgen plugin — structured candidates (thread titles, branch names, commit messages, PR content, review guides, next prompts) produced through dedicated herdr agent panes or opt-in API generators. generate runs on demand with confirmation; results are shown once and never auto-applied or retained. watch-next-prompt/config writes stay gated off.\nRefresh\nRefresh textgen\nGENERATE\nGenerate\ngated off\nruns the plugin's generate command — the agent path spawns a dedicated herdr pane and API generators spend per-token budget. The result is returned once and not retained by the plugin; copy it before generating again.\ngenerate is not in this host's mutation_commands (or not allowlisted client-side)\nTASK REGISTRY\nTask registry\nno tasks advertised by this plugin build\nPROVIDERS\nProviders\nno providers advertised\ncontract herdr-plugins.textgen/v1 · plugin rebuildup.textgen v0.9.0",
+    "text_chars": 920,
+    "node_count": 15,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Text generation from the rebuildup.textgen plugin — structured candidates (thread titles, branch names, commit messages, PR content, review guides, next prompts) produced through dedicated herdr agent panes or opt-in API generators. generate runs on demand with confirmation; results are shown once and never auto-applied or retained. watch-next-prompt/config writes stay gated off.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1261.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Refresh",
+        "bounds": {
+          "x": 1339.0,
+          "y": 52.0,
+          "w": 45.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh textgen",
+        "bounds": {
+          "x": 1317.0,
+          "y": 48.0,
+          "w": 75.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "GENERATE",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 59.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Generate",
+        "bounds": {
+          "x": 48.0,
+          "y": 96.0,
+          "w": 59.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "gated off",
+        "bounds": {
+          "x": 1342.0,
+          "y": 99.0,
+          "w": 46.0,
+          "h": 10.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "runs the plugin's generate command — the agent path spawns a dedicated herdr pane and API generators spend per-token budget. The result is returned once and not retained by the plugin; copy it before generating again.",
+        "bounds": {
+          "x": 48.0,
+          "y": 118.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "generate is not in this host's mutation_commands (or not allowlisted client-side)",
+        "bounds": {
+          "x": 48.0,
+          "y": 140.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "TASK REGISTRY",
+        "bounds": {
+          "x": 48.0,
+          "y": 172.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Task registry",
+        "bounds": {
+          "x": 48.0,
+          "y": 172.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no tasks advertised by this plugin build",
+        "bounds": {
+          "x": 48.0,
+          "y": 194.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "PROVIDERS",
+        "bounds": {
+          "x": 48.0,
+          "y": 226.0,
+          "w": 64.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Providers",
+        "bounds": {
+          "x": 48.0,
+          "y": 226.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "no providers advertised",
+        "bounds": {
+          "x": 48.0,
+          "y": 248.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "contract herdr-plugins.textgen/v1 · plugin rebuildup.textgen v0.9.0",
+        "bounds": {
+          "x": 48.0,
+          "y": 280.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafb",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafb",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(251, 44, 54, 0.080)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "skeleton": "rgba(39, 39, 42, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.039834,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.textgen__generate-gated-off__light.png"
+  }
+}

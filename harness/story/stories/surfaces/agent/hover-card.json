@@ -1,0 +1,100 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surfaces.agent-hover-card",
+  "title": "Surfaces/AgentHoverCard",
+  "level": "surface",
+  "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
+  "fixture": "none",
+  "theme": ["dark", "light"],
+  "cases": [
+    {
+      "id": "working",
+      "root": {
+        "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
+        "props": {
+          "multiMachine": true,
+          "entry": {
+            "machine": {
+              "id": "local",
+              "label": "This Mac",
+              "kind": "local",
+              "enabled": true,
+              "status": "online"
+            },
+            "agent": {
+              "agent": "claude",
+              "agent_status": "working",
+              "focused": true,
+              "pane_id": "w1:p2",
+              "revision": 3,
+              "tab_id": "t1",
+              "terminal_id": "term-1",
+              "workspace_id": "w1",
+              "display_agent": "Claude",
+              "name": "fix-parser",
+              "foreground_cwd": "/Users/rebui/work/hoxay-939"
+            },
+            "workspaceTitle": "hoxay",
+            "tabLabel": "Editor"
+          },
+          "pane": {
+            "agent_status": "working",
+            "focused": true,
+            "pane_id": "w1:p2",
+            "revision": 3,
+            "tab_id": "t1",
+            "terminal_id": "term-1",
+            "workspace_id": "w1",
+            "terminal_title_stripped": "cargo test --workspace"
+          }
+        }
+      },
+      "expect": {
+        "text": [
+          "cargo test --workspace",
+          "working",
+          "Claude",
+          "hoxay · Editor · This Mac",
+          "/Users/rebui/work/hoxay-939",
+          "w1:p2"
+        ]
+      }
+    },
+    {
+      "id": "blocked",
+      "root": {
+        "component": "src/shell/chrome/AgentHoverCard.tsx#AgentHoverCard",
+        "props": {
+          "multiMachine": false,
+          "entry": {
+            "machine": {
+              "id": "local",
+              "label": "This Mac",
+              "kind": "local",
+              "enabled": true,
+              "status": "online"
+            },
+            "agent": {
+              "agent": "codex",
+              "agent_status": "blocked",
+              "focused": false,
+              "pane_id": "w2:p7",
+              "revision": 9,
+              "tab_id": "t5",
+              "terminal_id": "term-9",
+              "workspace_id": "w2",
+              "cwd": "/tmp/experiment",
+              "state_labels": { "review": "needs review" }
+            },
+            "workspaceTitle": "sandbox",
+            "tabLabel": null
+          }
+        }
+      },
+      "expect": {
+        "text": ["blocked", "needs review", "codex", "sandbox", "/tmp/experiment", "w2:p7"]
+      }
+    }
+  ]
+}

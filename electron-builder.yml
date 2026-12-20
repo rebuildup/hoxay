@@ -1,7 +1,7 @@
 appId: com.github.rebuildup.herdr-t3
 productName: hoxay
 directories:
-  output: release
+  output: release.noindex
 files:
   - dist/**/*
   - desktop/**/*

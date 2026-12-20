@@ -1,0 +1,1155 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.artifacts",
+  "level": "surface",
+  "case": "report-error",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "export failed: unreachable — host offline",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with kind validation and integrity checks. Reads: export/search/verify; mutations (register/delete/deliver/gc) are offered per host capability behind confirmation dialogs. Payloads are never rendered inline — resolved_path is shown for external open.\n\nRegister…\nGC…\nRefresh\n\nexport failed: unreachable — host offline\n\nkind\nall kinds\npane\ncreator\nany creator\nREGISTRY\nhtml\nQ3 report\nart-001\n2025/1/15 19:30:00\n20.0 KiB\ntext/html\nstate_copy\npane w1:p1 · agent sess-9 · by agent\nlocal / main\n/tmp/hoxay/artifacts/art-001/report.html\n\nhtml — render isolation required, sandbox/CSP is client-side; open the resolved path externally (never rendered inline)\n\nDeliver…\nDelete\n\n1 of 1 artifact · session main\n\nSEARCH\nfrom\nto\nSearch\nINTEGRITY VERIFY\nVerify\n\nread-only health report — ok | corrupt | missing per artifact",
+    "text_chars": 923,
+    "node_count": 108,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 468
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 468
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 468
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 468
+        }
+      },
+      {
+        "role": "div",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1344,
+          "h": 32
+        }
+      },
+      {
+        "role": "p",
+        "label": "Artifact registry from the rebuildup.artifacts plugin — references to generated files (html/image/pdf/file/other) with k",
+        "bounds": {
+          "x": 48,
+          "y": 48,
+          "w": 1107.984375,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "Register…GC…Refresh",
+        "bounds": {
+          "x": 1163.984375,
+          "y": 48,
+          "w": 228.015625,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Register…",
+        "bounds": {
+          "x": 1163.984375,
+          "y": 48,
+          "w": 87.4375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1169.984375,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1179.3177490234375,
+          "y": 62.33333206176758,
+          "w": 3.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1181.0677490234375,
+          "y": 60.58333206176758,
+          "w": 0,
+          "h": 3.5000038146972656
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1171.734375,
+          "y": 54.16786193847656,
+          "w": 10.5,
+          "h": 11.664276123046875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1174.359375,
+          "y": 55.4908332824707,
+          "w": 5.25,
+          "h": 3.0041656494140625
+        }
+      },
+      {
+        "role": "polyline",
+        "label": "",
+        "bounds": {
+          "x": 1171.903564453125,
+          "y": 57.08333206176758,
+          "w": 10.16162109375,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 1176.984375,
+          "y": 60,
+          "w": 0,
+          "h": 5.833335876464844
+        }
+      },
+      {
+        "role": "button",
+        "label": "GC…",
+        "bounds": {
+          "x": 1255.421875,
+          "y": 48,
+          "w": 57.96875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1261.421875,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1262.5887451171875,
+          "y": 54.74995803833008,
+          "w": 11.666259765625,
+          "h": 10.500041961669922
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1264.3863525390625,
+          "y": 59.46916580200195,
+          "w": 5.149658203125,
+          "h": 5.149669647216797
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh artifacts",
+        "bounds": {
+          "x": 1317.390625,
+          "y": 48,
+          "w": 74.609375,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1323.390625,
+          "y": 53,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 54.75,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1332.7239990234375,
+          "y": 54.75,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 60,
+          "w": 10.5,
+          "h": 5.25
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1325.140625,
+          "y": 62.33333206176758,
+          "w": 2.9166259765625,
+          "h": 2.916667938232422
+        }
+      },
+      {
+        "role": "p",
+        "label": "export failed: unreachable — host offline",
+        "bounds": {
+          "x": 48,
+          "y": 96,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creatorRegistryhtmlQ3 reportart-0012025/1/15 19:30:0020.0 KiBtext/htmlstate_copypane w1:p1 ·",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 340
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creator",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "div",
+        "label": "kindall kindspanecreatorany creator",
+        "bounds": {
+          "x": 48,
+          "y": 128,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "kindall kinds",
+        "bounds": {
+          "x": 48,
+          "y": 129,
+          "w": 138.125,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "all kinds",
+        "bounds": {
+          "x": 74.125,
+          "y": 129,
+          "w": 112,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "all kinds",
+        "bounds": {
+          "x": 83.125,
+          "y": 134,
+          "w": 74,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 163.125,
+          "y": 135,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 163.125,
+          "y": 135,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 166.625,
+          "y": 140.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane",
+        "bounds": {
+          "x": 194.125,
+          "y": 128,
+          "w": 141.75,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 223.875,
+          "y": 128,
+          "w": 112,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Pane filter",
+        "bounds": {
+          "x": 224.875,
+          "y": 129,
+          "w": 110,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "creatorany creator",
+        "bounds": {
+          "x": 343.875,
+          "y": 129,
+          "w": 169.59375,
+          "h": 26
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "any creator",
+        "bounds": {
+          "x": 385.46875,
+          "y": 129,
+          "w": 128,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "any creator",
+        "bounds": {
+          "x": 394.46875,
+          "y": 134,
+          "w": 90,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 490.46875,
+          "y": 135,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 490.46875,
+          "y": 135,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 493.96875,
+          "y": 140.25,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "section",
+        "label": "RegistryhtmlQ3 reportart-0012025/1/15 19:30:0020.0 KiBtext/htmlstate_copypane w1:p1 · agent sess-9 · by agentlocal / mai",
+        "bounds": {
+          "x": 48,
+          "y": 172,
+          "w": 1344,
+          "h": 168
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Registry",
+        "bounds": {
+          "x": 48,
+          "y": 172,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "htmlQ3 reportart-0012025/1/15 19:30:0020.0 KiBtext/htmlstate_copypane w1:p1 · agent sess-9 · by agentlocal / main/tmp/ho",
+        "bounds": {
+          "x": 48,
+          "y": 194,
+          "w": 1344,
+          "h": 118
+        }
+      },
+      {
+        "role": "div",
+        "label": "htmlQ3 reportart-0012025/1/15 19:30:0020.0 KiBtext/htmlstate_copypane w1:p1 · agent sess-9 · by agentlocal / main/tmp/ho",
+        "bounds": {
+          "x": 48,
+          "y": 194,
+          "w": 1344,
+          "h": 118
+        }
+      },
+      {
+        "role": "div",
+        "label": "htmlQ3 reportart-001",
+        "bounds": {
+          "x": 57,
+          "y": 201,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "html",
+        "bounds": {
+          "x": 57,
+          "y": 201,
+          "w": 23.09375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "Q3 report",
+        "bounds": {
+          "x": 88.09375,
+          "y": 201,
+          "w": 1240.546875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "art-001",
+        "bounds": {
+          "x": 1336.640625,
+          "y": 201,
+          "w": 46.359375,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "2025/1/15 19:30:0020.0 KiBtext/htmlstate_copypane w1:p1 · agent sess-9 · by agentlocal / main",
+        "bounds": {
+          "x": 57,
+          "y": 219,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "2025/1/15 19:30:00",
+        "bounds": {
+          "x": 57,
+          "y": 219,
+          "w": 101.234375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "20.0 KiB",
+        "bounds": {
+          "x": 170.234375,
+          "y": 219,
+          "w": 43.71875,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "text/html",
+        "bounds": {
+          "x": 225.953125,
+          "y": 219,
+          "w": 46.515625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "state_copy",
+        "bounds": {
+          "x": 284.46875,
+          "y": 219,
+          "w": 57.625,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "pane w1:p1 · agent sess-9 · by agent",
+        "bounds": {
+          "x": 354.09375,
+          "y": 219,
+          "w": 191.53125,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "local / main",
+        "bounds": {
+          "x": 557.625,
+          "y": 219,
+          "w": 59.390625,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "/tmp/hoxay/artifacts/art-001/report.html",
+        "bounds": {
+          "x": 57,
+          "y": 237,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "span",
+        "label": "/tmp/hoxay/artifacts/art-001/report.html",
+        "bounds": {
+          "x": 57,
+          "y": 241,
+          "w": 1296,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Copy resolved path",
+        "bounds": {
+          "x": 1359,
+          "y": 237,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1365,
+          "y": 243,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 1369,
+          "y": 247,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1366,
+          "y": 244,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "role": "p",
+        "label": "html — render isolation required, sandbox/CSP is client-side; open the resolved path externally (never rendered inline)",
+        "bounds": {
+          "x": 57,
+          "y": 263,
+          "w": 1326,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "Deliver…Delete",
+        "bounds": {
+          "x": 57,
+          "y": 281,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "div",
+        "label": "Deliver…Delete",
+        "bounds": {
+          "x": 57,
+          "y": 281,
+          "w": 1326,
+          "h": 24
+        }
+      },
+      {
+        "role": "button",
+        "label": "Deliver…",
+        "bounds": {
+          "x": 57,
+          "y": 281,
+          "w": 79.703125,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 63,
+          "y": 286,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 64.7485580444336,
+          "y": 287.7485656738281,
+          "w": 11.084907531738281,
+          "h": 10.502532958984375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 66.5,
+          "y": 293,
+          "w": 9.333335876464844,
+          "h": 0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Delete",
+        "bounds": {
+          "x": 140.703125,
+          "y": 281,
+          "w": 67.421875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 146.703125,
+          "y": 286,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 152.5364532470703,
+          "y": 292.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 154.8697967529297,
+          "y": 292.4166564941406,
+          "w": 0,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 149.6197967529297,
+          "y": 289.5,
+          "w": 8.166656494140625,
+          "h": 9.333343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 148.453125,
+          "y": 289.5,
+          "w": 10.5,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 151.3697967529297,
+          "y": 287.1666564941406,
+          "w": 4.666656494140625,
+          "h": 2.333343505859375
+        }
+      },
+      {
+        "role": "p",
+        "label": "1 of 1 artifact · session main",
+        "bounds": {
+          "x": 48,
+          "y": 318,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 48,
+          "y": 340,
+          "w": 1344,
+          "h": 0
+        }
+      },
+      {
+        "role": "section",
+        "label": "SearchfromtoSearch",
+        "bounds": {
+          "x": 48,
+          "y": 356,
+          "w": 1344,
+          "h": 50
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Search",
+        "bounds": {
+          "x": 48,
+          "y": 356,
+          "w": 1344,
+          "h": 16
+        }
+      },
+      {
+        "role": "form",
+        "label": "fromtoSearch",
+        "bounds": {
+          "x": 48,
+          "y": 378,
+          "w": 1344,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 48,
+          "y": 378,
+          "w": 823.078125,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search artifacts",
+        "bounds": {
+          "x": 49,
+          "y": 379,
+          "w": 821.078125,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "from",
+        "bounds": {
+          "x": 877.078125,
+          "y": 378,
+          "w": 216.34375,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 905.421875,
+          "y": 378,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Since",
+        "bounds": {
+          "x": 906.421875,
+          "y": 379,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "span",
+        "label": "to",
+        "bounds": {
+          "x": 1099.421875,
+          "y": 378,
+          "w": 202.546875,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 1113.96875,
+          "y": 378,
+          "w": 188,
+          "h": 28
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Until",
+        "bounds": {
+          "x": 1114.96875,
+          "y": 379,
+          "w": 186,
+          "h": 26
+        }
+      },
+      {
+        "role": "button",
+        "label": "Search",
+        "bounds": {
+          "x": 1307.96875,
+          "y": 378,
+          "w": 84.03125,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1315.96875,
+          "y": 384,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1327.075439453125,
+          "y": 395.1066589355469,
+          "w": 2.893310546875,
+          "h": 2.893341064453125
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 1317.96875,
+          "y": 386,
+          "w": 10.6666259765625,
+          "h": 10.666656494140625
+        }
+      },
+      {
+        "role": "section",
+        "label": "Integrity verifyVerifyread-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48,
+          "y": 422,
+          "w": 1344,
+          "h": 46
+        }
+      },
+      {
+        "role": "div",
+        "label": "Integrity verifyVerify",
+        "bounds": {
+          "x": 48,
+          "y": 422,
+          "w": 1344,
+          "h": 24
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Integrity verify",
+        "bounds": {
+          "x": 48,
+          "y": 426,
+          "w": 105.25,
+          "h": 16
+        }
+      },
+      {
+        "role": "button",
+        "label": "Verify",
+        "bounds": {
+          "x": 1328.203125,
+          "y": 422,
+          "w": 63.796875,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 1334.203125,
+          "y": 427,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1336.5364990234375,
+          "y": 428.1664123535156,
+          "w": 9.333251953125,
+          "h": 11.668609619140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 1339.453125,
+          "y": 432.8333435058594,
+          "w": 3.5,
+          "h": 2.33331298828125
+        }
+      },
+      {
+        "role": "p",
+        "label": "read-only health report — ok | corrupt | missing per artifact",
+        "bounds": {
+          "x": 48,
+          "y": 452,
+          "w": 1344,
+          "h": 16
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 10,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.035666666676600775,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.artifacts__report-error__dark.png"
+  }
+}

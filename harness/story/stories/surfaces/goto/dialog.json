@@ -1,0 +1,28 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "surfaces.goto-dialog",
+  "title": "Surfaces/GotoDialog",
+  "level": "surface",
+  "component": "src/shell/overlays/GotoDialog.tsx#GotoDialog",
+  "fixture": "none",
+  "theme": ["dark", "light"],
+  "cases": [
+    {
+      "id": "empty",
+      "root": {
+        "component": "src/shell/overlays/GotoDialog.tsx#GotoDialog",
+        "props": { "open": true }
+      },
+      "expect": {
+        "text": ["No matches.", "Navigate", "Jump", "Close", "Enter", "Esc"]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "combobox", "label": "Go to workspace, tab or pane \u2014 status: blocked/working/idle/done" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "status": "active",
+  "artifacts": [
+    "README.md",
+    "brand.md",
+    "capabilities.json",
+    "layer-gates.md",
+    "performance-baseline.md",
+    "persistence-compatibility.md",
+    "roadmap.md"
+  ]
+}

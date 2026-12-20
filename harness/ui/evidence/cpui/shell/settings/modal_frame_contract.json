@@ -1,0 +1,18 @@
+{
+  "format": "herdr-t3/ui-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "scenario": "shell.settings-modal-frame-contract",
+  "capability": "ui.shell",
+  "contract": "settings-modal-frame@1",
+  "fixture": "single-workspace",
+  "pass": null,
+  "skipped": true,
+  "skip_reason": "scenario declares adapters [\"electron\"] which excludes \"cpui\"",
+  "adapters_note": "dialog.settings_frame_contract is a viewport-geometry check (anti-cases AC-001) the semantic GPUI test host cannot measure — it renders settings inline, not as a popup frame; the host also lacks section nav and opens on 'appearance' instead of the app's 'general' default. Gap tracked under issue #631.",
+  "injected_fault": null,
+  "git_sha": "d37381908e44b39e5de89f209d69b22e8b737f1c",
+  "recorded_at": "2026-12-01T11:49:15.740Z",
+  "steps": [],
+  "error": null
+}

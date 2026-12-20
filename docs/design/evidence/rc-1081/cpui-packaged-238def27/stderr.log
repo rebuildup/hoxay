@@ -1,0 +1,8 @@
+{"stage":"startup.app_init","ms":0}
+{"stage":"startup.window_open","ms":2}
+{"stage":"startup.view_firstFrame","ms":829}
+{"stage":"startup.window_scale=2","ms":829}
+{"stage":"startup.bridge_hostStart","ms":830}
+{"stage":"startup.bridge_hubStart","ms":830}
+{"stage":"startup.bridge_hubStartDone","ms":831}
+{"stage":"startup.bridge_ready","ms":846}

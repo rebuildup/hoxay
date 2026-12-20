@@ -1,0 +1,96 @@
+{
+  "format": "herdr-t3/story-manifest",
+  "version": 1,
+  "id": "ui.toggle-group",
+  "title": "UI/ToggleGroup",
+  "level": "primitive",
+  "component": "src/components/ui/actions/toggle-group.tsx#ToggleGroup",
+  "cases": [
+    {
+      "id": "segmented",
+      "root": {
+        "layout": "column",
+        "gap": "md",
+        "children": [
+          {
+            "component": "src/components/ui/actions/toggle-group.tsx#ToggleGroup",
+            "props": {
+              "variant": "segmented"
+            },
+            "children": [
+              {
+                "component": "src/components/ui/actions/toggle-group.tsx#Toggle",
+                "props": {
+                  "pressed": true
+                },
+                "children": [
+                  {
+                    "text": "Day"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/actions/toggle-group.tsx#Toggle",
+                "children": [
+                  {
+                    "text": "Week"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/actions/toggle-group.tsx#Toggle",
+                "children": [
+                  {
+                    "text": "Month"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "component": "src/components/ui/actions/toggle-group.tsx#ToggleGroup",
+            "props": {
+              "variant": "default"
+            },
+            "children": [
+              {
+                "component": "src/components/ui/actions/toggle-group.tsx#Toggle",
+                "props": {
+                  "pressed": true
+                },
+                "children": [
+                  {
+                    "text": "List"
+                  }
+                ]
+              },
+              {
+                "component": "src/components/ui/actions/toggle-group.tsx#Toggle",
+                "children": [
+                  {
+                    "text": "Grid"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "align": "start"
+      },
+      "expect": {
+        "role": [
+          {
+            "role": "button",
+            "count": 5
+          }
+        ]
+      },
+      "actions": [
+        {
+          "action": "click",
+          "target": { "role": "button", "label": "Day" }
+        }
+      ]
+    }
+  ]
+}

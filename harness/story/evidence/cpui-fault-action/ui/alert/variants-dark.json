@@ -1,0 +1,274 @@
+{
+  "actions": [],
+  "adapter": "cpui",
+  "assets": {
+    "icon": 0,
+    "img": 0,
+    "svg": 0
+  },
+  "captures": {
+    "initial": "ui.alert__variants__dark.png"
+  },
+  "case": "variants",
+  "cpui_version": "0.0.0",
+  "expect": {
+    "text": [
+      {
+        "ok": true,
+        "want": "Default notice"
+      },
+      {
+        "ok": true,
+        "want": "Neutral information for the user."
+      },
+      {
+        "ok": true,
+        "want": "Info"
+      },
+      {
+        "ok": true,
+        "want": "Something useful happened."
+      },
+      {
+        "ok": true,
+        "want": "Success"
+      },
+      {
+        "ok": true,
+        "want": "The operation completed."
+      },
+      {
+        "ok": true,
+        "want": "Warning"
+      },
+      {
+        "ok": true,
+        "want": "Review before continuing."
+      },
+      {
+        "ok": true,
+        "want": "Error"
+      },
+      {
+        "ok": true,
+        "want": "The operation failed."
+      },
+      {
+        "ok": true,
+        "want": "Retry"
+      }
+    ],
+    "text_ok": true
+  },
+  "format": "herdr-t3/story-evidence",
+  "git_sha": "2ccb06e",
+  "inject_fault": "drop-first-action",
+  "level": "primitive",
+  "observed": {
+    "node_count": 16,
+    "nodes": [
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 84.0,
+          "x": 38.0,
+          "y": 36.0
+        },
+        "label": "Default notice",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 182.0,
+          "x": 38.0,
+          "y": 55.0
+        },
+        "label": "Neutral information for the user.",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 60.0,
+          "w": 1392.0,
+          "x": 24.0,
+          "y": 24.0
+        },
+        "label": "Default noticeNeutral information for the user.",
+        "role": "alert"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 23.0,
+          "x": 38.0,
+          "y": 112.0
+        },
+        "label": "Info",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 168.0,
+          "x": 38.0,
+          "y": 131.0
+        },
+        "label": "Something useful happened.",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 60.0,
+          "w": 1392.0,
+          "x": 24.0,
+          "y": 100.0
+        },
+        "label": "InfoSomething useful happened.",
+        "role": "alert"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 52.0,
+          "x": 38.0,
+          "y": 188.0
+        },
+        "label": "Success",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 150.0,
+          "x": 38.0,
+          "y": 207.0
+        },
+        "label": "The operation completed.",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 60.0,
+          "w": 1392.0,
+          "x": 24.0,
+          "y": 176.0
+        },
+        "label": "SuccessThe operation completed.",
+        "role": "alert"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 51.0,
+          "x": 38.0,
+          "y": 264.0
+        },
+        "label": "Warning",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 150.0,
+          "x": 38.0,
+          "y": 283.0
+        },
+        "label": "Review before continuing.",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 60.0,
+          "w": 1392.0,
+          "x": 24.0,
+          "y": 252.0
+        },
+        "label": "WarningReview before continuing.",
+        "role": "alert"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 29.0,
+          "x": 38.0,
+          "y": 340.0
+        },
+        "label": "Error",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 17.0,
+          "w": 119.0,
+          "x": 38.0,
+          "y": 359.0
+        },
+        "label": "The operation failed.",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 16.0,
+          "w": 29.0,
+          "x": 1373.0,
+          "y": 350.0
+        },
+        "label": "Retry",
+        "role": "label"
+      },
+      {
+        "bounds": {
+          "h": 60.0,
+          "w": 1392.0,
+          "x": 24.0,
+          "y": 328.0
+        },
+        "label": "ErrorThe operation failed.Retry",
+        "role": "alert"
+      }
+    ],
+    "text": "Default notice\nNeutral information for the user.\nDefault noticeNeutral information for the user.\nInfo\nSomething useful happened.\nInfoSomething useful happened.\nSuccess\nThe operation completed.\nSuccessThe operation completed.\nWarning\nReview before continuing.\nWarningReview before continuing.\nError\nThe operation failed.\nRetry\nErrorThe operation failed.Retry",
+    "text_chars": 357
+  },
+  "perf": {
+    "frame_ms": 46.626124999999995
+  },
+  "story": "ui.alert",
+  "theme": "dark",
+  "tokens": {
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "background": "#000000",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "card": "#111111",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "foreground": "#f5f5f5",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "radius": "8px",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)"
+  },
+  "verdict": "PASS",
+  "version": 1,
+  "viewport": {
+    "height": 900.0,
+    "scale": 2.0,
+    "width": 1440.0
+  }
+}

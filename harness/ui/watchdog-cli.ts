@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Watchdog + lease holder for scripts/ui-electron.sh (issue #416 program).
+ * Watchdog + lease holder for scripts/electron/ui.sh (issue #416 program).
  *
  *   bun harness/ui/watchdog-cli.ts --budget-ms N --pids-file F --diag-dir D \
  *     [--label L] [--lease-file PATH | --no-lease] [--owner NAME --worktree PATH --session ID --ports k=v,...]

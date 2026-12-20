@@ -1,0 +1,357 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "nuoTs",
+   "exportSha256": "3476607eabe6ac7fd60d61553e3e4b01917bf7ed6a230b3ad774c5680a593c89",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "ad86d496927ec685f2f0d4da580c2566a16106ee",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "command-palette",
+  "present": true,
+  "captureSha256": "bc60c17c10c9c6e606978e69af151946bdd9284e4e972c94627928d76d6ac03b"
+ },
+ "evidence": [
+  {
+   "region": "scrim",
+   "axis": "geometry",
+   "method": "edge-measure: scrim covers full 1440x900 content both; uniform dim to edges, no undimmed border",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "scrim",
+   "axis": "token",
+   "method": "pixel-sample: dimmed shell bg probes (5,5,5) pen==cap at (10,300)(300,300)(1200,800)(700,850)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: divider x=264 both; header bottom y=60 both; dock top y=641/642; footer top y=850/851",
+   "basis": "pen",
+   "result": "match",
+   "detail": "max deviation 1px"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: dimmed sidebar bg delta<=1 ((0,0,0) vs (1,1,1))",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71, 2026-12-17): sidebar composition under scrim matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 both; capsule slot x8-131 y10-42",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg (0,0,0) both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71): header capsule + title placement match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list region y100-642 both; workspace rows at Pen spacing under scrim",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71): workspace rows count/spacing/selection match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "independent vision review (agy/Gemini da28ae71): agents dock position/material under scrim match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71): dock placement and row structure match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini da28ae71): Attention shelf row state indicator matches Pen under scrim",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini da28ae71): Done shelf row state indicator matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini da28ae71): Working shelf row state indicator matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini da28ae71): Idle shelf row state indicator matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini da28ae71): Settled shelf row state indicator matches",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "header-capsule",
+   "axis": "geometry",
+   "method": "edge-measure: capsule slot x8-131 y10-42 both under scrim",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "header-capsule",
+   "axis": "token",
+   "method": "pixel-sample: capsule fill probes match dimmed; OS traffic-light hue excluded \u2014 Pen renders lights in the unscanned 24px titlebar strip and the product scrim dims chrome vibrancy, so no canonical scrimmed-light reference exists (rQn7x proved the unscrummed osOwnedHue case)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header bottom y=60 both; selector + controls row",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg (0,0,0) both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71): selector + right controls match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: tab strip y10-42 within header both; dev/tests/git/shell + add control",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: tabstrip bg (4,4,5) both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini da28ae71): tabs + add control match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas x264-1432 y60-891 both; pane dividers x~958/959, y~170/198",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "independent vision review (agy/Gemini 59054ca5 + da28ae71): dark canvas + pane surfaces, spacing, borders match under scrim",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: 3-pane layout \u2014 left pane + right column split; dividers match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "observation sidecar: visiblePaneIds w2B:p1/p2/p3; independent vision review (da28ae71): L layout + title bars match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top y=850/851 both; settings+gauge controls",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg delta<=1",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-card",
+   "axis": "geometry",
+   "method": "edge-measure: card border x431-1008 y89-590 both; 576x500 at (432,90); radius ~16",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-card",
+   "axis": "token",
+   "method": "pixel-sample: card bg (13,13,13), footer fill (22,22,22), selection fill (34,34,34) deltas<=2",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-card",
+   "axis": "structure",
+   "method": "row census + independent review (59054ca5): input/list/footer composition, 28px rows, group label, first-row highlight, footer kbd chips match Pen prefix",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-instance",
+   "axis": "material",
+   "method": "independent vision review (agy/Gemini 59054ca5): glass material, 1px border, outer shadow, centered 1px stroke match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-instance",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini 59054ca5): default state \u2014 first row 'New workspace' highlighted, empty query, full action list",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-input",
+   "axis": "geometry",
+   "method": "edge-measure: input row y91-137 (46px) inside card; search icon + caret + placeholder",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-input",
+   "axis": "token",
+   "method": "pixel-sample: input bg delta<=2",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-input",
+   "axis": "structure",
+   "method": "independent vision review (59054ca5): placeholder 'Type a command or search workspaces\u2026', caret, icon match",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-list",
+   "axis": "geometry",
+   "method": "edge-measure: list y137-549 both; padding 8; row pitch 28; scrollbar absent both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-list",
+   "axis": "structure",
+   "method": "row census: 'Actions' group label + first 12 rows identical to Pen in label/icon/hint/order; additional supported surfaces follow per pen-canonical.md ('live list uses the available actions'); independent review 59054ca5 approve",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-selection",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini 59054ca5): first row 'New workspace' carries item-highlight fill = selected state",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "palette-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer y551-590 (~39px); top hairline y549-551 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "palette-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer accent-tinted fill (22,22,22) delta0; kbd chips match",
+   "basis": "pen",
+   "result": "match"
+  }
+ ]
+}

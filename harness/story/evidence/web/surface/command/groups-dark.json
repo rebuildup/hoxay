@@ -1,0 +1,1229 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.command-palette",
+  "level": "surface",
+  "case": "groups",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "Actions",
+        "ok": true
+      },
+      {
+        "want": "Workspaces",
+        "ok": true
+      },
+      {
+        "want": "Appearance",
+        "ok": true
+      },
+      {
+        "want": "Source Control",
+        "ok": true
+      },
+      {
+        "want": "Navigate",
+        "ok": true
+      },
+      {
+        "want": "Select",
+        "ok": true
+      },
+      {
+        "want": "Close",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "role": [
+      {
+        "role": "textbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      },
+      {
+        "role": "option",
+        "count": 9,
+        "matched": 9,
+        "ok": true
+      },
+      {
+        "role": "listbox",
+        "count": 1,
+        "matched": 1,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "option",
+        "label": "Open settings"
+      },
+      "delivered": true,
+      "matched": 1,
+      "then": {
+        "role": [
+          {
+            "role": "option",
+            "count": 9,
+            "matched": 9,
+            "ok": true
+          },
+          {
+            "role": "listbox",
+            "count": 1,
+            "matched": 1,
+            "ok": true
+          }
+        ],
+        "role_ok": true
+      },
+      "then_ok": "PASS",
+      "capture": "surface.command-palette__groups__dark__post-0.png"
+    }
+  ],
+  "observed": {
+    "text": "Actions\nNew workspace\nToggle sidebar\n⌘B\nOpen settings\nGo to workspace, tab or pane…\nSource Control\nWorkspaces\nhoxay — local\ndotfiles — local\nAppearance\nAppearance: Dark\nAppearance: Light\nNavigate\nEnter\nSelect\nEsc\nClose",
+    "text_chars": 218,
+    "node_count": 108,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "dialog",
+        "label": "Command palette",
+        "bounds": {
+          "x": 432,
+          "y": 90,
+          "w": 576,
+          "h": 420
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 574,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 442,
+          "y": 97,
+          "w": 21,
+          "h": 36
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 107,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462.1066589355469,
+          "y": 118.1066665649414,
+          "w": 2.893341064453125,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 453,
+          "y": 109,
+          "w": 10.666656494140625,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 441,
+          "y": 97,
+          "w": 558,
+          "h": 36
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "Type a command or search workspaces…",
+        "bounds": {
+          "x": 442,
+          "y": 98,
+          "w": 556,
+          "h": 34
+        }
+      },
+      {
+        "role": "div",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 329
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 329
+        }
+      },
+      {
+        "role": "div",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 329
+        }
+      },
+      {
+        "role": "listbox",
+        "label": "ActionsNew workspaceToggle sidebar⌘BOpen settingsGo to workspace, tab or pane…Source ControlWorkspaceshoxay — localdotfi",
+        "bounds": {
+          "x": 433,
+          "y": 139,
+          "w": 574,
+          "h": 400
+        }
+      },
+      {
+        "role": "group",
+        "label": "Actions",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 188
+        }
+      },
+      {
+        "role": "div",
+        "label": "Actions",
+        "bounds": {
+          "x": 441,
+          "y": 147,
+          "w": 558,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "New workspace",
+        "bounds": {
+          "x": 441,
+          "y": 175,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 183,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 185,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 454.3306579589844,
+          "y": 184.33627319335938,
+          "w": 9.33306884765625,
+          "h": 9.333053588867188
+        }
+      },
+      {
+        "role": "span",
+        "label": "New workspace",
+        "bounds": {
+          "x": 473,
+          "y": 181,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "option",
+        "label": "Toggle sidebar⌘B",
+        "bounds": {
+          "x": 441,
+          "y": 207,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 215,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 217,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 455,
+          "y": 217,
+          "w": 0,
+          "h": 12
+        }
+      },
+      {
+        "role": "span",
+        "label": "Toggle sidebar",
+        "bounds": {
+          "x": 473,
+          "y": 213,
+          "w": 488.46875,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "⌘B",
+        "bounds": {
+          "x": 969.46875,
+          "y": 215,
+          "w": 21.53125,
+          "h": 16
+        }
+      },
+      {
+        "role": "option",
+        "label": "Open settings",
+        "bounds": {
+          "x": 441,
+          "y": 239,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 247,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 451.02911376953125,
+          "y": 248.34495544433594,
+          "w": 11.9417724609375,
+          "h": 13.309432983398438
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 455,
+          "y": 253,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "role": "span",
+        "label": "Open settings",
+        "bounds": {
+          "x": 473,
+          "y": 245,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "option",
+        "label": "Go to workspace, tab or pane…",
+        "bounds": {
+          "x": 441,
+          "y": 271,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 279,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 453.6666564941406,
+          "y": 283.6666564941406,
+          "w": 1.333343505859375,
+          "h": 2.66668701171875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 456.3333435058594,
+          "y": 287.6666564941406,
+          "w": 2.666656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 451,
+          "y": 281,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "span",
+        "label": "Go to workspace, tab or pane…",
+        "bounds": {
+          "x": 473,
+          "y": 277,
+          "w": 496,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 977,
+          "y": 280,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 982.25,
+          "y": 283.5,
+          "w": 3.5,
+          "h": 7
+        }
+      },
+      {
+        "role": "option",
+        "label": "Source Control",
+        "bounds": {
+          "x": 441,
+          "y": 303,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 311,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 457.6666564941406,
+          "y": 320.3333435058594,
+          "w": 3.333343505859375,
+          "h": 5.33331298828125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 450.3333435058594,
+          "y": 312.99993896484375,
+          "w": 13.33331298828125,
+          "h": 11.333404541015625
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 456.3333435058594,
+          "y": 317.6666564941406,
+          "w": 2.666656494140625,
+          "h": 2.66668701171875
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 461,
+          "y": 322.3333435058594,
+          "w": 2.666656494140625,
+          "h": 2.666656494140625
+        }
+      },
+      {
+        "role": "span",
+        "label": "Source Control",
+        "bounds": {
+          "x": 473,
+          "y": 309,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "group",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 441,
+          "y": 341,
+          "w": 558,
+          "h": 92
+        }
+      },
+      {
+        "role": "div",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 441,
+          "y": 341,
+          "w": 558,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "hoxay — local",
+        "bounds": {
+          "x": 441,
+          "y": 369,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 377,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 450.3333435058594,
+          "y": 379,
+          "w": 13.33331298828125,
+          "h": 9.333343505859375
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 454.3333435058594,
+          "y": 391,
+          "w": 5.33331298828125,
+          "h": 0
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 457,
+          "y": 388.3333435058594,
+          "w": 0,
+          "h": 2.666656494140625
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay — local",
+        "bounds": {
+          "x": 473,
+          "y": 375,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "option",
+        "label": "dotfiles — local",
+        "bounds": {
+          "x": 441,
+          "y": 401,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 409,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 450.3333435058594,
+          "y": 411,
+          "w": 13.33331298828125,
+          "h": 9.333343505859375
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 454.3333435058594,
+          "y": 423,
+          "w": 5.33331298828125,
+          "h": 0
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 457,
+          "y": 420.3333435058594,
+          "w": 0,
+          "h": 2.666656494140625
+        }
+      },
+      {
+        "role": "span",
+        "label": "dotfiles — local",
+        "bounds": {
+          "x": 473,
+          "y": 407,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "group",
+        "label": "Appearance",
+        "bounds": {
+          "x": 441,
+          "y": 439,
+          "w": 558,
+          "h": 92
+        }
+      },
+      {
+        "role": "div",
+        "label": "Appearance",
+        "bounds": {
+          "x": 441,
+          "y": 439,
+          "w": 558,
+          "h": 28
+        }
+      },
+      {
+        "role": "option",
+        "label": "Appearance: Dark",
+        "bounds": {
+          "x": 441,
+          "y": 467,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 475,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 450.99871826171875,
+          "y": 477.00885009765625,
+          "w": 11.99176025390625,
+          "h": 11.991729736328125
+        }
+      },
+      {
+        "role": "span",
+        "label": "Appearance: Dark",
+        "bounds": {
+          "x": 473,
+          "y": 473,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "option",
+        "label": "Appearance: Light",
+        "bounds": {
+          "x": 441,
+          "y": 499,
+          "w": 558,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 507,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 454.3333435058594,
+          "y": 512.3333129882812,
+          "w": 5.33331298828125,
+          "h": 5.3333740234375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 457,
+          "y": 508.3333435058594,
+          "w": 0,
+          "h": 1.33331298828125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 457,
+          "y": 520.3333129882812,
+          "w": 0,
+          "h": 1.3333740234375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 452.28668212890625,
+          "y": 510.28668212890625,
+          "w": 0.939971923828125,
+          "h": 0.939971923828125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 460.7733459472656,
+          "y": 518.7733154296875,
+          "w": 0.939971923828125,
+          "h": 0.94000244140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 450.3333435058594,
+          "y": 515,
+          "w": 1.33331298828125,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462.3333435058594,
+          "y": 515,
+          "w": 1.33331298828125,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 452.28668212890625,
+          "y": 518.7733154296875,
+          "w": 0.939971923828125,
+          "h": 0.94000244140625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 460.7733459472656,
+          "y": 510.28668212890625,
+          "w": 0.939971923828125,
+          "h": 0.939971923828125
+        }
+      },
+      {
+        "role": "span",
+        "label": "Appearance: Light",
+        "bounds": {
+          "x": 473,
+          "y": 505,
+          "w": 518,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1000,
+          "y": 147,
+          "w": 6,
+          "h": 317
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 1000,
+          "y": 147,
+          "w": 6,
+          "h": 260.71875
+        }
+      },
+      {
+        "role": "div",
+        "label": "NavigateEnterSelectEscClose",
+        "bounds": {
+          "x": 433,
+          "y": 468,
+          "w": 574,
+          "h": 41
+        }
+      },
+      {
+        "role": "div",
+        "label": "NavigateEnterSelectEscClose",
+        "bounds": {
+          "x": 449,
+          "y": 479,
+          "w": 308.390625,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Navigate",
+        "bounds": {
+          "x": 449,
+          "y": 479,
+          "w": 118.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "",
+        "bounds": {
+          "x": 449,
+          "y": 479,
+          "w": 26,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 456,
+          "y": 482.5,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 458.5,
+          "y": 485,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 462,
+          "y": 485,
+          "w": 0,
+          "h": 7
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "",
+        "bounds": {
+          "x": 479,
+          "y": 479,
+          "w": 26,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 486,
+          "y": 482.5,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 492,
+          "y": 485,
+          "w": 0,
+          "h": 7
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 488.5,
+          "y": 488.5,
+          "w": 7,
+          "h": 3.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "Navigate",
+        "bounds": {
+          "x": 509,
+          "y": 479,
+          "w": 58.359375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "EnterSelect",
+        "bounds": {
+          "x": 579.359375,
+          "y": 479,
+          "w": 90.296875,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Enter",
+        "bounds": {
+          "x": 579.359375,
+          "y": 479,
+          "w": 44.6875,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Select",
+        "bounds": {
+          "x": 628.046875,
+          "y": 479,
+          "w": 41.609375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "EscClose",
+        "bounds": {
+          "x": 681.65625,
+          "y": 479,
+          "w": 75.734375,
+          "h": 20
+        }
+      },
+      {
+        "role": "kbd",
+        "label": "Esc",
+        "bounds": {
+          "x": 681.65625,
+          "y": 479,
+          "w": 34.53125,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "Close",
+        "bounds": {
+          "x": 720.1875,
+          "y": 479,
+          "w": 37.203125,
+          "h": 20
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 433,
+          "y": 91,
+          "w": 1,
+          "h": 1
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.031)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.031)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.039)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(249, 62, 75, 0.161)",
+    "warning_surface": "rgba(255, 155, 0, 0.161)",
+    "info": "#2b7fff",
+    "info_foreground": "#50a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "border": "rgba(255, 255, 255, 0.078)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "radius": "0.5rem",
+    "skeleton": "rgba(161, 161, 161, 0.15)"
+  },
+  "assets": {
+    "icon": 13,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.00866666667163372,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.69999999999999
+  },
+  "captures": {
+    "initial": "surface.command-palette__groups__dark.png"
+  }
+}

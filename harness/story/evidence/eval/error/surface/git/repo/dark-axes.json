@@ -1,0 +1,103 @@
+{
+  "format": "herdr-t3/story-eval",
+  "version": 1,
+  "story": "surface.git",
+  "level": "surface",
+  "case": "repo-error",
+  "theme": "dark",
+  "web_evidence": "harness/story/evidence/web/surface/git/repo/error-dark.json",
+  "cpui_evidence": "harness/story/evidence/cpui/surface/git/repo/error-dark.json",
+  "axes": {
+    "asset": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "icon": 1,
+          "svg": 0,
+          "img": 0
+        },
+        "cpui": {
+          "icon": 1,
+          "svg": 0,
+          "img": 0
+        },
+        "diffs": {}
+      }
+    },
+    "token": {
+      "status": "PASS",
+      "detail": {
+        "compared": 26,
+        "diffs": [],
+        "unresolved": []
+      }
+    },
+    "geometry": {
+      "status": "PASS",
+      "detail": {
+        "pairs": 9,
+        "unmatched_web": 0,
+        "violations": [],
+        "violation_count": 0
+      }
+    },
+    "structure": {
+      "status": "PASS",
+      "detail": {
+        "web_nodes": 9,
+        "cpui_nodes": 9,
+        "only_web": [],
+        "only_cpui": [],
+        "only_web_count": 0,
+        "only_cpui_count": 0
+      }
+    },
+    "pixel": {
+      "status": "PASS",
+      "detail": {
+        "mean_abs_diff": 0.191,
+        "changed_fraction": 0.0018,
+        "size": "2880x1800",
+        "heatmap": "surface.git__repo-error__dark.diff.png",
+        "thresholds": {
+          "mean": 8.0,
+          "changed_fraction": 0.02,
+          "source": "compare-evidence.py (#802 baseline)"
+        }
+      }
+    },
+    "semantic": {
+      "status": "PASS",
+      "detail": {
+        "web_checks": 7,
+        "cpui_checks": 7,
+        "mismatches": [],
+        "false_checks": []
+      }
+    },
+    "interaction": {
+      "status": "UNVERIFIED",
+      "detail": "no actions declared"
+    },
+    "performance": {
+      "status": "PASS",
+      "detail": {
+        "web": {
+          "frame_ms": 0.02266666665673256,
+          "method": "forced-reflow-blockmedian-of-5x300",
+          "raf_median_ms": 16.699999999999932
+        },
+        "cpui": {
+          "frame_ms": 0.01175,
+          "method": "ctx.frame-median-of-7"
+        },
+        "ratio": 1.929,
+        "budgets": {
+          "web_ms": 0.25,
+          "cpui_ms": 2.0
+        }
+      }
+    }
+  },
+  "overall": "UNVERIFIED"
+}

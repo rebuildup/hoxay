@@ -50,6 +50,14 @@ pub fn process_rss_bytes() -> Option<u64> {
     platform::process_rss_bytes()
 }
 
+/// This process's cumulative CPU time (user + system) in milliseconds,
+/// best-effort — the `cpuDeltaSec` source for perf-utilization math
+/// (issue #791). Linux `/proc/self/schedstat` first field (ns on-CPU);
+/// macOS `ps -o time=`; Windows `GetProcessTimes` kernel+user.
+pub fn process_cpu_time_ms() -> Option<u64> {
+    platform::process_cpu_time_ms()
+}
+
 #[cfg(target_os = "linux")]
 mod platform {
     use super::*;
@@ -103,6 +111,14 @@ mod platform {
         // statm counts in pages; every Linux ABI we ship uses 4 KiB pages
         // (the `VmRSS` path above is preferred and needs no page size).
         Some(resident_pages * 4096)
+    }
+
+    /// `/proc/self/schedstat` field 1 — nanoseconds spent on-CPU
+    /// (utime+stime summed by the scheduler, no CLK_TCK lookup needed).
+    pub fn process_cpu_time_ms() -> Option<u64> {
+        let stat = fs::read_to_string("/proc/self/schedstat").ok()?;
+        let ns: u64 = stat.split_whitespace().next()?.parse().ok()?;
+        Some(ns / 1_000_000)
     }
 }
 
@@ -178,6 +194,43 @@ mod platform {
             .ok()?;
         Some(kb * 1024)
     }
+
+    /// `ps -o time=` reports cumulative CPU as `[[dd-]hh:]mm:ss[.cc]`.
+    pub fn process_cpu_time_ms() -> Option<u64> {
+        let pid = std::process::id().to_string();
+        parse_ps_cputime(&command_output("ps", &["-o", "time=", "-p", pid.as_str()])?)
+    }
+
+    /// `[[dd-]hh:]mm:ss[.cc]` → milliseconds. Split on ':' so the
+    /// optional day/hour prefixes fall out naturally; the seconds
+    /// field may carry a fractional part.
+    pub(crate) fn parse_ps_cputime(text: &str) -> Option<u64> {
+        let text = text.trim();
+        if text.is_empty() {
+            return None;
+        }
+        let mut parts = text.split(':').rev();
+        let secs: f64 = parts.next()?.trim().parse().ok()?;
+        let mut ms = (secs * 1000.0) as u64;
+        let mut unit_ms = 60_000u64;
+        for part in parts {
+            // A day prefix arrives as `dd-` glued to the hour field.
+            let parsed = part.trim().split_once('-').map_or_else(
+                || part.trim().parse::<u64>().ok().map(|h| (0, h)),
+                |(d, h)| match (d.trim().parse::<u64>(), h.trim().parse::<u64>()) {
+                    (Ok(d), Ok(h)) => Some((d, h)),
+                    _ => None,
+                },
+            )?;
+            let (days, hours) = parsed;
+            ms += hours * unit_ms;
+            if days > 0 {
+                ms += days * 86_400_000;
+            }
+            unit_ms = unit_ms.saturating_mul(60);
+        }
+        Some(ms)
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -238,6 +291,35 @@ mod platform {
         }
         Some(counters.WorkingSetSize as u64)
     }
+
+    /// `GetProcessTimes` kernel+user FILETIMEs — cumulative on-CPU
+    /// time for this process (100 ns units → ms).
+    pub fn process_cpu_time_ms() -> Option<u64> {
+        use windows_sys::Win32::Foundation::FILETIME;
+        use windows_sys::Win32::System::Threading::GetProcessTimes;
+
+        let mut created = FILETIME::default();
+        let mut exited = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        // SAFETY: `GetCurrentProcess` returns a pseudo-handle (-1) valid
+        // for the calling process only; all four out-params are live,
+        // correctly-sized FILETIMEs.
+        if unsafe {
+            GetProcessTimes(
+                GetCurrentProcess(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+        } == 0
+        {
+            return None;
+        }
+        let ticks = |ft: FILETIME| ((ft.dwHighDateTime as u64) << 32) | ft.dwLowDateTime as u64;
+        Some((ticks(kernel) + ticks(user)) / 10_000)
+    }
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
@@ -251,6 +333,9 @@ mod platform {
         None
     }
     pub fn process_rss_bytes() -> Option<u64> {
+        None
+    }
+    pub fn process_cpu_time_ms() -> Option<u64> {
         None
     }
 }
@@ -286,5 +371,17 @@ mod tests {
         // (available > 0 on any non-exhausted machine).
         let avail = os_available_bytes().expect("vm_stat must work on macOS");
         assert!(avail > 0);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn ps_cputime_parses_ps_shapes() {
+        use super::platform::parse_ps_cputime;
+        assert_eq!(parse_ps_cputime("  0:00.01\n"), Some(10));
+        assert_eq!(parse_ps_cputime("12:34.56"), Some(754_560));
+        assert_eq!(parse_ps_cputime("1:02:03"), Some(3_723_000));
+        assert_eq!(parse_ps_cputime("2-03:04:05"), Some(183_845_000));
+        assert_eq!(parse_ps_cputime(""), None);
+        assert_eq!(parse_ps_cputime("bogus"), None);
     }
 }

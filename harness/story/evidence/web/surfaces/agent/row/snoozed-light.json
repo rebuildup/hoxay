@@ -1,0 +1,273 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surfaces.agent-row",
+  "level": "surface",
+  "case": "snoozed",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "docs-site · Writing",
+        "ok": true
+      },
+      {
+        "want": "update onboarding docs",
+        "ok": true
+      },
+      {
+        "want": "p1",
+        "ok": true
+      }
+    ],
+    "text_ok": true
+  },
+  "actions": [
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "label": "docs-site · Writingupdate onboarding docsp1done"
+      },
+      "delivered": true,
+      "matched": 1
+    }
+  ],
+  "observed": {
+    "text": "docs-site · Writing\nupdate onboarding docs\np1\ndone",
+    "text_chars": 50,
+    "node_count": 18,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "docs-site · Writingupdate onboarding docsp1done",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "docs-site · Writingupdate onboarding docsp1done",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "docs-site · Writingupdate onboarding docsp1done",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "button",
+        "label": "docs-site · Writingupdate onboarding docsp1done",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 45.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 36.875,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 38,
+          "y": 40.875,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "img",
+        "label": "",
+        "bounds": {
+          "x": 38,
+          "y": 40.875,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 34,
+          "y": 36.875,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 35.25,
+          "y": 38.125,
+          "w": 17.5,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 46,
+          "y": 48.875,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 48,
+          "y": 50.875,
+          "w": 8,
+          "h": 8
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 49.33333206176758,
+          "y": 52.875,
+          "w": 5.333335876464844,
+          "h": 3.666667938232422
+        }
+      },
+      {
+        "role": "span",
+        "label": "docs-site · Writingupdate onboarding docsp1",
+        "bounds": {
+          "x": 62,
+          "y": 30,
+          "w": 1344,
+          "h": 33.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "docs-site · Writing",
+        "bounds": {
+          "x": 62,
+          "y": 30,
+          "w": 1344,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "update onboarding docsp1",
+        "bounds": {
+          "x": 62,
+          "y": 43.75,
+          "w": 1344,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "update onboarding docs",
+        "bounds": {
+          "x": 62,
+          "y": 43.75,
+          "w": 1323.390625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "p1",
+        "bounds": {
+          "x": 1393.390625,
+          "y": 45.75,
+          "w": 12.609375,
+          "h": 16
+        }
+      },
+      {
+        "role": "span",
+        "label": "done",
+        "bounds": {
+          "x": 33,
+          "y": 46.375,
+          "w": 1,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 1,
+    "svg": 2,
+    "img": 1
+  },
+  "perf": {
+    "frame_ms": 0.01599999999006589,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.699999999999932
+  },
+  "captures": {
+    "initial": "surfaces.agent-row__snoozed__light.png"
+  }
+}

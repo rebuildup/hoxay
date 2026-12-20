@@ -1,0 +1,29 @@
+{
+  "format": "herdr-t3/ui-scenario",
+  "version": 1,
+  "id": "shell.rename-dialog",
+  "capability": "ui.shell",
+  "contract": "ui-shell@1",
+  "fixture": "goto-picker",
+  "os": ["macos", "windows-11"],
+  "note": "RenameDialog reached through the workspace context menu (issue #810): right-click a workspace row, activate Rename…, assert the shared dialog primitive opens with its title, edit the controlled input (Backspace clears the seeded label, type replaces it), then Escape-cancel so no workspace.rename RPC mutates the fixture. The host mirrors the rename dialog kind and draft text.",
+  "steps": [
+    { "assert": "dialog.open", "equals": false },
+    { "action": "contextmenu", "target": "workspace.item", "params": { "id": "$first" } },
+    { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
+    { "action": "activate", "target": "contextmenu.item", "params": { "label": "Rename…" } },
+    { "wait": { "until": "dialog.open", "equals": true, "timeout_ms": 5000 } },
+    { "assert": "dialog.title", "equals": "Rename workspace" },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "key", "params": { "key": "Backspace" } },
+    { "action": "type", "target": "dialog.input", "params": { "text": "renamed-ws" } },
+    { "wait": { "until": "dialog.input", "equals": "renamed-ws", "timeout_ms": 5000 } },
+    { "assert": "dialog.input", "equals": "renamed-ws" },
+    { "action": "key", "params": { "key": "Escape" } },
+    { "wait": { "until": "dialog.open", "equals": false, "timeout_ms": 5000 } }
+  ]
+}

@@ -1,0 +1,24 @@
+﻿cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: event KeyboardInput
+cpui: event Ime
+cpui: ime enabled
+cpui: event Ime
+cpui: ime preedit "k" cursor=Some((1, 1))
+cpui: frame drawn=true damaged=1029210 repaint=true
+cpui: event KeyboardInput
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+cpui: frame drawn=true damaged=1029210 repaint=false
+

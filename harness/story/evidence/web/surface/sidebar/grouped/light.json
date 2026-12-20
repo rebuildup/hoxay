@@ -1,0 +1,1559 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "web",
+  "story": "surface.sidebar",
+  "level": "surface",
+  "case": "grouped",
+  "theme": "light",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "scale": 2
+  },
+  "git_sha": "131b1a4e",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "role": [
+      {
+        "role": "button",
+        "label": "Local Mac",
+        "matched": 2,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "build-server",
+        "matched": 2,
+        "ok": true
+      },
+      {
+        "role": "button",
+        "label": "old-laptop",
+        "matched": 2,
+        "ok": true
+      }
+    ],
+    "role_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "hoxay\nLocal Mac\nmy-app\n1t · 1p\nbuild-server\nci-pipeline\n1t · 2p\ndeploy\n1t · 1p\nold-laptop",
+    "text_chars": 89,
+    "node_count": 147,
+    "nodes": [
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayLocal Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayLocal Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 948
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayLocal Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 1392,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayLocal Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 260,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 24,
+          "y": 24,
+          "w": 260,
+          "h": 0
+        }
+      },
+      {
+        "role": "navigation",
+        "label": "Workspaces",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 260,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle SidebarhoxayLocal Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 259,
+          "h": 900
+        }
+      },
+      {
+        "role": "div",
+        "label": "Toggle Sidebarhoxay",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 259,
+          "h": 52
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay",
+        "bounds": {
+          "x": 0,
+          "y": 10,
+          "w": 247,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "hoxay",
+        "bounds": {
+          "x": 0,
+          "y": 12,
+          "w": 150.0625,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "hoxay home",
+        "bounds": {
+          "x": 52,
+          "y": 12,
+          "w": 38.0625,
+          "h": 28
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52,
+          "y": 16,
+          "w": 38.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "hoxay",
+        "bounds": {
+          "x": 52,
+          "y": 16,
+          "w": 38.0625,
+          "h": 20
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 94.0625,
+          "y": 12,
+          "w": 56,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go back",
+        "bounds": {
+          "x": 94.0625,
+          "y": 12,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 101.0625,
+          "y": 19,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 103.97916412353516,
+          "y": 21.91666603088379,
+          "w": 4.083335876464844,
+          "h": 8.166666030883789
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 103.97916412353516,
+          "y": 26,
+          "w": 8.166671752929688,
+          "h": 0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Go forward",
+        "bounds": {
+          "x": 122.0625,
+          "y": 12,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 129.0625,
+          "y": 19,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 131.9791717529297,
+          "y": 26,
+          "w": 8.166656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 136.0625,
+          "y": 21.91666603088379,
+          "w": 4.0833282470703125,
+          "h": 8.166666030883789
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 52,
+          "w": 259,
+          "h": 49
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 52,
+          "w": 259,
+          "h": 48
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 60,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 60,
+          "w": 211,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 16,
+          "y": 68,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 27.106666564941406,
+          "y": 79.1066665649414,
+          "w": 2.8933334350585938,
+          "h": 2.8933334350585938
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 70,
+          "w": 10.666667938232422,
+          "h": 10.666664123535156
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 40,
+          "y": 65.5,
+          "w": 171,
+          "h": 21
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Search workspaces",
+        "bounds": {
+          "x": 40,
+          "y": 65.5,
+          "w": 171,
+          "h": 21
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 223,
+          "y": 62,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace",
+        "bounds": {
+          "x": 223,
+          "y": 62,
+          "w": 28,
+          "h": 28
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 229,
+          "y": 68,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 231,
+          "y": 70,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 234.33067321777344,
+          "y": 69.33627319335938,
+          "w": 9.333053588867188,
+          "h": 9.333061218261719
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 100,
+          "w": 259,
+          "h": 1
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Local Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 754
+        }
+      },
+      {
+        "role": "div",
+        "label": "Local Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 754
+        }
+      },
+      {
+        "role": "div",
+        "label": "Local Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 254.75
+        }
+      },
+      {
+        "role": "presentation",
+        "label": "Local Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 0,
+          "y": 101,
+          "w": 259,
+          "h": 254.75
+        }
+      },
+      {
+        "role": "list",
+        "label": "Local Macmy-app1t · 1pbuild-serverci-pipeline1t · 2pdeploy1t · 1pold-laptop",
+        "bounds": {
+          "x": 8,
+          "y": 101,
+          "w": 243,
+          "h": 246.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 8,
+          "y": 101,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 8,
+          "y": 101,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 109,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 19.33333396911621,
+          "y": 111,
+          "w": 13.333333969116211,
+          "h": 9.333335876464844
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 23.33333396911621,
+          "y": 123,
+          "w": 5.333333969116211,
+          "h": 0
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 26,
+          "y": 120.33333587646484,
+          "w": 0,
+          "h": 2.6666641235351562
+        }
+      },
+      {
+        "role": "span",
+        "label": "Local Mac",
+        "bounds": {
+          "x": 44,
+          "y": 107,
+          "w": 175,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 229,
+          "y": 111,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 232,
+          "y": 115.5,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 203,
+          "y": 101,
+          "w": 24,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace on Local Mac",
+        "bounds": {
+          "x": 203,
+          "y": 105,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 208,
+          "y": 110,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 210.9166717529297,
+          "y": 117,
+          "w": 8.166656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 215,
+          "y": 112.91666412353516,
+          "w": 0,
+          "h": 8.166671752929688
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "my-app1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 134,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "div",
+        "label": "my-app1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 134,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "my-app1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 134,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 147.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 39,
+          "y": 150.625,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.33333206176758,
+          "y": 152.2916717529297,
+          "w": 1.6666679382324219,
+          "h": 1.666656494140625
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 40.66666793823242,
+          "y": 153.9583282470703,
+          "w": 6.666664123535156,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 39.83333206176758,
+          "y": 156.4583282470703,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 47.33333206176758,
+          "y": 156.4583282470703,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 45.25,
+          "y": 156.0416717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.75,
+          "y": 156.0416717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 147.625,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 37,
+          "y": 148.625,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 140,
+          "w": 179,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "my-app",
+        "bounds": {
+          "x": 62,
+          "y": 140,
+          "w": 179,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 157.5,
+          "w": 179,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 157.5,
+          "w": 35.140625,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "build-server",
+        "bounds": {
+          "x": 8,
+          "y": 186.25,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "build-server",
+        "bounds": {
+          "x": 8,
+          "y": 186.25,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 194.25,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 19.33333396911621,
+          "y": 196.25,
+          "w": 13.333333969116211,
+          "h": 9.333328247070312
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 23.33333396911621,
+          "y": 208.25,
+          "w": 5.333333969116211,
+          "h": 0
+        }
+      },
+      {
+        "role": "line",
+        "label": "",
+        "bounds": {
+          "x": 26,
+          "y": 205.5833282470703,
+          "w": 0,
+          "h": 2.6666717529296875
+        }
+      },
+      {
+        "role": "span",
+        "label": "build-server",
+        "bounds": {
+          "x": 44,
+          "y": 192.25,
+          "w": 175,
+          "h": 20
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 229,
+          "y": 196.25,
+          "w": 12,
+          "h": 12
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 232,
+          "y": 200.75,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 203,
+          "y": 186.25,
+          "w": 24,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace on build-server",
+        "bounds": {
+          "x": 203,
+          "y": 190.25,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 208,
+          "y": 195.25,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 210.9166717529297,
+          "y": 202.25,
+          "w": 8.166656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 215,
+          "y": 198.1666717529297,
+          "w": 0,
+          "h": 8.166656494140625
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "ci-pipeline1t · 2p",
+        "bounds": {
+          "x": 8,
+          "y": 219.25,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "div",
+        "label": "ci-pipeline1t · 2p",
+        "bounds": {
+          "x": 8,
+          "y": 219.25,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "ci-pipeline1t · 2p",
+        "bounds": {
+          "x": 8,
+          "y": 219.25,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 232.875,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 39,
+          "y": 235.875,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.33333206176758,
+          "y": 237.5416717529297,
+          "w": 1.6666679382324219,
+          "h": 1.666656494140625
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 40.66666793823242,
+          "y": 239.2083282470703,
+          "w": 6.666664123535156,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 39.83333206176758,
+          "y": 241.7083282470703,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 47.33333206176758,
+          "y": 241.7083282470703,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 45.25,
+          "y": 241.2916717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.75,
+          "y": 241.2916717529297,
+          "w": 0,
+          "h": 0.8333282470703125
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 232.875,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 37,
+          "y": 233.875,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "ci-pipeline1t · 2p",
+        "bounds": {
+          "x": 62,
+          "y": 225.25,
+          "w": 179,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "ci-pipeline",
+        "bounds": {
+          "x": 62,
+          "y": 225.25,
+          "w": 179,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 2p",
+        "bounds": {
+          "x": 62,
+          "y": 242.75,
+          "w": 179,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 2p",
+        "bounds": {
+          "x": 62,
+          "y": 242.75,
+          "w": 34.5,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "deploy1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 263.5,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "div",
+        "label": "deploy1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 263.5,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "button",
+        "label": "deploy1t · 1p",
+        "bounds": {
+          "x": 8,
+          "y": 263.5,
+          "w": 243,
+          "h": 43.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 277.125,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 39,
+          "y": 280.125,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.33333206176758,
+          "y": 281.7916564941406,
+          "w": 1.6666679382324219,
+          "h": 1.66668701171875
+        }
+      },
+      {
+        "role": "rect",
+        "label": "",
+        "bounds": {
+          "x": 40.66666793823242,
+          "y": 283.4583435058594,
+          "w": 6.666664123535156,
+          "h": 5
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 39.83333206176758,
+          "y": 285.9583435058594,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 47.33333206176758,
+          "y": 285.9583435058594,
+          "w": 0.8333358764648438,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 45.25,
+          "y": 285.5416564941406,
+          "w": 0,
+          "h": 0.833343505859375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 42.75,
+          "y": 285.5416564941406,
+          "w": 0,
+          "h": 0.833343505859375
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 36,
+          "y": 277.125,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 37,
+          "y": 278.125,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 44,
+          "y": 285.125,
+          "w": 10,
+          "h": 10
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 46,
+          "y": 287.125,
+          "w": 6,
+          "h": 6
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 47,
+          "y": 288.625,
+          "w": 4,
+          "h": 2.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "deploy1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 269.5,
+          "w": 179,
+          "h": 31.25
+        }
+      },
+      {
+        "role": "span",
+        "label": "deploy",
+        "bounds": {
+          "x": 62,
+          "y": 269.5,
+          "w": 179,
+          "h": 17.5
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 287,
+          "w": 179,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "span",
+        "label": "1t · 1p",
+        "bounds": {
+          "x": 62,
+          "y": 287,
+          "w": 34.5,
+          "h": 13.75
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "old-laptop",
+        "bounds": {
+          "x": 8,
+          "y": 315.75,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "old-laptop",
+        "bounds": {
+          "x": 8,
+          "y": 315.75,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 18,
+          "y": 323.75,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 26,
+          "y": 337.0833435058594,
+          "w": 0.0066680908203125,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 23.66666603088379,
+          "y": 333.74981689453125,
+          "w": 4.666666030883789,
+          "h": 0.952850341796875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 21.33333396911621,
+          "y": 330.5293273925781,
+          "w": 3.446666717529297,
+          "h": 1.7933349609375
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 29.32866668701172,
+          "y": 331.3073425292969,
+          "w": 1.3380012512207031,
+          "h": 1.01531982421875
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 19.33333396911621,
+          "y": 327.8680114746094,
+          "w": 2.784666061401367,
+          "h": 1.761993408203125
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 25.141332626342773,
+          "y": 327.0837097167969,
+          "w": 7.525335311889648,
+          "h": 2.546295166015625
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 19.33333396911621,
+          "y": 325.0833435058594,
+          "w": 13.333333969116211,
+          "h": 13.33331298828125
+        }
+      },
+      {
+        "role": "span",
+        "label": "old-laptop",
+        "bounds": {
+          "x": 44,
+          "y": 321.75,
+          "w": 197,
+          "h": 20
+        }
+      },
+      {
+        "role": "span",
+        "label": "",
+        "bounds": {
+          "x": 203,
+          "y": 315.75,
+          "w": 24,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "New workspace on old-laptop",
+        "bounds": {
+          "x": 203,
+          "y": 319.75,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 208,
+          "y": 324.75,
+          "w": 14,
+          "h": 14
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 210.9166717529297,
+          "y": 331.75,
+          "w": 8.166656494140625,
+          "h": 0
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 215,
+          "y": 327.6666564941406,
+          "w": 0,
+          "h": 8.16668701171875
+        }
+      },
+      {
+        "role": "div",
+        "label": "",
+        "bounds": {
+          "x": 0,
+          "y": 855,
+          "w": 259,
+          "h": 45
+        }
+      },
+      {
+        "role": "list",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 243,
+          "h": 32
+        }
+      },
+      {
+        "role": "listitem",
+        "label": "",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "button",
+        "label": "Settings",
+        "bounds": {
+          "x": 8,
+          "y": 860,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "role": "svg",
+        "label": "",
+        "bounds": {
+          "x": 16,
+          "y": 868,
+          "w": 16,
+          "h": 16
+        }
+      },
+      {
+        "role": "path",
+        "label": "",
+        "bounds": {
+          "x": 18.029098510742188,
+          "y": 869.344970703125,
+          "w": 11.941802978515625,
+          "h": 13.30938720703125
+        }
+      },
+      {
+        "role": "circle",
+        "label": "",
+        "bounds": {
+          "x": 22,
+          "y": 874,
+          "w": 4,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#fcfcfc",
+    "foreground": "#18181b",
+    "card": "#ffffff",
+    "popover": "#ffffff",
+    "primary": "#1b4ed8",
+    "primary_foreground": "#ffffff",
+    "secondary": "#fafafa",
+    "secondary_foreground": "#27272a",
+    "muted": "#fafafa",
+    "muted_foreground": "#27272a",
+    "accent": "#f4f4f5",
+    "accent_foreground": "#18181b",
+    "destructive": "#fb2c36",
+    "destructive_foreground": "#c10007",
+    "destructive_surface": "rgba(255, 38, 51, 0.078)",
+    "warning_surface": "rgba(255, 153, 0, 0.078)",
+    "info": "#2b7fff",
+    "info_foreground": "#1447e6",
+    "success": "#00bc7d",
+    "success_foreground": "#007a55",
+    "warning": "#fe9a00",
+    "warning_foreground": "#bb4d00",
+    "border": "#e4e4e7",
+    "input": "#d4d4d8",
+    "radius": "0.5rem",
+    "skeleton": "rgba(39, 39, 42, 0.15)"
+  },
+  "assets": {
+    "icon": 18,
+    "svg": 3,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.008333333333333333,
+    "method": "forced-reflow-blockmedian-of-5x300",
+    "raf_median_ms": 16.700000000000045
+  },
+  "captures": {
+    "initial": "surface.sidebar__grouped__light.png"
+  }
+}

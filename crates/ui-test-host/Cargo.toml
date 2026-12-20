@@ -15,3 +15,7 @@ ui-kit = { path = "../ui-kit" }
 terminal-core = { path = "../terminal-core" }
 terminal-render = { path = "../terminal-render" }
 terminal-view = { path = "../terminal-view" }
+
+[[bin]]
+name = "ui-test-host"
+path = "main.rs"

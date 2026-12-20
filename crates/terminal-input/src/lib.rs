@@ -1,5 +1,5 @@
 //! Runtime-independent terminal input policy — Rust port of
-//! `src/lib/ghostty/inputPolicy.ts` and `src/lib/ghostty/keys.ts`
+//! `src/lib/ghostty/input/policy.ts` and `src/lib/ghostty/input/keys.ts`
 //! (issue #301, contract `terminal-input@1`).
 //!
 //! These are the DOM-free decisions `GhosttySurface` makes between raw DOM

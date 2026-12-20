@@ -1,0 +1,670 @@
+{
+  "format": "herdr-t3/story-evidence",
+  "version": 1,
+  "adapter": "cpui",
+  "cpui_version": "0.0.0",
+  "story": "surface.checkpoints",
+  "level": "surface",
+  "case": "unsupported",
+  "theme": "dark",
+  "viewport": {
+    "width": 1440.0,
+    "height": 900.0,
+    "scale": 2.0
+  },
+  "git_sha": "1dca803c",
+  "inject_fault": null,
+  "verdict": "PASS",
+  "expect": {
+    "text": [
+      {
+        "want": "not supported by this plugin version (create)",
+        "ok": true
+      },
+      {
+        "want": "not supported by this plugin version (save)",
+        "ok": true
+      }
+    ],
+    "text_ok": true,
+    "absent_text": [
+      {
+        "want": "Checking plugin capabilities",
+        "ok": true
+      },
+      {
+        "want": "No checkpoints recorded",
+        "ok": true
+      }
+    ],
+    "absent_text_ok": true
+  },
+  "actions": [],
+  "observed": {
+    "text": "Worktree checkpoints from the rebuildup.checkpoints plugin — synthetic commits under hidden git refs. Capture never touches your index or staging area; restore previews changes first and always keeps a pre-restore checkpoint.\nNew checkpoint\nNew checkpoint\nTarget\nFocused pane (pane-1)\npane\ncaptures the work tree of the pane's repo\nLabel (optional)\ne.g. before refactor\nRecord as auto checkpoint false\nRecord as auto — marks the entry kind:\"auto\" for agent-detected work-unit boundaries. It only labels this capture; the plugin's agent-status hook captures work-units automatically regardless.\nCapture checkpoint\nCapture checkpoint\nnot supported by this plugin version (create)\nNew checkpointTargetFocused pane (pane-1)captures the work tree of the pane's repoLabel (optional)Record as auto — marks the entry kind:\"auto\" for agent-detected work-unit boundaries. It only labels this capture; the plugin's agent-status hook captures work-units automatically regardless.Capture checkpointnot supported by this plugin version (create)\nSave group\nSave group\nRepo set\nAll session repos (live discovery)\ndiscover\ncaptures every repo resolved from live pane cwds; non-repo cwds are reported as skipped\nLabel (optional — applied to every captured entry)\ne.g. release prep\nSave group\nSave group\nnot supported by this plugin version (save)\nSave groupRepo setAll session repos (live discovery)captures every repo resolved from live pane cwds; non-repo cwds are reported as skippedLabel (optional — applied to every captured entry)Save groupnot supported by this plugin version (save)\nCheckpoints\nCheckpoints\nRefresh checkpoints\nFilter checkpoints by repo path\nFilter checkpoints by group id\n100\n100\nCheckpoints100\nCheckpoint\nCheckpoint\nSelect a checkpoint to inspect it\nCheckpointSelect a checkpoint to inspect it\nDiff\nDiff\nA\nHEAD\nHEAD\n→\nB\nHEAD\nHEAD\nCompare\nCompare\npick two different sides\nDiffAHEAD→BHEADComparepick two different sides",
+    "text_chars": 1939,
+    "node_count": 58,
+    "nodes": [
+      {
+        "role": "label",
+        "label": "Worktree checkpoints from the rebuildup.checkpoints plugin — synthetic commits under hidden git refs. Capture never touches your index or staging area; restore previews changes first and always keeps a pre-restore checkpoint.",
+        "bounds": {
+          "x": 48.0,
+          "y": 48.0,
+          "w": 1344.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "New checkpoint",
+        "bounds": {
+          "x": 48.0,
+          "y": 88.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "New checkpoint",
+        "bounds": {
+          "x": 48.0,
+          "y": 88.0,
+          "w": 87.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Target",
+        "bounds": {
+          "x": 48.0,
+          "y": 120.0,
+          "w": 328.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Focused pane (pane-1)",
+        "bounds": {
+          "x": 57.0,
+          "y": 145.0,
+          "w": 122.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "pane",
+        "bounds": {
+          "x": 48.0,
+          "y": 140.0,
+          "w": 328.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "captures the work tree of the pane's repo",
+        "bounds": {
+          "x": 384.0,
+          "y": 150.0,
+          "w": 235.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Label (optional)",
+        "bounds": {
+          "x": 48.0,
+          "y": 174.0,
+          "w": 664.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "e.g. before refactor",
+        "bounds": {
+          "x": 48.0,
+          "y": 194.0,
+          "w": 664.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "switch",
+        "label": "Record as auto checkpoint",
+        "bounds": {
+          "x": 48.0,
+          "y": 236.0,
+          "w": 28.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Record as auto — marks the entry kind:\"auto\" for agent-detected work-unit boundaries. It only labels this capture; the plugin's agent-status hook captures work-units automatically regardless.",
+        "bounds": {
+          "x": 84.0,
+          "y": 228.0,
+          "w": 628.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Capture checkpoint",
+        "bounds": {
+          "x": 56.0,
+          "y": 272.0,
+          "w": 114.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Capture checkpoint",
+        "bounds": {
+          "x": 48.0,
+          "y": 268.0,
+          "w": 130.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not supported by this plugin version (create)",
+        "bounds": {
+          "x": 186.0,
+          "y": 272.0,
+          "w": 234.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "New checkpointTargetFocused pane (pane-1)captures the work tree of the pane's repoLabel (optional)Record as auto — marks the entry kind:\"auto\" for agent-detected work-unit boundaries. It only labels this capture; the plugin's agent-status hook captures work-units automatically regardless.Capture checkpointnot supported by this plugin version (create)",
+        "bounds": {
+          "x": 48.0,
+          "y": 292.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Save group",
+        "bounds": {
+          "x": 48.0,
+          "y": 329.0,
+          "w": 61.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Save group",
+        "bounds": {
+          "x": 48.0,
+          "y": 329.0,
+          "w": 61.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Repo set",
+        "bounds": {
+          "x": 48.0,
+          "y": 361.0,
+          "w": 328.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "All session repos (live discovery)",
+        "bounds": {
+          "x": 57.0,
+          "y": 386.0,
+          "w": 172.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "discover",
+        "bounds": {
+          "x": 48.0,
+          "y": 381.0,
+          "w": 328.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "captures every repo resolved from live pane cwds; non-repo cwds are reported as skipped",
+        "bounds": {
+          "x": 384.0,
+          "y": 375.0,
+          "w": 328.0,
+          "h": 32.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Label (optional — applied to every captured entry)",
+        "bounds": {
+          "x": 48.0,
+          "y": 415.0,
+          "w": 664.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "e.g. release prep",
+        "bounds": {
+          "x": 48.0,
+          "y": 435.0,
+          "w": 664.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Save group",
+        "bounds": {
+          "x": 56.0,
+          "y": 473.0,
+          "w": 65.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Save group",
+        "bounds": {
+          "x": 48.0,
+          "y": 469.0,
+          "w": 81.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "not supported by this plugin version (save)",
+        "bounds": {
+          "x": 137.0,
+          "y": 473.0,
+          "w": 225.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Save groupRepo setAll session repos (live discovery)captures every repo resolved from live pane cwds; non-repo cwds are reported as skippedLabel (optional — applied to every captured entry)Save groupnot supported by this plugin version (save)",
+        "bounds": {
+          "x": 48.0,
+          "y": 493.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Checkpoints",
+        "bounds": {
+          "x": 48.0,
+          "y": 530.0,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Checkpoints",
+        "bounds": {
+          "x": 48.0,
+          "y": 530.0,
+          "w": 68.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Refresh checkpoints",
+        "bounds": {
+          "x": 688.0,
+          "y": 526.0,
+          "w": 24.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Filter checkpoints by repo path",
+        "bounds": {
+          "x": 48.0,
+          "y": 562.0,
+          "w": 664.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "Filter checkpoints by group id",
+        "bounds": {
+          "x": 48.0,
+          "y": 596.0,
+          "w": 144.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "100",
+        "bounds": {
+          "x": 209.0,
+          "y": 601.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "100",
+        "bounds": {
+          "x": 200.0,
+          "y": 596.0,
+          "w": 96.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "Checkpoints100",
+        "bounds": {
+          "x": 48.0,
+          "y": 622.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Checkpoint",
+        "bounds": {
+          "x": 728.0,
+          "y": 88.0,
+          "w": 62.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Checkpoint",
+        "bounds": {
+          "x": 728.0,
+          "y": 88.0,
+          "w": 62.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Select a checkpoint to inspect it",
+        "bounds": {
+          "x": 954.0,
+          "y": 136.0,
+          "w": 212.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "CheckpointSelect a checkpoint to inspect it",
+        "bounds": {
+          "x": 728.0,
+          "y": 172.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Diff",
+        "bounds": {
+          "x": 728.0,
+          "y": 209.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "heading",
+        "label": "Diff",
+        "bounds": {
+          "x": 728.0,
+          "y": 209.0,
+          "w": 20.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "A",
+        "bounds": {
+          "x": 728.0,
+          "y": 241.0,
+          "w": 280.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "HEAD",
+        "bounds": {
+          "x": 737.0,
+          "y": 266.0,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "HEAD",
+        "bounds": {
+          "x": 728.0,
+          "y": 261.0,
+          "w": 280.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "→",
+        "bounds": {
+          "x": 1016.0,
+          "y": 271.0,
+          "w": 11.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "B",
+        "bounds": {
+          "x": 1035.0,
+          "y": 241.0,
+          "w": 280.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "textbox",
+        "label": "",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "HEAD",
+        "bounds": {
+          "x": 1044.0,
+          "y": 266.0,
+          "w": 31.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "combobox",
+        "label": "HEAD",
+        "bounds": {
+          "x": 1035.0,
+          "y": 261.0,
+          "w": 280.0,
+          "h": 26.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Compare",
+        "bounds": {
+          "x": 1331.0,
+          "y": 267.0,
+          "w": 53.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "button",
+        "label": "Compare",
+        "bounds": {
+          "x": 1323.0,
+          "y": 263.0,
+          "w": 69.0,
+          "h": 24.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "pick two different sides",
+        "bounds": {
+          "x": 728.0,
+          "y": 295.0,
+          "w": 664.0,
+          "h": 16.0
+        }
+      },
+      {
+        "role": "section",
+        "label": "DiffAHEAD→BHEADComparepick two different sides",
+        "bounds": {
+          "x": 728.0,
+          "y": 311.0,
+          "w": 664.0,
+          "h": 0.0
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "background": "#000000",
+    "foreground": "#f5f5f5",
+    "card": "#111111",
+    "popover": "#111111",
+    "primary": "#346bf1",
+    "primary_foreground": "#ffffff",
+    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary_foreground": "#f5f5f5",
+    "muted": "rgba(255, 255, 255, 0.03)",
+    "muted_foreground": "#a1a1a1",
+    "accent": "rgba(255, 255, 255, 0.04)",
+    "accent_foreground": "#f5f5f5",
+    "destructive": "#fb414a",
+    "destructive_foreground": "#ff6467",
+    "destructive_surface": "rgba(251, 65, 74, 0.160)",
+    "info": "#2b7fff",
+    "info_foreground": "#51a2ff",
+    "success": "#00bc7d",
+    "success_foreground": "#00d492",
+    "warning": "#fe9a00",
+    "warning_foreground": "#ffb900",
+    "warning_surface": "rgba(254, 154, 0, 0.160)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "input": "rgba(255, 255, 255, 0.11)",
+    "skeleton": "rgba(161, 161, 161, 0.150)",
+    "radius": "8px"
+  },
+  "assets": {
+    "icon": 6,
+    "svg": 0,
+    "img": 0
+  },
+  "perf": {
+    "frame_ms": 0.053958,
+    "method": "ctx.frame-median-of-7"
+  },
+  "captures": {
+    "initial": "surface.checkpoints__unsupported__dark.png"
+  }
+}

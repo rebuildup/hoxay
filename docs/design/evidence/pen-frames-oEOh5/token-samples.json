@@ -1,0 +1,137 @@
+{
+ "sidebar-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   3,
+   3,
+   3
+  ],
+  "maxChannelDelta": 3,
+  "probes": "(30,150)(200,500)(250,600) cap 1-4 vs pen 0"
+ },
+ "canvas-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0,
+  "probes": "(700,200)(700,500)(500,500)(300,800)(1000,700)"
+ },
+ "header-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0,
+  "probes": "(300,5)(500,55)(700,58)(850,3) mode-5px both"
+ },
+ "panel-gutter-bg": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0,
+  "probes": "x892-899 y450"
+ },
+ "panel-tabbar-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0,
+  "probes": "x950/1100/1300/1420 y46-57"
+ },
+ "surface-host-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0,
+  "probes": "(1200,500)(1000,700)"
+ },
+ "footer-bg": {
+  "pen": [
+   24,
+   24,
+   26
+  ],
+  "cap": [
+   24,
+   24,
+   26
+  ],
+  "maxChannelDelta": 1,
+  "probes": "(30,880)(60,885)"
+ },
+ "pill-fill": {
+  "pen": [
+   19,
+   19,
+   19
+  ],
+  "cap": [
+   19,
+   19,
+   19
+  ],
+  "maxChannelDelta": 0,
+  "probes": "(420,25) workspace tab pill"
+ },
+ "panel-border-shade": {
+  "pen": [
+   83,
+   83,
+   83
+  ],
+  "cap": [
+   47,
+   47,
+   47
+  ],
+  "maxChannelDelta": 36,
+  "note": "1px-pos match x891; shade delta recorded not gated (no token axis on right-panel)"
+ },
+ "traffic-light-glyph": {
+  "pen": "n/a (Caption Buttons component)",
+  "cap": [
+   141,
+   142,
+   144
+  ],
+  "note": "OS-owned hue per #1494; standard-control webp re-measure ~(142-143); osOwnedHueMatch deferred pending fresh active-state standard capture"
+ }
+}
