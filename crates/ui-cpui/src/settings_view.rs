@@ -1544,15 +1544,11 @@ fn diagnostics_section(
         .and_then(|m| m.status.clone());
     let herdr_reachable = local_status.as_deref() == Some("online") || bridge.bridge_ready();
     let identity = crate::identity::current();
-    let version = identity
-        .get("version")
+    let display = identity
+        .get("display")
         .and_then(Value::as_str)
-        .unwrap_or("unknown");
-    let commit = identity
-        .get("commit")
-        .and_then(Value::as_str)
-        .unwrap_or("unknown");
-    let commit_short: String = commit.chars().take(8).collect();
+        .map(str::to_string)
+        .unwrap_or_else(crate::identity::display_version);
 
     section_heading(ui, t, "Diagnostics", |_| {});
     section_card(ui, t, |ui, first| {
@@ -1586,7 +1582,6 @@ fn diagnostics_section(
                 status_badge(ui, t, "ok", "Ready");
             },
         );
-        let version_text = format!("{version} ({commit_short})");
         srow(
             ui,
             t,
@@ -1594,7 +1589,7 @@ fn diagnostics_section(
             "App version",
             Some("Build identity for support."),
             |ui| {
-                ui.text(version_text)
+                ui.text(display)
                     .text_size(12.0)
                     .text_color(t.muted_foreground);
             },
@@ -1902,15 +1897,11 @@ fn parse_integrations(result: &Option<Value>) -> Vec<IntegrationInfo> {
 
 fn about_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateStore) {
     let identity = crate::identity::current();
-    let version = identity
-        .get("version")
+    let display = identity
+        .get("display")
         .and_then(Value::as_str)
-        .unwrap_or("unknown");
-    let commit = identity
-        .get("commit")
-        .and_then(Value::as_str)
-        .unwrap_or("unknown");
-    let commit_short: String = commit.chars().take(8).collect();
+        .map(str::to_string)
+        .unwrap_or_else(crate::identity::display_version);
     section_heading(ui, t, "About", |_| {});
     section_card(ui, t, |ui, first| {
         srow(
@@ -1920,7 +1911,7 @@ fn about_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateStor
             "hoxay",
             Some("A personal GUI client for herdr."),
             |ui| {
-                ui.text(format!("{version} ({commit_short})"))
+                ui.text(display)
                     .text_size(12.0)
                     .text_color(t.muted_foreground);
             },

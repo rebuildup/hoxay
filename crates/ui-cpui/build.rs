@@ -9,6 +9,11 @@
 //! - version: `HOXAY_VERSION` env wins, else the workspace
 //!   `package.json` `version` field (same source the Electron plist and
 //!   bundle report), else the crate version.
+//! - tag: `HOXAY_BUILD_TAG`/`HERDR_T3_BUILD_TAG` env wins (packagers can
+//!   stamp the release tag explicitly), else `git describe --tags
+//!   --exact-match HEAD` — the tag only when HEAD *is* a tag commit —
+//!   else `""`. A non-tag build carries no tag so the display falls
+//!   back to `version (short-commit)` (issue #1614).
 //!
 //! Read-only metadata only — no secrets, no paths beyond the manifest
 //! dir, and a missing git checkout degrades to `"unknown"`, never a
@@ -35,6 +40,22 @@ fn git_head(manifest_dir: &Path) -> String {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "unknown".to_string())
+}
+
+/// `git describe --tags --exact-match HEAD` — the tag name only when
+/// HEAD is exactly a tag commit, else `""`. `--tags` includes
+/// lightweight tags; annotated tags resolve to their tag name.
+fn git_exact_tag(manifest_dir: &Path) -> String {
+    Command::new("git")
+        .args(["describe", "--tags", "--exact-match", "HEAD"])
+        .current_dir(manifest_dir)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_default()
 }
 
 /// First `"version": "x.y.z"` pair in package.json text — the
@@ -69,9 +90,16 @@ fn main() {
         .unwrap_or_else(|| env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "unknown".into()));
     println!("cargo:rustc-env=HOXAY_VERSION={version}");
 
+    let tag = non_empty("HOXAY_BUILD_TAG")
+        .or_else(|| non_empty("HERDR_T3_BUILD_TAG"))
+        .unwrap_or_else(|| git_exact_tag(&manifest_dir));
+    println!("cargo:rustc-env=HOXAY_BUILD_TAG={tag}");
+
     println!("cargo:rerun-if-env-changed=HOXAY_COMMIT");
     println!("cargo:rerun-if-env-changed=HERDR_T3_COMMIT");
     println!("cargo:rerun-if-env-changed=HOXAY_VERSION");
+    println!("cargo:rerun-if-env-changed=HOXAY_BUILD_TAG");
+    println!("cargo:rerun-if-env-changed=HERDR_T3_BUILD_TAG");
     println!("cargo:rerun-if-changed=../../package.json");
     // HEAD moves must re-stamp the commit or `--version` reports whatever
     // HEAD was at the last compile (issue #1526).
