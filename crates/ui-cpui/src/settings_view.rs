@@ -1068,7 +1068,6 @@ fn section_card(
         .rounded(12.0)
         .border(1.0, t.border)
         .bg(t.card)
-        .overflow_hidden()
         .children(|ui| {
             let mut first = true;
             rows(ui, &mut first);
