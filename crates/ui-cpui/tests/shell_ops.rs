@@ -519,6 +519,34 @@ fn short_add_surface_menu_reveals_keyboard_selection() {
     assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { section: None }));
 }
 
+/// #1620 — inside `dialog_content` floats, `w_fill`/`h_fill` never see
+/// the modal's definite box, so the settings body collapsed to the nav
+/// rail's natural height and the section scroll painted nothing. The
+/// body is now wrapped in the modal's exact size; this asserts the
+/// section page actually paints below its header.
+#[test]
+fn settings_modal_section_content_fills_the_dialog() {
+    let mut rig = ShellRig::with_fonts(SCALE, ui_cpui::tokens::product_fonts());
+    rig.pump(8);
+    rig.app.router.navigate("#/settings");
+    rig.pump(30);
+    assert!(matches!(rig.app.router.route(), ui_cpui::router::ShellRoute::Settings { .. }));
+    // Modal: w=min(1152, WIN_W-8)=1152 → x 24..1176; nav rail 240 +
+    // 1px rule → section page x ~265..1175, header 48px. The General
+    // section's controls/labels must paint through the scroll region
+    // well below the header.
+    let mut lit = 0usize;
+    for y in (140..760).step_by(4) {
+        for x in (300..1150).step_by(4) {
+            let (r, g, b) = rig.rgb(x, y);
+            if r.max(g).max(b) > 100 {
+                lit += 1;
+            }
+        }
+    }
+    assert!(lit > 200, "settings section content did not paint (lit {lit})");
+}
+
 #[test]
 fn closing_panel_removes_its_add_surface_menu() {
     let mut rig = ShellRig::new();
@@ -924,7 +952,7 @@ fn window_resize_narrow_sheet_transition() {
     // Shrink below 980 → narrow sheet.
     rig.off = Offscreen::with_fonts(900.0, WIN_H, SCALE, &cpui::FontSet::default())
         .expect("offscreen resize");
-    rig.pump(6);
+    rig.pump(30);
     // Header relayouts at 900px so the brightest pixel moves — the
     // scrim contract is that the brightest lit pixel dims overall.
     let (_pos2, _rgb2, sum2) = brightest(&rig);
@@ -947,7 +975,7 @@ fn window_resize_narrow_sheet_transition() {
     // restores the stored width per `clampedWidth` parity).
     rig.off = Offscreen::with_fonts(WIN_W, WIN_H, SCALE, &cpui::FontSet::default())
         .expect("offscreen regrow");
-    rig.pump(6);
+    rig.pump(30);
     let edge1 = rig
         .panel_splitter_x()
         .expect("docked border after regrow");
@@ -1145,7 +1173,7 @@ fn searching_hides_agents_dock_and_restores_it_on_clear() {
             tab_id: Some("t1".into()), agent_status: Some("blocked".into()),
             ..Default::default()
         }]);
-        rig.pump(6);
+        rig.pump(30);
         let shelf = |rig: &ShellRig| rig.ctx.accessibility().nodes.iter()
             .any(|(_, node)| node.label() == Some("Attention, 1"));
         assert!(shelf(&rig), "the fixture starts with a visible agent shelf");
