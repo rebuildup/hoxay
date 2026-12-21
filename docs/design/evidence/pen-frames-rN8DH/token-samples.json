@@ -1,0 +1,57 @@
+{
+ "sidebar": {
+  "bg-edge": {
+   "pen": "(13,13,13) canvas-side / (0,0,0) pen sidebar surface",
+   "cap": "(13,13,13) both sides at divider",
+   "match": true,
+   "note": "pen sidebar surface renders pure black in export (likely transparent flatten); product sidebar bg ~ (13,13,13)/(4,4,4) dark \u2014 surface token comparison deferred to review"
+  },
+  "divider": {
+   "pen": "x303-305 gray edge",
+   "cap": "x303-305 gray edge",
+   "match": true
+  }
+ },
+ "sidebar-header": {
+  "header-bg": {
+   "pen": "(19,19,19) band",
+   "cap": "(19,19,19) band",
+   "match": true
+  },
+  "traffic-light-hue": {
+   "pen": "saturated glyph fills",
+   "cap": "OS gray (140,141,143)-class",
+   "match": false,
+   "note": "#1494 osOwnedHue; osControl proof unavailable (active:false)"
+  }
+ },
+ "search-row": {
+  "field-bg": {
+   "pen": "(25,25,27)",
+   "cap": "(3,3,3)-(4,4,4)",
+   "match": false,
+   "note": "field surface shade diverges ~20/255 \u2014 pending review whether pen export flatten artifact"
+  }
+ },
+ "sidebar-footer": {
+  "footer-bg": {
+   "pen": "(24,24,26)",
+   "cap": "(24,24,26)",
+   "match": true
+  }
+ },
+ "workspace-header": {
+  "header-bg": {
+   "pen": "(19,19,19)",
+   "cap": "(19,19,19)",
+   "match": true
+  }
+ },
+ "canvas": {
+  "canvas-bg": {
+   "pen": "(13,13,13)",
+   "cap": "(13,13,13)",
+   "match": true
+  }
+ }
+}
