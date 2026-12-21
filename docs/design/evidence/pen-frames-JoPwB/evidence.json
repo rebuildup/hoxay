@@ -1,0 +1,64 @@
+{
+  "binding": {
+    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "frame": {
+      "nodeId": "JoPwB",
+      "exportSha256": "9278fb74c36327efa4f498c08fe9f054d5bdef2e8116fc7f768b90382bebcc2e",
+      "width": 540,
+      "height": 900
+    }
+  },
+  "candidate": {
+    "sha": "ab4eb1d92e48c883847bf2f47e5a748f3717682c",
+    "tool": "scripts/capture22/cpui.sh",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "theme": "dark",
+    "fixture": "ht3pen",
+    "state": "source-control-clean",
+    "present": true,
+    "captureSha256": "29d72f9be8b060f1d9179569d05c623e19d051242a9df8ac8a9724fd270caa1a"
+  },
+  "evidence": [
+    {
+      "region": "panel-tab-bar",
+      "axis": "geometry",
+      "method": "edge-measure: Pen l4ophd 540x52 at crop origin; product tab bar x1800-2880px = 900-1440pt, bottom hairline divider at y104-105px = 52-52.5pt, panel left edge x1800px = 900pt, width 540pt = PANEL_DEFAULT_WIDTH; bounds equal within 1px",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "panel-tab-bar",
+      "axis": "token",
+      "method": "pixel-sample: bar bg pen $control-bg #131313 (19,19,19) across pill region vs product flat $scm-bg (13,13,13) at (270,10)(270,20)(270,30)(270,40) crop coords — Pen pill/raised-tab gradient has no product counterpart (product chips on flat bar); bar-edge bg (10,10)(100,45) both (13,13,13) match",
+      "basis": "pen",
+      "result": "mismatch"
+    },
+    {
+      "region": "panel-tab-bar",
+      "axis": "structure",
+      "method": "independent vision review (agy Gemini, cap4 crops vs JoPwB.png): product = flat strip + bottom hairline + clipped rounded-rect pane-scoped tab + chevron/+cluster; Pen = rounded pill Tab Switch container with full-pill Source Control chip + Agent details + Worktrees tabs + add button, no hairline. Container/chip/hairline diffs pending #1537 adjudication; #1511 elements adjudicated via acceptedDivergence",
+      "basis": "pen",
+      "result": "mismatch",
+      "independentReview": true
+    },
+    {
+      "region": "surface-host",
+      "axis": "geometry",
+      "method": "edge-measure: Pen dCxRX fill_container below l4ophd = {0,52,540,848} crop-space; product host x900-1440pt y52-900pt = {900,52,540,848} full-window; equal under crop mapping cap_x=900+pen_x",
+      "basis": "pen",
+      "result": "match"
+    },
+    {
+      "region": "surface-host",
+      "axis": "token",
+      "method": "pixel-sample: host bg pen $scm-bg #0D0D0D = (13,13,13) vs product (13,13,13) at (270,300)(100,600)(500,300)(270,800) crop coords — exact match; SCM content rows frozen per #1315/C3 exempt (not declared); product renders #1006 placeholder surface",
+      "basis": "pen",
+      "result": "match"
+    }
+  ]
+}

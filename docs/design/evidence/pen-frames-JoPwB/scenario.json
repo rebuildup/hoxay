@@ -1,0 +1,69 @@
+{
+  "expected": {
+    "theme": "dark",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "fixture": "ht3pen",
+    "fixtureSha256": "b11ee799a116cacfb67d2ce4fa6ba11caa0a7a94236c41c0e42221cab08f3ff2",
+    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "state": "source-control-clean",
+    "shell": {
+      "machine": "local",
+      "canvas": "live",
+      "workspaceId": "w2X",
+      "tabId": "w2X:t1",
+      "focusedPaneId": "w2X:p1",
+      "visiblePaneIds": [
+        "w2X:p1",
+        "w2X:p5",
+        "w2X:p2",
+        "w2X:p6",
+        "w2X:p3",
+        "w2X:p7",
+        "w2X:p4"
+      ],
+      "zoomed": false,
+      "sidebarOpen": true,
+      "rightPanel": "docked",
+      "overlays": []
+    },
+    "frameNodeId": "JoPwB"
+  },
+  "regions": [
+    {
+      "name": "panel-tab-bar",
+      "basis": "pen-node",
+      "penNode": "l4ophd",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ],
+      "acceptedDivergence": {
+        "issue": "#1511",
+        "elements": [
+          "tab-bar add-surface button",
+          "tab-bar Hide panel button",
+          "chip close slot",
+          "overflow chevrons"
+        ],
+        "axes": [
+          "structure"
+        ]
+      }
+    },
+    {
+      "name": "surface-host",
+      "basis": "pen-node",
+      "penNode": "dCxRX",
+      "axes": [
+        "geometry",
+        "token"
+      ]
+    }
+  ]
+}

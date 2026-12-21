@@ -1,0 +1,7 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "panel-tab-bar/token: pixel-sample: bar bg pen $control-bg #131313 (19,19,19) across pill region vs product flat $scm-bg (13,13,13) at (270,10)(270,20)(270,30)(270,40) crop coords — Pen pill/raised-tab gradient has no product counterpart (product chips on flat bar); bar-edge bg (10,10)(100,45) both (13,13,13) match mismatch",
+    "panel-tab-bar/structure: independent vision review (agy Gemini, cap4 crops vs JoPwB.png): product = flat strip + bottom hairline + clipped rounded-rect pane-scoped tab + chevron/+cluster; Pen = rounded pill Tab Switch container with full-pill Source Control chip + Agent details + Worktrees tabs + add button, no hairline. Container/chip/hairline diffs pending #1537 adjudication; #1511 elements adjudicated via acceptedDivergence mismatch"
+  ]
+}

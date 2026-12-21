@@ -1,0 +1,44 @@
+{
+  "panel-tab-bar": {
+    "pen": {
+      "x": 0,
+      "y": 0,
+      "w": 540,
+      "h": 52
+    },
+    "cap": {
+      "x": 900,
+      "y": 0,
+      "w": 540,
+      "h": 52
+    }
+  },
+  "surface-host": {
+    "pen": {
+      "x": 0,
+      "y": 52,
+      "w": 540,
+      "h": 848
+    },
+    "cap": {
+      "x": 900,
+      "y": 52,
+      "w": 540,
+      "h": 848
+    }
+  },
+  "_": {
+    "pen": {
+      "panelLeft_x": 0,
+      "tabBarBottom_y": 52,
+      "panelRight_x": 540
+    },
+    "cap": {
+      "panelLeft_x": 900,
+      "panelLeftEdge_px": 1800,
+      "tabBarBottom_y": 52,
+      "panelRight_x": 1440
+    },
+    "note": "Pen export is a 540x900 crop of the docked panel only; cap coords are full-window pt. Mapping: cap_x = 900 + pen_x, cap_y = pen_y."
+  }
+}
