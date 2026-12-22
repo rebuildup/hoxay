@@ -1,0 +1,62 @@
+{
+  "tool": "scripts/capture22/cpui.sh",
+  "sha": "0e029c347f69d3d7ccc8453b4cda02c274c5cd76",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "present": true,
+  "captureSha256": "2e57fab900522b630ccb50defa6949ddd897ae0c7c5735cb7bdd9eee5f191672",
+  "fixture": {
+    "session": "ht3pen",
+    "sha256": "238d7ef898d9f01283965102fd04ccc7aadca6dbe701817e2eb9913042821e40"
+  },
+  "theme": "dark",
+  "shell": {
+    "machine": "local",
+    "canvas": "live",
+    "workspaceId": "w2Z",
+    "tabId": "w2Z:t1",
+    "focusedPaneId": "w2Z:p1",
+    "visiblePaneIds": [
+      "w2Z:p1",
+      "w2Z:p2",
+      "w2Z:p3"
+    ],
+    "zoomed": false,
+    "sidebarOpen": true,
+    "rightPanel": "closed",
+    "overlays": [
+      {
+        "kind": "workspace-menu",
+        "machineId": "local",
+        "targetId": "w20",
+        "workspaceItems": [
+          {
+            "action": "focus",
+            "highlighted": false
+          },
+          {
+            "action": "rename",
+            "highlighted": false
+          },
+          {
+            "action": "new-workspace",
+            "highlighted": false
+          },
+          {
+            "action": "copy-id",
+            "highlighted": false
+          },
+          {
+            "action": "close",
+            "highlighted": false
+          }
+        ]
+      }
+    ]
+  },
+  "osBuild": "26B131",
+  "active": true
+}

@@ -1,0 +1,219 @@
+{
+ "expected": {
+  "theme": "dark",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 1,
+  "fixture": "ht3pen",
+  "fixtureSha256": "238d7ef898d9f01283965102fd04ccc7aadca6dbe701817e2eb9913042821e40",
+  "state": "workspace-context-menu",
+  "shell": {
+   "machine": "local",
+   "canvas": "live",
+   "workspaceId": "w2Z",
+   "tabId": "w2Z:t1",
+   "focusedPaneId": "w2Z:p1",
+   "visiblePaneIds": [
+    "w2Z:p1",
+    "w2Z:p2",
+    "w2Z:p3"
+   ],
+   "zoomed": false,
+   "sidebarOpen": true,
+   "rightPanel": "closed",
+   "overlays": [
+    {
+     "kind": "workspace-menu",
+     "machineId": "local",
+     "targetId": "w20",
+     "workspaceItems": [
+      {
+       "action": "focus",
+       "highlighted": false
+      },
+      {
+       "action": "rename",
+       "highlighted": false
+      },
+      {
+       "action": "new-workspace",
+       "highlighted": false
+      },
+      {
+       "action": "copy-id",
+       "highlighted": false
+      },
+      {
+       "action": "close",
+       "highlighted": false
+      }
+     ]
+    }
+   ]
+  },
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frameNodeId": "nhwoS"
+ },
+ "regions": [
+  {
+   "name": "sidebar",
+   "basis": "pen-node",
+   "penNode": "rbfDJ",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "sidebar-header",
+   "basis": "pen-node",
+   "penNode": "kid2G",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "workspace-list",
+   "basis": "pen-node",
+   "penNode": "s8B29R",
+   "axes": [
+    "geometry",
+    "structure"
+   ]
+  },
+  {
+   "name": "agents-dock",
+   "basis": "pen-node",
+   "penNode": "ZbYJS",
+   "axes": [
+    "material",
+    "structure"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-attention",
+   "basis": "pen-node",
+   "penNode": "WBFFh",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-done",
+   "basis": "pen-node",
+   "penNode": "n1Q3Sq",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-working",
+   "basis": "pen-node",
+   "penNode": "Z5bWCc",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-idle",
+   "basis": "pen-node",
+   "penNode": "s6LXYW",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "shelf-settled",
+   "basis": "pen-node",
+   "penNode": "n5elvD",
+   "axes": [
+    "component-state"
+   ],
+   "requiresReview": true
+  },
+  {
+   "name": "sidebar-footer",
+   "basis": "pen-node",
+   "penNode": "x1VmV",
+   "axes": [
+    "geometry",
+    "token"
+   ]
+  },
+  {
+   "name": "header-capsule",
+   "basis": "pen-node",
+   "penNode": "O5yrr",
+   "axes": [
+    "material"
+   ],
+   "requiresReview": true,
+   "osOwnedHue": {
+    "control": "traffic-lights",
+    "platform": "macos",
+    "axes": [
+     "material"
+    ]
+   }
+  },
+  {
+   "name": "workspace-header",
+   "basis": "pen-node",
+   "penNode": "SuCjt",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "tab-strip",
+   "basis": "pen-node",
+   "penNode": "oYxBP",
+   "axes": [
+    "geometry",
+    "token",
+    "structure"
+   ]
+  },
+  {
+   "name": "canvas",
+   "basis": "pen-node",
+   "penNode": "Ab67V",
+   "axes": [
+    "geometry",
+    "image"
+   ]
+  },
+  {
+   "name": "pane-grid",
+   "basis": "pen-node",
+   "penNode": "tOt0Z",
+   "axes": [
+    "geometry",
+    "structure"
+   ]
+  },
+  {
+   "name": "workspace-menu",
+   "basis": "pen-node",
+   "penNode": "Sno6l",
+   "axes": [
+    "material",
+    "component-state"
+   ],
+   "requiresReview": true
+  }
+ ]
+}

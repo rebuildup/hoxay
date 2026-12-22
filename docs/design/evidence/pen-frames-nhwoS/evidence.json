@@ -1,0 +1,350 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "nhwoS",
+   "exportSha256": "82023591292ae037f28f3c367300675cea57d8a102c31ccfffa799cd63f661eb",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "0e029c347f69d3d7ccc8453b4cda02c274c5cd76",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 1,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "workspace-context-menu",
+  "present": true,
+  "captureSha256": "2e57fab900522b630ccb50defa6949ddd897ae0c7c5735cb7bdd9eee5f191672"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar content edge x=256 both, divider x264-265 both (pen/cap 83,83,83), header bottom y60-61 both, footer top pen851-852/cap850-851, content bottom y891-892 both; max deviation ~1px",
+   "basis": "pen",
+   "result": "match",
+   "detail": "max deviation 1px"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: bg probes (10,400)(150,400)(30,300)(150,500)(200,600) pen(0,0,0) vs cap(3-4,3-4,3-4) deltas <=5/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "edge-measure+OCR: 256px flat sidebar composition header/search/list/dock/footer verified; tesseract TSV confirms header title, search field, 4 workspace rows, agents dock shelves, footer controls in both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 both; capsule surface x8-131/132 y14-37 both; second control x~137-166 both; traffic-light cluster pen x16-67 colored / cap x16-76 gray-glyph within ~3px",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg exact 0 both; capsule surface probes (122,26)(125,30)(70,36)(30,36) deltas <=2; traffic-light hue OS-composited (cap renders gray unfocused-style glyphs, pen colored) - osOwnedHue allowance",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "OCR+pixel: capsule + 'hoxay' title + three window controls + sidebar-toggle button present both, positions within ~3px; control glyphs differ only by OS ownership/state",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure+OCR-tsv+text-band census: 4 workspace rows pen name-bands ~y120/162/207/253 vs cap ~y121/165/212/260 - drift grows +1/+3/+5/+7 downward (cap rows sit progressively lower, pitch ~44-48 vs pen ~44); list region bottom follows dock top pen y642 vs cap y675 (33px divergence, same root cause as shelf-settled)",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "row layout matches but cap row positions drift up to ~7px lower and region extent diverges with agents-dock top offset"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "OCR-tsv row census: ui-a 'Working' / ui-b 'Blocked' / hoxay-release 'release-0.9.0' / docs-site 'main v3' identical labels+statuses both; workspace context menu overlays rows identically (5 items both)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "edge-measure: dock card x8-248 both, fill ~(26-34) both; dock top pen y642-643 vs cap y675-676 (33px lower), dock bottom pen ~850 vs cap ~849; dock height pen ~208 vs cap ~174 (34px shorter = exactly one shelf row); card edges/radius/border match",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "dock shifted down 33px and shorter by ~34px = exactly one shelf row; consistent with missing Settled shelf"
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "text-band census: pen 6 bands (Attention hdr ~y657, expanded ui-b row ~y689, Done ~y722, Working ~y756, Idle ~y790, Settled ~y824); cap 5 bands (Attention ~y691, expanded ~y721, Done ~y753, Working ~y787, Idle ~y821) - Settled shelf absent, no scrollbar",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "Pen canonical shows 5 shelves + expanded Attention row; capture shows 4 shelves + expanded row"
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "OCR+pixel: Attention header + expanded 'ui-b Allow 3 edits?' prompt row present both (pen ~y648-712, cap ~y681-746); row content matches",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review confirms MATCH"
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "OCR+pixel: Done shelf header present both (pen ~y722, cap ~y753) with agent icon cluster",
+   "basis": "pen",
+   "result": "match",
+   "detail": "structural position matches; agent count differs (see independent review)"
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "OCR+pixel: Working shelf header present both (pen ~y756, cap ~y787)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review confirms MATCH"
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "OCR+pixel: Idle shelf header present both (pen ~y790, cap ~y821) with agent icons + count",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review confirms MATCH"
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "text-band census: Settled shelf row (pen ~y816-848, 6th dock band) has NO counterpart in capture - dock bottom-anchored at footer y849-850 truncates after Idle; no scrollbar, no 6th band",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "Pen canonical renders Settled shelf; capture does not show it (absent or clipped by shorter dock)"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top border pen y851-852 / cap y850-851; bottom = content edge y891-892 both; height ~40 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg probes (150,885)(200,895)(100,870)(220,892) deltas <=5/255; control surface (30,880) pen(25,25,27) vs cap(24,24,26) delta1",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "header-capsule",
+   "axis": "material",
+   "method": "pixel-sample: capsule surface pen(27,27,29) vs cap(27-28,27-28,29-30) delta<=2 at (122,26)(125,30)(70,36)(30,36); capsule bounds x8-131/132 y14-37 both; traffic-light positions within ~3px; traffic-light hue OS-owned (cap gray glyphs vs pen colored) per osOwnedHue allowance",
+   "basis": "pen",
+   "result": "match",
+   "detail": "osOwnedHue allowance confirmed by agy independent review (MATCH)"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 both; machine/workspace selector 'Local / ui-a' run x264-369 both; right control cluster container x1372-1431 y10-41 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg probes (1200,30)(1000,30)(270,30)(1300,45)(600,15) exact 0 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "OCR: 'Local / ui-a' selector + control cluster identical both (tesseract on header crops)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: strip track y10-42 h~32 both; chip surface run pen x383-455 / cap x385-457 (~2-3px, content-identical); content run pen ~x379-692 / cap ~x382-695",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: strip bg probes (420,15)(500,35)(600,15)(650,40)(480,40) exact 19,19,19 / chip surface (420,15) 33,33,35 both - delta 0",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "OCR: identical tab set 'dev > tests > git > shell' + add control both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas surface x265-1431 y61-891 both; borders x264/1431, bottom edge y891-892, right margin x1432-1439 black both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "superseded by independentReview item (agy vision review)",
+   "basis": "pen",
+   "result": "unmeasured",
+   "detail": "original unmeasured note retained; review item carries the verdict"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: vertical divider pen x959(75,75,75)+x960-967(0,0,0) vs cap x960(83,83,83)+x961-968(0,0,0) ~1px; horizontal divider y474-476 x970-1439 identical both; left column no horizontal divider; 2 columns x right-stacked",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "observation sidecar: visiblePaneIds [w2Z:p1,w2Z:p2,w2Z:p3], tabId w2Z:t1, focusedPaneId w2Z:p1, zoomed=false, rightPanel closed, overlays[0] workspace-menu targetId w20 items [focus,rename,new-workspace,copy-id,close] all highlighted:false - matches pen 3-pane depiction (left full-height + right column split horizontally at y~475)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-menu",
+   "axis": "material",
+   "method": "edge-measure+pixel-sample: menu rect pen x76-291 y146-303 (w216 h157) vs cap x140-355 y165-322 (w216 h157) - identical size, position offset (+64,+19) tracking anchor; surface pen(12-15)/cap(13-16) delta<=4; borders ~(31-35) all edges + separator pen y266-267 / cap y285; red Close glyphs both",
+   "basis": "pen",
+   "result": "match",
+   "detail": "position differs from pen anchor but size/surface/border tokens match; material confirmed by agy independent review (MATCH)"
+  },
+  {
+   "region": "workspace-menu",
+   "axis": "component-state",
+   "method": "row-bg profile: pen menu contains full-width emphasized row y178-205 bg(22,22,22) holding 'Rename...' item text (~y187-197); capture menu interior uniformly ~12-16 with NO emphasized row; observation records all 5 workspaceItems highlighted:false; 5 item labels identical both (Focus/Rename.../New workspace here/Copy workspace ID/Close)",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "Pen canonical shows one highlighted/emphasized menu item (Rename...); capture shows none - confirmed by agy independent review"
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): reviewer judges MISMATCH - card height shorter because Settled shelf missing; position/width/fill/border/radius otherwise match",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "independent review confirms dock material divergence (height) beyond row offset",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MISMATCH - pen 5 shelves + expanded Attention row (6 rows), cap 4 shelves + expanded row (5 rows), Settled absent",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "independent review confirms Settled shelf absent in capture",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-attention",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MATCH - Attention expanded with ui-b agent row in both; reviewer notes minor text-fade difference ('Allow 3 ed' faded in ref vs full 'Allow 3 edits?' in capture)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MISMATCH - Done count badge 3 (pen) vs 4 (cap); fixture agent census divergence, structure identical",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "count divergence is fixture content, not structure; recorded faithfully",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MATCH - Working shelf row, icon and count 1 identical",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MATCH - Idle shelf row, icon sequence and count 5 identical",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-dock vs rev-cap-dock): MISMATCH - pen has Settled shelf row (count 1), cap card ends after Idle",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "independent review confirms Settled shelf absent",
+   "independentReview": true
+  },
+  {
+   "region": "header-capsule",
+   "axis": "material",
+   "method": "agy independent vision review (rev-pen-capsule vs rev-cap-capsule): MATCH - same pill capsule + circular toggle, dark charcoal surface, hairline border, 'hoxay' title, matching glyphs; traffic-light dots differ only in OS-composited unfocused grey state",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review proves osOwnedHue allowance for traffic-light material",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-menu",
+   "axis": "material",
+   "method": "agy independent vision review (rev-pen-menu vs rev-cap-menu): MATCH - same near-black surface, border, shadow, rounded corners, divider above Close, matching dimensions",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-menu",
+   "axis": "component-state",
+   "method": "agy independent vision review (rev-pen-menu vs rev-cap-menu): MISMATCH - pen shows full-width highlight band behind 'Rename...'; cap all rows uniform, no highlighted row; item labels identical (Focus/Rename.../New workspace here/Copy workspace ID/Close)",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "independent review confirms emphasized Rename row absent in capture",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "agy independent vision review (rev-pen-canvas vs rev-cap-canvas): MATCH on structure - same 3-pane layout (left full-height ~60% + right column split horizontally ~50/50) with matching dividers and pane header bars; reviewer notes live test output vs mock output (expected fixture/runtime content) and minor clipped overlay at far-left edge",
+   "basis": "pen",
+   "result": "match",
+   "detail": "independent review match; pane-grid structure corroborated",
+   "independentReview": true
+  }
+ ]
+}

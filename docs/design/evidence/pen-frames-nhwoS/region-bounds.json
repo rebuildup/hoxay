@@ -1,0 +1,162 @@
+{
+ "sidebar": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 900
+  }
+ },
+ "sidebar-header": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 52
+  }
+ },
+ "header-capsule": {
+  "pen": {
+   "x": 8,
+   "y": 10,
+   "w": 123,
+   "h": 32
+  }
+ },
+ "workspace-list": {
+  "pen": {
+   "x": 0,
+   "y": 100,
+   "w": 256,
+   "h": 542
+  }
+ },
+ "agents-dock": {
+  "pen": {
+   "x": 8,
+   "y": 642,
+   "w": 240,
+   "h": 210
+  }
+ },
+ "shelf-attention": {
+  "pen": {
+   "x": 16,
+   "y": 646,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-done": {
+  "pen": {
+   "x": 16,
+   "y": 710,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-working": {
+  "pen": {
+   "x": 16,
+   "y": 744,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-idle": {
+  "pen": {
+   "x": 16,
+   "y": 778,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "shelf-settled": {
+  "pen": {
+   "x": 16,
+   "y": 812,
+   "w": 224,
+   "h": 32
+  }
+ },
+ "sidebar-footer": {
+  "pen": {
+   "x": 0,
+   "y": 860,
+   "w": 256,
+   "h": 40
+  }
+ },
+ "workspace-header": {
+  "pen": {
+   "x": 256,
+   "y": 0,
+   "w": 1184,
+   "h": 60
+  }
+ },
+ "tab-strip": {
+  "pen": {
+   "x": 379,
+   "y": 10,
+   "w": 316,
+   "h": 32
+  }
+ },
+ "canvas": {
+  "pen": {
+   "x": 264,
+   "y": 60,
+   "w": 1176,
+   "h": 831
+  }
+ },
+ "pane-grid": {
+  "pen": {
+   "x": 264,
+   "y": 60,
+   "w": 1176,
+   "h": 831
+  }
+ },
+ "workspace-menu": {
+  "pen": {
+   "x": 76,
+   "y": 146,
+   "w": 216,
+   "h": 157
+  }
+ },
+ "_m": {
+  "pen": {
+   "sidebarDivider_x264_265_y450": "264->83,83,83 / 265->13,13,13",
+   "headerBottom_x700": [60, 61],
+   "searchSep_y108_109": "frac .81/.81",
+   "menuTop_y146_147": "border (33,33,33) x76-291",
+   "menuSep_y266_267": "border (31,31,31) full width",
+   "menuBottom_y302_303": "border (31,31,31) / outside (0,0,0)",
+   "menuLeft_x76_right_x291": "border (32,32,32)",
+   "dockTop_x150": [642, 643],
+   "footerTop_x30": [851, 852],
+   "contentBottom_x700": [891, 892],
+   "wsRows_textBands": "ui-a~117 ui-b~162 hoxay~203 docs-site~252 (OCR tsv)",
+   "dockTextBands": "Attention~658 expanded~688 Done~718 Working~753 Idle~786 Settled~820",
+   "menuHighlightRow": "y178-205 bg(22,22,22) contains 'Rename' text ~y187-197"
+  },
+  "cap": {
+   "sidebarDivider_x264_265_y450": "264->83,83,83 / 265->13,13,13",
+   "headerBottom_x700": [60, 61],
+   "searchSep_y109_110": "frac .80/.81",
+   "menuTop_y180_181": "border (32,32,31) x128-343",
+   "menuSep_y300_301": "border (31,31,31) full width",
+   "menuBottom_y336_337": "border (31,31,31) / outside (1,1,2)",
+   "menuLeft_x128_right_x343": "border (31,31,31)/(34,34,34)",
+   "dockTop_x150": [675, 676],
+   "footerTop_x30": [850, 851],
+   "contentBottom_x700": [891, 892],
+   "wsRows_textBands": "ui-a~117 ui-b~165 hoxay~213 docs-site~260 (OCR tsv)",
+   "dockTextBands": "Attention~692 expanded~720 Done~751 Working~785 Idle~819 (no Settled band)",
+   "menuHighlightRow": "none - menu interior uniformly ~12-13"
+  }
+ }
+}
