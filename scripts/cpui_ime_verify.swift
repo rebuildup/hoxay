@@ -35,7 +35,7 @@ let session = args.count > 2 ? args[2] : "hoximeime"
 let paneId = args.count > 3 ? args[3] : "w1:p1"
 let evidenceDir = args.count > 4
     ? args[4]
-    : "/Users/rebui/work/hoxay/docs/design/evidence/938-ime"
+    : cwd + "/docs/design/evidence/938-ime"
 
 let profile = NSTemporaryDirectory() + "cpui_ime_verify-" + UUID().uuidString
 try? FileManager.default.createDirectory(
@@ -57,7 +57,6 @@ let wrapDir = appPath + "/Contents/MacOS"
 try? FileManager.default.createDirectory(atPath: wrapDir, withIntermediateDirectories: true)
 let plist = """
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>hoxay-cpui</string>
 <key>CFBundleIdentifier</key><string>dev.hoxay.cpui_ime_verify</string>
@@ -239,8 +238,8 @@ func savePNG(_ img: CGImage, _ path: String) {
 
 func paneRead() -> String {
     let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/Users/rebui/.local/bin/herdr")
-    p.arguments = ["--session", session, "pane", "read", paneId, "--lines", "15"]
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    p.arguments = ["herdr", "--session", session, "pane", "read", paneId, "--lines", "15"]
     let pipe = Pipe()
     p.standardOutput = pipe
     try? p.run()

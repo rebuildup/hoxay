@@ -31,7 +31,7 @@ try {
 
   $observed = New-CpuiIsolatedCaptureObservation $config $shot 42 '242'
   $digest = (Get-FileHash -LiteralPath $png -Algorithm SHA256).Hash.ToLowerInvariant()
-  if ($observed.tool -ne 'scripts/verify/cpui-isolated.ps1' -or $observed.sha -ne $sha -or
+  if ($observed.tool -ne 'scripts/verify/probes/cpui-isolated.ps1' -or $observed.sha -ne $sha -or
       $observed.viewport.width -ne 0.8 -or $observed.viewport.height -ne 0.8 -or
       $observed.dpr -ne 1.25 -or $observed.present -ne $false -or $observed.captureSha256 -ne $digest) {
     throw 'Observation did not bind the diagnostic to the correct build, pixels and DPI.'

@@ -33,7 +33,7 @@
         "ok": true
       },
       {
-        "want": "/Users/rebui/work/hoxay-939",
+        "want": "$HOME/work/hoxay-939",
         "ok": true
       },
       {
@@ -45,13 +45,13 @@
   },
   "actions": [],
   "observed": {
-    "text": "cargo test --workspace\nworking\nClaude\nhoxay · Editor · This Mac\n/Users/rebui/work/hoxay-939\nw1:p2",
+    "text": "cargo test --workspace\nworking\nClaude\nhoxay · Editor · This Mac\n$HOME/work/hoxay-939\nw1:p2",
     "text_chars": 97,
     "node_count": 36,
     "nodes": [
       {
         "role": "div",
-        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac/Users/rebui/work/hoxay-939w1:p2",
+        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac$HOME/work/hoxay-939w1:p2",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -61,7 +61,7 @@
       },
       {
         "role": "div",
-        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac/Users/rebui/work/hoxay-939w1:p2",
+        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac$HOME/work/hoxay-939w1:p2",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -71,7 +71,7 @@
       },
       {
         "role": "div",
-        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac/Users/rebui/work/hoxay-939w1:p2",
+        "label": "cargo test --workspaceworkingClaudehoxay · Editor · This Mac$HOME/work/hoxay-939w1:p2",
         "bounds": {
           "x": 24,
           "y": 24,
@@ -91,7 +91,7 @@
       },
       {
         "role": "div",
-        "label": "workingClaudehoxay · Editor · This Mac/Users/rebui/work/hoxay-939w1:p2",
+        "label": "workingClaudehoxay · Editor · This Mac$HOME/work/hoxay-939w1:p2",
         "bounds": {
           "x": 28,
           "y": 55,
@@ -291,7 +291,7 @@
       },
       {
         "role": "div",
-        "label": "/Users/rebui/work/hoxay-939",
+        "label": "$HOME/work/hoxay-939",
         "bounds": {
           "x": 30,
           "y": 121,
@@ -331,7 +331,7 @@
       },
       {
         "role": "span",
-        "label": "/Users/rebui/work/hoxay-939",
+        "label": "$HOME/work/hoxay-939",
         "bounds": {
           "x": 50,
           "y": 121,

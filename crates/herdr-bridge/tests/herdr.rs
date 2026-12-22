@@ -338,10 +338,10 @@ fn socket_path_resolution() {
     #[cfg(unix)]
     {
         let path = herdr_socket_path_from(&|k| match k {
-            "HOME" => Some("/home/u".to_string()),
+            "HOME" => Some("/srv/u".to_string()),
             _ => None,
         });
-        assert_eq!(path, "/home/u/.config/herdr/herdr.sock");
+        assert_eq!(path, "/srv/u/.config/herdr/herdr.sock");
         assert_eq!(socket_address("/tmp/x.sock"), "/tmp/x.sock");
     }
     #[cfg(windows)]

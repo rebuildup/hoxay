@@ -14,9 +14,9 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  State under review: sidebar restored after collapse. Both are desktop captures of the hoxay app (dark theme shell:
  left sidebar, top bar, terminal canvas, optional right panel).
@@ -31,8 +31,8 @@
  The user wants me to perform a visual parity review between two screenshots: a reference (Electron) and a port under
  review (GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  State: sidebar restored after collapse.
 
@@ -104,9 +104,9 @@
 
  Wait, maybe the screenshots provided in the tool result are swapped or I'm misinterpreting which one is which?
  The prompt says:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  The first image in the tool result is the reference (top one). The second is the port (bottom one).
 

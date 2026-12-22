@@ -53,5 +53,5 @@ pub use wallpaper::{Wallpaper, WallpaperFit};
 
 /// Compiles the code in the README as a doc test.
 #[cfg(doctest)]
-#[doc = include_str!("../README.md")]
+#[doc = include_str!("../README.upstream.md")]
 struct Readme;

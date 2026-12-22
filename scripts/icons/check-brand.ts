@@ -6,10 +6,10 @@
  *   source of truth : build/icon.png (1024x1024 master render)
  *   macOS derivative: build/icon.icns (icns container, ic07-ic14 set)
  *   Windows derivative: build/icon.ico (PNG-compressed entries to 256px)
- *   distribution path: electron-builder.yml defaults — macOS packs
- *     build/icon.icns into the .app bundle, Windows packs build/icon.ico
- *     into the NSIS installer. No `icon:` override may point elsewhere
- *     without the file existing.
+ *   distribution path: package.json `build` (electron-builder) defaults —
+ *     macOS packs build/icon.icns into the .app bundle, Windows packs
+ *     build/icon.ico into the NSIS installer. No `icon:` override may
+ *     point elsewhere without the file existing.
  *
  * The binaries are hoxay derivatives produced from the Rikyū master SVG
  * (docs/brand/originals/, PR #491) by scripts/icons/generate-brand.ts —
@@ -111,14 +111,27 @@ function checkIco(rel: string) {
 }
 
 /** electron-builder picks build/icon.icns (mac) / build/icon.ico (win)
- *  by convention; an explicit `icon:` key must resolve to a real file. */
+ *  by convention; an explicit `icon:` key in the package.json `build`
+ *  config must resolve to a real file. */
 function checkBuilderConfig() {
-  const p = join(ROOT, "electron-builder.yml");
-  if (!existsSync(p)) return fail("electron-builder.yml: missing");
-  const text = readFileSync(p, "utf8");
-  for (const m of text.matchAll(/^\s*icon:\s*(\S+)\s*$/gm)) {
-    const target = join(ROOT, m[1]!.replace(/^~\//, ""));
-    if (!existsSync(target)) fail(`electron-builder.yml icon "${m[1]}" does not exist`);
+  const p = join(ROOT, "package.json");
+  if (!existsSync(p)) return fail("package.json: missing");
+  const pkg = JSON.parse(readFileSync(p, "utf8")) as {
+    build?: { icon?: string | string[] };
+  };
+  const build = pkg.build;
+  if (!build || typeof build !== "object") {
+    return fail("package.json: missing electron-builder `build` config");
+  }
+  const icons =
+    build.icon === undefined
+      ? []
+      : Array.isArray(build.icon)
+        ? build.icon
+        : [build.icon];
+  for (const icon of icons) {
+    const target = join(ROOT, icon.replace(/^~\//, ""));
+    if (!existsSync(target)) fail(`electron-builder icon "${icon}" does not exist`);
   }
 }
 

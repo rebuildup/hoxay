@@ -16,7 +16,7 @@
   },
   "session": {
     "name": "ht3scroll",
-    "socket": "/Users/rebui/.config/herdr/sessions/ht3scroll/herdr.sock",
+    "socket": "herdr-sessions/ht3scroll/herdr.sock",
     "isolated": true
   },
   "fixture": {

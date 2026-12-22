@@ -16,8 +16,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
 
  State under review: narrow 680px viewport. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -32,8 +32,8 @@
  The user wants a visual parity review between a reference image (Electron) and a port under review (GPUI/Rust) for a
  specific state: narrow 680px viewport.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
 
  I need to look at both images and identify concrete user-noticeable discrepancies.
 
@@ -70,8 +70,8 @@
  The user wants me to perform a visual parity review between two screenshots of the same app state in a narrow
  viewport (680px).
 
- Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
- Port (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
+ Reference (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/26-narrow-viewport.png
+ Port (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/26-narrow-viewport.png
 
  Looking at the images:
  1. Reference (Top Image):

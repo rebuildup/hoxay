@@ -53,13 +53,13 @@ delete <id>:     {"ok":true,"id":"mwvtyj7f-c08197b5","ref_existed":true}; for-ea
 HERDR_SOCKET_PATH=/nonexistent HERDR_SESSION=bogus list --session ht3rc:
   {"ok":false,"error":{"code":"error","message":"Error: connect ENOENT /nonexistent"}} exit=1
 HERDR_SESSION=bogus list (socket path unset):
-  {"ok":false,"error":{"code":"error","message":"Error: connect ENOENT /Users/rebui/.config/herdr/sessions/bogus/herdr.sock"}} exit=1
+  {"ok":false,"error":{"code":"error","message":"Error: connect ENOENT $HOME/.config/herdr/sessions/bogus/herdr.sock"}} exit=1
 HERDR_SESSION=ht3rc list: resolves ht3rc socket, total:1
 (ambient HERDR_SOCKET_PATH from this pane's env overrides --session —
 contract precedence: HERDR_SOCKET_PATH > --session/HERDR_SESSION > default)
 
 == bridge WS (ws://127.0.0.1:4799/ws) ==
-/api/health: {"ok":true,"herdr":{"reachable":true,"socket":"/Users/rebui/.config/herdr/sessions/ht3rc/herdr.sock","version":"0.9.5","protocol":22}}
+/api/health: {"ok":true,"herdr":{"reachable":true,"socket":"$HOME/.config/herdr/sessions/ht3rc/herdr.sock","version":"0.9.5","protocol":22}}
 
 plugin_list id=pl1 ok=true machine=local →
   plugins:[rebuildup.checkpoints 0.4.0, rebuildup.git 0.2.0, rebuildup.inbox 0.1.0, rebuildup.projects 0.1.0] all enabled
@@ -77,7 +77,7 @@ plugin_call inbox restore w1:p1 --session ht3rc id=s2 → ok (raced: final state
 
 plugin_call git status w1:p1 --session ht3rc id=g1 → ok, repo /private/tmp/rc-ckpt-repo branch main unstaged:1
 plugin_call git status wK3:p1 id=g3 → ok (!) — pane wK3:p1 does not exist in ht3rc;
-  resolved against DEFAULT session (repo /Users/rebui/work/herdr-t3, branch release-0-6-0)
+  resolved against DEFAULT session (repo $HOME/work/herdr-t3, branch release-0-6-0)
 
 plugin_call projects list id=g2 → ok, projects:[rc-ckpt-repo ...]
 plugin_call checkpoints list --repo /tmp/rc-ckpt-repo id=pc3 → ok, count:0

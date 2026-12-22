@@ -7,7 +7,7 @@
  * Run against an isolated herdr session with live agents, e.g.:
  *   HERDR_SOCKET=~/.config/herdr/sessions/ht3-rc/herdr.sock ./scripts/dev.sh
  *   HERDR_SOCKET=~/.config/herdr/sessions/ht3-rc/herdr.sock \
- *     bun scripts/capture22/v050.ts docs/design/evidence/v050
+ *     bun scripts/capture/v050.ts docs/design/evidence/v050
  *
  * Isolation (issue #356): same guard as capture-evidence.ts — an explicit
  * non-default HERDR_SOCKET/session is required and /api/health must confirm

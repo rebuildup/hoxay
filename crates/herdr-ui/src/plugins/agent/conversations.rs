@@ -1398,7 +1398,7 @@ mod tests {
             "provider_status": "supported",
             "session_id": "sess-1",
             "cwd": "/repo/proj",
-            "transcript_path": "/home/u/.claude/projects/-repo-proj/sess-1.jsonl",
+            "transcript_path": "/srv/u/.claude/projects/-repo-proj/sess-1.jsonl",
             "status": "ok",
             "error": null,
             "identity": identity(),

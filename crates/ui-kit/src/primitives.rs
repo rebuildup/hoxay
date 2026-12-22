@@ -1727,7 +1727,7 @@ mod middle_truncate_tests {
     #[test]
     fn automatic_tail_prefers_path_segment() {
         let (head, tail) =
-            split_for_middle_truncate("/Users/rebui/work/hoxay-804/crates/ui-kit", None).unwrap();
+            split_for_middle_truncate("/work/hoxay-804/crates/ui-kit", None).unwrap();
         assert_eq!(tail, "ui-kit");
         assert!(head.ends_with('/'));
     }

@@ -80,7 +80,7 @@ if [ -z "$guard_bin" ]; then
     # Release archives nest the binary under <asset-name>/.
     nested="$(find "$bin_dir" -type f -name "$exe_name" | head -1)"
     [ -n "$nested" ] || die "guard binary missing in $asset"
-    chmod +x "$nested" 2>/dev/null || true
+    chmod +x "$nested" 2>/dev/null || printf 'warn: chmod +x failed for %s\n' "$nested" >&2
     if [ "$nested" != "$guard_bin" ]; then
       ln -sf "$nested" "$guard_bin" 2>/dev/null || cp "$nested" "$guard_bin"
     fi

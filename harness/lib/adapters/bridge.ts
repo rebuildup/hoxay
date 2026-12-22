@@ -15,7 +15,7 @@
  * wire variant numbers, decoded ClientInput texts, frame types, herdr
  * request methods). `../../../crates/herdr-bridge` implements the same op family
  * against its session state machine so the scenario files under
- * harness/scenarios/bridge/ run differentially; see harness/README.md.
+ * harness/scenarios/bridge/ run differentially; see harness/guide.md.
  */
 import type { ClientFrame, ServerFrame, SessionSnapshot } from "../../../shared/protocol.ts";
 import { createBridgeSession, type BridgeEndpoint, type BridgeSession, type SnapshotDetail } from "../../../server/bridge/core.ts";

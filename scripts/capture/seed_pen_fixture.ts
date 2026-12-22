@@ -27,7 +27,7 @@
  * enabled for the session (it is user-level herdr config).
  *
  * Usage:
- *   bun scripts/capture22/seed-pen-fixture.ts [session]
+ *   bun scripts/capture/seed-pen-fixture.ts [session]
  *     session default: ht3pen
  *   env HERDR_SOCKET: reuse a running session socket (must resolve
  *     under sessions/<session>/); otherwise the script starts
@@ -395,7 +395,7 @@ function inboxSettle(pane: string): void {
 
 async function main(): Promise<void> {
   // Session server: reuse a live socket or start one (same pattern as
-  // capture22/cpui.sh — the server is a foreground process). The
+  // capture/cpui.sh — the server is a foreground process). The
   // server env must not leak the caller's herdr session context:
   // plugin subprocesses (inbox settle/list) resolve their socket
   // from HERDR_SOCKET_PATH, so an inherited live-session value makes

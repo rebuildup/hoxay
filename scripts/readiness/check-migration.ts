@@ -279,8 +279,8 @@ function main(): number {
         {
           id: "ok.cap",
           stage: "current-verified",
-          scenarios: ["docs/migration/README.md"],
-          evidence: ["docs/migration/README.md"],
+          scenarios: ["docs/migration/guide.md"],
+          evidence: ["docs/migration/guide.md"],
           status: { implemented: true, excluded: false },
         },
       ],

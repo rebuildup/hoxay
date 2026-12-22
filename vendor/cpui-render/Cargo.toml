@@ -27,7 +27,7 @@ autotests = false
 autobenches = false
 description = "The rendering layer of CPUI: text shaping and glyph rasterization with swash, and CPU compositing into the window surface."
 homepage = "https://cpui.io"
-readme = "README.md"
+readme = "README.upstream.md"
 keywords = [
     "cpui",
     "rendering",

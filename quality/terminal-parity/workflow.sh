@@ -40,15 +40,29 @@ ISO_STATE="$(mktemp -d -t parity-workflow-state)"
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
+  local rc=0
   if [[ -n "${WATCHDOG_PID:-}" ]]; then
-    kill "$WATCHDOG_PID" 2>/dev/null || true
+    kill "$WATCHDOG_PID" 2>/dev/null \
+      || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2
   fi
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
+    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+      printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
+      rc=1
+    fi
+    # Reap only signals; a recorded pid that still lives is residue and
+    # must fail the run rather than pass as a clean exit.
+    while read -r rpid _label; do
+      if [[ -n "$rpid" ]] && kill -0 "$rpid" 2>/dev/null; then
+        printf 'error: residue pid %s still running after reap (%s)\n' "$rpid" "$PIDS_FILE" >&2
+        rc=1
+      fi
+    done < "$PIDS_FILE"
   fi
   rm -rf "$ISO_STATE"
+  return "$rc"
 }
-trap cleanup EXIT
+trap 'rc=$?; if ! cleanup && [[ $rc -eq 0 ]]; then rc=1; fi; exit $rc' EXIT
 
 bun harness/ui/watchdog-cli.ts \
   --budget-ms "${UI_BUDGET_RUN:-900000}" \
@@ -68,12 +82,12 @@ if ! kill -0 "$WATCHDOG_PID" 2>/dev/null; then
 fi
 
 # Isolated herdr session (never the maintainer's live session).
-if ! herdr --session "$SESSION" status server 2>/dev/null | grep -q "status: running"; then
+if ! herdr_out="$(herdr --session "$SESSION" status server 2>/dev/null)" || ! grep -q "status: running" <<<"$herdr_out"; then
   rm -f "$SOCK"
   herdr --session "$SESSION" server >"$DIAG_DIR/herdr.log" 2>&1 &
   record_pid $! herdr-server
 fi
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   [[ -S "$SOCK" ]] && break
   sleep 0.5
 done
@@ -97,7 +111,7 @@ if [[ "$MODE" == "gui" ]]; then
     HERDR_T3_APP_SPAWN_MS="$APP_SPAWN_MS" \
     "$APP_BIN" --remote-debugging-port="$CDP_PORT" >"$DIAG_DIR/app.log" 2>&1 &
   record_pid $! hoxay
-  for i in $(seq 1 80); do
+  for _ in $(seq 1 80); do
     curl -sf "http://127.0.0.1:$CDP_PORT/json/version" >/dev/null && break
     sleep 0.5
   done

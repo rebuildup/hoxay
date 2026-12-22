@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
 
  State under review: settings dialog closed. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -31,8 +31,8 @@
  429 Your organization reached its limit… — error; retried
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
- 2. PORT: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
+ 1. REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
+ 2. PORT: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
 
  The state is "settings dialog closed".
  I need to look at both images and list concrete user-noticeable discrepancies.
@@ -51,8 +51,8 @@
 
  The user wants me to compare two screenshots for visual parity.
 
- Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
- Port (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
+ Reference (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/12-settings-closed.png
+ Port (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/12-settings-closed.png
 
  Looking at the provided images:
  Image 1: Reference Electron.

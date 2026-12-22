@@ -102,7 +102,7 @@ impl App for More {
             ui.row().w(200).gap(8).children(|ui| {
                 let name = ui.text("report-final-version.pdf").truncate();
                 self.name = name.layout_priority(1.0).selectable().response().rect();
-                let path = ui.text("/Users/ada/Documents/work/2026/reports");
+                let path = ui.text("~/Documents/work/2026/reports");
                 self.path = path.truncate().selectable().response().rect();
             });
             ui.grid_cols(3).gap(10).children(|ui| {

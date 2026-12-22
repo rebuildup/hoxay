@@ -81,8 +81,8 @@ ADR-0010; wire shapes: protocol-frames.
 `server/bridge/core.test.ts` (attach-queue semantics: pre-attach frames
 flush in order on attach, are dropped with no subscription, and are
 abandoned on attach failure or session teardown — issue #356),
-`scripts/verify2/terminal-input.ts` (live attach-path checks),
-`scripts/verify2/reconnect-draft.ts` (attach→input→bridge kill→reconnect→
+`scripts/verify/terminal-input.ts` (live attach-path checks),
+`scripts/verify/reconnect-draft.ts` (attach→input→bridge kill→reconnect→
 draft retained / outage input never delivered / explicit send only;
 issue #356), `scripts/guard/verify.ts` (harness isolation enforcement).
 Differential replay incl. fault injection: #237.

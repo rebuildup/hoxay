@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
 
  State under review: goto picker dialog open. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -28,8 +28,8 @@
 
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
- 2. PORT: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
+ 1. REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
+ 2. PORT: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
 
  I need to:
  1. Read/examine both images.
@@ -51,8 +51,8 @@
  The user wants a visual parity review between a reference screenshot (Electron) and a port screenshot (GPUI/Rust) of
  a "goto picker" dialog in the hoxay app.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
 
  Looking at the images:
 

@@ -17,7 +17,7 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-OUT="docs/design/evidence/1014-window/smoke-$(uname -s | tr 'A-Z' 'a-z')-$(uname -m).json"
+OUT="docs/design/evidence/1014-window/smoke-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m).json"
 TIMEOUT_MS=15000
 BUILD=1
 while [ $# -gt 0 ]; do
@@ -44,15 +44,13 @@ ERR_LOG="$PROFILE/stderr.log"
 # HERDR_T3_STARTUP_DIAG stays on (default) so marks emit to stderr.
 HERDR_T3_CONFIG_DIR="$PROFILE/config" "$BIN" >"$PROFILE/stdout.log" 2>"$ERR_LOG" &
 PID=$!
-cleanup() { kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; rm -rf "$PROFILE"; }
+cleanup() { kill "$PID" 2>/dev/null || printf 'warn: could not stop pid %s\n' "$PID" >&2; wait "$PID" 2>/dev/null || printf 'warn: wait returned nonzero for pid %s\n' "$PID" >&2; rm -rf "$PROFILE"; }
 trap cleanup EXIT
 
 # Poll stderr for the ordered marks.
 deadline=$(( $(python3 -c 'import time; print(int(time.time()*1000))') + TIMEOUT_MS ))
-seen_first=0
 while :; do
   if grep -q '"stage":"startup.view_firstFrame"' "$ERR_LOG" 2>/dev/null; then
-    seen_first=1
     break
   fi
   if ! kill -0 "$PID" 2>/dev/null; then

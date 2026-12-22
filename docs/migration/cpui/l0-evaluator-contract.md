@@ -34,11 +34,11 @@ inventoried and mapped to its canonical source(s). Inventory artifacts:
   with layer attribution and evidence status.
 - `docs/migration/ledger/port.json` (schema v3) + `icon.json` —
   per-component provenance and icon parity, drift-checked in CI.
-- `docs/migration/capabilities.json` + `scripts/check2/` ledgers —
+- `docs/migration/capabilities.json` + `scripts/check/` ledgers —
   capability-level conformance scenarios.
 
 Verify: `bun scripts/ledger/check-port.ts`,
-`bun scripts/ledger/check-icon.ts`, `bun scripts/check2/layer-gates.ts`
+`bun scripts/ledger/check-icon.ts`, `bun scripts/check/layer-gates.ts`
 (all run in `scripts/ci.sh`).
 
 ### C2 — Shared story/fixture contract
@@ -57,7 +57,7 @@ Layer ordering and per-layer ownership are machine-checked, not
 conventional: `LAYERS` order in `scripts/scope/check-cpui.ts` +
 `STATE_DEPENDENCY`/`STATE_PREMATURE` rules in `validateState`; the
 layer-gate ledger `docs/migration/layer-gates.md` is kept consistent
-with `layer-state.json` by `scripts/check2/layer-gates.ts`.
+with `layer-state.json` by `scripts/check/layer-gates.ts`.
 
 ### C4 — Multi-axis evaluator
 

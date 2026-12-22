@@ -385,7 +385,7 @@ export const CATALOG: Scenario[] = [
     deadlineMs: 5000,
     criterion: "identical observable behaviour (AGENTS.md §3)",
     evidence: "contract",
-    reference: "#5 / scripts/verify2/reconnect-draft.ts (GUI side, PASS on both OS)",
+    reference: "#5 / scripts/verify/reconnect-draft.ts (GUI side, PASS on both OS)",
   },
   {
     id: "reconnect.resume-session",

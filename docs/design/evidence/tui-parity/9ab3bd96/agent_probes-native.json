@@ -334,7 +334,7 @@
    "probe": "P12",
    "area": "情報可視性",
    "side": "native",
-   "seen": "worktree={\"id\":\"cli:worktree:create\",\"result\":{\"root_pane\":{\"agent_status\":\"unknown\",\"cwd\":\"/Users/rebui/.herdr/worktrees/gitrepo title=p12probe branchInTitle=true branchInChrome=true",
+   "seen": "worktree={\"id\":\"cli:worktree:create\",\"result\":{\"root_pane\":{\"agent_status\":\"unknown\",\"cwd\":\"$HOME/.herdr/worktrees/gitrepo title=p12probe branchInTitle=true branchInChrome=true",
    "detail": {
     "gitWsId": "w6",
     "repoDir": "/tmp/parity-workflow-f14ag4n/fixture-1796106199022/gitrepo-mx4bb9o1",
@@ -349,9 +349,9 @@
      "result": {
       "root_pane": {
        "agent_status": "unknown",
-       "cwd": "/Users/rebui/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
+       "cwd": "$HOME/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
        "focused": false,
-       "foreground_cwd": "/Users/rebui/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
+       "foreground_cwd": "$HOME/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
        "pane_id": "w6:p1",
        "revision": 0,
        "scroll": {
@@ -383,7 +383,7 @@
        "tab_count": 1,
        "workspace_id": "w6",
        "worktree": {
-        "checkout_path": "/Users/rebui/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
+        "checkout_path": "$HOME/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt",
         "is_linked_worktree": true,
         "repo_key": "/private/tmp/parity-workflow-f14ag4n/fixture-1796106199022/gitrepo-mx4bb9o1/.git",
         "repo_name": "gitrepo-mx4bb9o1",
@@ -398,7 +398,7 @@
        "is_prunable": false,
        "label": "gitrepo-mx4bb9o1",
        "open_workspace_id": "w6",
-       "path": "/Users/rebui/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt"
+       "path": "$HOME/.herdr/worktrees/gitrepo-mx4bb9o1/p12wt"
       }
      }
     }

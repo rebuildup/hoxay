@@ -37,7 +37,7 @@ panes) at 1440x900@2x, dark-pinned where applicable.
   or session-asserted before capture.
 - GPUI leg: `scripts/gpui/capture-states.ts` via `HOXAY_UI_RPC` →
   `docs/design/evidence/gpui-states/` — 28 states, zero skips
-  (see its README for method and baseline groups).
+  (see its notes.md for method and baseline groups).
 - Pairing: `scripts/evidence/compare.py` → this dir's diff heatmaps,
   side-by-sides and `manifest.json` (committed; PNGs gitignored).
 
@@ -83,7 +83,7 @@ Region analysis (per-channel mean abs diff, sampled grid):
    open at fixed region anchors (no pointer in `HOXAY_UI_RPC`);
    Electron menus open at real click points. Item lists are the same
    handlers; position delta is a transport approximation, documented
-   in `gpui-states/README.md`.
+   in `gpui-states/notes.md`.
 4. **[gap — Electron leg] notices-toast.** No deterministic
    notice-injection path exists on the Electron side (attention
    notices need a real agent status transition the fixture does not
@@ -154,7 +154,7 @@ Region analysis (per-channel mean abs diff, sampled grid):
 ## Unpaired GPUI states (baselines by design)
 
 07/09/12/21/23/25/27 resolve to earlier frames (md5-verified in the
-GPUI README); 22/24 are the gaps above; 11-narrow/12-narrow-sheet
+GPUI notes); 22/24 are the gaps above; 11-narrow/12-narrow-sheet
 are Electron-only extras kept for the mobile-sheet record.
 
 ## Review status

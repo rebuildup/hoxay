@@ -8,7 +8,7 @@ import {
   VerifyIsolationError,
 } from "./verify";
 
-const UNIX_ENV = { HOME: "/home/tester", HERDR_SOCKET: undefined } as Record<
+const UNIX_ENV = { HOME: "/srv/tester", HERDR_SOCKET: undefined } as Record<
   string,
   string | undefined
 >;
@@ -16,15 +16,15 @@ const UNIX_ENV = { HOME: "/home/tester", HERDR_SOCKET: undefined } as Record<
 describe("sessionSocketPath", () => {
   test("named session maps under sessions/<name>", () => {
     expect(sessionSocketPath("ht3verify", UNIX_ENV, "linux")).toBe(
-      "/home/tester/.config/herdr/sessions/ht3verify/herdr.sock",
+      "/srv/tester/.config/herdr/sessions/ht3verify/herdr.sock",
     );
   });
   test("default session resolves to the live socket", () => {
     expect(sessionSocketPath("default", UNIX_ENV, "linux")).toBe(
-      "/home/tester/.config/herdr/herdr.sock",
+      "/srv/tester/.config/herdr/herdr.sock",
     );
     expect(sessionSocketPath("", UNIX_ENV, "linux")).toBe(
-      "/home/tester/.config/herdr/herdr.sock",
+      "/srv/tester/.config/herdr/herdr.sock",
     );
   });
   test("windows layout uses APPDATA", () => {
@@ -42,7 +42,7 @@ describe("sessionSocketPath", () => {
 describe("normalizeSocketPath", () => {
   test("expands ~ and strips the windows pipe prefix", () => {
     expect(normalizeSocketPath("~/.config/herdr/herdr.sock", UNIX_ENV)).toBe(
-      "/home/tester/.config/herdr/herdr.sock",
+      "/srv/tester/.config/herdr/herdr.sock",
     );
     expect(normalizeSocketPath("\\\\.\\pipe\\C:\\h\\herdr.sock", {})).toBe("C:\\h\\herdr.sock");
   });
@@ -63,7 +63,7 @@ describe("resolveVerifyTarget", () => {
     expect(() =>
       resolveVerifyTarget({
         argv: [],
-        env: { ...UNIX_ENV, HERDR_SOCKET: "/home/tester/.config/herdr/herdr.sock" },
+        env: { ...UNIX_ENV, HERDR_SOCKET: "/srv/tester/.config/herdr/herdr.sock" },
         platform: "linux",
       }),
     ).toThrow(/live herdr session/);
@@ -76,7 +76,7 @@ describe("resolveVerifyTarget", () => {
     });
     expect(target.session).toBe("ht3draft");
     expect(target.resolvedSocket).toBe(
-      "/home/tester/.config/herdr/sessions/ht3draft/herdr.sock",
+      "/srv/tester/.config/herdr/sessions/ht3draft/herdr.sock",
     );
   });
   test("accepts HERDR_VERIFY_SESSION env", () => {
@@ -107,7 +107,7 @@ describe("resolveVerifyTarget", () => {
 });
 
 describe("assertBridgeTargetIsolated", () => {
-  const isolatedSocket = "/home/tester/.config/herdr/sessions/ht3draft/herdr.sock";
+  const isolatedSocket = "/srv/tester/.config/herdr/sessions/ht3draft/herdr.sock";
   const healthOk = (socket: string) =>
     new Response(JSON.stringify({ herdr: { reachable: true, socket } }), {
       status: 200,
@@ -129,7 +129,7 @@ describe("assertBridgeTargetIsolated", () => {
         env: UNIX_ENV,
         platform: "linux",
         fetchImpl: (async () =>
-          healthOk("/home/tester/.config/herdr/herdr.sock")) as typeof fetch,
+          healthOk("/srv/tester/.config/herdr/herdr.sock")) as typeof fetch,
       }),
     ).rejects.toThrow(/live herdr session/);
   });
@@ -140,7 +140,7 @@ describe("assertBridgeTargetIsolated", () => {
         env: UNIX_ENV,
         platform: "linux",
         fetchImpl: (async () =>
-          healthOk("/home/tester/.config/herdr/sessions/ht3other/herdr.sock")) as typeof fetch,
+          healthOk("/srv/tester/.config/herdr/sessions/ht3other/herdr.sock")) as typeof fetch,
       }),
     ).rejects.toThrow(/target mismatch/);
   });

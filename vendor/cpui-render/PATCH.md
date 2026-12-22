@@ -213,3 +213,8 @@ compose in the emoji font through `GlyphCache::shaped`/`emoji_face`,
 and VS15 keeps text presentation. Symbols land on monochrome
 fallbacks (Apple Symbols on macOS), preserving ANSI color and cell
 width. The same logic exists upstream in cpui-render 0.1.2.
+
+## Repository conformance adjustments (guard 0.1.4, hoxay #1232)
+
+- `README.md` renamed to `README.upstream.md` (AG-DOC-002: only the
+  repository root may carry a `README.md` basename). Content unchanged.

@@ -18,7 +18,7 @@
  *  - default: validate; exit 1 on violations.
  *  - --self-test: run both validators against doctored fixtures.
  *
- * Usage: bun scripts/check2/layer-gates.ts [--self-test]
+ * Usage: bun scripts/check/layer-gates.ts [--self-test]
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

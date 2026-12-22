@@ -1,7 +1,7 @@
 {
  "generated_at": "2026-12-01T07:36:39.264Z",
  "session": "ht3gpui",
- "socket": "/Users/rebui/.config/herdr/sessions/ht3gpui/herdr.sock",
+ "socket": "$HOME/.config/herdr/sessions/ht3gpui/herdr.sock",
  "fixture": {
   "workspaces": [
    "w30",

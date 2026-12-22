@@ -16,7 +16,7 @@
  * before anything is spawned.
  *
  * Usage:
- *   bun scripts/verify2/reconnect-draft.ts --session ht3draft [--keep]
+ *   bun scripts/verify/reconnect-draft.ts --session ht3draft [--keep]
  *   (HERDR_VERIFY_SESSION works too; --keep leaves the throwaway workspace)
  *
  * The session must exist (`herdr --session <name> workspace create` starts

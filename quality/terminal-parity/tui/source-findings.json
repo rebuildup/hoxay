@@ -152,7 +152,7 @@
         "ghostty.action.select_all"
       ],
       "precondition": "A visible terminal pane with a running herdr PTY; no overlay owns the keyboard.",
-      "action": "Press the Ghostty default keyboard scroll chords (super+page_up/page_down/home/end/j) or keyboard selection chords (shift+arrow/page_*/home/end, super+a).",
+      "action": "Press the Ghostty default keyboard scroll chords (super+page_up/page_down/home\/end/j) or keyboard selection chords (shift+arrow/page_*/home\/end, super+a).",
       "observable_outcome": "Viewport scrolls or the selection extends exactly as in Ghostty; selected text reaches the existing copy path.",
       "source": [
         "ghostty@83fb9562 installed `+list-keybinds` -> quality/terminal-parity/tui/ghostty-keybinds.json",

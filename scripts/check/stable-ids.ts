@@ -37,8 +37,8 @@ const CHECKS: Check[] = [
   },
   {
     id: "app-id",
-    file: "electron-builder.yml",
-    pattern: /appId:\s*com\.github\.rebuildup\.herdr-t3/,
+    file: "package.json",
+    pattern: /"appId":\s*"com\.github\.rebuildup\.herdr-t3"/,
     note: "appId keeps the install/upgrade identity (ADR-0038 §3)",
   },
   {

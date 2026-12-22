@@ -15,7 +15,7 @@
           {
             "component": "src/components/ui/layout/middle-truncate.tsx#MiddleTruncate",
             "props": {
-              "value": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rs"
+              "value": "/Users\/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rs"
             }
           },
           {
@@ -37,7 +37,7 @@
       },
       "expect": {
         "text": [
-          "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+          "/Users\/example/work/hoxay/crates/ui-cpui/src/components/",
           "toggle.rs",
           "a-very-long-unbroken-identifier-without-any-separator-ch",
           "aracters",

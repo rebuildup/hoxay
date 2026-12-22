@@ -52,7 +52,7 @@ export function herdrSocketPath(env: Record<string, string | undefined> = proces
 
 /**
  * On Windows herdr.sock is a marker file (`pid:start`) and the server listens
- * on a named pipe of the same name: \\.\pipe\C:\Users\…\herdr.sock.
+ * on a named pipe derived from the socket path (`\\.\pipe\<socket-path>`).
  */
 export function socketAddress(socketPath: string): string {
   return process.platform === "win32" && !socketPath.startsWith("\\\\.\\pipe\\")

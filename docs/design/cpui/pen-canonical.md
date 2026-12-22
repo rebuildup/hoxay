@@ -20,7 +20,7 @@ Rules:
 - The `.pen` file, its components, variables and frames are **not
   edited for implementation convenience**. Formal changes go through
   the maintainer's design decision and a normal reviewed PR that also
-  re-exports the affected frames (`docs/design/mockups/README.md`).
+  re-exports the affected frames (`docs/design/mockups/guide.md`).
 - Demo content, fixed counts and fictional logs in Pen frames are
   **not** product state. Data identity comes from the existing
   contracts; `JoPwB`'s `100` count beside `No changes` is a recorded
@@ -350,7 +350,7 @@ evidence.
    the `.pen`, per-export digests); `verify` is a ci.sh gate and fails
    closed on any Pen edit or export tampering.
 2. **Candidate**: capture the real CPUI product window
-   (`scripts/capture22/cpui.sh`, `scripts/matrix/capture-shell.sh`
+   (`scripts/capture/cpui.sh`, `scripts/matrix/capture-shell.sh`
    legs) at the same theme (`mode` dark/light), viewport, DPR, fixture
    and state; OS chrome regions are excluded/masked (they are
    references, not in-app pixels). Record candidate SHA, fixture

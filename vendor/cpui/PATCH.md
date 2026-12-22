@@ -703,3 +703,21 @@ any wheel delta in the frame was `PixelDelta` (or a finger drag via
 Frame-mixed deltas report precise if any contributor was — consumers
 that need per-event kinds see the coarser answer, which only ever
 *delays* a line boundary, never invents one.
+
+## Repository conformance adjustments (guard 0.1.4, hoxay #1232)
+
+Non-functional changes made so the vendored tree satisfies the
+repository-wide tracked-file rules. Upstream content is otherwise
+unchanged; re-syncing from upstream must re-apply these:
+
+- `README.md` renamed to `README.upstream.md` (AG-DOC-002: only the
+  repository root may carry a `README.md` basename).
+- Relative doc links that point outside the vendored subset
+  (`crates/cpui-icons`, `CHANGELOG.md`, `.github/*`) rewritten to
+  absolute `github.com/DEEIX-AI/cpui` URLs (AG-SOT-001: locators must
+  resolve).
+- Test fixtures and doctest examples using `/home/<user>/` or
+  `/Users/<user>/` path shapes rewritten to `/srv/` and `~/`
+  (AG-PORT-001: machine/user-specific absolute path shapes are banned
+  in tracked files). Assertions are unchanged — the fixtures only need
+  *a* path, not a specific one.
