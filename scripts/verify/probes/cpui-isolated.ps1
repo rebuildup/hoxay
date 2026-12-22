@@ -75,7 +75,7 @@ if ($DeadlineSeconds -le 0) { throw "-DeadlineSeconds must be positive." }
 if (-not $ExePath) { $ExePath = Join-Path $PSScriptRoot "hoxay-cpui.exe" }
 if (-not $OutFile) { $OutFile = Join-Path $PSScriptRoot "verify-isolated.json" }
 if ($CaptureDirectory) {
-  . (Join-Path $PSScriptRoot "../visual/capture-observation.ps1")
+  . (Join-Path $PSScriptRoot "../../visual/capture-observation.ps1")
 }
 
 $results = [ordered]@{
@@ -496,7 +496,7 @@ if ($probe0j.found -and -not [Iso]::DeadlineFired) {
   $stagedImage = Join-Path $profile 'capture-worker.png'
   $shotOp = if ($CaptureDirectory) { "client-shot" } else { "shot" }
   try {
-    $worker = Join-Path $PSScriptRoot '../visual/capture-worker.ps1'
+    $worker = Join-Path $PSScriptRoot '../../visual/capture-worker.ps1'
     $shot = Invoke-IsoWorker -ScriptPath $worker -Arguments @('-Desktop', $deskName, '-Operation', $shotOp, '-AppPid', $pidStr, '-Image', $stagedImage) -Profile $profile -Job $job | ConvertFrom-Json -ErrorAction Stop
     if ($shot.ok -ne $true -or $shot.path -cne $stagedImage -or -not (Test-Path -LiteralPath $stagedImage -PathType Leaf) -or [Iso]::DeadlineFired) {
       throw 'Capture worker returned no current staged image.'

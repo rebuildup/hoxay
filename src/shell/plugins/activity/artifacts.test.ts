@@ -65,8 +65,8 @@ const ARTIFACT_PATH_REF = {
   owner: { created_by: "cli" },
   storage: {
     mode: "path_ref",
-    ref: "/Users/x/shots/screen.png",
-    resolved_path: "/Users/x/shots/screen.png",
+    ref: "/data/x/shots/screen.png",
+    resolved_path: "/data/x/shots/screen.png",
   },
   size: 99999999,
   mime: "image/png",

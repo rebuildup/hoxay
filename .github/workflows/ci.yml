@@ -6,9 +6,17 @@ on:
     branches: [main, "release-*"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # Full history: check-port-ledger.ts drift detection diffs each
       # entry's recorded source_sha against HEAD (issue #823).
@@ -81,7 +89,7 @@ jobs:
         if: steps.paths.outputs.docs_only != 'true'
         id: cpu
         run: |
-          fp="$( { grep -m1 -E 'model name|CPU part|CPU implementer|Hardware' /proc/cpuinfo || true; grep -m1 '^flags' /proc/cpuinfo || true; grep -m1 '^Features' /proc/cpuinfo || true; } | tr -d '\n' | md5sum | cut -d' ' -f1)"
+          fp="$( { grep -m1 -E 'model name|CPU part|CPU implementer|Hardware' /proc/cpuinfo 2>/dev/null || printf ''; grep -m1 '^flags' /proc/cpuinfo 2>/dev/null || printf ''; grep -m1 '^Features' /proc/cpuinfo 2>/dev/null || printf ''; } | tr -d '\n' | md5sum | cut -d' ' -f1)"
           echo "key=${fp:-unknown}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         if: steps.paths.outputs.docs_only != 'true'

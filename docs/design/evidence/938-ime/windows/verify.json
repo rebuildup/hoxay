@@ -33,11 +33,11 @@
                    {
                        "name":  "ime.commit-reaches-pty",
                        "ok":  true,
-                       "detail":  "tail=k‚±‚ñ‚¢‚¿‚Ík‚±‚ñ‚¢‚¿‚Í commitEvent=True"
+                       "detail":  "tail=kã“ã‚“ã„ã¡ã¯kã“ã‚“ã„ã¡ã¯ commitEvent=True"
                    }
                ],
     "notes":  [
-                  "baseline pane read tail: k‚±‚ñ‚¢‚¿‚Í",
+                  "baseline pane read tail: kã“ã‚“ã„ã¡ã¯",
                   "foreground pid after SetForegroundWindow: 15172 (target 15172)",
                   "post-click pane read == baseline: True",
                   "window thread layout before: 0x4110411",

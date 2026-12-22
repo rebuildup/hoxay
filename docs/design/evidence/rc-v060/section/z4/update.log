@@ -1,4 +1,4 @@
-[herdr-t3] cloning b49bcebb3d7762cae97edf9d2f50e42443de0a4f into C:\Users\rebui\AppData\Local\herdr-t3\releases\b49bcebb3d7762cae97edf9d2f50e42443de0a4f
+[herdr-t3] cloning b49bcebb3d7762cae97edf9d2f50e42443de0a4f into %USERPROFILE%\AppData\Local\herdr-t3\releases\b49bcebb3d7762cae97edf9d2f50e42443de0a4f
 [herdr-t3] building b49bcebb3d7762cae97edf9d2f50e42443de0a4f (b49bcebb3d7762cae97edf9d2f50e42443de0a4f)
 mise by @jdx – installing 40 tools
 mise ⇢ bun@1.4.4                                            4ms · already installed
@@ -60,5 +60,5 @@ Additional callback time came from the callbacks below and from callbacks under 
 See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
 [39m
 $ bun run scripts/build/desktop.ts
-[herdr-t3] installed b49bcebb3d7762cae97edf9d2f50e42443de0a4f (b49bcebb3d7762cae97edf9d2f50e42443de0a4f); current -> b49bcebb3d7762cae97edf9d2f50e42443de0a4f (C:\Users\rebui\AppData\Local\herdr-t3\releases\b49bcebb3d7762cae97edf9d2f50e42443de0a4f\release\win-unpacked\herdr-t3.exe)
+[herdr-t3] installed b49bcebb3d7762cae97edf9d2f50e42443de0a4f (b49bcebb3d7762cae97edf9d2f50e42443de0a4f); current -> b49bcebb3d7762cae97edf9d2f50e42443de0a4f (%USERPROFILE%\AppData\Local\herdr-t3\releases\b49bcebb3d7762cae97edf9d2f50e42443de0a4f\release\win-unpacked\herdr-t3.exe)
 EXIT=0 

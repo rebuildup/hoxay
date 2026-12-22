@@ -54,7 +54,7 @@ function New-CpuiIsolatedCaptureObservation {
 
   $dpr = $after.dpi / 96.0
   [ordered]@{
-    tool = 'scripts/verify/cpui-isolated.ps1'
+    tool = 'scripts/verify/probes/cpui-isolated.ps1'
     sha = $identity[0].commit
     viewport = [ordered]@{ width = $after.w / $dpr; height = $after.h / $dpr }
     dpr = $dpr

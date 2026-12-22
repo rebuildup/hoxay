@@ -922,7 +922,7 @@ impl Connector for SshConnector {
 
 const PROBE_SCRIPT: &str = "for c in \"$(command -v herdr 2>/dev/null)\" \"$HOME/.local/bin/herdr\" \"$(ls -d \"$HOME\"/.local/share/mise/installs/herdr/*/herdr 2>/dev/null | tail -1)\" /opt/homebrew/bin/herdr /usr/local/bin/herdr; do\n  if [ -n \"$c\" ] && [ -x \"$c\" ]; then printf \"%s\\n\" \"$c\"; exit 0; fi\ndone\nexit 1";
 
-const BUN_PROBE_SCRIPT: &str = "for c in \"$(command -v bun 2>/dev/null)\" \"$HOME/.bun/bin/bun\" \"$(ls -d \"$HOME\"/.local/share/mise/installs/bun/*/bin/bun 2>/dev/null | tail -1)\" \"$HOME/.local/share/mise/shims/bun\" \"$HOME/.local/bin/bun\" /opt/homebrew/bin/bun /usr/local/bin/bun /home/linuxbrew/.linuxbrew/bin/bun; do\n  if [ -n \"$c\" ] && [ -x \"$c\" ]; then printf \"%s\\n\" \"$c\"; exit 0; fi\ndone\nexit 1";
+const BUN_PROBE_SCRIPT: &str = "for c in \"$(command -v bun 2>/dev/null)\" \"$HOME/.bun/bin/bun\" \"$(ls -d \"$HOME\"/.local/share/mise/installs/bun/*/bin/bun 2>/dev/null | tail -1)\" \"$HOME/.local/share/mise/shims/bun\" \"$HOME/.local/bin/bun\" /opt/homebrew/bin/bun /usr/local/bin/bun \"$(brew --prefix 2>/dev/null)/bin/bun\"; do\n  if [ -n \"$c\" ] && [ -x \"$c\" ]; then printf \"%s\\n\" \"$c\"; exit 0; fi\ndone\nexit 1";
 
 /// herdr `quote_powershell_arg`-safe argv join used by the probe scripts.
 fn probe_endpoint(target: &str) -> SshEndpoint {
@@ -1872,7 +1872,7 @@ mod tests {
     #[test]
     fn ssh_args_batchmode_and_control() {
         let env = |k: &str| match k {
-            "HOME" => Some("/home/u".to_string()),
+            "HOME" => Some("/srv/u".to_string()),
             _ => None,
         };
         let args = ssh_args(&posix(), &env);
@@ -1880,7 +1880,7 @@ mod tests {
         assert!(args.contains(&"BatchMode=yes".to_string()));
         assert!(args.contains(&"ConnectTimeout=10".to_string()));
         assert!(args.contains(&"ControlMaster=auto".to_string()));
-        assert!(args.iter().any(|a| a.starts_with("ControlPath=/home/u/.cache/herdr-t3/ssh/ht3-t1")));
+        assert!(args.iter().any(|a| a.starts_with("ControlPath=/srv/u/.cache/herdr-t3/ssh/ht3-t1")));
         assert_eq!(args.last().unwrap(), "fake-host");
     }
 
@@ -2063,16 +2063,16 @@ mod tests {
             let is_bun = stdin.is_some_and(|s| s.contains("bun"));
             SshExecResult {
                 code: Some(if is_bun { 0 } else { 1 }),
-                stdout: if is_bun { "/home/u/.bun/bin/bun\n".into() } else { String::new() },
+                stdout: if is_bun { "/srv/u/.bun/bin/bun\n".into() } else { String::new() },
                 stderr: String::new(),
                 timed_out: false,
             }
         });
         let resolver = resolver_with(exec);
         let bun = resolver.resolve_bun(&posix());
-        assert_eq!(bun.as_deref(), Some("/home/u/.bun/bin/bun"));
+        assert_eq!(bun.as_deref(), Some("/srv/u/.bun/bin/bun"));
         // Cached.
-        assert_eq!(resolver.resolve_bun(&posix()).as_deref(), Some("/home/u/.bun/bin/bun"));
+        assert_eq!(resolver.resolve_bun(&posix()).as_deref(), Some("/srv/u/.bun/bin/bun"));
     }
 
     #[test]

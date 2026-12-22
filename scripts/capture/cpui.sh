@@ -16,7 +16,7 @@
 # occluded windows can stop issuing frames, so the raise step is part of
 # the contract, not best-effort.
 #
-# Usage: scripts/capture22/cpui.sh [outDir]
+# Usage: scripts/capture/cpui.sh [outDir]
 #   outDir default: docs/design/evidence/cpui
 #   env: UI_SESSION (default ht3cpui — the dedicated fixture session),
 #        HERDR_SOCKET (optional: reuse a running isolated session; must
@@ -96,11 +96,12 @@ WATCHDOG_PID=""
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
-  [[ -n "$APP_PID" ]] && kill "$APP_PID" 2>/dev/null || true
+  if [[ -n "$APP_PID" ]]; then kill "$APP_PID" 2>/dev/null || printf 'warn: could not stop app pid %s\n' "$APP_PID" >&2; fi
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
+    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
+      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
   fi
-  [[ -n "$WATCHDOG_PID" ]] && kill "$WATCHDOG_PID" 2>/dev/null || true
+  if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   if [[ -z "${CPUI_XDG_STATE_HOME:-}" ]]; then rm -rf "$ISO_STATE"; fi
 }
 trap cleanup EXIT
@@ -211,7 +212,7 @@ env HERDR_T3_CONFIG_DIR="$ISO_STATE/herdr-t3-config" HERDR_T3_STARTUP_DIAG=0 \
   "$APP_BIN" --diagnose >"$DIAG_DIR/app-identity.json" 2>>"$DIAG_DIR/identity.log" || fail "could not read CPUI binary identity"
 # Record the OS build in the observation identity so OS-owned chrome
 # proofs (#1494) can be bound to the same build mechanically.
-OS_BUILD="$(sw_vers -buildVersion 2>/dev/null || true)"
+OS_BUILD="$(sw_vers -buildVersion 2>/dev/null)" || OS_BUILD=""
 OS_BUILD="$OS_BUILD" python3 - "$DIAG_DIR/app-identity.json" <<'PY' || fail "could not annotate capture identity"
 import json, os, sys
 path = sys.argv[1]
@@ -248,7 +249,7 @@ kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited during settle; log: $A
 # Raise via AXUIElement — System Events does not register bare
 # executables (`cpui::Options::new("hoxay")` has no bundle identity),
 # but the AX application element works on any pid with windows
-# (same mechanism as scripts/verify/cpui-macos.swift).
+# (same mechanism as scripts/verify/probes/cpui-macos.swift).
 ax_raise() {
   kill -0 "$APP_PID" 2>/dev/null || fail "hoxay-cpui exited before AX raise; log: $APP_LOG"
   AX_PID="$APP_PID" swift - <<'SWIFT' || echo "capture-cpui: warning — AX raise failed (Accessibility permission?)" >&2
@@ -271,7 +272,7 @@ if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &winRef) 
 }
 SWIFT
 }
-ax_raise || true
+ax_raise || printf 'warn: ax_raise failed\n' >&2
 sleep 1
 
 mkdir -p "$OUT"
@@ -308,14 +309,14 @@ SWIFT
   [[ "$WIN_ID" =~ ^[0-9]+$ ]] && break
   # The window can exist but stay off-screen (other Space / not raised);
   # re-raise and re-probe rather than only sleeping longer.
-  ax_raise || true
+  ax_raise || printf 'warn: ax_raise failed\n' >&2
   sleep 1
 done
 if [[ ! "$WIN_ID" =~ ^[0-9]+$ ]]; then
   # Dump the launched process's windows to diagnose visibility and PID resolution.
   {
     echo "APP_PID=$APP_PID"
-    AX_PID="$APP_PID" swift - <<'SWIFT' 2>&1 || true
+    AX_PID="$APP_PID" swift - <<'SWIFT' 2>&1 || printf 'warn: window probe failed\n'
 import CoreGraphics
 import Foundation
 let pid = pid_t(ProcessInfo.processInfo.environment["AX_PID"]!)!
@@ -329,7 +330,7 @@ for (label, opts) in [
   }
 }
 SWIFT
-  } >"$DIAG_DIR/window-probe.log" 2>&1 || true
+  } >"$DIAG_DIR/window-probe.log" 2>&1 || printf 'warn: window probe block failed\n' >&2
   fail "could not resolve hoxay-cpui window id (probe log: $DIAG_DIR/window-probe.log)"
 fi
 shot() {
@@ -344,9 +345,9 @@ shot() {
   local frame_after="$DIAG_DIR/$name.frame-after.jsonl"
   rm -f "$image.json"
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || true
-  swift scripts/capture22/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || true
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || printf ''
+  swift scripts/capture/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || printf ''
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
   if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
     fixture_session="$SESSION"
@@ -379,7 +380,7 @@ done
 # where the script left it.
 if [[ -n "$DRIVE_FILE" ]]; then
   [[ -f "$DRIVE_FILE" ]] || fail "CPUI_DRIVE not found: $DRIVE_FILE"
-  swift scripts/capture22/drive.swift "$APP_PID" "$DRIVE_FILE" \
+  swift scripts/capture/drive.swift "$APP_PID" "$DRIVE_FILE" \
     || fail "drive script failed: $DRIVE_FILE"
   sleep "$(python3 -c "print(${CPUI_DRIVE_SETTLE_MS:-1500}/1000)")"
 fi

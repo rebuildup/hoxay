@@ -39,10 +39,12 @@ cleanup() {
   # The watchdog owns the machine-global lease; it must not outlive this
   # run, or the next run would be denied by a lease nobody releases.
   if [[ -n "${WATCHDOG_PID:-}" ]]; then
-    kill "$WATCHDOG_PID" 2>/dev/null || true
+    kill "$WATCHDOG_PID" 2>/dev/null \
+      || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2
   fi
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
+    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
+      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
   fi
   rm -rf "$ISO_STATE"
 }

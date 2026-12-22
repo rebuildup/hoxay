@@ -24,7 +24,7 @@
         "title": "hoxay",
         "repos": [
          {
-          "root": "/Users/rebui/work/hoxay",
+          "root": "/Users\/me/work/hoxay",
           "remote": "git@github.com:rebuildup/hoxay.git",
           "added_at": "2026-11-01T00:00:00Z"
          }
@@ -39,12 +39,12 @@
         "title": "dotfiles",
         "repos": [
          {
-          "root": "/Users/rebui/dotfiles",
+          "root": "/Users\/me/dotfiles",
           "remote": null,
           "added_at": "2026-10-01T00:00:00Z"
          },
          {
-          "root": "/Users/rebui/.config",
+          "root": "/Users\/me/.config",
           "remote": "git@github.com:rebuildup/dotfiles.git",
           "added_at": "2026-10-02T00:00:00Z"
          }

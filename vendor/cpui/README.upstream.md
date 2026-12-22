@@ -86,7 +86,7 @@ fn main() -> Result<(), cpui::Error> {
 
 Each widget is shown live, with its code and options, at [cpui.io/components](https://cpui.io/components/). On the desktop, run the `catalog` example.
 
-The built-in icons are browsable at [cpui.io/icons](https://cpui.io/icons/). They are also published on their own as [`cpui-icons`](crates/cpui-icons), a crate with no dependencies that provides each icon as geometry or SVG for use with any renderer.
+The built-in icons are browsable at [cpui.io/icons](https://cpui.io/icons/). They are also published on their own as [`cpui-icons`](https://github.com/DEEIX-AI/cpui/tree/main/crates/cpui-icons), a crate with no dependencies that provides each icon as geometry or SVG for use with any renderer.
 
 ## Documentation
 
@@ -107,7 +107,7 @@ Project:
 - [Performance](https://cpui.io/guides/performance/): performance budgets and comparisons
 - [Roadmap](https://cpui.io/guides/roadmap/): platform support and planned work
 - [Versioning](https://cpui.io/guides/versioning/): compatibility guarantees
-- [Changelog](CHANGELOG.md)
+- [Changelog](https://github.com/DEEIX-AI/cpui/blob/main/CHANGELOG.md)
 
 ## Examples
 
@@ -136,7 +136,7 @@ See the [roadmap](https://cpui.io/guides/roadmap/) for details.
 
 ## Contributing
 
-Contributions are welcome. [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) covers the development setup, required checks and conventions. All participants are expected to follow the [code of conduct](.github/CODE_OF_CONDUCT.md). Security issues are reported as described in [`SECURITY.md`](.github/SECURITY.md).
+Contributions are welcome. [`CONTRIBUTING.md`](https://github.com/DEEIX-AI/cpui/blob/main/.github/CONTRIBUTING.md) covers the development setup, required checks and conventions. All participants are expected to follow the [code of conduct](https://github.com/DEEIX-AI/cpui/blob/main/.github/CODE_OF_CONDUCT.md). Security issues are reported as described in [`SECURITY.md`](https://github.com/DEEIX-AI/cpui/blob/main/.github/SECURITY.md).
 
 ## Acknowledgements
 

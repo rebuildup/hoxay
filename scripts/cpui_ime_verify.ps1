@@ -32,7 +32,7 @@ $ErrorActionPreference = "Continue"
 # committed-string check sees real characters, not mojibake.
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
-if (-not $ExePath) { $ExePath = "C:\Users\rebui\work\hoxay\target\debug\hoxay-cpui.exe" }
+if (-not $ExePath) { $ExePath = Join-Path (Split-Path $PSScriptRoot -Parent) "target\debug\hoxay-cpui.exe" }
 if (-not $EvidenceDir) { $EvidenceDir = Join-Path $env:TEMP ("cpui-ime-evidence-" + [guid]::NewGuid().ToString("N")) }
 New-Item -ItemType Directory -Path $EvidenceDir -Force | Out-Null
 
@@ -118,8 +118,8 @@ public class IW {
 # ---- helpers --------------------------------------------------------------
 
 $herdrCandidates = @(
-  "C:\Users\rebui\AppData\Local\mise\shims\herdr.exe",
-  (Join-Path $env:LOCALAPPDATA "mise\shims\herdr.exe")
+  (Join-Path $env:LOCALAPPDATA "mise\shims\herdr.exe"),
+  (Join-Path $env:USERPROFILE ".local\bin\herdr.exe")
 )
 $herdr = $herdrCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $herdr) { $herdr = (Get-Command herdr.exe -ErrorAction SilentlyContinue).Source }

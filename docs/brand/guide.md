@@ -19,7 +19,7 @@ Working descriptor: **The agent development environment.** This is not a finaliz
 
 ## Symbol — selected Rikyū concept 1
 
-![Selected symbol](originals/hoxay-sea-turtle-symbol-concept-1.svg)
+![Selected symbol](originals/hoxay_sea_turtle_symbol_concept_1.svg)
 
 A swimming sea turtle, built from interlocking geometric curves and negative space, with a terminal prompt `>_` integrated as the face. The animal is a standalone identity, comparable in role (not appearance) to Docker's whale or Linux's penguin. The terminal face carries forward the idea of herdr's mascot without making a simple animal substitution.
 
@@ -50,9 +50,9 @@ The original SVGs below are stored byte-for-byte, with Git blob IDs checked agai
 
 | File | Role | SHA-256 |
 | --- | --- | --- |
-| [hoxay-sea-turtle-symbol-concept-1.svg](originals/hoxay-sea-turtle-symbol-concept-1.svg) | Canonical mark | `0d353914793981f089e09f0bad2ba994e496a7193848e5b67cbc3fc3f7c67fea` |
-| [hoxay-sea-turtle-symbol-concept-1-construction.svg](originals/hoxay-sea-turtle-symbol-concept-1-construction.svg) | Original construction | `f11e70a211178c522ab4c93dde386685079ef26af96eca4200fc1373c69f3811` |
-| [hoxay-sea-turtle-symbol-concept-1-outline.svg](originals/hoxay-sea-turtle-symbol-concept-1-outline.svg) | Original outline | `fe68e2c829a62799eb24d8cd847a2780c5073faca76a1ea4d6b8ac268cdda09c` |
+| [hoxay-sea-turtle-symbol-concept-1.svg](originals/hoxay_sea_turtle_symbol_concept_1.svg) | Canonical mark | `0d353914793981f089e09f0bad2ba994e496a7193848e5b67cbc3fc3f7c67fea` |
+| [hoxay-sea-turtle-symbol-concept-1-construction.svg](originals/hoxay-sea-turtle-symbol-concept/1-construction.svg) | Original construction | `f11e70a211178c522ab4c93dde386685079ef26af96eca4200fc1373c69f3811` |
+| [hoxay-sea-turtle-symbol-concept-1-outline.svg](originals/hoxay-sea-turtle-symbol-concept/1-outline.svg) | Original outline | `fe68e2c829a62799eb24d8cd847a2780c5073faca76a1ea4d6b8ac268cdda09c` |
 | `hoxay-sea-turtle-symbol-concept-1-poster.jpg` | Rikyū presentation poster; pending | `cfe45071a08caf4e31ba34eae0f24070b7629113d8def671dab366000ceb7189` |
 | `a_minimalist_high_contrast_app_icon_on_a_black_ba.png` | Accepted frontal-light monochrome icon reference; pending | `f0e80c64efd515b7db571c8b8451607d7024fa476d34cf0bc65a1a8a8d4f29f0` |
 

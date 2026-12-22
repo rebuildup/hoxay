@@ -244,7 +244,7 @@ const OPERABLE_PROBE = `(async () => {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Recent pane output, read through herdr — the same verification path
- *  scripts/verify2/terminal-input.ts uses for the RC input contract. */
+ *  scripts/verify/terminal-input.ts uses for the RC input contract. */
 function herdrPaneRead(session: string, paneId: string, lines = 30): string {
   try {
     return execFileSync(
@@ -405,7 +405,7 @@ export async function guiPhase(
     // terminal.input-delivery: click the terminal surface to focus it,
     // type a unique token + Enter, and verify the pane echoes it back.
     // Delivery is proven out of band through `herdr pane read` — the
-    // same path scripts/verify2/terminal-input.ts uses for the RC
+    // same path scripts/verify/terminal-input.ts uses for the RC
     // input contract — never through the client's own screen. Same
     // mounted-pane rule as the scroll check above.
     const inputState = await observeState(cdp).catch(() => null);

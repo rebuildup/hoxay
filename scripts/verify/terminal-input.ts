@@ -15,7 +15,7 @@
  *   herdr --session ht3verify pane run <pane> "printf '\\e[?1000h\\e[?1002h\\e[?1006h\\e[?1004h'"
  *   herdr --session ht3verify pane run <pane> "cat -v"
  *
- *   bun scripts/verify2/terminal-input.ts --session ht3verify [baseUrl] [paneId]
+ *   bun scripts/verify/terminal-input.ts --session ht3verify [baseUrl] [paneId]
  *   (or HERDR_VERIFY_SESSION=ht3verify; the isolation guard refuses the
  *   default/live session — issue #356)
  */

@@ -209,13 +209,13 @@ mod tests {
     #[test]
     fn session_lock_root_is_the_socket_directory() {
         assert_eq!(
-            session_lock_root("/home/u/.config/herdr/sessions/s1/herdr.sock"),
-            Some(PathBuf::from("/home/u/.config/herdr/sessions/s1"))
+            session_lock_root("/srv/u/.config/herdr/sessions/s1/herdr.sock"),
+            Some(PathBuf::from("/srv/u/.config/herdr/sessions/s1"))
         );
         #[cfg(windows)]
         assert_eq!(
-            session_lock_root("C:\\Users\\u\\AppData\\Roaming\\herdr\\herdr.sock"),
-            Some(PathBuf::from("C:\\Users\\u\\AppData\\Roaming\\herdr"))
+            session_lock_root("C:\\data\\u\\AppData\\Roaming\\herdr\\herdr.sock"),
+            Some(PathBuf::from("C:\\data\\u\\AppData\\Roaming\\herdr"))
         );
         // A bare filename has no directory to anchor the lock to.
         assert_eq!(session_lock_root("herdr.sock"), None);

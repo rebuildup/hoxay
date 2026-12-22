@@ -17,4 +17,4 @@ Update this table when a port re-baselines against a newer upstream.
 | design-skills | <https://github.com/rebuildup/design-skills> | `5ca210a1b8a72ec3857a50caf7f25971b1b111b6` (`v0.7.1`; `skills/` content identical to evaluated `v0.7.0` `3d1480e7`) | design review & verification skills (`design-discipline`, `design-intent`, `composition-review`, `visual-review` trial) |
 | dotfiles | <https://github.com/rebuildup/dotfiles> | `d1f7ffd7bdac65e924bb04d2ca60484f53860c27` | existing machine environment assumptions |
 
-Licenses: T3 Code and Ovis are MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Licenses: T3 Code and Ovis are MIT; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

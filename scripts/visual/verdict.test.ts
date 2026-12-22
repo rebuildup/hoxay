@@ -71,7 +71,7 @@ function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
     },
     candidate: {
       sha: "a".repeat(40),
-      tool: "scripts/capture22/cpui.sh",
+      tool: "scripts/capture/cpui.sh",
       viewport: { width: 1440, height: 900 },
       dpr: 2,
       theme: "dark",
@@ -439,7 +439,7 @@ describe("verifyExportCapture", () => {
   const candidateSha = "a".repeat(40);
 
   const observed = {
-    tool: "scripts/capture22/cpui.sh" as const,
+    tool: "scripts/capture/cpui.sh" as const,
     sha: candidateSha,
     viewport: { width: 1440, height: 900 },
     dpr: 2,

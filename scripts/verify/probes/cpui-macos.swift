@@ -9,9 +9,10 @@ import ApplicationServices
 //
 // Usage: swift cpui-macos-verify.swift [exe-path]
 
+let cwd = FileManager.default.currentDirectoryPath
 let exe = CommandLine.arguments.count > 1
     ? CommandLine.arguments[1]
-    : "/Users/rebui/work/hoxay-win-artifact/target/debug/hoxay-cpui"
+    : cwd + "/target/debug/hoxay-cpui"
 
 let profile = NSTemporaryDirectory() + "cpui-macos-verify-" + UUID().uuidString
 try? FileManager.default.createDirectory(atPath: profile + "/config", withIntermediateDirectories: true)
@@ -25,7 +26,6 @@ let wrapDir = appPath + "/Contents/MacOS"
 try? FileManager.default.createDirectory(atPath: wrapDir, withIntermediateDirectories: true)
 let plist = """
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>hoxay-cpui</string>
 <key>CFBundleIdentifier</key><string>dev.hoxay.cpui-verify</string>

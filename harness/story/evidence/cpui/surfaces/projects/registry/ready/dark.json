@@ -82,7 +82,7 @@
         "ok": true
       },
       {
-        "want": "/Users/me/web-app-old — skipped (not a git repository)",
+        "want": "$HOME/web-app-old — skipped (not a git repository)",
         "ok": true
       },
       {
@@ -90,15 +90,15 @@
         "ok": true
       },
       {
-        "want": "github.com/acme/api · cwd /Users/me/api",
+        "want": "github.com/acme/api · cwd $HOME/api",
         "ok": true
       },
       {
-        "want": "no remote · cwd /Users/me/side",
+        "want": "no remote · cwd $HOME/side",
         "ok": true
       },
       {
-        "want": "/Users/me/tmp — skipped (no git repository)",
+        "want": "$HOME/tmp — skipped (no git repository)",
         "ok": true
       },
       {
@@ -141,7 +141,7 @@
     }
   ],
   "observed": {
-    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nWeb App\nweb-app\nPinned\n2 repos\nWeb Appweb-appPinned2 repos\nAPI\napi\nArchived\n0 repos\nAPIapiArchived0 repos\nWeb App\nWeb App\nweb-app\nPinned\nUnpin\nUnpin\nArchive\nArchive\nRename\nRename\nTitle\nWeb App Web App\nRename\nRename\nRepos\nRepos\n/Users/me/web-app\nDirty\nSubmodules\nmain · github.com/acme/web-app\n/Users/me/web-app-docs\nbranch unknown · no remote · submodules unknown\n/Users/me/web-app-old — skipped (not a git repository)\nRepo paths (one per line)\n/Users/me/web-app\n/Users/me/other /Users/me/web-app\n/Users/me/other\nAdd repos\nAdd repos\nRemove repos\nRemove repos\nSettings\nSettings\ndisplay.title\nWeb App\nUnset\nUnset\neditor.fontSize\n14\nUnset\nUnset\nKey\ndisplay.title editor.fontSize\nValue\n14\nSet\nSet\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nRefresh discovery results\n/Users/me/api\ngithub.com/acme/api · cwd /Users/me/api\napi\n/Users/me/side\nno remote · cwd /Users/me/side\nRegister\nRegister\n/Users/me/tmp — skipped (no git repository)\nRegister project\nRegister project\nRepo path\npath/to/repo /Users/me/new-repo\nTitle\noptional New Repo\nId\noptional new-repo\nRegister\nRegister",
+    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nWeb App\nweb-app\nPinned\n2 repos\nWeb Appweb-appPinned2 repos\nAPI\napi\nArchived\n0 repos\nAPIapiArchived0 repos\nWeb App\nWeb App\nweb-app\nPinned\nUnpin\nUnpin\nArchive\nArchive\nRename\nRename\nTitle\nWeb App Web App\nRename\nRename\nRepos\nRepos\n$HOME/web-app\nDirty\nSubmodules\nmain · github.com/acme/web-app\n$HOME/web-app-docs\nbranch unknown · no remote · submodules unknown\n$HOME/web-app-old — skipped (not a git repository)\nRepo paths (one per line)\n$HOME/web-app\n$HOME/other $HOME/web-app\n$HOME/other\nAdd repos\nAdd repos\nRemove repos\nRemove repos\nSettings\nSettings\ndisplay.title\nWeb App\nUnset\nUnset\neditor.fontSize\n14\nUnset\nUnset\nKey\ndisplay.title editor.fontSize\nValue\n14\nSet\nSet\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nRefresh discovery results\n$HOME/api\ngithub.com/acme/api · cwd $HOME/api\napi\n$HOME/side\nno remote · cwd $HOME/side\nRegister\nRegister\n$HOME/tmp — skipped (no git repository)\nRegister project\nRegister project\nRepo path\npath/to/repo $HOME/new-repo\nTitle\noptional New Repo\nId\noptional new-repo\nRegister\nRegister",
     "text_chars": 1299,
     "node_count": 84,
     "nodes": [
@@ -477,7 +477,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app",
+        "label": "$HOME/web-app",
         "bounds": {
           "x": 65.0,
           "y": 520.0,
@@ -517,7 +517,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app-docs",
+        "label": "$HOME/web-app-docs",
         "bounds": {
           "x": 65.0,
           "y": 579.0,
@@ -537,7 +537,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app-old — skipped (not a git repository)",
+        "label": "$HOME/web-app-old — skipped (not a git repository)",
         "bounds": {
           "x": 65.0,
           "y": 638.0,
@@ -557,7 +557,7 @@
       },
       {
         "role": "textbox",
-        "label": "/Users/me/web-app\n/Users/me/other",
+        "label": "$HOME/web-app\n$HOME/other",
         "bounds": {
           "x": 65.0,
           "y": 704.0,
@@ -807,7 +807,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/api",
+        "label": "$HOME/api",
         "bounds": {
           "x": 65.0,
           "y": 1131.0,
@@ -817,7 +817,7 @@
       },
       {
         "role": "label",
-        "label": "github.com/acme/api · cwd /Users/me/api",
+        "label": "github.com/acme/api · cwd $HOME/api",
         "bounds": {
           "x": 65.0,
           "y": 1151.0,
@@ -837,7 +837,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/side",
+        "label": "$HOME/side",
         "bounds": {
           "x": 65.0,
           "y": 1188.0,
@@ -847,7 +847,7 @@
       },
       {
         "role": "label",
-        "label": "no remote · cwd /Users/me/side",
+        "label": "no remote · cwd $HOME/side",
         "bounds": {
           "x": 65.0,
           "y": 1208.0,
@@ -877,7 +877,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/tmp — skipped (no git repository)",
+        "label": "$HOME/tmp — skipped (no git repository)",
         "bounds": {
           "x": 65.0,
           "y": 1245.0,

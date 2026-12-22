@@ -30,10 +30,10 @@ describe("sessionLockPath", () => {
 
 describe("sessionLockDir", () => {
   test("roots the lock at the socket's directory so all backends share it", () => {
-    expect(sessionLockDir("/home/u/.config/herdr/sessions/s1/herdr.sock")).toBe(
-      "/home/u/.config/herdr/sessions/s1",
+    expect(sessionLockDir("/srv/u/.config/herdr/sessions/s1/herdr.sock")).toBe(
+      "/srv/u/.config/herdr/sessions/s1",
     );
-    expect(sessionLockDir("/home/u/.config/herdr/herdr.sock")).toBe("/home/u/.config/herdr");
+    expect(sessionLockDir("/srv/u/.config/herdr/herdr.sock")).toBe("/srv/u/.config/herdr");
   });
 
   test("a bare socket filename has no usable lock root", () => {

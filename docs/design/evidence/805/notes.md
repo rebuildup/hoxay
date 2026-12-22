@@ -56,7 +56,7 @@ Region analysis (per-channel mean abs diff, 2880x1800):
    sidebar-collapse / palette / context-menu / split / theme /
    narrow states, so toast, collapsed-sidebar and overflow-menu
    evidence pairs remain blocked on the native-parity transport —
-   same dependency recorded in `evidence/809/README.md`.
+   same dependency recorded in `evidence/809/notes.md`.
 3. The hot zone is the top candidate for a defect ticket once the
    diff PNGs are reviewed; recorded here so it is not lost.
 

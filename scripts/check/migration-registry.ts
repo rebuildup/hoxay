@@ -22,7 +22,7 @@
  *    list in docs/migration/contracts/boundary/plugins.md, and every
  *    plugin-owned capability declares a pin for its plugin (#285 audit)
  *
- * Usage: bun scripts/check2/migration-registry.ts [--self-test]
+ * Usage: bun scripts/check/migration-registry.ts [--self-test]
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -287,7 +287,7 @@ function selfTest(): void {
   const good = {
     schema_version: 1,
     contracts: [
-      { id: "c1", version: 1, title: "t", spec: "docs/migration/README.md", oracle: "conformance" },
+      { id: "c1", version: 1, title: "t", spec: "docs/migration/guide.md", oracle: "conformance" },
     ],
     capabilities: [
       {
@@ -299,7 +299,7 @@ function selfTest(): void {
         contracts: ["c1@1"],
         os: ["macos"],
         operations: ["op"],
-        scenarios: ["docs/migration/README.md"],
+        scenarios: ["docs/migration/guide.md"],
         evidence: ["issue:1"],
         stage: "current-verified",
         status: { implemented: true },
@@ -364,7 +364,7 @@ function selfTest(): void {
             id: "design-system",
             version: 1,
             title: "t",
-            spec: "docs/migration/README.md",
+            spec: "docs/migration/guide.md",
             oracle: "conformance",
           },
         ],

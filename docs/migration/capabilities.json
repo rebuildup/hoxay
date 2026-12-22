@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "description": "herdr-t3 GPUI migration capability registry (issue #235, ADR-0013). Single machine-readable ledger of every current and planned capability. Stage axis tracks migration progress; status axes track implementation health independently. See docs/migration/README.md.",
+ "description": "herdr-t3 GPUI migration capability registry (issue #235, ADR-0013). Single machine-readable ledger of every current and planned capability. Stage axis tracks migration progress; status axes track implementation health independently. See docs/migration/guide.md.",
  "stages": [
   "not-started",
   "contract-defined",
@@ -2535,7 +2535,7 @@
    ],
    "scenarios": [
     "src/lib/ghostty/input/policy.test.ts",
-    "scripts/verify2/terminal-input.ts",
+    "scripts/verify/terminal-input.ts",
     "docs/design/conformance/verification.md"
    ],
    "evidence": [

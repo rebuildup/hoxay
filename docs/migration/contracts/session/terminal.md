@@ -108,7 +108,7 @@ not a full-history copy.
 
 `shared/ghostty/engine.test.ts`, `src/lib/ghostty/session.test.ts`,
 `inputPolicy.test.ts`, `keys.test.ts`, `server/client/link.test.ts`
-(frame codec), `scripts/verify2/terminal-input.ts` (live attach path),
+(frame codec), `scripts/verify/terminal-input.ts` (live attach path),
 `scripts/bench/perf-terminal.ts` (#213 baseline),
 `scripts/perf-scrollback.ts` (#570 attach/scroll byte evidence),
 `terminal-io.md` §7.1 coverage map. Differential replay: #237; perf

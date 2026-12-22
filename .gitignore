@@ -17,6 +17,7 @@ release/
 docs/design/evidence/**/*.png
 !docs/design/evidence/**/manifest.json
 native/
+.tmp/
 vendor/**/target/
 native-dist.noindex/
 native-dist/

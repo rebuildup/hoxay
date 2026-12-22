@@ -16,9 +16,9 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/28-right-panel-usage.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/28-right-panel-usage.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/28-right-panel-usage.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/28-right-panel-usage.png
 
  State under review: right panel open on Usage surface. Both are desktop captures of the hoxay app (dark theme shell:
  left sidebar, top bar, terminal canvas, optional right panel).
@@ -35,8 +35,8 @@
  The user wants me to compare two screenshots: a reference (Electron) and a port under review (GPUI/Rust) for the
  "right panel open on Usage surface" state in the hoxay app.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/28-right-panel-usage.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/28-right-panel-usage.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/28-right-panel-usage.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/28-right-panel-usage.png
 
  I need to identify user-noticeable discrepancies (chrome, colors, layout, text, icons) and report them in the
  specified format.

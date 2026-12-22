@@ -79,9 +79,10 @@ cleanup() {
   # GPU/renderer helpers) — cross-platform via reap-cli; concurrent
   # sessions' processes are never touched.
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
+    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
+      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
   fi
-  [[ -n "$WATCHDOG_PID" ]] && kill "$WATCHDOG_PID" 2>/dev/null || true
+  if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   rm -rf "$ISO_STATE"
 }
 trap cleanup EXIT

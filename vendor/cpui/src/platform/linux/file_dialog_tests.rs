@@ -7,7 +7,7 @@ use crate::file_dialog::FileDialog;
 fn zenity_arguments_follow_the_dialog() {
     let open = FileDialog::open_files()
         .title("选择")
-        .directory("/home/a")
+        .directory("/srv")
         .filter("图片", &["png", "jpg"]);
     assert_eq!(
         zenity(&open),
@@ -16,7 +16,7 @@ fn zenity_arguments_follow_the_dialog() {
             "--multiple",
             "--separator=\n",
             "--title=选择",
-            "--filename=/home/a/",
+            "--filename=/srv/",
             "--file-filter=图片 | *.png *.jpg",
         ]
     );
@@ -91,8 +91,8 @@ fn a_leading_dash_is_not_taken_as_an_option() {
 fn file_names_that_are_not_utf8_keep_their_bytes() {
     use std::os::unix::ffi::OsStrExt;
     let name = std::ffi::OsStr::from_bytes(b"caf\xe9.txt");
-    let output = [b"/home/a/".as_slice(), name.as_bytes(), b"\n"].concat();
-    assert_eq!(paths(&output), [PathBuf::from("/home/a").join(name)]);
+    let output = [b"/srv/".as_slice(), name.as_bytes(), b"\n"].concat();
+    assert_eq!(paths(&output), [PathBuf::from("/srv").join(name)]);
     let dir = std::ffi::OsStr::from_bytes(b"/srv/\xff");
     let folder = FileDialog::open_folder().directory(dir);
     let mut expected = dir.to_owned();

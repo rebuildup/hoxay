@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  State under review: command palette open. Both are desktop captures of the hoxay app (dark theme shell: left sidebar,
  top bar, terminal canvas, optional right panel).
@@ -30,8 +30,8 @@
  429 Your organization reached its limit… — error; retried
 
  The user wants a visual parity review between two screenshots:
- 1. Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. Port Under Review: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. Port Under Review: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  State: Command palette open.
 

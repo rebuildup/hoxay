@@ -9,8 +9,8 @@ interface WindowSample {
   active?: boolean;
 }
 
-export const PRESENTED_CAPTURE_TOOL = "scripts/capture22/cpui.sh";
-export const ISOLATED_WINDOWS_CAPTURE_TOOL = "scripts/verify/cpui-isolated.ps1";
+export const PRESENTED_CAPTURE_TOOL = "scripts/capture/cpui.sh";
+export const ISOLATED_WINDOWS_CAPTURE_TOOL = "scripts/verify/probes/cpui-isolated.ps1";
 
 export interface CaptureObservation {
   tool: typeof PRESENTED_CAPTURE_TOOL | typeof ISOLATED_WINDOWS_CAPTURE_TOOL;

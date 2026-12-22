@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/14-pane-zoomed.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/14-pane-zoomed.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/14-pane-zoomed.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/14-pane-zoomed.png
 
  State under review: pane zoomed. Both are desktop captures of the hoxay app (dark theme shell: left sidebar, top bar,
  terminal canvas, optional right panel).
@@ -31,8 +31,8 @@
 
  The user wants a visual parity review between two screenshots of the "pane zoomed" state of the hoxay app.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/14-pane-zoomed.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/14-pane-zoomed.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/14-pane-zoomed.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/14-pane-zoomed.png
 
  I need to read these images and compare them.
 

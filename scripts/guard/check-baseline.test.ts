@@ -25,6 +25,11 @@ function makeRepo(): string {
   git(dir, ["init", "-q"]);
   git(dir, ["config", "user.email", "test@example.com"]);
   git(dir, ["config", "user.name", "test"]);
+  // Throwaway fixture repos must not run the developer's global hook
+  // shim (guard audits every repo it commits in); point hooksPath at an
+  // empty directory inside the fixture instead of bypassing per-commit.
+  git(dir, ["config", "core.hooksPath", join(dir, "disabled-hooks")]);
+  mkdirSync(join(dir, "disabled-hooks"));
   return dir;
 }
 

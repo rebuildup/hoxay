@@ -2028,35 +2028,35 @@ mod tests {
                 "macos",
                 env_of(&[
                     ("HERDR_T3_CONFIG_DIR", "   "),
-                    ("HOME", "/home/u"),
+                    ("HOME", "/srv/u"),
                 ]),
             ),
             Some(std::path::PathBuf::from(
-                "/home/u/Library/Application Support/herdr-t3"
+                "/srv/u/Library/Application Support/herdr-t3"
             )),
         );
     }
 
     #[test]
     fn config_dir_platform_fallbacks() {
-        let home = env_of(&[("HOME", "/home/u")]);
+        let home = env_of(&[("HOME", "/srv/u")]);
         assert_eq!(
             resolve_config_dir("macos", &home),
             Some(std::path::PathBuf::from(
-                "/home/u/Library/Application Support/herdr-t3"
+                "/srv/u/Library/Application Support/herdr-t3"
             )),
         );
         assert_eq!(
             resolve_config_dir("windows", &home),
-            Some(std::path::PathBuf::from("/home/u/AppData/Roaming/herdr-t3")),
+            Some(std::path::PathBuf::from("/srv/u/AppData/Roaming/herdr-t3")),
         );
         assert_eq!(
             resolve_config_dir("other", &home),
-            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+            Some(std::path::PathBuf::from("/srv/u/.config/herdr-t3")),
         );
         // APPDATA beats LOCALAPPDATA beats ~/AppData/Roaming.
         let appdata = env_of(&[
-            ("HOME", "/home/u"),
+            ("HOME", "/srv/u"),
             ("APPDATA", "C:/AppData/Roaming"),
             ("LOCALAPPDATA", "C:/AppData/Local"),
         ]);
@@ -2065,7 +2065,7 @@ mod tests {
             Some(std::path::PathBuf::from("C:/AppData/Roaming/herdr-t3")),
         );
         let local = env_of(&[
-            ("HOME", "/home/u"),
+            ("HOME", "/srv/u"),
             ("LOCALAPPDATA", "C:/AppData/Local"),
         ]);
         assert_eq!(
@@ -2073,15 +2073,15 @@ mod tests {
             Some(std::path::PathBuf::from("C:/AppData/Local/herdr-t3")),
         );
         // XDG_CONFIG_HOME wins on "other"; empty falls through.
-        let xdg = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "/xdg")]);
+        let xdg = env_of(&[("HOME", "/srv/u"), ("XDG_CONFIG_HOME", "/xdg")]);
         assert_eq!(
             resolve_config_dir("other", &xdg),
             Some(std::path::PathBuf::from("/xdg/herdr-t3")),
         );
-        let xdg_empty = env_of(&[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "")]);
+        let xdg_empty = env_of(&[("HOME", "/srv/u"), ("XDG_CONFIG_HOME", "")]);
         assert_eq!(
             resolve_config_dir("other", &xdg_empty),
-            Some(std::path::PathBuf::from("/home/u/.config/herdr-t3")),
+            Some(std::path::PathBuf::from("/srv/u/.config/herdr-t3")),
         );
     }
 
@@ -2089,11 +2089,11 @@ mod tests {
     fn config_dir_no_home_is_none() {
         assert_eq!(resolve_config_dir("macos", env_of(&[])), None);
         // USERPROFILE alone satisfies the home lookup.
-        let profile = env_of(&[("USERPROFILE", "C:/Users/u")]);
+        let profile = env_of(&[("USERPROFILE", "C:/data/u")]);
         assert_eq!(
             resolve_config_dir("windows", &profile),
             Some(std::path::PathBuf::from(
-                "C:/Users/u/AppData/Roaming/herdr-t3"
+                "C:/data/u/AppData/Roaming/herdr-t3"
             )),
         );
     }

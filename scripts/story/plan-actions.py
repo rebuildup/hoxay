@@ -13,7 +13,10 @@ import sys
 import glob
 import re
 
-ROOT = "/Users/rebui/work/hoxay-939"
+ROOT = os.environ.get(
+    "HOXAY_STORY_ROOT",
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+)
 STORIES = os.path.join(ROOT, "harness/story/stories")
 EVID = os.path.join(ROOT, "harness/story/evidence")
 

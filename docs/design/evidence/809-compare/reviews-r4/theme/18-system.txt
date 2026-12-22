@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/18-theme-system.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/18-theme-system.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/18-theme-system.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/18-theme-system.png
 
  State under review: system theme. Both are desktop captures of the hoxay app (dark theme shell: left sidebar, top
  bar, terminal canvas, optional right panel).
@@ -29,8 +29,8 @@
 
 
  The user wants me to perform a visual parity review between two screenshots of the hoxay app:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/18-theme-system.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/18-theme-system.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/18-theme-system.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/18-theme-system.png
 
  I need to look for concrete user-noticeable discrepancies:
  - Missing/misplaced UI chrome

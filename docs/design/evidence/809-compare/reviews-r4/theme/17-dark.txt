@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
 
  State under review: dark theme. Both are desktop captures of the hoxay app (dark theme shell: left sidebar, top bar,
  terminal canvas, optional right panel).
@@ -32,8 +32,8 @@
  The user wants me to perform a visual parity review between a reference screenshot (Electron) and a port under review
  (GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
 
  I need to:
  1. Read both images.
@@ -50,8 +50,8 @@
    └─ ~/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
 
  The user wants a visual parity review between two screenshots of the hoxay app in dark theme.
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/17-theme-dark.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/17-theme-dark.png
 
  Comparing the two:
 

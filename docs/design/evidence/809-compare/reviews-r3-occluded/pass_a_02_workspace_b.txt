@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  State under review: workspace ui-b selected. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -31,8 +31,8 @@
  429 Your organization reached its limit… — error; retried
 
  The user wants me to perform a visual parity review between two screenshots:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  I need to identify user-noticeable discrepancies in UI chrome, colors, layout, text, icons, etc.
  I should ignore sub-pixel antialiasing, caret blink, and terminal text-content.
@@ -51,8 +51,8 @@
    └─ ~/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  Looking at the provided images:
  - Image 1 (Reference): Shows a very simple UI. Left sidebar with "Search", "ui-a", "ui-b" (selected). Top bar with

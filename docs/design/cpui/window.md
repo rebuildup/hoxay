@@ -125,7 +125,7 @@ window mechanism only.
   path executes but cannot see chrome defects — a Windows 11
   build 26320 probe found the native caption bar still drawn; the
   `WM_NCCALCSIZE` subclass fix (#1046) was then verified interactively
-  on the same machine via `scripts/verify/cpui-windows.ps1` (scheduled
+  on the same machine via `scripts/verify/probes/cpui-windows.ps1` (scheduled
   task in the interactive session; SSH lands in session 0): 13/13
   checks PASS — evidence
   `docs/design/evidence/938_windows_verify_1046_nccalcsize.json`.

@@ -1,5 +1,5 @@
 ﻿codex : Reading additional input from stdin...
-発生場所 C:\Users\rebui\ht3-z4\z5-review-run.ps1:5 文字:1
+発生場所 %USERPROFILE%\ht3-z4\z5-review-run.ps1:5 文字:1
 + codex exec --skip-git-repo-check $prompt -i $imgs *>&1 | Out-File -En ...
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (Reading additional input from stdin...:String) [], RemoteException
@@ -7,7 +7,7 @@
  
 OpenAI Codex v0.172.0
 --------
-workdir: C:\Users\rebui\ht3-z4
+workdir: %USERPROFILE%\ht3-z4
 model: gpt-6.2-sol
 provider: openai
 approval: never
@@ -35,26 +35,26 @@ codex
 I窶冤l review the screenshots against each RC check and use the verification skill to distinguish what the images establi
 sh from what still needs a live test.
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath 'C:/Users/
-rebui/.agents/skills/verify-and-stop/SKILL.md', 'C:/Users/rebui/.codex/plugins/cache/claude-plugins-official/superpower
-s/7.0.2/skills/using-superpowers/SKILL.md'" in C:\Users\rebui\ht3-z4
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath 'C:/Users/
+rebui/.agents/skills/verify-and-stop/SKILL.md', 'C:$HOME/.codex/plugins/cache/claude-plugins-official/superpower
+s/7.0.2/skills/using-superpowers/SKILL.md'" in %USERPROFILE%\ht3-z4
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "rg --files --hidden -g 'z5-*.webp' -g 'z
-5-*.png' -g '"'!**/.git/**'"'" in C:\Users\rebui\ht3-z4
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "rg --files --hidden -g 'z5-*.webp' -g 'z
+5-*.png' -g '"'!**/.git/**'"'" in %USERPROFILE%\ht3-z4
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "python -c 'from PIL import Im
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "python -c 'from PIL import Im
 age,ImageChops; a,b=[Image.open(p).convert(\"RGB\") for p in (\"z5-pre-type.png\",\"z5-post-type.png\")]; d=ImageChops.
 difference(a,b); print(a.size,b.size,d.getbbox()); print([(y,d.crop((0,y,d.width,y+1)).getbbox()) for y in range(d.heig
-ht) if d.crop((0,y,d.width,y+1)).getbbox()][:80])'" in C:\Users\rebui\ht3-z4
+ht) if d.crop((0,y,d.width,y+1)).getbbox()][:80])'" in %USERPROFILE%\ht3-z4
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "Get-Content -Raw -LiteralPath
- 'C:/Users/rebui/.codex/plugins/cache/claude-plugins-official/superpowers/7.0.2/skills/using-superpowers/references/cod
-ex-tools.md'" in C:\Users\rebui\ht3-z4
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "Get-Content -Raw -LiteralPath
+ 'C:$HOME/.codex/plugins/cache/claude-plugins-official/superpowers/7.0.2/skills/using-superpowers/references/cod
+ex-tools.md'" in %USERPROFILE%\ht3-z4
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "python -c 'import struct,path
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "python -c 'import struct,path
 lib; files=[\"z5-narrow960-contextcard\",\"z5-narrow960-checkpoints\",\"z5-narrow960-checkpoints2\",\"z5-narrow960-main
 \",\"z5-narrow560-main\",\"z5-pre-type\",\"z5-post-type\",\"z5-00-main\"]; print([(f,struct.unpack(\">II\",pathlib.Path
-(f+\".png\").read_bytes()[16:24])) for f in files])'" in C:\Users\rebui\ht3-z4
+(f+\".png\").read_bytes()[16:24])) for f in files])'" in %USERPROFILE%\ht3-z4
  succeeded in 595ms:
 ## Subagent dispatch requires multi-agent support
 
@@ -331,7 +331,7 @@ z5-00-main.webp
 z5-00-main.png
 
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
 from PIL import Image
 from os import environ
 from pathlib import Path
@@ -343,9 +343,9 @@ for i,n in enumerate(['pre-type','post-type','narrow960-main','00-main']):
 path=Path(environ['TEMP'])/('herdr-rc-cursors-'+uuid4().hex+'.png')
 img.save(path)
 print(path)
-'@ | python -" in C:\Users\rebui\ht3-z4
+'@ | python -" in %USERPROFILE%\ht3-z4
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
 from PIL import Image,ImageChops
 from pathlib import Path
 names=['narrow960-contextcard','narrow960-checkpoints','narrow960-checkpoints2','narrow960-main','narrow560-main','pre-
@@ -362,9 +362,9 @@ for n in names:
  b>170 else 0).getbbox())
 print('popover edge scan at y=435:',[(x,im[names[1]].getpixel((x,435))) for x in [778,779,780,781,1058,1059,1060,1061,1
 078,1079,1080,1081]])
-'@ | python -" in C:\Users\rebui\ht3-z4
+'@ | python -" in %USERPROFILE%\ht3-z4
  succeeded in 864ms:
-C:\Users\rebui\AppData\Local\Temp\herdr-rc-cursors-0cf5ced1eb4943c293b4f77484c97b09.png
+%USERPROFILE%\AppData\Local\Temp\herdr-rc-cursors-0cf5ced1eb4943c293b4f77484c97b09.png
 
  succeeded in 926ms:
 narrow960-contextcard difference from contextcard: None
@@ -400,7 +400,7 @@ codex
 The pixel comparison shows that the typing changes are confined to the bottom of the terminal. All eight PNGs are 1440ﾃ
 ・00, so I窶冤l check whether the layout itself shows evidence of the reported narrow widths.
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "@'
 from PIL import Image,ImageChops
 from pathlib import Path
 from collections import Counter
@@ -416,7 +416,7 @@ narrow560-main','z5-00-main'):
     print(name,'width',a.width,'dividers',a.getpixel((255,500)),a.getpixel((1080,500)),
           'cursor extent', (min(x for x,y in coord),min(y for x,y in coord),max(x for x,y in coord),max(y for x,y in co
 ord)) if coord else None)
-'@ | python -" in C:\Users\rebui\ht3-z4
+'@ | python -" in %USERPROFILE%\ht3-z4
  succeeded in 854ms:
 <stdin>:7: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get
 _flattened_data instead.
@@ -429,8 +429,8 @@ z5-narrow560-main width 1440 dividers (24, 24, 23) (20, 20, 20) cursor extent (3
 z5-00-main width 1440 dividers (24, 24, 23) (20, 20, 20) cursor extent (278, 843, 284, 857)
 
 exec
-"C:\\Users\\rebui\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "Remove-Item -LiteralPath 'C:\
-\Users\\rebui\\AppData\\Local\\Temp\\herdr-rc-cursors-0cf5ced1eb4943c293b4f77484c97b09.png'" in C:\Users\rebui\ht3-z4
+"%USERPROFILE%\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -NoProfile -Command "Remove-Item -LiteralPath 'C:\
+\Users\\rebui\\AppData\\Local\\Temp\\herdr-rc-cursors-0cf5ced1eb4943c293b4f77484c97b09.png'" in %USERPROFILE%\ht3-z4
  succeeded in 542ms:
 codex
 **Overall RC verdict: UNCERTAIN.** The context card clears the right panel in the captured layout, paste/type preserves
@@ -453,7 +453,7 @@ px. |
 bottom terminal rows. The rest of the frame is pixel-identical, including the terminal history, toolbar, and side panel
 s. |
 | **V7 窶・Cursor at prompt end** | **PASS in both frames** | In `z5-00-main`, the blue block follows Gemini窶冱 `>` prompt
- on the same row. In `z5-narrow960-main`, it follows `PS C:\Users\rebui>` on the bottom row. |
+ on the same row. In `z5-narrow960-main`, it follows `PS %USERPROFILE%>` on the bottom row. |
 
 **Additional findings by image**
 
@@ -480,7 +480,7 @@ tokens used
 | **Checkpoints 窶・Diff A/B reachability** | **UNCERTAIN** | The `checkpoints` and `main` frames show the list loading. `checkpoints2` shows a checkpoint row and a scrollbar. None of the three frames shows a selected checkpoint, an open inspector, or the Diff A/B selectors. |
 | **480窶・60 px minimum-width layout** | **UNCERTAIN** | `z5-narrow560-main.png` is 1440ﾃ・00 and has the same terminal and side-panel divider positions as the 960-labeled frames. It provides no visible evidence of layout reflow at 480窶・60 px. |
 | **V9 窶・Paste/type changes scale** | **PASS** | The PNG pixel diff is confined to x=265窶・79 and y=828窶・87, around the bottom terminal rows. The rest of the frame is pixel-identical, including the terminal history, toolbar, and side panels. |
-| **V7 窶・Cursor at prompt end** | **PASS in both frames** | In `z5-00-main`, the blue block follows Gemini窶冱 `>` prompt on the same row. In `z5-narrow960-main`, it follows `PS C:\Users\rebui>` on the bottom row. |
+| **V7 窶・Cursor at prompt end** | **PASS in both frames** | In `z5-00-main`, the blue block follows Gemini窶冱 `>` prompt on the same row. In `z5-narrow960-main`, it follows `PS %USERPROFILE%>` on the bottom row. |
 
 **Additional findings by image**
 

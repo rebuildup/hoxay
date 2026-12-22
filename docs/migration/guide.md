@@ -27,7 +27,7 @@ ADR-0013, policy: `docs/migration/gpui-policy.md`). Tickets #235
 `not-started` → `contract-defined` → `current-verified` →
 `rust-implemented` → `equivalence-verified` → `switched` → `removed`
 
-Evidence rules (enforced by `scripts/check2/migration-registry.ts`):
+Evidence rules (enforced by `scripts/check/migration-registry.ts`):
 
 - `current-verified` and beyond require at least one scenario or
   evidence reference — no evidence-less completion.
@@ -65,11 +65,11 @@ changes additionally need an ADR (protocol-frames contract).
 3. Add the registry entry with stable id (`<area>.<name>`), owner,
    boundary (B1–B8 per migration-policy §3), OS coverage, and evidence
    refs as they appear.
-4. Run `bun scripts/check2/migration-registry.ts` (also in `ci.sh`).
+4. Run `bun scripts/check/migration-registry.ts` (also in `ci.sh`).
 
 ## Validation
 
-`bun scripts/check2/migration-registry.ts` enforces schema version,
+`bun scripts/check/migration-registry.ts` enforces schema version,
 unique ids, stage/contract/platform/boundary vocabularies, contract ref
 resolution, evidence-required stages, implemented/excluded consistency,
 and existence of referenced repo paths (`issue:`/`pr:`/`url:`/`note:`/

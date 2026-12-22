@@ -285,7 +285,7 @@ describe("scriptRunFromDoc", () => {
       finished_at: null,
       exit_code: null,
       host: "my-mac.local",
-      session_key: "my-mac.local /Users/me/.config/herdr/sessions/main/herdr.sock",
+      session_key: "my-mac.local /data/me/.config/herdr/sessions/main/herdr.sock",
       stop_requested_at: "2026-11-25T00:04:00.000Z",
     });
     expect(run?.host).toBe("my-mac.local");

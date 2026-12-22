@@ -428,7 +428,7 @@ impl Element<'_, '_, Text> {
     /// ```
     /// # cpui::doctest::show(move |ui| {
     /// ui.row().w_fill().gap(8).children(|ui| {
-    ///     ui.text("/Users/me/Documents/Projects").truncate().w_fill();
+    ///     ui.text("~/Documents/Projects").truncate().w_fill();
     ///     ui.button("Open");
     /// });
     /// # });

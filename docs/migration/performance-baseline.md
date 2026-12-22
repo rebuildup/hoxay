@@ -215,7 +215,7 @@ points, takeover arbitration, detach grant release, and the #585
 summary/detail `machine_select` gate. `oracle: "spec"`, `adapters:
 ["ts", "rust"]` — the Rust side is `herdr-bridge-adapter`
 (`crates/herdr-bridge`), driving the product `AttachManager` over the
-same fake connectors (see `harness/README.md`). The client-side window-activity gate
+same fake connectors (see `harness/guide.md`). The client-side window-activity gate
 (`src/lib/desktop/activity.ts` + `WorkspaceCanvas`) demotes/releases the
 operator role on window hide/blur and refuses promotion while inactive.
 All of these are pinned by `perf-contract-check.ts` pieces

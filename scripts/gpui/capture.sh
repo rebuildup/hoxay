@@ -67,11 +67,12 @@ WATCHDOG_PID=""
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
-  [[ -n "$APP_PID" ]] && kill "$APP_PID" 2>/dev/null || true
+  if [[ -n "$APP_PID" ]]; then kill "$APP_PID" 2>/dev/null || printf 'warn: could not stop app pid %s\n' "$APP_PID" >&2; fi
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 || true
+    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
+      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
   fi
-  [[ -n "$WATCHDOG_PID" ]] && kill "$WATCHDOG_PID" 2>/dev/null || true
+  if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   rm -rf "$ISO_STATE"
 }
 trap cleanup EXIT
@@ -170,7 +171,7 @@ sleep 1
 
 # Verify the window is actually on-screen before capturing; an
 # offscreen/occluded window yields a stale or empty frame.
-FRONTMOST="$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null || true)"
+FRONTMOST="$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null)" || FRONTMOST=""
 [[ "$FRONTMOST" == "herdr-ui" ]] || echo "capture-gpui: warning — frontmost is '$FRONTMOST', not herdr-ui" >&2
 
 mkdir -p "$OUT"

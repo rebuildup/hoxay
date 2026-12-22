@@ -14,9 +14,9 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  State under review: sidebar restored after collapse. Both are desktop captures of the hoxay app (dark theme shell:
  left sidebar, top bar, terminal canvas, optional right panel).
@@ -30,8 +30,8 @@
 
  The user wants a visual parity review between a reference screenshot (Electron) and a port under review (GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  I need to look at these images and identify discrepancies.
 
@@ -45,9 +45,9 @@
    └─ ~/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  Looking at the provided images:
  - Top image: Electron reference.
@@ -79,8 +79,8 @@
  These are NOT the same app state. One is a terminal session, the other is showing crash reports/dialogs.
 
  Wait, maybe I swapped them?
- REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
- PORT: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
+ REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/05-sidebar-restored.png
+ PORT: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/05-sidebar-restored.png
 
  If the bottom image is the port, it's completely broken or showing the wrong state.
  But if the bottom image is just a different screenshot provided by the tool, I should check if they are actually the

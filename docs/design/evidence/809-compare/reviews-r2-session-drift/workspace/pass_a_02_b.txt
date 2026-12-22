@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  State under review: workspace ui-b selected. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -29,8 +29,8 @@
 
 
  The user wants me to act as a visual-parity reviewer comparing two screenshots:
- 1. Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  I need to identify concrete user-noticeable discrepancies in UI chrome, colors, layout, icons, etc.
 
@@ -54,20 +54,20 @@
  Let's check if the files exist first.
 
 ╭─── Checking existence of screenshots ───────────────────────────────────────────────────────────────────────────────╮
-│   ls -l /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png                            │
-│   /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png                                   │
+│   ls -l $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png                            │
+│   $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png                                   │
 ├─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ -rw-r--r-- 1 rebui staff 1098830 Dec  1 03:51                                                                       │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png                                    │
+│ $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png                                    │
 │ -rw-r--r-- 1 rebui staff  636746 Dec  1 03:03                                                                       │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png                                     │
+│ $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png                                     │
 ╰─── ⏱ 27ms/5m ───────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
  The user wants me to perform a visual parity review between a reference screenshot (Electron) and a port under review
  (GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  I need to examine these images and report discrepancies. Since I cannot "see" in the traditional sense but I can
  process images if they are provided to my vision capabilities, I will analyze them.
@@ -85,8 +85,8 @@
    └─ ~/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  Looking at the provided images:
  Image 1 (Reference):

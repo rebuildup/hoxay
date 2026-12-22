@@ -78,7 +78,7 @@ use protocol_codec::{SessionSnapshot};
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
 /// build that reports a non-`loading` status creates the file so
-/// `scripts/capture22/cpui.sh` can wait for the right-panel surface
+/// `scripts/capture/cpui.sh` can wait for the right-panel surface
 /// to settle instead of racing the fixed settle sleep. Diagnostics
 /// only — never affects rendering; a no-op when the env var is unset.
 fn note_surface_settled() {

@@ -44,7 +44,7 @@ ERR_LOG="$PROFILE/stderr.log"
 # HERDR_T3_STARTUP_DIAG stays on (default) so marks emit to stderr.
 HERDR_T3_CONFIG_DIR="$PROFILE/config" "$BIN" >"$PROFILE/stdout.log" 2>"$ERR_LOG" &
 PID=$!
-cleanup() { kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; rm -rf "$PROFILE"; }
+cleanup() { kill "$PID" 2>/dev/null || printf 'warn: could not stop pid %s\n' "$PID" >&2; wait "$PID" 2>/dev/null || printf 'warn: wait returned nonzero for pid %s\n' "$PID" >&2; rm -rf "$PROFILE"; }
 trap cleanup EXIT
 
 # Poll stderr for the ordered marks.

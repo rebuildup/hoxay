@@ -3,9 +3,9 @@
   "kind": "pen-reference",
   "pen": {
     "path": "docs/design/mockups/hoxay-shell.pen",
-    "commit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
-    "blob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
-    "sha256": "03c25f97dd31977c56affea87f90be281f714b398ecc125c89c56fd971f8ecbd"
+    "commit": "73cf84c5869cc42f04779f0ee59f8729cb856d86",
+    "blob": "0a1b0b747a61667baed8bcabb15ff4f52d263eed",
+    "sha256": "453368e6bbee19b97068ccf931c9037997af8041500f4762476b6115dd27d66b"
   },
   "sourceManifest": "docs/design/evidence/1303/manifest.json",
   "exports": [
@@ -190,6 +190,6 @@
       "bytes": 51542
     }
   ],
-  "generatedAt": "2026-12-12T11:21:34.537Z",
+  "generatedAt": "2026-12-22T06:36:36.389Z",
   "generator": "scripts/visual/pen-manifest.ts"
 }

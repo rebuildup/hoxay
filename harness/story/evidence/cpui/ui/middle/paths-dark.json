@@ -18,7 +18,7 @@
   "expect": {
     "text": [
       {
-        "want": "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+        "want": "$HOME/work/hoxay/crates/ui-cpui/src/components/",
         "ok": true
       },
       {
@@ -42,13 +42,13 @@
   },
   "actions": [],
   "observed": {
-    "text": "/Users/example/work/hoxay/crates/ui-cpui/src/components/\ntoggle.rs\na-very-long-unbroken-identifier-without-any-separator-ch\naracters\nshort",
+    "text": "$HOME/work/hoxay/crates/ui-cpui/src/components/\ntoggle.rs\na-very-long-unbroken-identifier-without-any-separator-ch\naracters\nshort",
     "text_chars": 138,
     "node_count": 5,
     "nodes": [
       {
         "role": "label",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+        "label": "$HOME/work/hoxay/crates/ui-cpui/src/components/",
         "bounds": {
           "x": 24.0,
           "y": 24.0,
