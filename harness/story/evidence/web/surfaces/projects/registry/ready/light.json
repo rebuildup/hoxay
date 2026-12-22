@@ -81,7 +81,7 @@
         "ok": true
       },
       {
-        "want": "$HOME/web-app-old — skipped (not a git repository)",
+        "want": "/Users/me/web-app-old — skipped (not a git repository)",
         "ok": true
       },
       {
@@ -89,15 +89,15 @@
         "ok": true
       },
       {
-        "want": "github.com/acme/api · cwd $HOME/api",
+        "want": "github.com/acme/api · cwd /Users/me/api",
         "ok": true
       },
       {
-        "want": "no remote · cwd $HOME/side",
+        "want": "no remote · cwd /Users/me/side",
         "ok": true
       },
       {
-        "want": "$HOME/tmp — skipped (no git repository)",
+        "want": "/Users/me/tmp — skipped (no git repository)",
         "ok": true
       },
       {
@@ -136,7 +136,7 @@
     }
   ],
   "observed": {
-    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\n\nProjects\nShow archived\nWeb App\nweb-app\nPinned\n2 repos\nAPI\napi\nArchived\n0 repos\nWeb App\nweb-app\nPinned\nUnpin\nArchive\nRename\nTitle\nRename\nRepos\n$HOME/web-app\nDirty\nSubmodules\n\nmain · github.com/acme/web-app\n\n$HOME/web-app-docs\n\nbranch unknown · no remote · submodules unknown\n\n$HOME/web-app-old — skipped (not a git repository)\n\nRepo paths (one per line)\nAdd repos\nRemove repos\nSettings\ndisplay.title\nWeb App\nUnset\neditor.fontSize\n14\nUnset\nKey\nValue\nSet\nDiscover\n\nGit repositories found in session panes that are not yet registered.\n\n$HOME/api\ngithub.com/acme/api · cwd $HOME/api\napi\n$HOME/side\nno remote · cwd $HOME/side\nRegister\n\n$HOME/tmp — skipped (no git repository)\n\nRegister project\nRepo path\nTitle\nId\nRegister",
+    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\n\nProjects\nShow archived\nWeb App\nweb-app\nPinned\n2 repos\nAPI\napi\nArchived\n0 repos\nWeb App\nweb-app\nPinned\nUnpin\nArchive\nRename\nTitle\nRename\nRepos\n/Users/me/web-app\nDirty\nSubmodules\n\nmain · github.com/acme/web-app\n\n/Users/me/web-app-docs\n\nbranch unknown · no remote · submodules unknown\n\n/Users/me/web-app-old — skipped (not a git repository)\n\nRepo paths (one per line)\nAdd repos\nRemove repos\nSettings\ndisplay.title\nWeb App\nUnset\neditor.fontSize\n14\nUnset\nKey\nValue\nSet\nDiscover\n\nGit repositories found in session panes that are not yet registered.\n\n/Users/me/api\ngithub.com/acme/api · cwd /Users/me/api\napi\n/Users/me/side\nno remote · cwd /Users/me/side\nRegister\n\n/Users/me/tmp — skipped (no git repository)\n\nRegister project\nRepo path\nTitle\nId\nRegister",
     "text_chars": 863,
     "node_count": 149,
     "nodes": [
@@ -512,7 +512,7 @@
       },
       {
         "role": "section",
-        "label": "Web Appweb-appPinnedUnpinArchiveRenameTitleRenameRepos$HOME/web-appDirtySubmodulesmain · github.com/acme/web-app/Use",
+        "label": "Web Appweb-appPinnedUnpinArchiveRenameTitleRenameRepos/Users/me/web-appDirtySubmodulesmain · github.com/acme/web-app/Use",
         "bounds": {
           "x": 48,
           "y": 259,
@@ -552,7 +552,7 @@
       },
       {
         "role": "div",
-        "label": "web-appPinnedUnpinArchiveRenameTitleRenameRepos$HOME/web-appDirtySubmodulesmain · github.com/acme/web-app$HOME/w",
+        "label": "web-appPinnedUnpinArchiveRenameTitleRenameRepos/Users/me/web-appDirtySubmodulesmain · github.com/acme/web-app/Users/me/w",
         "bounds": {
           "x": 48,
           "y": 287,
@@ -732,7 +732,7 @@
       },
       {
         "role": "section",
-        "label": "Repos$HOME/web-appDirtySubmodulesmain · github.com/acme/web-app$HOME/web-app-docsbranch unknown · no remote · su",
+        "label": "Repos/Users/me/web-appDirtySubmodulesmain · github.com/acme/web-app/Users/me/web-app-docsbranch unknown · no remote · su",
         "bounds": {
           "x": 48,
           "y": 483,
@@ -772,7 +772,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-appDirtySubmodulesmain · github.com/acme/web-app$HOME/web-app-docsbranch unknown · no remote · submodu",
+        "label": "/Users/me/web-appDirtySubmodulesmain · github.com/acme/web-app/Users/me/web-app-docsbranch unknown · no remote · submodu",
         "bounds": {
           "x": 48,
           "y": 511,
@@ -782,7 +782,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-appDirtySubmodulesmain · github.com/acme/web-app",
+        "label": "/Users/me/web-appDirtySubmodulesmain · github.com/acme/web-app",
         "bounds": {
           "x": 49,
           "y": 512,
@@ -792,7 +792,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-appDirtySubmodules",
+        "label": "/Users/me/web-appDirtySubmodules",
         "bounds": {
           "x": 65,
           "y": 522,
@@ -802,7 +802,7 @@
       },
       {
         "role": "span",
-        "label": "$HOME/web-app",
+        "label": "/Users/me/web-app",
         "bounds": {
           "x": 65,
           "y": 522,
@@ -842,7 +842,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-app-docsbranch unknown · no remote · submodules unknown",
+        "label": "/Users/me/web-app-docsbranch unknown · no remote · submodules unknown",
         "bounds": {
           "x": 49,
           "y": 571,
@@ -852,7 +852,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-app-docs",
+        "label": "/Users/me/web-app-docs",
         "bounds": {
           "x": 65,
           "y": 581,
@@ -862,7 +862,7 @@
       },
       {
         "role": "span",
-        "label": "$HOME/web-app-docs",
+        "label": "/Users/me/web-app-docs",
         "bounds": {
           "x": 65,
           "y": 581,
@@ -882,7 +882,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/web-app-old — skipped (not a git repository)",
+        "label": "/Users/me/web-app-old — skipped (not a git repository)",
         "bounds": {
           "x": 49,
           "y": 630,
@@ -892,7 +892,7 @@
       },
       {
         "role": "p",
-        "label": "$HOME/web-app-old — skipped (not a git repository)",
+        "label": "/Users/me/web-app-old — skipped (not a git repository)",
         "bounds": {
           "x": 65,
           "y": 640,
@@ -902,7 +902,7 @@
       },
       {
         "role": "div",
-        "label": "Repo paths (one per line)$HOME/web-app\n$HOME/otherAdd reposRemove repos",
+        "label": "Repo paths (one per line)/Users/me/web-app\n/Users/me/otherAdd reposRemove repos",
         "bounds": {
           "x": 48,
           "y": 675,
@@ -912,7 +912,7 @@
       },
       {
         "role": "div",
-        "label": "Repo paths (one per line)$HOME/web-app\n$HOME/otherAdd reposRemove repos",
+        "label": "Repo paths (one per line)/Users/me/web-app\n/Users/me/otherAdd reposRemove repos",
         "bounds": {
           "x": 49,
           "y": 676,
@@ -922,7 +922,7 @@
       },
       {
         "role": "label",
-        "label": "Repo paths (one per line)$HOME/web-app\n$HOME/other",
+        "label": "Repo paths (one per line)/Users/me/web-app\n/Users/me/other",
         "bounds": {
           "x": 65,
           "y": 686,
@@ -932,7 +932,7 @@
       },
       {
         "role": "textbox",
-        "label": "$HOME/web-app\n$HOME/other",
+        "label": "/Users/me/web-app\n/Users/me/other",
         "bounds": {
           "x": 65,
           "y": 706,
@@ -1202,7 +1202,7 @@
       },
       {
         "role": "section",
-        "label": "DiscoverGit repositories found in session panes that are not yet registered.$HOME/apigithub.com/acme/api · cwd /User",
+        "label": "DiscoverGit repositories found in session panes that are not yet registered./Users/me/apigithub.com/acme/api · cwd /User",
         "bounds": {
           "x": 48,
           "y": 1078,
@@ -1322,7 +1322,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/apigithub.com/acme/api · cwd $HOME/apiapi$HOME/sideno remote · cwd $HOME/sideRegister$HOME/tmp",
+        "label": "/Users/me/apigithub.com/acme/api · cwd /Users/me/apiapi/Users/me/sideno remote · cwd /Users/me/sideRegister/Users/me/tmp",
         "bounds": {
           "x": 48,
           "y": 1124,
@@ -1332,7 +1332,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/apigithub.com/acme/api · cwd $HOME/apiapi",
+        "label": "/Users/me/apigithub.com/acme/api · cwd /Users/me/apiapi",
         "bounds": {
           "x": 49,
           "y": 1125,
@@ -1342,7 +1342,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/apigithub.com/acme/api · cwd $HOME/api",
+        "label": "/Users/me/apigithub.com/acme/api · cwd /Users/me/api",
         "bounds": {
           "x": 65,
           "y": 1135,
@@ -1352,7 +1352,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/api",
+        "label": "/Users/me/api",
         "bounds": {
           "x": 65,
           "y": 1135,
@@ -1362,7 +1362,7 @@
       },
       {
         "role": "div",
-        "label": "github.com/acme/api · cwd $HOME/api",
+        "label": "github.com/acme/api · cwd /Users/me/api",
         "bounds": {
           "x": 65,
           "y": 1155,
@@ -1382,7 +1382,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/sideno remote · cwd $HOME/sideRegister",
+        "label": "/Users/me/sideno remote · cwd /Users/me/sideRegister",
         "bounds": {
           "x": 49,
           "y": 1182,
@@ -1392,7 +1392,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/sideno remote · cwd $HOME/side",
+        "label": "/Users/me/sideno remote · cwd /Users/me/side",
         "bounds": {
           "x": 65,
           "y": 1192,
@@ -1402,7 +1402,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/side",
+        "label": "/Users/me/side",
         "bounds": {
           "x": 65,
           "y": 1192,
@@ -1412,7 +1412,7 @@
       },
       {
         "role": "div",
-        "label": "no remote · cwd $HOME/side",
+        "label": "no remote · cwd /Users/me/side",
         "bounds": {
           "x": 65,
           "y": 1212,
@@ -1432,7 +1432,7 @@
       },
       {
         "role": "div",
-        "label": "$HOME/tmp — skipped (no git repository)",
+        "label": "/Users/me/tmp — skipped (no git repository)",
         "bounds": {
           "x": 49,
           "y": 1239,
@@ -1442,7 +1442,7 @@
       },
       {
         "role": "p",
-        "label": "$HOME/tmp — skipped (no git repository)",
+        "label": "/Users/me/tmp — skipped (no git repository)",
         "bounds": {
           "x": 65,
           "y": 1249,

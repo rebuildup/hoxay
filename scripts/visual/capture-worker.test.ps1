@@ -1,6 +1,6 @@
 # Fault injection for the capture controller on Windows. No desktop or GUI APIs run.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '../verify/cpui-iso.ps1')
+. (Join-Path $PSScriptRoot '../verify/probes/cpui-iso.ps1')
 
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("hoxay capture " + [guid]::NewGuid().ToString('N')))).FullName
 $job = [IntPtr]::Zero

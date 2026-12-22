@@ -75,17 +75,29 @@ ISO_STATE="$(mktemp -d -t ui-state)"
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
+  local rc=0
   # Reap only pids this run recorded plus their descendants (Electron
   # GPU/renderer helpers) — cross-platform via reap-cli; concurrent
   # sessions' processes are never touched.
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
-      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
+    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+      printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
+      rc=1
+    fi
+    # Reap only signals; a recorded pid that still lives is residue and
+    # must fail the run rather than pass as a clean exit.
+    while read -r rpid _label; do
+      if [[ -n "$rpid" ]] && kill -0 "$rpid" 2>/dev/null; then
+        printf 'error: residue pid %s still running after reap (%s)\n' "$rpid" "$PIDS_FILE" >&2
+        rc=1
+      fi
+    done < "$PIDS_FILE"
   fi
   if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   rm -rf "$ISO_STATE"
+  return "$rc"
 }
-trap cleanup EXIT
+trap 'rc=$?; if ! cleanup && [[ $rc -eq 0 ]]; then rc=1; fi; exit $rc' EXIT
 fail() {
   echo "ui-electron: $*" >&2
   echo "diagnostics kept at: $DIAG_DIR" >&2
@@ -138,7 +150,7 @@ if [[ ! -S "$SOCK" ]]; then
   HERDR_PID=$!
   record_pid "$HERDR_PID" herdr-server
 fi
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   [[ -S "$SOCK" ]] && break
   sleep 0.5
 done
@@ -159,7 +171,7 @@ herdr --session "$SESSION" pane run "$pane_a" "seq 1 400; cat" >/dev/null
 herdr --session "$SESSION" pane run "$pane_b" "seq 101 500; cat" >/dev/null
 
 for p in "$pane_a" "$pane_b"; do
-  for i in $(seq 1 40); do
+  for _ in $(seq 1 40); do
     max=$(herdr --session "$SESSION" pane get "$p" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['pane']['scroll']['max_offset_from_bottom'])")
     [[ "$max" -gt 300 ]] && break
     sleep 0.5
@@ -190,7 +202,7 @@ else
   VITE_PID=$!
   record_pid "$VITE_PID" vite
 
-  for i in $(seq 1 60); do
+  for _ in $(seq 1 60); do
     curl -sf "http://localhost:$VITE_PORT" >/dev/null 2>&1 && break
     sleep 0.5
   done
@@ -230,7 +242,7 @@ record_pid "$ELECTRON_PID" electron
 # default 5s, anchored at ELECTRON_SPAWN_MS) is the real launch-success
 # gate. A hung launch fails the run and cleanup reaps only this run's
 # recorded pids plus their descendants.
-for i in $(seq 1 40); do
+for _ in $(seq 1 40); do
   curl -sf "http://127.0.0.1:$CDP_PORT/json/version" >/dev/null 2>&1 && break
   sleep 0.5
 done

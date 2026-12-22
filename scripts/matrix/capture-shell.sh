@@ -177,12 +177,23 @@ PY
 }
 
 cleanup() {
+  local rc=0
   for pid in "$BRIDGE_PID" "$VITE_PID"; do
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || printf 'warn: could not stop pid %s\n' "$pid" >&2; fi
   done
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
-      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
+    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+      printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
+      rc=1
+    fi
+    # Reap only signals; a recorded pid that still lives is residue and
+    # must fail the run rather than pass as a clean exit.
+    while read -r rpid _label; do
+      if [[ -n "$rpid" ]] && kill -0 "$rpid" 2>/dev/null; then
+        printf 'error: residue pid %s still running after reap (%s)\n' "$rpid" "$PIDS_FILE" >&2
+        rc=1
+      fi
+    done < "$PIDS_FILE"
   fi
   if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   # Success removes the mktemp state/spec dirs; failure keeps DIAG_DIR (and
@@ -192,8 +203,9 @@ cleanup() {
   else
     rm -rf "$ISO_STATE" "$TMP"
   fi
+  return "$rc"
 }
-trap cleanup EXIT
+trap 'rc=$?; if ! cleanup && [[ $rc -eq 0 ]]; then rc=1; fi; exit $rc' EXIT
 fail() {
   FAILED=1
   write_failure_json "$@" || printf 'warn: could not write failure json\n' >&2
@@ -245,8 +257,16 @@ check_port() { # $1 = port, $2 = root pid, $3 = label
 kill_tree() { # $1 = pid, $2 = label — reap only this pid + descendants
   local f="$DIAG_DIR/reap-$2-$$.txt"
   echo "$1 $2" >"$f"
-  bun harness/ui/reap-cli.ts --pids-file "$f" >/dev/null 2>&1 \
-    || printf 'warn: process reap failed for %s\n' "$f" >&2
+  if ! bun harness/ui/reap-cli.ts --pids-file "$f" >/dev/null 2>&1; then
+    printf 'error: process reap failed for %s\n' "$f" >&2
+    rm -f "$f"
+    return 1
+  fi
+  if kill -0 "$1" 2>/dev/null; then
+    printf 'error: residue pid %s still running after reap (%s)\n' "$1" "$f" >&2
+    rm -f "$f"
+    return 1
+  fi
   rm -f "$f"
 }
 
@@ -259,7 +279,7 @@ if [[ ! -S "$SOCK" ]]; then
   HERDR_PID=$!
   record_pid "$HERDR_PID" herdr-server
 fi
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   [[ -S "$SOCK" ]] && break
   sleep 0.5
 done
@@ -323,7 +343,7 @@ seed_fixture() {
   herdr --session "$SESSION" pane run "$PANE_B" "seq 101 500; cat" >/dev/null
   for p in "$PANE_A" "$PANE_B"; do
     local max=""
-    for i in $(seq 1 40); do
+    for _ in $(seq 1 40); do
       max=$(herdr --session "$SESSION" pane get "$p" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['pane']['scroll']['max_offset_from_bottom'])")
       [[ "$max" -gt 300 ]] && break
       sleep 0.5
@@ -681,7 +701,7 @@ for sc in "${SCENARIOS[@]}"; do
     cat >"$ISO_STATE/herdr/client/endpoints.json" <<'JSON'
 {"version":1,"ssh":[{"id":"bb000000000000000000000000000001","label":"matrix-fixture","target":"matrix-fixture.invalid:22","session":"default","enabled":true}]}
 JSON
-    kill_tree "$BRIDGE_PID" bridge-restart
+    kill_tree "$BRIDGE_PID" bridge-restart || fail "bridge process reap failed"
     BRIDGE_PID=""
     STAGE="bridge-restart"
     bridge_up || fail "bridge restart for multi-machine failed"

@@ -96,15 +96,27 @@ WATCHDOG_PID=""
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
 
 cleanup() {
+  local rc=0
   if [[ -n "$APP_PID" ]]; then kill "$APP_PID" 2>/dev/null || printf 'warn: could not stop app pid %s\n' "$APP_PID" >&2; fi
   if [[ -s "$PIDS_FILE" ]]; then
-    bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1 \
-      || printf 'warn: process reap failed for %s\n' "$PIDS_FILE" >&2
+    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+      printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
+      rc=1
+    fi
+    # Reap only signals; a recorded pid that still lives is residue and
+    # must fail the run rather than pass as a clean exit.
+    while read -r rpid _label; do
+      if [[ -n "$rpid" ]] && kill -0 "$rpid" 2>/dev/null; then
+        printf 'error: residue pid %s still running after reap (%s)\n' "$rpid" "$PIDS_FILE" >&2
+        rc=1
+      fi
+    done < "$PIDS_FILE"
   fi
   if [[ -n "$WATCHDOG_PID" ]]; then kill "$WATCHDOG_PID" 2>/dev/null || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2; fi
   if [[ -z "${CPUI_XDG_STATE_HOME:-}" ]]; then rm -rf "$ISO_STATE"; fi
+  return "$rc"
 }
-trap cleanup EXIT
+trap 'rc=$?; if ! cleanup && [[ $rc -eq 0 ]]; then rc=1; fi; exit $rc' EXIT
 fail() {
   echo "capture-cpui: $*" >&2
   echo "diagnostics kept at: $DIAG_DIR" >&2
@@ -143,7 +155,7 @@ if [[ ! -S "$SOCK" ]]; then
   HERDR_PID=$!
   record_pid "$HERDR_PID" herdr-server
 fi
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   [[ -S "$SOCK" ]] && break
   sleep 0.5
 done
@@ -168,7 +180,7 @@ herdr --session "$SESSION" pane run "$pane_a" "seq 1 400; cat" >/dev/null
 herdr --session "$SESSION" pane run "$pane_b" "seq 101 500; cat" >/dev/null
 
 for p in "$pane_a" "$pane_b"; do
-  for i in $(seq 1 40); do
+  for _ in $(seq 1 40); do
     max=$(herdr --session "$SESSION" pane get "$p" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['pane']['scroll']['max_offset_from_bottom'])")
     [[ "$max" -gt 300 ]] && break
     sleep 0.5
@@ -281,7 +293,7 @@ mkdir -p "$OUT"
 # The window can take a moment to become on-screen/listed under load;
 # retry briefly before failing.
 WIN_ID=""
-for i in $(seq 1 12); do
+for _ in $(seq 1 12); do
   # Largest layer-0 window owned by the app, on- or off-screen —
   # `screencapture -l` reads the window server's surface, which stays
   # live for windows parked on another Space, and the on-screen filter
@@ -345,9 +357,12 @@ shot() {
   local frame_after="$DIAG_DIR/$name.frame-after.jsonl"
   rm -f "$image.json"
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || printf ''
+  # grep exits 1 when the profile log has no frames for this capture id;
+  # an empty slice is the expected pre-capture state. Any other failure
+  # (missing log, rc 2) still aborts via the [[ $? -eq 1 ]] guard.
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || [[ $? -eq 1 ]]
   swift scripts/capture/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
-  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || printf ''
+  grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || [[ $? -eq 1 ]]
   bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
   if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
     fixture_session="$SESSION"

@@ -142,7 +142,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -481,7 +481,7 @@
                           "height": "fill_container",
                           "descendants": {
                             "FQur1/DJIio": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
                             }
                           }
                         }
@@ -629,7 +629,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -880,7 +880,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -1455,7 +1455,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -1610,7 +1610,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -1755,7 +1755,7 @@
                           "height": "fill_container",
                           "descendants": {
                             "FQur1/DJIio": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
                             }
                           }
                         }
@@ -1907,7 +1907,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -2154,7 +2154,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -2326,7 +2326,7 @@
                           },
                           "descendants": {
                             "FQur1/DJIio": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
                             }
                           }
                         }
@@ -2483,7 +2483,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -2643,7 +2643,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -2808,7 +2808,7 @@
                               "content": "$ bun run dev\n  VITE v7.1.3  ready in 312 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.0.2.24:5173/\n\n  press h + enter to show help"
                             },
                             "BlcOG/d1kimP": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                             },
                             "DmH9Q/d1kimP": {
                               "content": "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"
@@ -2983,7 +2983,7 @@
                           },
                           "descendants": {
                             "FQur1/DJIio": {
-                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
                             }
                           }
                         }
@@ -16012,7 +16012,7 @@
                                           "fontFamily": "$font-ui",
                                           "fontSize": 11,
                                           "fontWeight": "normal",
-                                          "content": "$HOME/work/hoxay-release"
+                                          "content": "/Users/demo/work/hoxay-release"
                                         }
                                       ]
                                     },
@@ -16078,7 +16078,7 @@
                                       "enabled": false
                                     },
                                     "vGISh": {
-                                      "content": "$HOME/work/hoxay"
+                                      "content": "/Users/demo/work/hoxay"
                                     }
                                   }
                                 }
@@ -20335,7 +20335,7 @@
                                       "content": "Remove worktree?"
                                     },
                                     "Q1Umb": {
-                                      "content": "herdr will delete the checkout at $HOME/work/hoxay-release and close its workspace. Uncommitted changes are lost unless forced off."
+                                      "content": "herdr will delete the checkout at /Users/demo/work/hoxay-release and close its workspace. Uncommitted changes are lost unless forced off."
                                     }
                                   }
                                 }
@@ -29476,7 +29476,7 @@
                                               "content": "cargo test --workspace"
                                             },
                                             "d1kimP": {
-                                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
+                                              "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/Users/demo/work/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.41s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored"
                                             }
                                           }
                                         },
@@ -29579,7 +29579,7 @@
                                           "icon": "minimize-2"
                                         },
                                         "DJIio": {
-                                          "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 ($HOME/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
+                                          "content": "$ cargo test --workspace\n   Compiling herdr v0.9.0 (/home/lab/herdr)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.02s\n     Running unittests src/lib.rs (target/debug/deps/herdr-3f2a)\n\ntest result: ok. 184 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out"
                                         }
                                       }
                                     }
@@ -40911,7 +40911,7 @@
                                                   "fontFamily": "$font-mono",
                                                   "fontSize": 12,
                                                   "fontWeight": "normal",
-                                                  "content": "$HOME/work/hoxay"
+                                                  "content": "/Users/demo/work/hoxay"
                                                 }
                                               ]
                                             }
@@ -41076,7 +41076,7 @@
                                                   "fontFamily": "$font-mono",
                                                   "fontSize": 11,
                                                   "fontWeight": "normal",
-                                                  "content": "$HOME/work/hoxay",
+                                                  "content": "/Users/demo/work/hoxay",
                                                   "textGrowth": "fixed-width"
                                                 }
                                               ]
@@ -41428,7 +41428,7 @@
                                                   "enabled": false
                                                 },
                                                 "vGISh": {
-                                                  "content": "$HOME/work/hoxay"
+                                                  "content": "/Users/demo/work/hoxay"
                                                 },
                                                 "k8rN2": {
                                                   "enabled": false
@@ -41443,7 +41443,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "vGISh": {
-                                                  "content": "$HOME/work/hoxay-release"
+                                                  "content": "/Users/demo/work/hoxay-release"
                                                 }
                                               }
                                             },
@@ -41461,7 +41461,7 @@
                                                   "enabled": false
                                                 },
                                                 "vGISh": {
-                                                  "content": "$HOME/work/hoxay-docs"
+                                                  "content": "/Users/demo/work/hoxay-docs"
                                                 },
                                                 "k8rN2": {
                                                   "enabled": false
@@ -44100,7 +44100,7 @@
                                               "content": "Herdr"
                                             },
                                             "n5POv": {
-                                              "content": "Reachable at $HOME/.herdr/herdr.sock",
+                                              "content": "Reachable at /Users/demo/.herdr/herdr.sock",
                                               "enabled": true
                                             },
                                             "z5x00/M6kjX": {

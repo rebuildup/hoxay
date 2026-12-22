@@ -89,7 +89,14 @@ jobs:
         if: steps.paths.outputs.docs_only != 'true'
         id: cpu
         run: |
-          fp="$( { grep -m1 -E 'model name|CPU part|CPU implementer|Hardware' /proc/cpuinfo 2>/dev/null || printf ''; grep -m1 '^flags' /proc/cpuinfo 2>/dev/null || printf ''; grep -m1 '^Features' /proc/cpuinfo 2>/dev/null || printf ''; } | tr -d '\n' | md5sum | cut -d' ' -f1)"
+          # /proc/cpuinfo is absent on non-Linux runners and individual
+          # fields may not match; both are expected and contribute an
+          # empty fingerprint component. grep rc 1 = no match is the only
+          # tolerated failure; rc 2 (read error) still fails the step.
+          fp=""
+          if [[ -r /proc/cpuinfo ]]; then
+            fp="$( { grep -m1 -E 'model name|CPU part|CPU implementer|Hardware' /proc/cpuinfo || [[ $? -eq 1 ]]; grep -m1 '^flags' /proc/cpuinfo || [[ $? -eq 1 ]]; grep -m1 '^Features' /proc/cpuinfo || [[ $? -eq 1 ]]; } | tr -d '\n' | md5sum | cut -d' ' -f1 )"
+          fi
           echo "key=${fp:-unknown}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         if: steps.paths.outputs.docs_only != 'true'

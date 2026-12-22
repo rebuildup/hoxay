@@ -45,7 +45,7 @@ if [[ "$#" -lt 1 ]]; then
   printf 'usage: %s <outDir> [nodeId ...]\n' "$0" >&2
   exit 2
 fi
-out_dir="$1"; shift 2>/dev/null || printf ''
+out_dir="$1"; shift
 mkdir -p "$out_dir"
 out_dir="$(cd "$out_dir" && pwd -P)"
 
@@ -157,7 +157,7 @@ done
 wait "$cli_pid" || fail "interactive export exited nonzero (see log)"
 
 # --- export-count + error scan -------------------------------------------
-exported="$(grep -c 'Exported ' "$log" 2>/dev/null)" || exported="0"
+exported="$(awk '/Exported /{n++} END{print n+0}' "$log")"
 [[ "$exported" -eq "${#IDS[@]}" ]] || \
   fail "expected ${#IDS[@]} exports, interactive reported $exported (missing/failed export)"
 if grep -q 'Fatal error\|"isError":true\|ERROR' "$log"; then
