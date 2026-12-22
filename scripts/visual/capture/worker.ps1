@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-. (Join-Path $PSScriptRoot '../verify/probes/cpui-iso.ps1')
+. (Join-Path $PSScriptRoot '../../verify/probes/cpui-iso.ps1')
 
 $result = Invoke-IsoChecked -DeskName $Desktop -Op "${Operation}:$Image" -Arg ([string]$AppPid)
 if ($result.ok -ne $true) { throw 'Capture worker returned no image.' }

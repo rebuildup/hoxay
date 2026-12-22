@@ -35,7 +35,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, capturePixelSize, isCaptureShell, PRESENTED_CAPTURE_TOOL, type CaptureObservation, type CaptureShell } from "./capture-observation";
+import { canonicalJson, capturePixelSize, isCaptureShell, PRESENTED_CAPTURE_TOOLS, type CaptureObservation, type CaptureShell } from "./capture/observation";
 import { loadVerifiedReference, type PenReference } from "./pen-manifest";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review" | "material" | "component-state";
@@ -597,7 +597,7 @@ export async function verifyExportCapture(
       observed.viewport?.height !== input.expected.viewport.height || observed.dpr !== input.expected.dpr) {
     return { verdict: "invalid-state", reasons: ["observed build or window geometry differs from the reviewed scenario"] };
   }
-  if (observed.tool !== PRESENTED_CAPTURE_TOOL) {
+  if (!PRESENTED_CAPTURE_TOOLS.includes(observed.tool as (typeof PRESENTED_CAPTURE_TOOLS)[number])) {
     return { verdict: "blocked-not-present", reasons: ["capture producer does not observe a presented window"] };
   }
   if (observed.present !== true) {

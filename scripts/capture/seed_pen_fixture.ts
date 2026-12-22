@@ -55,8 +55,8 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SESSION = process.argv[2] ?? "ht3pen";
@@ -64,9 +64,11 @@ const SESSION = process.argv[2] ?? "ht3pen";
 // (CPUI_XDG_STATE_HOME): the inbox plugin resolves its organize
 // state file under $XDG_STATE_HOME/herdr/plugins/, so settle marks
 // must be written where the captured app will read them.
-const STATE_DIR = fileURLToPath(
-  new URL("../../.tmp/pen-fixture/xdg-state", import.meta.url),
-);
+const STATE_DIR =
+  process.env.PEN_FIXTURE_STATE_DIR ??
+  fileURLToPath(new URL("../../.tmp/pen-fixture/xdg-state", import.meta.url));
+const HERDR = process.env.HERDR_BIN_PATH ?? "herdr";
+const GIT = process.env.GIT_BIN_PATH ?? "git";
 const SOCK =
   process.env.HERDR_SOCKET ??
   join(homedir(), ".config", "herdr", "sessions", SESSION, "herdr.sock");
@@ -149,7 +151,7 @@ interface WorkspaceListResult {
 }
 
 function herdr(args: string[], timeoutMs = 120_000): string {
-  const res = spawnSync("herdr", ["--session", SESSION, ...args], {
+  const res = spawnSync(HERDR, ["--session", SESSION, ...args], {
     env: { ...process.env, HERDR_SOCKET: SOCK },
     encoding: "utf8",
     timeout: timeoutMs,
@@ -240,8 +242,15 @@ const REPO_ROOT = join(
   import.meta.dir, "..", "..", ".tmp", "pen-fixture", "repos",
 );
 
+// Fixture repos are throwaway seed data, not project commits: a global
+// core.hooksPath (e.g. guard's hook shim) must not gate them — on hosts
+// where the hook's tools resolve through untrusted shims it fails the
+// commit outright. Point hooksPath at an empty dir for every git call.
+const EMPTY_HOOKS = join(tmpdir(), `pen-fixture-hooks-${process.pid}`);
+mkdirSync(EMPTY_HOOKS, { recursive: true });
+
 function git(dir: string, args: string[]): string {
-  const res = spawnSync("git", ["-C", dir, ...args], {
+  const res = spawnSync(GIT, ["-c", `core.hooksPath=${EMPTY_HOOKS}`, "-C", dir, ...args], {
     env: {
       ...process.env,
       GIT_AUTHOR_NAME: "pen-fixture",
@@ -353,17 +362,37 @@ async function stageDone(pane: string, kind: string): Promise<void> {
 // (ADR-0011). Its CLI accepts an explicit pane id and --socket; the
 // checkout lives under the herdr plugins dir, versioned by install.
 function inboxPluginDir(): string {
-  const root = join(
-    homedir(),
-    ".config", "herdr", "plugins", "github-installations",
-  );
+  // Plugin checkouts live under <herdr config dir>/plugins — on Windows
+  // that is %APPDATA%\herdr (HERDR_CONFIG_PATH's parent), on Unix
+  // ~/.config/herdr. Check both so the seed runs on either host.
+  const roots = [
+    ...(process.env.HERDR_CONFIG_PATH
+      ? [join(dirname(process.env.HERDR_CONFIG_PATH), "plugins", "github-installations")]
+      : []),
+    join(homedir(), ".config", "herdr", "plugins", "github-installations"),
+    ...(process.env.APPDATA
+      ? [join(process.env.APPDATA, "herdr", "plugins", "github-installations")]
+      : []),
+  ];
   const candidates: string[] = [];
-  for (const inst of readdirSync(root)) {
-    if (!inst.startsWith("rebuildup.inbox-")) continue;
-    const instDir = join(root, inst);
-    for (const rev of readdirSync(instDir)) {
-      const p = join(instDir, rev, "checkout", "plugins", "inbox");
-      if (existsSync(join(p, "src", "cli.ts"))) candidates.push(p);
+  for (const root of roots) {
+    if (!existsSync(root)) continue;
+    for (const inst of readdirSync(root)) {
+      if (!inst.startsWith("rebuildup.inbox-")) continue;
+      const instDir = join(root, inst);
+      for (const rev of readdirSync(instDir)) {
+        const p = join(instDir, rev, "checkout", "plugins", "inbox");
+        // Two shipped layouts: the TypeScript CLI (src/cli.ts, run via
+        // bun) and the native binary (bin/inbox[.exe], ADR-0035) used on
+        // Windows installs.
+        if (
+          existsSync(join(p, "src", "cli.ts")) ||
+          existsSync(join(p, "bin", "inbox.exe")) ||
+          existsSync(join(p, "bin", "inbox"))
+        ) {
+          candidates.push(p);
+        }
+      }
     }
   }
   if (candidates.length === 0) {
@@ -376,15 +405,24 @@ function inboxPluginDir(): string {
 
 function inboxSettle(pane: string): void {
   const dir = inboxPluginDir();
-  const res = spawnSync(
-    "bun", ["run", "src/cli.ts", "settle", pane, "--socket", SOCK],
-    {
-      cwd: dir,
-      encoding: "utf8",
-      timeout: 60_000,
-      env: { ...process.env, XDG_STATE_HOME: STATE_DIR },
-    },
+  const tsCli = join(dir, "src", "cli.ts");
+  const nativeBin = ["inbox.exe", "inbox"].find((b) =>
+    existsSync(join(dir, "bin", b)),
   );
+  const env = {
+    ...process.env,
+    XDG_STATE_HOME: STATE_DIR,
+    HERDR_SOCKET_PATH: SOCK,
+  };
+  const [cmd, args] = existsSync(tsCli)
+    ? [process.env.BUN_BIN_PATH ?? "bun", ["run", tsCli, "settle", pane, "--socket", SOCK]]
+    : [join(dir, "bin", nativeBin!), ["settle", pane, "--session", SESSION]];
+  const res = spawnSync(cmd, args, {
+    cwd: dir,
+    encoding: "utf8",
+    timeout: 60_000,
+    env,
+  });
   if (res.error) throw res.error;
   if (res.status !== 0) {
     throw new Error(
@@ -405,7 +443,7 @@ async function main(): Promise<void> {
     for (const key of Object.keys(env)) {
       if (key.startsWith("HERDR_") && key !== "HERDR_BIN_PATH") delete env[key];
     }
-    const server = spawn("herdr", ["--session", SESSION, "server"], {
+    const server = spawn(HERDR, ["--session", SESSION, "server"], {
       detached: true,
       stdio: "ignore",
       env,
@@ -451,9 +489,12 @@ async function main(): Promise<void> {
   const aPanes = panesOf(uiA.id);
   const aRight = aPanes.find((p) => p !== uiA.pane) ?? "";
   if (aRight) splitPane(aRight, "down");
-  // Three more single-pane tabs: tests, git, shell.
+  // Three more single-pane tabs: tests, git, shell. ui-b gets the same
+  // tab labels (its first tab keeps the default workspace-name label):
+  // Pen B1BIYI's tab strip reads ui-b/tests/git/shell.
   for (const label of UIA_TABS.slice(1)) {
     herdr(["tab", "create", "--workspace", uiA.id, "--label", label]);
+    herdr(["tab", "create", "--workspace", uiB.id, "--label", label]);
   }
 
   // ui-b: single pane (attention agent).
@@ -544,11 +585,17 @@ async function main(): Promise<void> {
     }
   }
 
-  // ui-a active workspace/tab for the capture: focus ui-a last so
-  // the shell observation lands on the canonical dev-tab view. Done
+  // Active workspace for the capture: default ui-a (the canonical
+  // dev-tab view used by rQn7x); PEN_FOCUS_WS overrides the label for
+  // frames that depict another workspace (B1BIYI shows ui-b). Done
   // staging already happened on unseen panes, so the final focus
   // cannot flip their status.
-  herdr(["workspace", "focus", uiA.id]);
+  const focusLabel = process.env.PEN_FOCUS_WS ?? WORK_LABELS[0];
+  const focusId =
+    ({ [WORK_LABELS[0]]: uiA.id, [WORK_LABELS[1]]: uiB.id,
+       [WORK_LABELS[2]]: hox.id, [WORK_LABELS[3]]: docs.id } as Record<string, string>)[focusLabel] ??
+    uiA.id;
+  herdr(["workspace", "focus", focusId]);
 
   const summary = {
     session: SESSION,

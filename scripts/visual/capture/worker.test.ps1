@@ -1,6 +1,6 @@
 # Fault injection for the capture controller on Windows. No desktop or GUI APIs run.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '../verify/probes/cpui-iso.ps1')
+. (Join-Path $PSScriptRoot '../../verify/probes/cpui-iso.ps1')
 
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("hoxay capture " + [guid]::NewGuid().ToString('N')))).FullName
 $job = [IntPtr]::Zero
@@ -22,7 +22,7 @@ Write-Output '{"ok":true}'
   $normal = Invoke-IsoWorker -ScriptPath $fixture -Arguments @('-Marker', $marker) -Profile $root -Job $job | ConvertFrom-Json
   if ($normal.ok -ne $true) { throw 'The controller rejected a successful worker.' }
 
-  $captureWorker = Join-Path $PSScriptRoot 'capture-worker.ps1'
+  $captureWorker = Join-Path $PSScriptRoot 'worker.ps1'
   try {
     Invoke-IsoWorker -ScriptPath $captureWorker -Arguments @('-Desktop', 'default', '-Operation', 'shot', '-AppPid', '1', '-Image', $marker) -Profile $root -Job $job | Out-Null
     throw 'The worker accepted an out-of-scope desktop.'
