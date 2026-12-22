@@ -10,10 +10,16 @@ interface WindowSample {
 }
 
 export const PRESENTED_CAPTURE_TOOL = "scripts/capture/cpui.sh";
+export const PRESENTED_WINDOWS_CAPTURE_TOOL = "scripts/visual/capture/windows.ps1";
 export const ISOLATED_WINDOWS_CAPTURE_TOOL = "scripts/verify/probes/cpui-isolated.ps1";
 
+/** Producers that observe a real presented window (never a private desktop). */
+export const PRESENTED_CAPTURE_TOOLS = [PRESENTED_CAPTURE_TOOL, PRESENTED_WINDOWS_CAPTURE_TOOL] as const;
+
+export type PresentedCaptureTool = (typeof PRESENTED_CAPTURE_TOOLS)[number];
+
 export interface CaptureObservation {
-  tool: typeof PRESENTED_CAPTURE_TOOL | typeof ISOLATED_WINDOWS_CAPTURE_TOOL;
+  tool: PresentedCaptureTool | typeof ISOLATED_WINDOWS_CAPTURE_TOOL;
   sha: string;
   viewport: { width: number; height: number };
   dpr: number | null;
@@ -192,14 +198,25 @@ export function fixtureSnapshotSha256(response: string): string {
 function readFixtureSnapshot(socket: string, session: string, herdr: string): string {
   const sessionDir = realpathSync(dirname(socket));
   const path = join(sessionDir, basename(socket));
+  // Windows herdr.sock is a marker file for the named pipe (AGENTS.md §3),
+  // not a socket — the sessions/<name>/ layout check still binds the fixture.
+  const socketStat = lstatSync(path);
+  const socketOk = process.platform === "win32" ? socketStat.isFile() : socketStat.isSocket();
   if (!session || session === "default" || !/^[\w.-]+$/.test(session) ||
       basename(path) !== "herdr.sock" || basename(sessionDir) !== session ||
-      basename(dirname(sessionDir)) !== "sessions" || !lstatSync(path).isSocket()) {
+      basename(dirname(sessionDir)) !== "sessions" || !socketOk) {
     throw new Error("Pen capture requires the isolated named fixture's herdr socket");
   }
-  const env: NodeJS.ProcessEnv = { ...process.env, HERDR_SOCKET_PATH: path };
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  // Windows resolves the session by name (`--session`); HERDR_SOCKET_PATH
+  // is the macOS/Linux socket path route.
+  const args = process.platform === "win32"
+    ? [herdr, "--session", session, "api", "snapshot"]
+    : [herdr, "api", "snapshot"];
+  if (process.platform !== "win32") env.HERDR_SOCKET_PATH = path;
+  else delete env.HERDR_SOCKET_PATH;
   delete env.HERDR_SESSION;
-  const result = Bun.spawnSync([herdr, "api", "snapshot"], {
+  const result = Bun.spawnSync(args, {
     env,
     timeout: 3000,
     stderr: "pipe",
@@ -246,6 +263,7 @@ export function observeCapture(
   png: Buffer,
   fixtureSamples?: FixtureSamples,
   frameSamples?: FrameSamples,
+  tool: PresentedCaptureTool = PRESENTED_CAPTURE_TOOL,
 ): CaptureObservation {
   const pixels = capturePixelSize(png);
   if (!pixels) throw new Error("expected a complete PNG capture with valid chunk checksums");
@@ -259,7 +277,7 @@ export function observeCapture(
   const fixtureAfter = fixtureSamples && fixtureSnapshotSha256(fixtureSamples.after);
   const frame = frameSamples && observedFrame(frameSamples, identity.commit);
   return {
-    tool: PRESENTED_CAPTURE_TOOL,
+    tool,
     sha: identity.commit,
     viewport: { width, height },
     dpr,
@@ -278,16 +296,23 @@ export function observeCapture(
 }
 
 if (import.meta.main) {
-  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath, captureId, pid, frameBefore, frameAfter] = process.argv.slice(2);
+  const [imagePath, identityPath, samplesPath, session, beforePath, afterPath, captureId, pid, frameBefore, frameAfter, toolArg] = process.argv.slice(2);
+  if (toolArg !== undefined && !PRESENTED_CAPTURE_TOOLS.includes(toolArg as PresentedCaptureTool)) {
+    throw new Error(`unknown presented capture tool: ${toolArg}`);
+  }
+  // Producers on Windows write UTF-8 with BOM (PS5.1 Set-Content); strip it
+  // before JSON.parse / hashing so digests stay producer-agnostic.
+  const readText = (path: string) => readFileSync(path, "utf8").replace(/^\uFEFF/, "");
   if (imagePath === "fixture") {
     process.stdout.write(readFixtureSnapshot(identityPath, samplesPath, session));
   } else {
     const observation = observeCapture(
-      JSON.parse(readFileSync(identityPath, "utf8")),
-      JSON.parse(readFileSync(samplesPath, "utf8")),
+      JSON.parse(readText(identityPath)),
+      JSON.parse(readText(samplesPath)),
       readFileSync(imagePath),
-      session ? { session, before: readFileSync(beforePath, "utf8"), after: readFileSync(afterPath, "utf8") } : undefined,
-      captureId ? { captureId, pid: Number(pid), before: readFileSync(frameBefore, "utf8"), after: readFileSync(frameAfter, "utf8") } : undefined,
+      session ? { session, before: readText(beforePath), after: readText(afterPath) } : undefined,
+      captureId ? { captureId, pid: Number(pid), before: readText(frameBefore), after: readText(frameAfter) } : undefined,
+      toolArg as PresentedCaptureTool | undefined,
     );
     writeFileSync(`${imagePath}.json`, JSON.stringify(observation, null, 2) + "\n");
   }

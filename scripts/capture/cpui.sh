@@ -356,18 +356,18 @@ shot() {
   local frame_before="$DIAG_DIR/$name.frame-before.jsonl"
   local frame_after="$DIAG_DIR/$name.frame-after.jsonl"
   rm -f "$image.json"
-  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
+  bun scripts/visual/capture/observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_before" || echo "capture-cpui: fixture read failed before $name" >&2
   # grep exits 1 when the profile log has no frames for this capture id;
   # an empty slice is the expected pre-capture state. Any other failure
   # (missing log, rc 2) still aborts via the [[ $? -eq 1 ]] guard.
   grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_before" 2>/dev/null || [[ $? -eq 1 ]]
   swift scripts/capture/window-shot.swift "$APP_PID" "$WIN_ID" "$image" >"$samples" || fail "window capture failed for $name"
   grep -F "$CAPTURE_ID" "$PROFILE_LOG" >"$frame_after" 2>/dev/null || [[ $? -eq 1 ]]
-  bun scripts/visual/capture-observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
+  bun scripts/visual/capture/observation.ts fixture "$SOCK" "$SESSION" "$HERDR_CLI" >"$fixture_after" || echo "capture-cpui: fixture read failed after $name" >&2
   if [[ -s "$fixture_before" && -s "$fixture_after" ]]; then
     fixture_session="$SESSION"
   fi
-  bun scripts/visual/capture-observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" \
+  bun scripts/visual/capture/observation.ts "$image" "$DIAG_DIR/app-identity.json" "$samples" \
     "$fixture_session" "$fixture_before" "$fixture_after" "$CAPTURE_ID" "$APP_PID" "$frame_before" "$frame_after" \
     || fail "capture observation failed for $name"
   echo "captured $OUT/$name.png"

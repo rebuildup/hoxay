@@ -1,6 +1,6 @@
 # Offline contract tests. No CPUI process, Windows desktop, or Win32 calls.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'capture-observation.ps1')
+. (Join-Path $PSScriptRoot 'observation.ps1')
 
 function Assert-Rejected([scriptblock]$Run, [string]$ExpectedMessage) {
   try {
