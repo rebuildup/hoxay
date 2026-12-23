@@ -1118,7 +1118,9 @@ fn card_body(
             }
         });
         if let Some(pid) = focus_pane {
-            let _ = bridge.rpc(&machine, "pane.focus", serde_json::json!({"pane_id": pid}));
+            // Issue #1637: `focus_pane` records the local intent — the
+            // pane focus repaints next frame.
+            bridge.focus_pane(&machine, &pid);
         }
         if open_conversations {
             if let Some(surface) = crate::right_panel::RightPanelSurface::for_kind("conversations") {
