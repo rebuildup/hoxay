@@ -13,15 +13,43 @@
   `docs/upstream.md` を参照。
 - T3 Tools Inc. / Ovis とは無関係の個人プロジェクト。
 
+## リポジトリ構成
+
+| パス | 内容 |
+| --- | --- |
+| `crates/ui-cpui` | **現行製品** — CPUI (Rust immediate-mode UI) のプロダクトクレート。`hoxay-cpui` バイナリが製品 entry |
+| `crates/herdr-ui` | GPUI シェル (`herdr-ui` → `hoxay.app`)。CPUI が同等性 evidence を通過するまでの出荷 native canonical (ADR-0041) |
+| `web/` | ブラウザ / Electron クライアント — Vite + React の `src/`、herdr ブリッジ `server/`、Electron Main/Preload `desktop/`。bun workspace メンバー |
+| `shared/` | Rust と Web が共同消費する契約/データ (`protocol.ts`、`keybinds.json`、`agent-icons.json` + `agent-icons/` の共有 SVG) |
+| `crates/` (その他) | terminal-*/state-projections/herdr-bridge 等の共有エンジン・ブリッジ crate |
+| `scripts/` | リポジトリ全体の自動化入口 (`ci.sh`、`dev.sh`、`build/`、`icons/` 等) |
+| `quality/` | 検証正本 — harness/、lint-plugin/、perf-reports/、terminal-parity corpus |
+| `docs/` | ADR・設計・ブランド正本 (`docs/brand/` に icon 原本と生成物 `icons/`) |
+
 ## 開発
 
 ```bash
 mise install
-bun install
-./scripts/dev.sh    # Bun bridge (:4738) + Vite dev server (:5737) — ブラウザ開発
-bun run desktop:dev # Electron 開発 (Vite dev URL を読む)
-bun run desktop     # Electron 本番相当 (build + desktop:build + electron .)
+bun install          # ルートで実行 — bun workspace (web/) を含む単一 lockfile
+
+# Web クライアント (ブラウザ)
+./scripts/dev.sh     # Bun bridge (:4738) + Vite dev server (:5737)
+# または web/ 内で: bun run dev / bun run build / bun run server / bun run storybook
+
+# Electron デスクトップ (web/desktop の Main+Preload、dist/ を file:// で読む)
+bun run desktop:dev  # Vite dev URL を読む開発起動
+bun run desktop      # build + desktop:build + electron . (本番相当)
+
+# Native (Rust) — 現行製品は CPUI
+cargo run -p ui-cpui --bin hoxay-cpui   # CPUI プロダクトを直接起動
+bun run native                          # GPUI シェル (herdr-ui) を起動
+bun run native:build [--release]        # native-dist.noindex/ へバンドル
+bun scripts/build/native.ts --ui cpui  # CPUI 候補バンドル (hoxay-cpui.app)
 ```
+
+ルートの `package.json` は互換 entrypoint と electron-builder の配布 manifest
+(`main`/`build`/`version`) を持つ。クライアント固有の依存とコマンドは
+`web/package.json` が正本 (bun workspaces、lockfile はルートの `bun.lock` のみ)。
 
 品質ゲート: `./scripts/ci.sh`
 
@@ -40,13 +68,17 @@ rebuildup/pc-setup/components/hoxay/install.sh
 
 # Electron へ明示的に切り替える (Web fallback)
 rebuildup/pc-setup/components/hoxay/install.sh --flavor electron
+
+# CPUI (現行製品の移行先) を明示選択
+rebuildup/pc-setup/components/hoxay/install.sh --flavor cpui
 ```
 
 flavor は導入時に記録され、`update.sh` と `rollback.sh` は記録された
 flavor を維持する (更新が暗黙に backend を変えない)。`--flavor native`
 は GPUI shell (`herdr-ui`)、`--flavor electron` は Chromium ベースの
-デスクトップアプリ (Main プロセスが herdr に直接接続し `dist/` を
-`file://` で読み込む)。
+デスクトップアプリ (Main プロセスが herdr に直接接続し `web/dist/` を
+`file://` で読み込む)、`--flavor cpui` は CPUI 候補
+(`crates/ui-cpui` → `hoxay-cpui.app`)。
 
 ### Windows 11
 
@@ -83,6 +115,7 @@ macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態か�
 
 - `AGENTS.md` — エージェント向け常時契約 (bridge invariants / design invariants)
 - `docs/release-spec.md` — 次の release train の OS × backend × 配布経路の行列と受入契約
+- `docs/development.md` — ブラウザ/Electron クライアントの開発・配布経路
 - `docs/adr/` — 設計決定記録
 - `docs/upstream.md` — 参照した上流コミットの固定
 - `constitution/`, `organization/` — project-init の運用モデル

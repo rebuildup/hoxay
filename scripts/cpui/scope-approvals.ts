@@ -70,8 +70,18 @@ const ZERO = "0".repeat(40);
 type Category = "canonical-layout" | "foundation" | "frozen-removal";
 type Canon = { path: string; sha256: string };
 
-/** Canonical evidence must live in the canonical product sources. */
-const CANON_ROOT = /^(web\/src\/|src\/|docs\/design\/)/;
+/**
+ * Canonical evidence for NEW proposals/installs must live in the
+ * canonical product sources at their current paths (`web/src/` since
+ * the #1646 root consolidation). The pre-consolidation `src/` spelling
+ * is intentionally NOT accepted here: `verifyProposal` re-hashes every
+ * canonical entry against the merge-base, so a stale `src/` path can
+ * never bind current content — and this tool only ever produces new
+ * records. `src/` remains a valid *recorded* spelling solely inside
+ * `docs/migration/cpui/layer-state.json`, whose historical approvals
+ * `check-cpui.ts` `validateState` still accepts verbatim.
+ */
+const CANON_ROOT = /^(web\/src\/|docs\/design\/)/;
 
 /**
  * Visual/structural canonical for CPUI product-shell hunks (ADR-0043,
