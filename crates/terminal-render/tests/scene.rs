@@ -527,3 +527,123 @@ fn selection_changes_dirty_only_their_row_band() {
     s.render_full().unwrap();
     assert_eq!(s.dirty_rows(), &[0, 1, 4, 5]);
 }
+
+#[test]
+fn viewport_shift_dirties_moved_overlay_rows() {
+    // issue #1634: a host-side scroll (`pane.scroll_changed` →
+    // `render_set_viewport_shift`) moves every selection/highlight
+    // wash without touching engine rows. The DOM/GPUI legs repaint the
+    // whole overlay each frame; `dirty_rows` feeds banded damage, so
+    // the rows the wash vacates AND the rows it lands on must both be
+    // reported dirty or stale pixels survive outside the bands.
+    let mut s = scene(20, 4);
+    // enough output to build scrollback so a host-side shift is real
+    s.session()
+        .write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7")
+        .unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // a selection on the second visible row, in kept-row coordinates
+    let top = s.session().history().unwrap().viewport_top as u32;
+    let sel = ScreenRange {
+        start: ScreenPoint { x: 0, y: top + 1 },
+        end: ScreenPoint { x: 5, y: top + 1 },
+    };
+    s.set_selection(Some(sel));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(
+        s.dirty_rows().contains(&1),
+        "wash row was {:?}",
+        s.dirty_rows()
+    );
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // host scrolls the authoritative viewport up one row: the engine
+    // grid is unchanged (the attach blit has not landed yet), so only
+    // the projection moved — the wash must repaint at row 2 and its
+    // vacated row 1 must repaint too.
+    s.set_viewport_shift(1);
+    assert!(!s.collect().unwrap(), "engine rows must be unchanged");
+    s.render_full().unwrap();
+    let dirty = s.dirty_rows();
+    assert!(
+        dirty.contains(&1) && dirty.contains(&2),
+        "shift must dirty old+new wash rows, got {dirty:?}"
+    );
+}
+
+#[test]
+fn cursor_suppression_and_scrollback_overlay_dirty_their_rows() {
+    // issue #1634: scrollback copy mode suppresses the engine cursor
+    // and installs an overlay (copy cursor, matches, mode bar). Both
+    // change painted pixels without touching row content — banded
+    // damage must see them.
+    let mut s = scene(20, 4);
+    s.session()
+        .write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7")
+        .unwrap();
+    s.set_metrics(metrics(20, 4));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // suppressing the cursor repaints the row it occupied
+    s.set_cursor_suppressed(true);
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    let cursor_row = s.session().cursor_state().unwrap().y;
+    assert!(
+        s.dirty_rows().contains(&cursor_row),
+        "cursor row {:?} missing from {:?}",
+        cursor_row,
+        s.dirty_rows()
+    );
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+
+    // installing the copy-mode overlay dirties the rows its cursor,
+    // selection and mode bar can paint on
+    let top = s.session().history().unwrap().viewport_top as u32;
+    let overlay = terminal_render::ScrollbackOverlay {
+        cursor: Some((top + 2, 3)),
+        selection: Some(ScreenRange {
+            start: ScreenPoint { x: 0, y: top + 1 },
+            end: ScreenPoint { x: 4, y: top + 1 },
+        }),
+        matches: vec![(
+            ScreenRange {
+                start: ScreenPoint { x: 0, y: top + 3 },
+                end: ScreenPoint { x: 2, y: top + 3 },
+            },
+            true,
+        )],
+        bar: Some("-- COPY --".into()),
+    };
+    s.set_scrollback_overlay(Some(overlay.clone()));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    let dirty = s.dirty_rows();
+    // selection wash row 1, copy cursor row 2, match wash + mode bar row 3
+    for row in [1u16, 2, 3] {
+        assert!(dirty.contains(&row), "row {row} missing from {dirty:?}");
+    }
+
+    // an unchanged overlay snapshot must not dirty anything — the
+    // per-frame `sync_scrollback_overlay` would otherwise repaint
+    // copy-mode rows forever
+    s.set_scrollback_overlay(Some(overlay));
+    s.collect().unwrap();
+    s.render_full().unwrap();
+    assert!(s.dirty_rows().is_empty());
+}

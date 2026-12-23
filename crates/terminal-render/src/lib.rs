@@ -193,7 +193,12 @@ pub enum PaintOp {
 /// kept-row coordinates; the scene maps them through `viewport_top`
 /// exactly like selection/search washes. Painted in place of the
 /// suppressed engine cursor while the mode is active.
-#[derive(Debug, Clone, Default)]
+///
+/// `PartialEq` lets [`GhosttyScene::set_scrollback_overlay`] skip the
+/// dirty-row marking when the per-frame snapshot is unchanged — the
+/// host re-installs the same overlay every tick while copy mode is
+/// active (issue #1634).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ScrollbackOverlay {
     /// copy cursor cell: (absolute kept row, column)
     pub cursor: Option<(u32, u16)>,
@@ -493,7 +498,21 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// rows the host's authoritative viewport sits above the engine's
     /// bottom-anchored `viewport_top` (server-side scroll, issue #436)
     pub fn set_viewport_shift(&mut self, shift: i64) {
+        if self.viewport_shift == shift {
+            return;
+        }
+        let previous = self.viewport_shift;
         self.viewport_shift = shift;
+        // The projection moved: every overlay wash (selection,
+        // highlights, fx ranges, the scrollback overlay) repaints at a
+        // different viewport row even though no engine row changed.
+        // The DOM/GPUI legs repaint the whole overlay every frame, but
+        // `dirty_rows` feeds banded damage — mark the rows each side
+        // of the move can touch or the vacated wash pixels survive
+        // outside the declared bands and the moved ones never paint
+        // (issue #1634).
+        self.mark_projection_rows_dirty(previous);
+        self.mark_projection_rows_dirty(shift);
     }
 
     pub fn set_cursor_visible(&mut self, visible: bool) {
@@ -507,12 +526,31 @@ impl<M: TextMetrics> GhosttyScene<M> {
     /// its own overlay cursor (issue #1265). Unlike `set_cursor_visible`
     /// this survives blink-phase updates.
     pub fn set_cursor_suppressed(&mut self, suppressed: bool) {
+        if self.cursor_suppressed == suppressed {
+            return;
+        }
         self.cursor_suppressed = suppressed;
+        // The cursor appears/disappears without a cursor-state change —
+        // repaint the row it occupies so banded damage does not leave
+        // the block behind (issue #1634).
+        self.mark_cursor_row_dirty();
     }
 
     /// Install/clear the scrollback copy-mode overlay (issue #1265).
     pub fn set_scrollback_overlay(&mut self, overlay: Option<ScrollbackOverlay>) {
+        if self.scrollback == overlay {
+            return;
+        }
+        let shift = self.viewport_shift;
+        // The overlay paints absolute kept rows through the viewport
+        // projection — dirty the rows BOTH generations can touch (the
+        // outgoing copy cursor/matches/bar must be repainted away, the
+        // incoming ones painted) before swapping (issue #1634).
+        let (spans, rows, bar) = overlay_spans(None, &[], None, self.scrollback.as_ref());
+        self.mark_spans_at_shift(shift, spans, rows, bar);
         self.scrollback = overlay;
+        let (spans, rows, bar) = overlay_spans(None, &[], None, self.scrollback.as_ref());
+        self.mark_spans_at_shift(shift, spans, rows, bar);
     }
 
     pub fn set_colors(
@@ -589,6 +627,60 @@ impl<M: TextMetrics> GhosttyScene<M> {
         for y in top..=bottom {
             self.overlay_dirty.push((y - vp) as u16);
         }
+    }
+
+    /// Mark the viewport rows every overlay wash can paint on under the
+    /// given projection `shift` — the `set_viewport_shift` counterpart
+    /// of [`Self::mark_range_rows_dirty`] for state that moved without
+    /// a range change (issue #1634). Falls back to all-rows when the
+    /// viewport mapping is unknown.
+    fn mark_projection_rows_dirty(&mut self, shift: i64) {
+        let (spans, rows, bar) = overlay_spans(
+            self.selection,
+            &self.highlights,
+            self.selection_fx,
+            self.scrollback.as_ref(),
+        );
+        self.mark_spans_at_shift(shift, spans, rows, bar);
+    }
+
+    /// Convert kept-row spans/rows into viewport-row dirty marks under
+    /// `shift` (`viewport_top - shift`, the `paint_overlay` projection).
+    /// `bar` marks the mode bar's fixed last row. Empty input is a
+    /// no-op; an unreadable viewport mapping degrades to all-rows.
+    fn mark_spans_at_shift(
+        &mut self,
+        shift: i64,
+        spans: Vec<(i64, i64)>,
+        rows: Vec<i64>,
+        bar: bool,
+    ) {
+        if spans.is_empty() && rows.is_empty() && !bar {
+            return;
+        }
+        let (Some(m), Ok(h)) = (self.metrics.clone(), self.session.history()) else {
+            self.mark_overlay_dirty_all();
+            return;
+        };
+        let vp = h.viewport_top as i64 - shift;
+        let last = vp + i64::from(m.rows) - 1;
+        let mut dirty: Vec<u16> = Vec::new();
+        for (a, b) in spans {
+            // `x..=y` with x > y iterates zero times — unclipped spans
+            // cost nothing
+            for y in a.max(vp)..=b.min(last) {
+                dirty.push((y - vp) as u16);
+            }
+        }
+        for y in rows {
+            if y >= vp && y <= last {
+                dirty.push((y - vp) as u16);
+            }
+        }
+        if bar && m.rows > 0 {
+            dirty.push(m.rows as u16 - 1);
+        }
+        self.overlay_dirty.append(&mut dirty);
     }
 
     /// The cursor's row may repaint — blink toggles and caret moves
@@ -1378,6 +1470,54 @@ impl<M: TextMetrics> GhosttyScene<M> {
         self.advance_cache_len = 0;
         self.session.dispose();
     }
+}
+
+/// Kept-row spans/single-rows/bar flag the overlay layers can paint
+/// on — shared by the projection/overlay dirty marking (issue #1634).
+/// Spans are inclusive `(min_y, max_y)` kept-row pairs matching how
+/// `wash`/`copy_accent` clip ranges to the viewport; `rows` carries
+/// the scrollback copy cursor's single kept row; `bar` marks the
+/// copy-mode bar's fixed last row. `scrollback` is a parameter so a
+/// caller can describe an outgoing overlay generation.
+fn overlay_spans(
+    selection: Option<ScreenRange>,
+    highlights: &[ScreenRange],
+    selection_fx: Option<SelectionFx>,
+    scrollback: Option<&ScrollbackOverlay>,
+) -> (Vec<(i64, i64)>, Vec<i64>, bool) {
+    fn push_span(spans: &mut Vec<(i64, i64)>, r: ScreenRange) {
+        spans.push((
+            i64::from(r.start.y).min(i64::from(r.end.y)),
+            i64::from(r.start.y).max(i64::from(r.end.y)),
+        ));
+    }
+    let mut spans = Vec::new();
+    let mut rows = Vec::new();
+    let mut bar = false;
+    if let Some(r) = selection {
+        push_span(&mut spans, r);
+    }
+    for r in highlights {
+        push_span(&mut spans, *r);
+    }
+    // `Clear` carries its own range; every other fx variant washes the
+    // live selection — already covered above.
+    if let Some(SelectionFx::Clear { range, .. }) = selection_fx {
+        push_span(&mut spans, range);
+    }
+    if let Some(ov) = scrollback {
+        if let Some(r) = ov.selection {
+            push_span(&mut spans, r);
+        }
+        for (r, _) in &ov.matches {
+            push_span(&mut spans, *r);
+        }
+        if let Some((row, _)) = ov.cursor {
+            rows.push(i64::from(row));
+        }
+        bar = ov.bar.is_some();
+    }
+    (spans, rows, bar)
 }
 
 struct BgDest {
