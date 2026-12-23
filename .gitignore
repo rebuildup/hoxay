@@ -11,7 +11,7 @@ dist/
 .DS_Store
 web/desktop/main.cjs
 release.noindex/
-release/
+/release/
 
 # Evidence: raw captures stay local; only optimized WebP + manifest are committed.
 docs/design/evidence/**/*.png
@@ -21,6 +21,7 @@ native/
 vendor/**/target/
 native-dist.noindex/
 native-dist/
+release-dist.noindex/
 quality/harness/story/evidence/**/*.png
 
 .guard-cache/

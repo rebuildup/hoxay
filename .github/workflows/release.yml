@@ -1,0 +1,185 @@
+name: release
+
+# Publishes hoxay-owned distribution artifacts to GitHub Releases
+# (rebuildup/hoxay#1665, parent #1664). Triggered by a `v*` tag push —
+# tags are still created by the owner through the release->main path —
+# or manually via workflow_dispatch for RC candidates: dispatch creates
+# (or updates) a *prerelease* at the chosen ref so the updater contract
+# (stable vX.Y.Z only) is never polluted by RC assets.
+#
+# Assets per release:
+#   hoxay-macos-arm64.zip / hoxay-macos-x64.zip / hoxay-windows-x64.zip
+#   hoxay-release-manifest.json   (version/tag/commit/flavor + per-asset sha256)
+#   hoxay-SHA256SUMS.txt          (coreutils sha256sum format)
+# The manifest and asset names are the contract consumed by the
+# updater (#1667) and lifecycle scripts (#1666); scripts/release/
+# manifest.test.ts pins the schema.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit/branch/tag to build (default: this branch head)"
+        required: false
+        default: ""
+      tag:
+        description: "Prerelease tag to publish under (e.g. v0.10.4-rc.1)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: macos-14
+          - platform: macos-x64
+            runner: macos-13
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Fingerprint runner CPU for the native-artifact cache key
+        id: cpu
+        run: |
+          sysctl -n machdep.cpu.brand_string | md5 | cut -d' ' -f1 \
+            | sed 's/^/key=/' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: native
+          key: ghostty-vt-${{ runner.os }}-${{ runner.arch }}-${{ steps.cpu.outputs.key }}-${{ hashFiles('scripts/ghostty-vt/build-native.sh') }}
+      - name: Build native libghostty-vt
+        run: bash scripts/ghostty-vt/build-native.sh
+      - uses: oven-sh/setup-bun@v2
+      - name: Build CPUI release bundle
+        run: bun scripts/build/native.ts --ui cpui --release
+      - name: Package release asset
+        run: bun scripts/release/package.ts --platform ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoxay-${{ matrix.platform }}
+          path: release-dist.noindex/hoxay-${{ matrix.platform }}.zip*
+          retention-days: 7
+
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Build native libghostty-vt
+        shell: bash
+        # Same transient-fetch retry contract as windows-native.yml.
+        run: |
+          for i in 1 2 3; do
+            bash scripts/ghostty-vt/build-native.sh && exit 0
+            echo "build-native attempt $i failed; retrying"
+            sleep 15
+          done
+          exit 1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - name: Build CPUI release bundle
+        shell: bash
+        run: bun scripts/build/native.ts --ui cpui --release
+      - name: Package release asset
+        shell: bash
+        run: bun scripts/release/package.ts --platform windows-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoxay-windows-x64
+          path: release-dist.noindex/hoxay-windows-x64.zip*
+          retention-days: 7
+
+  publish:
+    needs: [macos, windows-x64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+      - name: Resolve release identity
+        id: rel
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          GITHUB_SHA_VALUE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            rel_tag="$DISPATCH_TAG"
+            # Every build job checks out inputs.ref, so HEAD is the exact
+            # built commit — record it, not a moving ref name.
+            rel_commit="$(git rev-parse HEAD)"
+          else
+            rel_tag="$TAG"
+            rel_commit="$GITHUB_SHA_VALUE"
+          fi
+          echo "tag=$rel_tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$rel_commit" >> "$GITHUB_OUTPUT"
+          echo "version=${rel_tag#v}" >> "$GITHUB_OUTPUT"
+      - name: Collect assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: hoxay-*
+          path: release-assets
+          merge-multiple: true
+      - name: Build manifest and checksums
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REL_TAG: ${{ steps.rel.outputs.tag }}
+          REL_VERSION: ${{ steps.rel.outputs.version }}
+          REL_COMMIT: ${{ steps.rel.outputs.commit }}
+        run: >
+          bun scripts/release/manifest.ts
+          --dir release-assets
+          --version "$REL_VERSION"
+          --tag "$REL_TAG"
+          --commit "$REL_COMMIT"
+          --flavor cpui
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REL_TAG: ${{ steps.rel.outputs.tag }}
+          REL_COMMIT: ${{ steps.rel.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if gh release view "$REL_TAG" >/dev/null 2>&1; then
+            gh release upload "$REL_TAG" release-assets/* --clobber
+          else
+            prerelease_flag=""
+            [ "$EVENT_NAME" = "workflow_dispatch" ] && prerelease_flag="--prerelease"
+            # shellcheck disable=SC2086
+            gh release create "$REL_TAG" \
+              --title "hoxay $REL_TAG" \
+              --notes "hoxay $REL_TAG — CPUI distribution artifacts (rebuildup/hoxay#1665)." \
+              $prerelease_flag \
+              --target "$REL_COMMIT" \
+              release-assets/*
+          fi
