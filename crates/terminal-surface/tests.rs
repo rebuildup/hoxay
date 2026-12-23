@@ -1159,6 +1159,136 @@ fn composition_commit_sends_utf8_and_hides_view() {
     )));
 }
 
+/// Latest `ImeAnchor` rect and `ImeView` origins in an effect list —
+/// the geometry the host latches for the candidate window and the
+/// preedit mirror (issue #1644).
+fn ime_geometry(effects: &[SurfaceEffect]) -> (Option<terminal_surface::RectJson>, Vec<(f64, f64)>) {
+    let mut anchor = None;
+    let mut views = Vec::new();
+    for e in effects {
+        match e {
+            SurfaceEffect::ImeAnchor { rect } => anchor = rect.clone(),
+            SurfaceEffect::ImeView { left, top, .. } => views.push((*left, *top)),
+            _ => {}
+        }
+    }
+    (anchor, views)
+}
+
+#[test]
+fn composition_geometry_stays_quiet_while_caret_is_still() {
+    // issue #1644: the per-tick refresh re-derives the anchor but must
+    // not re-emit while the caret cell and metrics are unchanged.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.tick();
+    c.composition_start();
+    for _ in 0..3 {
+        let t = c.tick();
+        assert!(
+            !t.effects.iter().any(|e| matches!(
+                e,
+                SurfaceEffect::ImeAnchor { .. }
+                    | SurfaceEffect::ImeView { .. }
+                    | SurfaceEffect::ImeViewHide
+            )),
+            "unchanged composition geometry must not re-emit: {:?}",
+            t.effects
+        );
+    }
+}
+
+#[test]
+fn composition_anchor_follows_caret_motion_while_composing() {
+    // issue #1644: output moving the caret mid-composition re-anchors
+    // the candidate window and preedit mirror. `cursor_state` reads
+    // the last rendered frame, so allow a couple of ticks for the
+    // moved cursor to reach the refresh.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.write(b"first\r\nsecond");
+    // Render once so `cursor_state` reports the real caret cell —
+    // the scene's collect/frame effects do this in production.
+    c.with_engine(|s| {
+        let _ = s.frame(false, |_, _| {});
+    });
+    c.tick();
+    let start = c.composition_start();
+    let (start_anchor, start_views) = ime_geometry(&start.effects);
+    assert!(start_anchor.is_some(), "composition_start emits an anchor");
+    assert!(!start_views.is_empty(), "composition_start emits a view");
+    // Move the caret down one row, then advance the engine's render
+    // state the way the scene's `RenderCollect`/`RenderFrame` effects
+    // do (`cursor_state` reads the last rendered frame).
+    c.write(b"\r\nthird");
+    c.with_engine(|s| {
+        let _ = s.frame(false, |_, _| {});
+    });
+    let moved = c.tick();
+    let (anchor, views) = ime_geometry(&moved.effects);
+    let anchor = anchor.expect("caret motion re-emits ImeAnchor");
+    assert_ne!(
+        Some(anchor),
+        start_anchor,
+        "anchor rect must move with the caret"
+    );
+    assert!(
+        views.iter().any(|(left, top)| {
+            start_views
+                .iter()
+                .all(|(sl, st)| (*left, *top) != (*sl, *st))
+        }),
+        "ImeView origin must move with the caret"
+    );
+    // and the composition still ends cleanly afterwards
+    let end = c.composition_end("x");
+    assert!(end
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ImeViewHide)));
+}
+
+#[test]
+fn composition_anchor_follows_cell_metrics_on_resize() {
+    // issue #1644: a font-size/metrics change mid-composition changes
+    // cell_w/cell_h — the latched rect must be re-derived even when the
+    // caret cell itself does not move.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.tick();
+    let start = c.composition_start();
+    let (start_anchor, _) = ime_geometry(&start.effects);
+    assert!(start_anchor.is_some());
+    // double the cell metrics (font-size chord equivalent)
+    c.measure(MeasureInput {
+        host_width: 400.0,
+        host_height: 240.0,
+        advance: 20.0,
+        probe_line_height: 40.0,
+        dpr: 1.0,
+    });
+    let mut anchor = None;
+    let mut views = Vec::new();
+    for _ in 0..4 {
+        let t = c.tick();
+        let (a, v) = ime_geometry(&t.effects);
+        if a.is_some() {
+            anchor = a;
+        }
+        views.extend(v);
+        if anchor.is_some() {
+            break;
+        }
+    }
+    let anchor = anchor.expect("metrics change re-emits ImeAnchor");
+    assert_ne!(
+        Some(anchor),
+        start_anchor,
+        "anchor rect must reflect the new cell metrics"
+    );
+    assert!(!views.is_empty(), "ImeView re-emits with new metrics");
+}
+
 #[test]
 fn disposed_core_is_inert() {
     let mut c = core(false, false, false);

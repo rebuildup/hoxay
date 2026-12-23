@@ -474,8 +474,17 @@ impl TerminalView {
                     font,
                     color,
                 } => {
+                    // Issue #1644: the core re-emits `ImeView` with the
+                    // empty start payload when scroll/resize moves the
+                    // composition geometry mid-composition — keep the
+                    // mirrored marked text instead of blanking it.
+                    let marked = if text.is_empty() {
+                        self.ime_view.text.clone().unwrap_or_default()
+                    } else {
+                        text
+                    };
                     self.ime_view = ImeViewState {
-                        text: Some(text),
+                        text: Some(marked),
                         left,
                         top,
                         font,
@@ -541,8 +550,16 @@ impl TerminalView {
                     font,
                     color,
                 } => {
+                    // Issue #1644: same marked-text preservation as
+                    // `pump_output` — geometry refreshes carry the
+                    // empty start payload.
+                    let marked = if text.is_empty() {
+                        self.ime_view.text.clone().unwrap_or_default()
+                    } else {
+                        text
+                    };
                     self.ime_view = ImeViewState {
-                        text: Some(text),
+                        text: Some(marked),
                         left,
                         top,
                         font,
