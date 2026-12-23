@@ -443,7 +443,9 @@ pub fn state_dir() -> PathBuf {
 
 /// pc-setup deploy checkout that owns `hoxay/lifecycle` —
 /// `PC_SETUP_DEPLOY_DIR`, else the platform deploy location
-/// (`hoxay.ts resolvePcSetupDir` parity).
+/// (`hoxay.ts resolvePcSetupDir` parity). This is the optional
+/// external adapter path; the hoxay-owned lifecycle bundled in the
+/// app is preferred (issue #1666).
 pub fn resolve_pc_setup_dir() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Some(dir) = env_var("PC_SETUP_DEPLOY_DIR") {
@@ -468,6 +470,47 @@ pub fn resolve_pc_setup_dir() -> Option<PathBuf> {
     candidates
         .into_iter()
         .find(|dir| dir.join("hoxay").join("lifecycle").join(script).is_file())
+        .map(|dir| dir.join("hoxay").join("lifecycle"))
+}
+
+/// True when `dir` directly contains the platform lifecycle entry
+/// script (the bundled layout and the pc-setup `hoxay/lifecycle`
+/// layout are both flat).
+fn has_lifecycle_entry(dir: &Path) -> bool {
+    let script = if cfg!(windows) { "update.ps1" } else { "update.sh" };
+    dir.join(script).is_file()
+}
+
+/// Lifecycle copy bundled inside this app: `Contents/Resources/
+/// hoxay-lifecycle` on macOS, `./lifecycle` beside the exe on
+/// Windows (scripts/build/native.ts stages it before signing).
+fn bundled_lifecycle_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = if cfg!(windows) {
+        exe.parent()?.join("lifecycle")
+    } else {
+        // …/hoxay.app/Contents/MacOS/hoxay -> …/Contents/Resources/hoxay-lifecycle
+        exe.parent()?.parent()?.join("Resources").join("hoxay-lifecycle")
+    };
+    has_lifecycle_entry(&dir).then_some(dir)
+}
+
+/// Directory containing the lifecycle entry scripts. Resolution
+/// order (issue #1666): `HOXAY_LIFECYCLE_DIR` override, the copy
+/// bundled inside this app (artifact-based, no toolchain), then the
+/// pc-setup deploy checkout as an optional external adapter so
+/// existing managed installs keep working until they migrate.
+pub fn resolve_lifecycle_dir() -> Option<PathBuf> {
+    if let Some(dir) = env_var("HOXAY_LIFECYCLE_DIR") {
+        let dir = PathBuf::from(dir);
+        if has_lifecycle_entry(&dir) {
+            return Some(dir);
+        }
+    }
+    if let Some(dir) = bundled_lifecycle_dir() {
+        return Some(dir);
+    }
+    resolve_pc_setup_dir()
 }
 
 /// True when the running executable lives in a product install
@@ -614,7 +657,7 @@ struct Shared {
     /// Static context resolved once at start.
     install: InstallKind,
     state_dir: PathBuf,
-    deploy_dir: Option<PathBuf>,
+    lifecycle_dir: Option<PathBuf>,
     current_version: String,
     /// File-derived markers, refreshed on the worker tick.
     status: InstallStatus,
@@ -641,7 +684,7 @@ impl Shared {
         Shared {
             install: InstallKind::Dev,
             state_dir: PathBuf::new(),
-            deploy_dir: None,
+            lifecycle_dir: None,
             current_version: String::new(),
             status: InstallStatus::default(),
             latest: None,
@@ -670,7 +713,7 @@ impl UpdateStore {
     /// Production store — resolves paths, spawns the worker.
     pub fn start() -> Self {
         let state_dir = state_dir();
-        let deploy_dir = resolve_pc_setup_dir();
+        let lifecycle_dir = resolve_lifecycle_dir();
         let exe = std::env::current_exe().unwrap_or_default();
         let install = detect_install_kind(&state_dir, &exe);
         let version = crate::identity::current()
@@ -682,9 +725,9 @@ impl UpdateStore {
         let shared = Arc::new(Mutex::new(Shared {
             install,
             state_dir: state_dir.clone(),
-            deploy_dir,
+            lifecycle_dir,
             current_version: version,
-            status: if install == InstallKind::Managed {
+            status: if install != InstallKind::Dev {
                 read_status(&state_dir)
             } else {
                 InstallStatus::default()
@@ -951,12 +994,14 @@ impl Shared {
 }
 
 /// Re-read the state-dir markers — the worker tick keeps the UI's
-/// `pending`/`current` fresh while a stage runs. Only managed
-/// installs carry markers; standalone/dev builds have nothing to
-/// refresh.
+/// `pending`/`current` fresh while a stage runs. Managed installs
+/// always carry markers; a standalone install gains them the moment
+/// the bundled lifecycle stages its first update, so refresh for
+/// every non-dev install kind (issue #1666 — otherwise a standalone
+/// `pending` marker would be invisible and Apply could never fire).
 fn refresh_files(shared: &Arc<Mutex<Shared>>) {
     let mut st = shared.lock().unwrap();
-    if st.install == InstallKind::Managed {
+    if st.install != InstallKind::Dev {
         st.status = read_status(&st.state_dir.clone());
     }
 }
@@ -994,12 +1039,12 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() {
                 return;
             }
-            let Some(deploy_dir) = st.deploy_dir.clone() else {
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
                 st.check = CheckState::Error("update lifecycle not found".into());
                 return;
             };
             let op = LifecycleOp::Stage(st.latest.as_ref().map(|t| t.name.clone()));
-            let Some(cp) = spawn_lifecycle(&st.state_dir, &deploy_dir, &op) else {
+            let Some(cp) = spawn_lifecycle(&st.state_dir, &lifecycle_dir, &op) else {
                 st.check = CheckState::Error("update lifecycle not found".into());
                 return;
             };
@@ -1012,11 +1057,11 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() || st.status.pending.is_none() {
                 return;
             }
-            let Some(deploy_dir) = st.deploy_dir.clone() else {
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
                 return;
             };
             let Some(cp) =
-                spawn_lifecycle(&st.state_dir, &deploy_dir, &LifecycleOp::Apply)
+                spawn_lifecycle(&st.state_dir, &lifecycle_dir, &LifecycleOp::Apply)
             else {
                 return;
             };
@@ -1029,11 +1074,11 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() || st.status.previous.is_empty() {
                 return;
             }
-            let Some(deploy_dir) = st.deploy_dir.clone() else {
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
                 return;
             };
             let Some(cp) =
-                spawn_lifecycle(&st.state_dir, &deploy_dir, &LifecycleOp::Rollback)
+                spawn_lifecycle(&st.state_dir, &lifecycle_dir, &LifecycleOp::Rollback)
             else {
                 return;
             };
@@ -1088,12 +1133,11 @@ fn spawn_feed_fetch(state_dir: &Path, url: &str) -> Option<ChildProc> {
 /// would probe for a `.sh` that is never shipped (issue #1614).
 fn spawn_lifecycle(
     state_dir: &Path,
-    deploy_dir: &Path,
+    lifecycle_dir: &Path,
     op: &LifecycleOp,
 ) -> Option<ChildProc> {
-    let lifecycle = deploy_dir.join("hoxay").join("lifecycle");
     let (script_name, args) = lifecycle_invocation(op, cfg!(windows));
-    let path = lifecycle.join(script_name);
+    let path = lifecycle_dir.join(script_name);
     if !path.is_file() {
         return None;
     }
