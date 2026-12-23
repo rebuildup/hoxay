@@ -72,19 +72,24 @@ real failure mode, not a style preference.
 
 - Agents and dev scripts must **never** kill, restart, overwrite or
   re-stage the user's running managed install (`~/Applications/hoxay.app`
-  on macOS, the pc-setup release selection on Windows) without explicit
-  user permission — including via pc-setup `install.sh`,
-  `update.sh`/`update.ps1`, `rollback.sh`/`rollback.ps1`, or
-  `bun scripts/update/hoxay.ts apply`.
+  on macOS, the selected release under
+  `%LOCALAPPDATA%\Programs\hoxay` on Windows) without explicit
+  user permission — including via the hoxay-owned `lifecycle/`
+  `install.sh`/`install.ps1`, `update.sh`/`update.ps1`,
+  `rollback.sh`/`rollback.ps1` (repo copies or the bundle-bundled
+  `hoxay-lifecycle`/`./lifecycle` copies), the pc-setup adapter's
+  `hoxay/lifecycle` scripts, or `bun scripts/update/hoxay.ts apply`.
 - Development and verification use isolated builds and bundles only
   (`native-dist.noindex/`, the dev Electron profile, isolated herdr
-  sessions). The managed app is replaced solely through the user-driven
-  staged update flow: `update.sh [ref]` / `update.ps1 [-Ref]` stages a
-  new release quietly in the background; `update.sh --apply` /
-  `update.ps1 -Apply` is the explicit "update & restart" consent that
-  swaps the bundle and relaunches. `--allow-restart` /
-  `HOXAY_ALLOW_RESTART=1` is the consent escape hatch for direct
-  install/rollback runs and must not be passed on the user's behalf.
+  sessions, `HOXAY_STATE_DIR`/`HOXAY_APPS_DIR`/`HOXAY_LIFECYCLE_ISOLATED`
+  overrides for lifecycle contract runs). The managed app is replaced
+  solely through the user-driven staged update flow: `update.sh [tag]` /
+  `update.ps1 [-Ref]` stages a new release quietly in the background;
+  `update.sh --apply` / `update.ps1 -Apply` is the explicit "update &
+  restart" consent that swaps the payload and relaunches.
+  `--allow-restart` / `HOXAY_ALLOW_RESTART=1` is the consent escape
+  hatch for direct install/rollback runs and must not be passed on the
+  user's behalf.
 - Updates preserve running herdr sessions (they live in herdr, not in
   the app process) and keep the superseded release on disk so
   `rollback.sh`/`rollback.ps1` restores it without a rebuild.
@@ -116,7 +121,10 @@ real failure mode, not a style preference.
 
 In scope: workspace/tab/pane list & operations, attach & terminal I/O, agent
 status display, reconnect without killing herdr sessions, macOS + Windows 11
-distribution via `rebuildup/pc-setup`.
+distribution via hoxay-owned release artifacts and the `lifecycle/`
+scripts (rebuildup/hoxay#1664); `rebuildup/pc-setup` remains an optional
+external adapter for source-build flavors and pre-migration managed
+installs.
 
 Out of scope (do not implement without an ADR and a top-level Issue):
 Worktrunk UI, Infisical integration, Agent Router settings UI, new provider
