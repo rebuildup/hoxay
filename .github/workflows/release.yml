@@ -41,10 +41,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # macos-14 retired 2026-11-02 and macos-13 is no longer a
+          # listed label — macos-15 / macos-15-intel are the current
+          # stable arm64 / Intel images (rebuildup/hoxay#1678).
           - platform: macos-arm64
-            runner: macos-14
+            runner: macos-15
           - platform: macos-x64
-            runner: macos-13
+            runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
