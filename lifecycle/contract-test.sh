@@ -97,10 +97,10 @@ EOF
 #!/bin/sh
 if [ "\$1" = "--version" ]; then
   echo "hoxay-fixture $ver"
-  exit 0
+else
+  sleep 300 &
+  wait
 fi
-sleep 300 &
-wait
 EOF
   chmod +x "$app/Contents/MacOS/hoxay"
 
@@ -266,5 +266,69 @@ pass "install --allow-restart performs the consented replace"
 
 stop_pid "$fixture_pid"
 stop_pid "$fixture_child"
+
+# --- migration: pc-setup-managed install -> artifact lifecycle -----------
+#
+# Simulates the pre-#1666 world: releases/<name> is a source checkout
+# whose build output lives under native-dist.noindex/, and the marker
+# files were written by pc-setup's scripts (identical contract). The
+# artifact lifecycle must stage/apply on top and roll back across the
+# boundary (rebuildup/hoxay#1664 migration path).
+
+legacy_rel="$HOXAY_STATE_DIR/releases/v0.10.3"
+legacy_src="$legacy_rel/native-dist.noindex/hoxay-cpui.app"
+mkdir -p "$legacy_src/Contents/MacOS"
+cat > "$legacy_src/Contents/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.github.rebuildup.herdr-t3.cpui</string>
+  <key>CFBundleExecutable</key><string>hoxay-cpui</string>
+  <key>CFBundleName</key><string>hoxay</string>
+  <key>CFBundleDisplayName</key><string>hoxay</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+EOF
+cat > "$legacy_src/Contents/MacOS/hoxay-cpui" <<'EOF'
+#!/bin/sh
+if [ "$1" = "--version" ]; then
+  echo "hoxay-fixture 0.10.3-legacy"
+else
+  sleep 300 &
+  wait
+fi
+EOF
+chmod +x "$legacy_src/Contents/MacOS/hoxay-cpui"
+
+[[ "$(release_app_of "$HOXAY_STATE_DIR" v0.10.3)" == "$legacy_src" ]] \
+  || fail "release_app_of did not resolve the pc-setup checkout layout"
+pass "release_app_of resolves pc-setup native-dist layout"
+
+# Rewrite the markers/apps dir to the legacy managed state.
+rm -rf "$installed_app"
+ditto "$legacy_src" "$installed_app"
+printf 'v0.10.3\n' > "$HOXAY_STATE_DIR/current"
+printf '%s\n' "$installed_app" > "$HOXAY_STATE_DIR/current_app"
+printf 'v0.10.3\nlegacycommit0000\n' > "$HOXAY_STATE_DIR/installed"
+printf 'cpui\n' > "$HOXAY_STATE_DIR/flavor"
+
+make_release v9.9.5 9.9.5 fixturecommit0005
+"$HERE/update.sh" v9.9.5
+"$HERE/update.sh" --apply
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.5" ]] \
+  || fail "apply did not migrate the managed install to the artifact release"
+[[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v0.10.3" ]] \
+  || fail "apply did not record the legacy release as previous"
+[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.5" ]] \
+  || fail "migrated app is not the artifact payload"
+pass "managed install migrated to artifact release (previous=v0.10.3)"
+
+"$HERE/rollback.sh" --allow-restart
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v0.10.3" ]] \
+  || fail "rollback did not restore the legacy release"
+[[ "$(app_version "$installed_app")" == "hoxay-fixture 0.10.3-legacy" ]] \
+  || fail "rolled-back app is not the legacy payload"
+[[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v9.9.5" ]] \
+  || fail "rollback did not keep the artifact release as previous"
+pass "rollback restored the pc-setup-managed payload across the boundary"
 
 echo "[contract-test] all checks passed"
