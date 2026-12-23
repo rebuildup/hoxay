@@ -577,6 +577,17 @@ fn range_empty(r: ScreenRange) -> bool {
     r.start.x == r.end.x && r.start.y == r.end.y
 }
 
+/// Engine kept-row y of the first displayed row: `viewport_top` pulled up
+/// by the host scroll shift, clamped at 0. A host offset can exceed the
+/// engine's kept scrollback — herdr's attach stream delivers viewport
+/// snapshots rather than scrollback-building bytes, so `scrollback`
+/// stays 0 while `viewport_top` is already 0 — and the displayed rows
+/// are then engine rows 0.., never a negative kept-row index (issue
+/// #1652).
+fn projected_viewport_top(viewport_top: u64, shift: i64) -> i64 {
+    (viewport_top as i64 - shift).max(0)
+}
+
 fn ordered(a: ScreenPoint, b: ScreenPoint) -> ScreenRange {
     if a.y < b.y || (a.y == b.y && a.x <= b.x) {
         ScreenRange { start: a, end: b }
@@ -1029,7 +1040,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         mouse_report_cell(
             point.x as f64,
             point.y as f64,
-            (top as i64 - self.host_shift()) as f64,
+            projected_viewport_top(top, self.host_shift()) as f64,
             m.cols as f64,
             m.rows as f64,
         )
@@ -1045,7 +1056,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let top = self
             .try_session(effects, |s| s.history())
             .map(|h| h.viewport_top)?;
-        Some(top as i64 - self.host_shift())
+        Some(projected_viewport_top(top, self.host_shift()))
     }
 
     fn send_structured_mouse(
@@ -1972,7 +1983,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             .map(|h| h.viewport_top)?;
         Some(ScreenPoint {
             x: col as u16,
-            y: ((top as i64 - self.host_shift()) + row).max(0) as u32,
+            y: (projected_viewport_top(top, self.host_shift()) + row) as u32,
         })
     }
 
@@ -2706,7 +2717,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             pending.point.x as f64,
             pending.point.y as f64,
             match self.provider.with_session(|s| s.history()) {
-                Ok(h) => (h.viewport_top as i64 - self.host_shift()) as f64,
+                Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()) as f64,
                 Err(_) => return,
             },
             self.metrics.unwrap().cols as f64,
@@ -3499,7 +3510,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return;
         };
         let top = match self.provider.with_session(|s| s.history()) {
-            Ok(h) => h.viewport_top as i64 - self.host_shift(),
+            Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()),
             Err(_) => return,
         };
         let Some((col, row)) = mouse_report_cell(
