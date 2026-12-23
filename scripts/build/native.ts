@@ -26,7 +26,7 @@
  * docs/migration/brand.md (separate ADR + migrate story).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync, cpSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -54,6 +54,11 @@ const OUT = join(
     : `${BUNDLE_NAME}.app`,
 );
 const ICON = join(ROOT, "docs", "brand", "icons", "icon.icns");
+// hoxay-owned lifecycle scripts (rebuildup/hoxay#1666) ship inside the
+// bundle so the installed app can stage/apply/rollback updates from
+// published artifacts without pc-setup or a source toolchain. The GUI
+// resolves them relative to its own executable (update.rs).
+const LIFECYCLE = join(ROOT, "lifecycle");
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
@@ -127,6 +132,13 @@ if (IS_WINDOWS) {
     join(OUT, "VERSION.txt"),
     `${pkg.version}\nwindows-x64\n${PROFILE ? "release" : "debug"}\nui=${UI}\n`,
   );
+  if (existsSync(LIFECYCLE)) {
+    cpSync(LIFECYCLE, join(OUT, "lifecycle"), { recursive: true });
+    for (const f of readdirSync(join(OUT, "lifecycle"))) {
+      if (f.endsWith(".ps1")) continue;
+      chmodSync(join(OUT, "lifecycle", f), 0o755);
+    }
+  }
   console.log(`native bundle: ${OUT}`);
   process.exit(0);
 }
@@ -146,6 +158,17 @@ if (existsSync(ICON)) {
   copyFileSync(ICON, join(contents, "Resources", "icon.icns"));
 } else {
   console.warn("docs/brand/icons/icon.icns missing — run `bun scripts/icons/generate-brand.ts` first");
+}
+
+// Bundle the hoxay-owned lifecycle under Resources so the installed
+// app resolves it next to its own executable (update.rs). Copied
+// before codesign so the scripts are covered by the signature.
+if (existsSync(LIFECYCLE)) {
+  const dest = join(contents, "Resources", "hoxay-lifecycle");
+  cpSync(LIFECYCLE, dest, { recursive: true });
+  for (const f of readdirSync(dest)) {
+    if (f.endsWith(".sh")) chmodSync(join(dest, f), 0o755);
+  }
 }
 
 const plist = `<?xml version="1.0" encoding="UTF-8"?>
