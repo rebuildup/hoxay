@@ -259,15 +259,23 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
 - **選択ドラッグ中の viewport 端オートスクロール (issue #433)**:
   pointer がグリッド外へ出ても select drag は継続し、ポインタ位置を
   cell 単位の float で保持する。最外周 1 行またはオーバーシュート
-  で edge zone に入り、`tick()` が `scroll_request {direction, lines}`
-  を毎フレーム発行する (速度はオーバーシュート距離で逓増、行数で
-  クランプ)。ホストはこれを `pane.scroll` へ写像し、結果は
+  で edge zone に入り、`tick()` が毎フレーム scroll を要求する
+  (速度はオーバーシュート距離で逓増、行数でクランプ)。ホスト
+  viewport が報告済み (`hostScrollChanged` 受信後) の場合は
+  `scroll_viewport_request {rows}` — `pane.scroll` の絶対 offset —
+  を発行する (issue #1636)。相対 `scroll_request` にフォールバック
+  すると engine ローカルの scroll が走り、`viewport_top - shift`
+  投影が scrollback とずれて選択ハイライトが無関係な行に残る。
+  host viewport 未報告のローカル履歴モードでは従来どおり
+  `scroll_request {direction, lines}` を発行し、ホストが
+  `pane.scroll` またはローカル履歴へ写像する。結果はいずれも
   `pane.scroll_changed` → `hostScrollChanged` で戻る。wheel 経路
   (`AttachScroll`) は select drag 中には使わない — TUI の mouse
   report との arbitration を避けるため。pointerup/cancel/dispose で
   停止する。
 - **スクロール flush 中の release (issue #639)**: ドラッグ中に
-  `scroll_request` を出した、または gesture 中に viewport が動いた
+  edge auto-scroll の scroll 要求 (`scroll_request` /
+  `scroll_viewport_request`) を出した、または gesture 中に viewport が動いた
   場合、pointerup 時点では in-flight の `pane.scroll` /
   `pane.scroll_changed` が未着で端点が確定できない。core はドラッグを
   settle 状態に移し (edge scroll は停止)、移動端の再導出だけを

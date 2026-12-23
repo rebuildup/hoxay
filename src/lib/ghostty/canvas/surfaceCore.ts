@@ -1546,11 +1546,35 @@ export class SurfaceCore {
       return;
     }
     if (drag.edge) {
-      effects.push({
-        type: "scroll_request",
-        direction: drag.edge.direction,
-        lines: drag.edge.lines,
-      });
+      // Host-driven viewport (attach/observe): ask for an absolute
+      // `pane.scroll` target through `scroll_viewport_request` — the
+      // same effect the keyboard scroll chords emit (issue #1636). A
+      // relative `scroll_request` here would fall back to a local
+      // engine scroll that desyncs the engine viewport from the host's
+      // authoritative offset and lands selection/highlights on unrelated
+      // rows. Without a host viewport the relative request stays the
+      // contract — the host maps it onto `pane.scroll` or the local
+      // kept history (issue #1603).
+      if (this.hostScroll) {
+        // NB: push directly — `requestScrollViewport` would schedule a
+        // second frame; the edge branch schedules once below.
+        const max = this.maxOffset(effects);
+        if (max !== undefined) {
+          const cur = this.currentOffset();
+          const delta =
+            drag.edge.direction === "up" ? drag.edge.lines : -drag.edge.lines;
+          const target = Math.min(Math.max(cur + delta, 0), max);
+          if (target !== cur) {
+            effects.push({ type: "scroll_viewport_request", rows: target });
+          }
+        }
+      } else {
+        effects.push({
+          type: "scroll_request",
+          direction: drag.edge.direction,
+          lines: drag.edge.lines,
+        });
+      }
       drag.scrolled = true;
       this.schedule(effects);
     }

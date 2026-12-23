@@ -671,10 +671,13 @@ fn edge_auto_scroll_stops_on_reentry_and_release_with_clock() {
 }
 
 #[test]
-fn edge_auto_scroll_still_requests_relative_scroll_when_host_reports() {
-    // issue #1603: `scroll_request` is the contract even when the host
-    // reports its viewport — the host maps it onto `pane.scroll`
-    // itself, and the differential harness pins that effect shape.
+fn edge_auto_scroll_requests_absolute_viewport_when_host_reports() {
+    // issue #1636: once the host reports its viewport, edge auto-scroll
+    // must request an absolute `pane.scroll` target — the same
+    // `scroll_viewport_request` the keyboard scroll chords emit. A
+    // relative `scroll_request` would fall back to a local engine
+    // scroll that desyncs engine `viewport_top` from the projected
+    // `viewport_top - shift`, painting selection on unrelated rows.
     let mut c = core(false, false, false);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -682,13 +685,52 @@ fn edge_auto_scroll_still_requests_relative_scroll_when_host_reports() {
     c.pointer_down(&pointer(0, 10.0, 25.0, 1000.0), rect());
     c.pointer_move(&pointer(0, 10.0, 119.0, 1050.0), rect());
 
-    assert_eq!(scroll_requests(&c.tick_at(1100.0)), vec![("down", 1)]);
-    // ~one frame later the rate accumulator emits the next line
-    assert_eq!(scroll_requests(&c.tick_at(1116.7)), vec![("down", 1)]);
+    // offset 4, one line toward the bottom -> target 3; the host has not
+    // reported the move yet, so the next tick repeats the same target
+    let tick = c.tick_at(1100.0);
+    let reqs: Vec<i64> = tick
+        .effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::ScrollViewportRequest { rows } => Some(*rows),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reqs, vec![3]);
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
 
-    // direction flip keeps the same relative contract
+    let tick = c.tick_at(1116.7);
+    assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 3 })));
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
+
+    // direction flip: one line up from offset 4 -> target 5
     c.pointer_move(&pointer(0, 10.0, 5.0, 1250.0), rect());
-    assert_eq!(scroll_requests(&c.tick_at(1300.0)), vec![("up", 1)]);
+    let tick = c.tick_at(1300.0);
+    assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 5 })));
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
+
+    // the target clamps at the reported max offset
+    c.host_scroll_changed(host_scroll(10, 10, 6));
+    let tick = c.tick_at(1350.0);
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { .. })));
 }
 
 #[test]
@@ -1015,18 +1057,24 @@ fn commit_settles_after_release_during_scroll_flush() {
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
-    // drag onto the bottom edge so tick() emits scroll_request
+    // drag onto the top edge so tick() emits an absolute
+    // scroll_viewport_request (issue #1636: with a host viewport the
+    // edge auto-scroll never falls back to a relative scroll_request)
     c.pointer_down(&pointer(0, 2.0, 105.0, 2000.0), rect());
-    c.pointer_move(&pointer(0, 10.0, 105.0, 2050.0), rect());
+    c.pointer_move(&pointer(0, 10.0, 5.0, 2050.0), rect());
     let tick = c.tick();
     assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 1 })));
+    assert!(!tick
         .effects
         .iter()
         .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
     let stale = c.get_selection_text();
 
     // release mid-flush: no synchronous commit
-    let up = c.pointer_up(&pointer(0, 10.0, 105.0, 2100.0), rect());
+    let up = c.pointer_up(&pointer(0, 10.0, 5.0, 2100.0), rect());
     assert!(!up
         .effects
         .iter()

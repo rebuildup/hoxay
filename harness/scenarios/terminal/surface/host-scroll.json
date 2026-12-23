@@ -565,15 +565,14 @@
     {
       "op": "surface_tick",
       "input": {},
-      "note": "per-frame upkeep: re-derive moving end + emit scroll_request for the host",
+      "note": "per-frame upkeep: re-derive moving end + emit an absolute scroll_viewport_request (host-driven viewport, issue #1636)",
       "expect": {
         "ok": true,
         "value": {
           "effects": [
             {
-              "type": "scroll_request",
-              "direction": "down",
-              "lines": 1
+              "type": "scroll_viewport_request",
+              "rows": 3
             },
             {
               "type": "schedule"
@@ -626,15 +625,14 @@
     {
       "op": "surface_tick",
       "input": {},
-      "note": "scroll_request lines must scale with overshoot",
+      "note": "scroll_viewport_request target scales with overshoot (offset 4 - 2 lines)",
       "expect": {
         "ok": true,
         "value": {
           "effects": [
             {
-              "type": "scroll_request",
-              "direction": "down",
-              "lines": 2
+              "type": "scroll_viewport_request",
+              "rows": 2
             },
             {
               "type": "schedule"
