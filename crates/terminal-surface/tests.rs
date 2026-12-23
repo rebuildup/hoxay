@@ -289,6 +289,127 @@ fn shift_drag_selects_and_reports_text() {
     assert_eq!(text, "l5\nl6\nl7");
 }
 
+// ---- attach `MouseCapture` arbitration (issue #1635) ----------------------
+//
+// The TerminalAnsi attach stream carries no mode state, so the pane's
+// mouse capture arrives as a host push (`set_mouse_capture`, fed from the
+// `terminal_mouse_capture` bridge frame). `session.modes()` stays `none`
+// on this path — these tests pin the §5.2/§5.4 selection-vs-report
+// boundary on the flag alone, mirroring the engine-mode tests above.
+
+fn mouse_report_actions(effects: &[SurfaceEffect]) -> Vec<&'static str> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::MouseReport { action, .. } => Some(*action),
+            _ => None,
+        })
+        .collect()
+}
+
+fn selection_commits(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionCommit { .. }))
+        .count()
+}
+
+#[test]
+fn attach_capture_on_owns_drag_and_never_selects() {
+    // `MouseCapture{enabled:true}` — the TUI owns the gesture: press,
+    // motion and release go out as structured reports and no local
+    // selection or commit is created (herdr TUI parity).
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(true));
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert_eq!(mouse_report_actions(&down.effects), ["press"]);
+    assert!(!down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert_eq!(mouse_report_actions(&up.effects), ["motion", "release"]);
+    assert_eq!(selection_commits(&up.effects), 0);
+    assert!(c.selection_range().is_none());
+}
+
+#[test]
+fn attach_capture_off_keeps_drag_local_and_silent() {
+    // `MouseCapture{enabled:false}` — the pane is not reporting: the drag
+    // is a pure local selection. No structured report may leak to the
+    // pane (the server would drop it, but the contract keeps the client
+    // quiet too).
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(false));
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert!(mouse_report_actions(&down.effects).is_empty());
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).is_empty());
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert!(mouse_report_actions(&up.effects).is_empty());
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
+#[test]
+fn attach_capture_unknown_overlaps_until_the_push_arrives() {
+    // §5.4: before the first `MouseCapture` frame (old herdr, non-attach
+    // host) the surface forwards every event AND keeps the local
+    // selection — the server drops reports the pane did not ask for.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    // no engine mouse modes, no set_mouse_capture — capture unknown
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert_eq!(mouse_report_actions(&down.effects), ["press"]);
+    assert!(down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).contains(&"motion"));
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert!(mouse_report_actions(&up.effects).contains(&"release"));
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
+#[test]
+fn attach_shift_drag_selects_despite_capture_on() {
+    // Shift+drag is the explicit host-selection override: it wins over
+    // `MouseCapture{enabled:true}` (xterm/Ghostty baseline) and emits no
+    // mouse reports at all.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(true));
+    measure(&mut c);
+
+    let mut p = pointer(0, 2.0, 25.0, 2000.0);
+    p.shift_key = true;
+    let down = c.pointer_down(&p, rect());
+    assert!(mouse_report_actions(&down.effects).is_empty());
+    p.client_x = 10.0;
+    p.client_y = 65.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).is_empty());
+    p.at = 2100.0;
+    let up = c.pointer_up(&p, rect());
+    assert!(mouse_report_actions(&up.effects).is_empty());
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
 #[test]
 fn reverse_drag_keeps_the_gesture_anchor() {
     // issue #427: dragging upward must keep the pointer-down cell as the
