@@ -135,7 +135,13 @@ function main() {
     const normalized = join(OUT, "hoxay-windows-x64");
     normalizeWindowsDir(src, normalized);
     // bsdtar (tar.exe) writes real zip archives on Windows and macOS.
-    execFileSync("tar", ["-a", "-cf", zipPath, "-C", OUT, "hoxay-windows-x64"]);
+    // The archive name must stay relative: bsdtar parses the drive-letter
+    // colon in `-f D:\...` as a remote host ("Cannot connect to D:
+    // resolve failed", rebuildup/hoxay#1676), and --force-local is a
+    // GNU-tar option macOS bsdtar does not support.
+    execFileSync("tar", ["-a", "-cf", asset, "hoxay-windows-x64"], {
+      cwd: OUT,
+    });
   }
 
   const digest = sha256File(zipPath);
