@@ -31,7 +31,7 @@
  *
  * Usage:
  *   bun scripts/bench/perf-frame.ts [--session ht3frame] [--seconds 8]
- *     [--base-url http://localhost:5742] [--out perf-reports/frame-<sha>.json]
+ *     [--base-url http://localhost:5742] [--out quality/perf-reports/frame-<sha>.json]
  *     [--switch-cycles 4] [--check]
  *       [--max-input-paint-p95-ms 500] [--max-cpu-util-pct 95]
  *
@@ -48,7 +48,7 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "../guard/verify";
+} from "../guard/verify.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 
@@ -109,7 +109,7 @@ const CHROME =
   flag("--chrome", process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 const OUT =
   positional[0] ??
-  flag("--out", join(REPO_ROOT, "perf-reports", `frame-${gitSha().slice(0, 8)}.json`));
+  flag("--out", join(REPO_ROOT, "quality", "perf-reports", `frame-${gitSha().slice(0, 8)}.json`));
 
 function gitSha(): string {
   try {
@@ -125,7 +125,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const COLS = 120;
 const enc = new TextEncoder();
 const words = [
-  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../web/src/components/pane/terminal.tsx", "../../web/server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];
@@ -576,9 +576,9 @@ async function measureWindow(
 // ---------- process helpers ----------
 interface Proc { kill: () => void }
 /** Spawn with output teed to log files (stdout -> log, stderr -> log.err). */
-function spawnLogged(cmd: string[], env: Record<string, string>, log: string): Proc {
+function spawnLogged(cmd: string[], env: Record<string, string>, log: string, cwd: string = REPO_ROOT): Proc {
   const p = Bun.spawn(cmd, {
-    cwd: REPO_ROOT,
+    cwd,
     env: { ...process.env, ...env },
     stdout: "pipe",
     stderr: "pipe",
@@ -702,7 +702,7 @@ async function main(): Promise<number> {
     const viteLog = join(work, "vite.log");
     const allowedOrigins = `${new URL(BASE_URL).origin},http://localhost:${VITE_PORT},http://127.0.0.1:${VITE_PORT}`;
     procs.push(spawnLogged(
-      ["bun", "run", "server/index.ts"],
+      ["bun", "run", "web/server/index.ts"],
       {
         PORT: String(BRIDGE_PORT),
         HERDR_T3_PORT: String(BRIDGE_PORT),
@@ -718,6 +718,7 @@ async function main(): Promise<number> {
       ["bun", "--bun", "vite", "--port", String(VITE_PORT), "--strictPort"],
       { HERDR_T3_PORT: String(BRIDGE_PORT) },
       viteLog,
+      join(REPO_ROOT, "web"),
     ));
     await waitHttp(`${BASE_URL}/`);
 
@@ -1075,7 +1076,7 @@ async function main(): Promise<number> {
     if (!succeeded && workDir) {
       try {
         const { copyFileSync, readdirSync } = await import("node:fs");
-        const dest = join(REPO_ROOT, "perf-reports", `frame-debug-${Date.now()}`);
+        const dest = join(REPO_ROOT, "quality", "perf-reports", `frame-debug-${Date.now()}`);
         mkdirSync(dest, { recursive: true });
         for (const f of readdirSync(workDir)) {
           if (f.endsWith(".log") || f.endsWith(".err")) {

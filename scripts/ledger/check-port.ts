@@ -165,8 +165,8 @@ function validate(
       continue;
     }
     for (const p of entry.src_paths) {
-      if (!p.startsWith("src/")) {
-        errors.push(`'${cap}' src_path '${p}' is outside src/`);
+      if (!p.startsWith("web/src/")) {
+        errors.push(`'${cap}' src_path '${p}' is outside web/src/`);
       } else if (!pathExists(p)) {
         errors.push(`'${cap}' src_path '${p}' does not exist`);
       }
@@ -280,8 +280,8 @@ function validate(
     }
   }
   for (const p of ledger.shared_src_paths ?? []) {
-    if (!p.startsWith("src/")) {
-      errors.push(`shared_src_path '${p}' is outside src/`);
+    if (!p.startsWith("web/src/")) {
+      errors.push(`shared_src_path '${p}' is outside web/src/`);
     } else if (!pathExists(p)) {
       errors.push(`shared_src_path '${p}' does not exist`);
     }
@@ -414,7 +414,7 @@ function main(): number {
 
   console.log(
     "port-ledger: review whether the GPUI port needs the post-baseline " +
-      "src/ changes; record outcomes in entries[].diffs[] and advance " +
+      "web/src/ changes; record outcomes in entries[].diffs[] and advance " +
       "source_sha only when the port reflects them.",
   );
   return strict ? 1 : 0;
@@ -423,7 +423,7 @@ function main(): number {
 function selfTest(): void {
   const registry = loadJson(REGISTRY_PATH) as { capabilities: { id: string }[] };
   const ids = new Set(registry.capabilities.map((c) => c.id));
-  const SIDEBAR = "src/shell/chrome/WorkspaceSidebar.tsx";
+  const SIDEBAR = "web/src/shell/chrome/WorkspaceSidebar.tsx";
   const EVIDENCE = "docs/migration/ledger/port.json";
   const SHA_A = "a".repeat(40);
   const SHA_B = "b".repeat(40);
@@ -475,7 +475,7 @@ function selfTest(): void {
     ],
     [
       "missing src file rejected",
-      withEntry({ src_paths: ["src/nope.ts"] }),
+      withEntry({ src_paths: ["web/src/nope.ts"] }),
       false,
     ],
     [

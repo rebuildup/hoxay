@@ -24,7 +24,7 @@ re-verifies it on the candidate SHA under review.
 | Input | Role |
 | --- | --- |
 | Pen document + exports (`docs/design/cpui/pen-canonical.md`, `docs/design/evidence/1303/`) | visual / structural / information-placement canonical (ADR-0043, #1309) |
-| Electron `src/shell/**` + `docs/design/cpui/app-shell-layout.md` | semantic / behavioral / operations contract; region metrics where Pen is silent |
+| Electron `web/src/shell**` + `docs/design/cpui/app-shell-layout.md` | semantic / behavioral / operations contract; region metrics where Pen is silent |
 | `docs/design/cpui/shell-inventory.md` | canonical diff inventory and dependency order |
 
 ## Acceptance criteria

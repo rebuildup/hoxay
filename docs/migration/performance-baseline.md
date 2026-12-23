@@ -43,7 +43,7 @@ and is not covered.
   task utilization, Canvas2D API time, input→paint latency and
   Chrome-tree CPU% per window (idle/storm/switch). Self-contained
   (spawns and reaps its own stack); reports to
-  `perf-reports/frame-*.json`; `--check` gates provisional absolute
+  `quality/perf-reports/frame-*.json`; `--check` gates provisional absolute
   budgets.
 - `scripts/observe/perf.ts`: unified observation — `diagnose`
   (memory-history anomaly windows) and `compare` (per-scenario deltas
@@ -54,7 +54,7 @@ and is not covered.
   legs, MemoryHost `diagnostics_json` parity, provisional budgets.
 - `scripts/baseline/perf.ts`: runner + gate.
   - `record --iterations N --out PATH` → machine-readable report
-    (`perf-reports/baseline-<sha>.json`) with `bench` (decode/frame),
+    (`quality/perf-reports/baseline-<sha>.json`) with `bench` (decode/frame),
     `scene` (scene/paint path), and `condition` (loadavg at record time)
   - `check <baseline> [--threshold-pct N]` → re-runs and compares p50
     for every section the baseline contains; reports recorded before
@@ -116,17 +116,17 @@ RC freeze collects both-OS evidence on reference hardware.
 | terminal decode/frame microbench (streaming ANSI, base64 hop) | ✅ `perf-terminal-bench.ts` via `perf-baseline.ts` |
 | scene build + paint-op emission (SurfaceCore.tick → GhosttyScene collect/render, scroll storm) | ✅ `perf-scene-bench.ts` via `perf-baseline.ts` `scene` section (#354) |
 | Canvas2D rasterization (`GhosttyRenderer.paint`: fillText/drawImage onto canvas) | ✅ measured — `perf-frame-bench.ts` (CDP, real app); loaded-host legs only so far, see Frame-bench section |
-| memory growth / leaks (JS heap, Chrome tree, bridge, herdr) under idle/storm/kitty/switch workloads | ✅ `perf-memory-bench.ts` (CDP, real app, isolated herdr session; issue #499). `--check` enforces absolute per-scenario budgets (default jsHeap 256 MB / Chrome tree 2048 MB / bridge 512 MB / herdr 512 MB) plus convergence gates: tail-slope flattening for idle/switch and storm2-vs-storm peak reuse. Kitty chunks exercise the full transmit/place/move/delete lifecycle. Since #572 every scenario also records a bridge `/api/metrics` delta (delivery bytes, attach/op counts) and the `hidden` scenario gates hidden-workspace non-delivery. Evidence: `perf-reports/mem-*.json` |
+| memory growth / leaks (JS heap, Chrome tree, bridge, herdr) under idle/storm/kitty/switch workloads | ✅ `perf-memory-bench.ts` (CDP, real app, isolated herdr session; issue #499). `--check` enforces absolute per-scenario budgets (default jsHeap 256 MB / Chrome tree 2048 MB / bridge 512 MB / herdr 512 MB) plus convergence gates: tail-slope flattening for idle/switch and storm2-vs-storm peak reuse. Kitty chunks exercise the full transmit/place/move/delete lifecycle. Since #572 every scenario also records a bridge `/api/metrics` delta (delivery bytes, attach/op counts) and the `hidden` scenario gates hidden-workspace non-delivery. Evidence: `quality/perf-reports/mem-*.json` |
 | startup time, idle CPU/RSS | partially — workload CPU% measured by `perf-frame-bench.ts` (#526); startup time and idle RSS still deferred to the packaged-app harness at RC |
 | multi-pane / large output | partially — engine bench is single-grid; extend workload at RC |
 | input-to-paint p50/p95/p99, scroll/resize/streaming | ✅ input→paint p50/p95/p99 (trusted wheel+click → next rAF frame), Chrome-tree CPU%, and longtask container attribution under idle/storm/workspace-switch workloads — `perf-frame-bench.ts` (#526), gated by `--check` with provisional budgets; resize leg and true photon-present latency still deferred |
 | local/SSH/reconnect, plugin calls | ✅ bridge data-plane leg — `scripts/load/perf-bridge.ts` (#425/#416); SSH transport still deferred |
-| multi-client non-interference (observe vs writable: size/focus/scroll authority) | ✅ contract tests — `server/bridge/core.test.ts` "non-interference" describes (#571/#572, strengthened #586); C5 conformance corpus `harness/scenarios/bridge/` + `harness/lib/adapters/bridge.ts` (#600); live two-client leg deferred |
-| operator handoff (writable follows focus; demote/promote mode flips) | ✅ contract test — `server/bridge/core.test.ts` "operator handoff" (#586), pins CURRENT per-slot semantics; `src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` gate release/suppress the role while the GUI window is hidden/blurred (#600 verifying #584); #584 may add server-side single-writable arbitration — revisit on landing |
-| window inactive/blur → no operator promotion, resize lock released | ✅ contract test — `src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` wiring (#600); live blur leg deferred to RC manual check |
-| unselected-host summary delivery (#585 `machine_select` detail mode) | ✅ contract tests — `server/bridge/core.test.ts` / `server/machine/manager.test.ts` "summary detail mode" + `harness/scenarios/bridge/summary_detail_gates.json` (#600); live second-host leg deferred (needs SSH machines) |
-| local history scroll (viewport-only paging, zero RPC/attach/refetch) | ✅ contract test — `server/bridge/core.test.ts` "local history scroll" (#586) + `terminal-io` leg delivery meters (#572) |
-| host scaling (N machines × M visible panes → O(visible) RPC/attach/subscription) | ✅ fake-machine contract test — `server/bridge/core.test.ts` "host scaling" (#586); live multi-host leg deferred (needs SSH machines) |
+| multi-client non-interference (observe vs writable: size/focus/scroll authority) | ✅ contract tests — `web/server/bridge/core.test.ts` "non-interference" describes (#571/#572, strengthened #586); C5 conformance corpus `quality/harness/scenarios/bridge/` + `quality/harness/lib/adapters/bridge.ts` (#600); live two-client leg deferred |
+| operator handoff (writable follows focus; demote/promote mode flips) | ✅ contract test — `web/server/bridge/core.test.ts` "operator handoff" (#586), pins CURRENT per-slot semantics; `web/src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` gate release/suppress the role while the GUI window is hidden/blurred (#600 verifying #584); #584 may add server-side single-writable arbitration — revisit on landing |
+| window inactive/blur → no operator promotion, resize lock released | ✅ contract test — `web/src/lib/desktop/activity.test.ts` + `WorkspaceCanvas` wiring (#600); live blur leg deferred to RC manual check |
+| unselected-host summary delivery (#585 `machine_select` detail mode) | ✅ contract tests — `web/server/bridge/core.test.ts` / `web/server/machine/manager.test.ts` "summary detail mode" + `quality/harness/scenarios/bridge/summary_detail_gates.json` (#600); live second-host leg deferred (needs SSH machines) |
+| local history scroll (viewport-only paging, zero RPC/attach/refetch) | ✅ contract test — `web/server/bridge/core.test.ts` "local history scroll" (#586) + `terminal-io` leg delivery meters (#572) |
+| host scaling (N machines × M visible panes → O(visible) RPC/attach/subscription) | ✅ fake-machine contract test — `web/server/bridge/core.test.ts` "host scaling" (#586); live multi-host leg deferred (needs SSH machines) |
 | distribution artifact size | covered by release evidence manifests (`docs/design/evidence/rc-*`) |
 | GPUI product path — startup, input→paint, workspace-switch latency, terminal delivery bytes/attach+RPC counts, CPU, memory (RSS/heap + MemoryHost diagnostics), long-run stability | 🟡 schema + tooling only (#621) — `herdr-t3/perf-gpui` v1 report format validated by `scripts/schema/perf-gpui.ts`, normalized by `perf-observe.ts compare`; waste/bounds audit + fixes landed (#688, `gpui-product-path-bounds` contract piece + product-path bound tests); emitter landed (#791, `gpui-perf-emitter` contract piece) — `startup`/`idle`/`longrun` legs measurable via `HOXAY_PERF_REPORT`; workload driver landed (#796) — `storm`/`switch`/`terminal_io`/`hidden` measurable via `HOXAY_PERF_SCENARIO`, see GPUI product-path sections |
 
@@ -148,7 +148,7 @@ GPUI path):
   pending-queue/attach-queue byte ceilings in the host layer.
 - **Aggregate budget**: the host sums per-session WASM/native heap
   high-water marks against a machine-scaled budget (renderer:
-  `src/lib/memory/budget.ts`; native: `crates/terminal-render/src/memory_budget.rs`
+  `web/src/lib/memory/budget.ts`; native: `crates/terminal-render/src/memory_budget.rs`
   for the budget/watchdog math, `memory_host.rs` for the host-side
   wiring — issue #553). Over budget → lossless cache shedding only;
   WASM/native heap cannot shrink without session disposal, so shedding
@@ -174,7 +174,7 @@ GPUI path):
 ### Assurance coverage (issue #586, program #416/#425/#568)
 
 Cheap deterministic contract tests pin the four assurance properties the
-RC legs measure live. They run in `bun test server/bridge/core.test.ts`
+RC legs measure live. They run in `bun test web/server/bridge/core.test.ts`
 (part of `bun run test` / `./scripts/ci.sh`) and are also asserted by
 `scripts/check/perf-contract.ts` (piece `assurance-noninterference-handoff`)
 so a removed contract fails loudly:
@@ -207,16 +207,16 @@ so a removed contract fails loudly:
   while RPC/subscription-reopen counts stay flat.
 
 **C5 conformance corpus & window gate (issue #600, program
-#233/#416/#568)**: `harness/scenarios/bridge/*.json` is the shared
+#233/#416/#568)**: `quality/harness/scenarios/bridge/*.json` is the shared
 `terminal-noninterference@3` corpus — seven scenarios driven through the
-new TS bridge adapter (`harness/lib/adapters/bridge.ts`, in-process
+new TS bridge adapter (`quality/harness/lib/adapters/bridge.ts`, in-process
 `createBridgeSession` + fake connectors) covering the eight C5 checklist
 points, takeover arbitration, detach grant release, and the #585
 summary/detail `machine_select` gate. `oracle: "spec"`, `adapters:
 ["ts", "rust"]` — the Rust side is `herdr-bridge-adapter`
 (`crates/herdr-bridge`), driving the product `AttachManager` over the
-same fake connectors (see `harness/guide.md`). The client-side window-activity gate
-(`src/lib/desktop/activity.ts` + `WorkspaceCanvas`) demotes/releases the
+same fake connectors (see `quality/harness/guide.md`). The client-side window-activity gate
+(`web/src/lib/desktop/activity.ts` + `WorkspaceCanvas`) demotes/releases the
 operator role on window hide/blur and refuses promotion while inactive.
 All of these are pinned by `perf-contract-check.ts` pieces
 `c5-conformance-corpus`, `window-activity-operator-gate`,
@@ -226,8 +226,8 @@ All of these are pinned by `perf-contract-check.ts` pieces
 session; `verify-guard` enforces):
 
 ```sh
-bun test server/bridge/core.test.ts     # fast gate, deterministic
-bun test harness/                       # C5 corpus + codec/terminal/projection scenarios
+bun test web/server/bridge/core.test.ts     # fast gate, deterministic
+bun test quality/harness/                       # C5 corpus + codec/terminal/projection scenarios
 bun scripts/check/perf-contract.ts      # contract pieces incl. #586/#600
 bun scripts/check/perf-contract.ts --self-test
 # RC measurement legs (heavy, run at freeze):
@@ -245,7 +245,7 @@ First unified-condition leg on release head `5fb972b` (includes #294
 scene split, #301 surfaceCore extraction, #319 Rust input consumer,
 #333 right panel). Host: MacBook "mac", Apple M5, 10 cores, 24 GB,
 bun 1.4.4 — same host class as `baseline-3aea0e41`. Report:
-`perf-reports/baseline/5fb972b7.json`.
+`quality/perf-reports/baseline/5fb972b7.json`.
 
 **Condition: loaded host.** Other agent workloads were running;
 `condition.loadavg` = 12.2/11.1/9.2 (1/5/15 min) at record time —
@@ -279,7 +279,7 @@ should only be compared within the same loadavg band.
 
 **#294/#301/#333 impact:** the scene bench exercises the real
 `SurfaceCore` + `GhosttyScene` code paths (verified: `git show
---stat` of the #333 merge touches no `src/lib/ghostty`, `crates/`, or
+--stat` of the #333 merge touches no `web/src/lib/ghostty`, `crates/`, or
 terminal files — the right panel is a sibling dock, not on the
 terminal path). First scene-path numbers exist; there is no pre-#294
 scene baseline to diff against, so "no regression" for the refactor is
@@ -315,7 +315,7 @@ mix as the scene bench. Inside the page it injects a
 `PerformanceObserver("longtask")` + rAF timestamp recorder + a
 `CanvasRenderingContext2D.fillText/drawImage` timer, and cross-checks
 with CDP `Performance.getMetrics` (`TaskDuration`/`ScriptDuration`
-deltas). Reports land in `perf-reports/frame-<sha>*.json` with
+deltas). Reports land in `quality/perf-reports/frame-<sha>*.json` with
 `condition.loadavg`, host metadata and per-window stats; a window that
 navigates mid-run (vite HMR full-reload under load) is detected via
 `performance.timeOrigin` and the storm attempt is retried once.
@@ -440,7 +440,7 @@ wheel + click — keystroke injection could type into the pane).
 terminal benches cannot: snapshot push policy, RPC fan-out, plugin CLI
 spawn rate, subscription stability and RPC wait — the exact surfaces the
 #416 regression lived on. It drives the **real** dev bridge
-(`server/index.ts`) over its actual client protocol (WebSocket frames +
+(`web/server/index.ts`) over its actual client protocol (WebSocket frames +
 `/api/metrics`) against an isolated herdr session (`--session`, default
 `ht3load`, enforced by `verify-guard.ts` — the live session is refused).
 No vite/Chrome needed; all spawned processes are reaped on exit.
@@ -457,7 +457,7 @@ No vite/Chrome needed; all spawned processes are reaped on exit.
 | `terminal-io` | demand-driven delivery (issue #572): one attach batch + bounded ~4 KiB-line output storm on the first pane + scroll up/down and resize probes on all subscribed panes | `bridge.terminal.op{op=scroll|resize}` forwarded ≤ issued (no amplification); `bridge.terminal.attach` ≤ subscribes (no duplicate attaches); delivery bytes/meters reported per leg |
 | `reconnect` | WS drop + reconnect cycles | each connect costs exactly 1 `session.snapshot` fetch + 1 `subscription.open`; more is session/subscription fan-out |
 
-**Report** (`perf-reports/bridge-load-<sha>.json`): per-leg metric
+**Report** (`quality/perf-reports/bridge-load-<sha>.json`): per-leg metric
 *deltas* (not cumulative counters) for every `bridge.*`,
 `herdr.rpc{method=…}`, `plugin.exec{what=…,command=…}`,
 `plugin.discovery/capability`, `client.frame`, `machine.*` key, plus
@@ -498,7 +498,7 @@ that only visible surfaces cost delivery/RPC, and that an observing
 client cannot perturb a writable one. All numbers come from the existing
 benches — no parallel harness.
 
-**New server metrics** (`server/bridge/metrics.ts` gained `metricAdd`/`meters`
+**New server metrics** (`web/server/bridge/metrics.ts` gained `metricAdd`/`meters`
 — quantity accumulators distinct from duration timers, exposed on
 `/api/metrics` and the `herdr-t3:metrics` IPC):
 
@@ -531,7 +531,7 @@ benches — no parallel harness.
   `--max-hidden-delivery-mb`): hidden panes stream ~25 MiB aggregate,
   so a demand-driven regression exceeds the ceiling ~6× while visible-
   pane idle noise stays orders below; unmeasured bridge metrics fail.
-- Contract tests (`bun test`, no live herdr): `server/bridge/core.test.ts`
+- Contract tests (`bun test`, no live herdr): `web/server/bridge/core.test.ts`
   "demand-driven delivery" asserts unsubscribed panes open zero
   client-protocol connections (load scales with visible usage), scroll
   encodes AttachScroll and meters post-scroll bytes; "multi-client
@@ -542,7 +542,7 @@ benches — no parallel harness.
   the bridge for input/scroll/mouse while resize flows on its own link
   only, and observer detach leaves the writable link alive; machine-tag
   propagation covers multi-host isolation, and
-  `server/machine/manager.test.ts` proves an unknown-machine rpc is
+  `web/server/machine/manager.test.ts` proves an unknown-machine rpc is
   refused once, never forwarded to local. The attach-mode contract itself
   is specified in `docs/migration/contracts/terminal/noninterference.md`.
 
@@ -576,10 +576,10 @@ and committed-baseline rules):
 
 ```sh
 # 1. Bridge data-plane incl. the terminal-io delivery leg.
-bun scripts/load/perf-bridge.ts record --seconds 12 --out perf-reports/bridge-load-<rc-sha>-572.json
+bun scripts/load/perf-bridge.ts record --seconds 12 --out quality/perf-reports/bridge-load-<rc-sha>-572.json
 
 # 2. Memory bench incl. the hidden non-interference leg, gated.
-bun scripts/bench/perf-memory.ts --check --scenario all --out perf-reports/mem-<rc-sha>-572.json
+bun scripts/bench/perf-memory.ts --check --scenario all --out quality/perf-reports/mem-<rc-sha>-572.json
 
 # 3. Contract gate (per-commit, already in ci.sh).
 bun scripts/check/perf-contract.ts && bun scripts/check/perf-contract.ts --self-test
@@ -716,7 +716,7 @@ enforced, same host class + loadavg band + workload shape):
    (idle/storm/switch window mix, hidden-workspace streaming,
    terminal-io attach+scroll/resize probes, startup, long-run soak)
    and emits `herdr-t3/perf-gpui` v1 reports; validate each with
-   `validateGpuiReport` before committing under `perf-reports/`.
+   `validateGpuiReport` before committing under `quality/perf-reports/`.
 3. Compare same-kind pairs with `perf-observe.ts compare` (GPUI↔GPUI
    across commits/implementations-pre-cutover, frame↔GPUI for the
    shared frame/input/cpu metrics once leg sets match). Both compares
@@ -849,7 +849,7 @@ same procedure.
   and the GPUI product-path waste/bounds contract (#688 — terminal
   frames skip `rebuild_model`, memory probes unregister on detach,
   `HistoryPageStore` bound tested through `TerminalSurface`) —
-  plus the committed baselines under `perf-reports/`. No wall-clock
+  plus the committed baselines under `quality/perf-reports/`. No wall-clock
   benchmarks in CI per-commit.
 - RC freeze: full `record` on reference macOS + Windows 11 hardware,
   `check` against committed baselines, packaged-app startup/memory
@@ -868,14 +868,14 @@ reference machine, macOS and Windows 11 separately:
 # 1. Absolute-budget benches under --check (memory + frame).
 #    Same fixed conditions for every leg: default storm size/seconds,
 #    default budgets, no --cpu-throttle.
-bun scripts/bench/perf-memory.ts --check --out perf-reports/mem-<rc-sha>-rc.json
-bun scripts/bench/perf-frame.ts  --check --out perf-reports/frame-<rc-sha>-rc.json
+bun scripts/bench/perf-memory.ts --check --out quality/perf-reports/mem-<rc-sha>-rc.json
+bun scripts/bench/perf-frame.ts  --check --out quality/perf-reports/frame-<rc-sha>-rc.json
 
 # 2. Compare each candidate against the committed baseline of the same
 #    report kind. Exit codes: 0=pass, 1=regression, 3=inconclusive,
 #    2=usage. --json emits the machine-readable verdict.
-bun scripts/observe/perf.ts compare perf-reports/mem/baseline-0e5d6a7.json   perf-reports/mem-<rc-sha>-rc.json
-bun scripts/observe/perf.ts compare perf-reports/2febbbf/frame.json          perf-reports/frame-<rc-sha>-rc.json
+bun scripts/observe/perf.ts compare quality/perf-reports/mem/baseline-0e5d6a7.json   quality/perf-reports/mem-<rc-sha>-rc.json
+bun scripts/observe/perf.ts compare quality/perf-reports/2febbbf/frame.json          quality/perf-reports/frame-<rc-sha>-rc.json
 
 # 3. Verdict rule: BOTH compares must print verdict "pass" (exit 0).
 #    "inconclusive" (exit 3) is NOT a pass — it means the runs differed
@@ -887,8 +887,8 @@ bun scripts/observe/perf.ts compare perf-reports/2febbbf/frame.json          per
 
 Notes:
 
-- The committed anchors are `perf-reports/mem/baseline-0e5d6a7.json`
-  (memory, `stormMb:128/15s`) and `perf-reports/2febbbf/frame.json`
+- The committed anchors are `quality/perf-reports/mem/baseline-0e5d6a7.json`
+  (memory, `stormMb:128/15s`) and `quality/perf-reports/2febbbf/frame.json`
   (frame). `compare` refuses cross-workload/cross-host pairs, so the
   RC legs must reuse the anchors' workload shape; if the anchor's
   recorded `condition.loadavg` band cannot be matched on the freeze

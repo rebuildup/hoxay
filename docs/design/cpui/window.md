@@ -2,7 +2,7 @@
 
 Canonical contract for the native window the CPUI product host must
 present, derived from the shipping Electron implementation
-(`desktop/main.ts`, T3 Code `DesktopWindow.ts` @ `9cc4018c`, ADR-0008 §1.3).
+(`web/desktop/main.ts`, T3 Code `DesktopWindow.ts` @ `9cc4018c`, ADR-0008 §1.3).
 This is the L1a gate document referenced by
 `docs/migration/layer-gates.md`: every row is a requirement with its
 status (`established` / `divergence` / `open` / `deferred`) and evidence.
@@ -25,7 +25,7 @@ are context references and are never drawn in-app.
 
 | Requirement | Electron canonical | CPUI (`hoxay-cpui`) | Status |
 | --- | --- | --- | --- |
-| Content size | 1440×900 (`desktop/main.ts` `BrowserWindow`) | `Options::size(1440,900)` | established |
+| Content size | 1440×900 (`web/desktop/main.ts` `BrowserWindow`) | `Options::size(1440,900)` | established |
 | Minimum size | 960×600 | `Options::min_size(960,600)` | established |
 | Resizable | default resizable | `Options::resizable` default `true` | established |
 | Title | `"hoxay"` | `Options::new("hoxay")` → `title: "hoxay"` | established |

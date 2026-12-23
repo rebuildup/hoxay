@@ -15,7 +15,7 @@ Both runners now emit, per story × case × theme record:
 |---|---|
 | `observed.nodes[]` | full semantic node dump `{role,label,bounds}` (was counts only) |
 | `observed.text` | rendered text content |
-| `tokens` | resolved design tokens: Web leg = CSS custom properties normalized to sRGB via a canvas pixel read-back (`#rrggbb` / `rgba(...)`); CPUI leg = `tokens_json()` mirroring `src/index.css` |
+| `tokens` | resolved design tokens: Web leg = CSS custom properties normalized to sRGB via a canvas pixel read-back (`#rrggbb` / `rgba(...)`); CPUI leg = `tokens_json()` mirroring `web/src/index.css` |
 | `assets` | `{icon, svg, img}` element counts under the story root |
 | `perf.frame_ms` | Web leg: median of 5 block means of 300 forced style+layout recalcs each (`forced-reflow-blockmedian-of-5x300`, deterministic — headless Chrome paces BeginFrames at the display interval and Chrome ≥132 removed `HeadlessExperimental.beginFrame`, so no unthrottled full-frame metric exists). CPUI leg: median wall time of `ctx.frame` over 7 warm frames (`ctx.frame-median-of-7`), measured on a `--release` build — the debug rasterizer costs ~10× more per damaged pixel (unoptimized per-pixel blends), which is not representative of the shipping product; geometry/pixel/interaction evidence is profile-independent. `perf.raf_median_ms` (Web) is a vsync diagnostic only |
 
@@ -56,13 +56,13 @@ dedupe sanitized collisions, so corpus-controlled values cannot escape
 
 ```bash
 # regenerate evidence (Web needs vite+Chrome; CPUI is pure Rust)
-bun harness/story/run-web.ts --out harness/story/evidence/web
-cargo run --release -p ui-cpui --bin ui-story-runner -- --out harness/story/evidence/cpui
+bun quality/harness/story/run-web.ts --out quality/harness/story/evidence/web
+cargo run --release -p ui-cpui --bin ui-story-runner -- --out quality/harness/story/evidence/cpui
 
 python3 scripts/story/evaluate-axes.py \
-  --web harness/story/evidence/web \
-  --cpui harness/story/evidence/cpui \
-  --out harness/story/evidence/eval
+  --web quality/harness/story/evidence/web \
+  --cpui quality/harness/story/evidence/cpui \
+  --out quality/harness/story/evidence/eval
 ```
 
 Output: `<out>/<story>__<level>__<case>__<theme>.axes.json` per pair +
@@ -84,7 +84,7 @@ corresponding axis when evaluated against the *other* leg's normal run:
 | `inflate-first-node` | geometry (+pixel) FAIL (40px padding injected) |
 | `drop-first-action` | interaction FAIL (actions recorded undelivered) |
 
-Measured records live under `harness/story/evidence/*-fault*/` paired with
+Measured records live under `quality/harness/story/evidence/*-fault*/` paired with
 `eval-<leg>-vs-<leg>/` summaries (see the #914 PR for the run table).
 
 ## Port ledger three-way extension
@@ -111,7 +111,7 @@ path drift the same way as the GPUI leg; `--self-test` unchanged.
   entry, not silent adjustment.
 - **Pixel is coarse**: whole-image mean/changed-fraction; per-region and
   font-rasterization-aware diffing is future work. Capture PNGs are
-  gitignored (`harness/story/evidence/**/*.png`), so regenerating from
+  gitignored (`quality/harness/story/evidence/**/*.png`), so regenerating from
   the committed corpus yields pixel UNVERIFIED for every pair — the
   axis only judges when local captures exist (regenerated 2026-12-16,
   #1451; the earlier PASS 544 / FAIL 108 totals came from uncommitted

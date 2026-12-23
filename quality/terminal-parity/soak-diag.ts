@@ -22,7 +22,7 @@
  * for the next run, not a verdict.
  *
  * Issue #649 follow-up: the packaged app now carries an always-on renderer
- * probe (`window.__herdrT3Diag`, src/lib/client/diagProbe.ts) that timestamps
+ * probe (`window.__herdrT3Diag`, web/src/lib/client/diagProbe.ts) that timestamps
  * navigations, bridge frames, snapshot pushes, in-flight RPCs and
  * event-loop lag, and forwards stall-grade events to the main-process log
  * (`herdr-t3:diag` -> <userData>/logs/herdr-t3.log, path exposed via

@@ -20,7 +20,7 @@ function lint(path: string) {
 }
 
 // Each case spawns a fresh oxlint process; jsPlugins make startup cost
-// tens of seconds (a full `src` pass measured ~90s on a slow host), so
+// tens of seconds (a full `web/src` pass measured ~90s on a slow host), so
 // these need far more than bun's 5s default under load.
 const LINT_SPAWN_TIMEOUT = 120_000;
 
@@ -52,7 +52,7 @@ test("good fixture passes clean", () => {
 }, LINT_SPAWN_TIMEOUT);
 
 test("product sources stay clean", () => {
-  const { code, output } = lint("src");
+  const { code, output } = lint("web/src");
   expect(output).not.toMatch(/:\d+:\d+: error/);
   expect(code).toBe(0);
 }, LINT_SPAWN_TIMEOUT);

@@ -9,7 +9,7 @@ dist/
 .mise/*
 !.mise/locks/
 .DS_Store
-desktop/main.cjs
+web/desktop/main.cjs
 release.noindex/
 release/
 
@@ -21,9 +21,8 @@ native/
 vendor/**/target/
 native-dist.noindex/
 native-dist/
-harness/story/evidence/**/*.png
+quality/harness/story/evidence/**/*.png
 
-spikes/**/target/
 .guard-cache/
 
 # Python bytecode caches (audit test runs)

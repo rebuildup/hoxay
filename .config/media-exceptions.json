@@ -1,12 +1,12 @@
 {
   "exceptions": [
     {
-      "path": "assets_cpui_surface-grain.png",
-      "reason": "Product surface-grain texture referenced by src/index.css and the sidebar; subtle luminance noise does not survive lossy WebP conversion."
+      "path": "crates/ui-cpui/src/theme/surface-grain.png",
+      "reason": "Product surface-grain texture consumed by crates/ui-cpui/src/theme/grain.rs; subtle luminance noise does not survive lossy WebP conversion."
     },
     {
-      "path": "build/icon.png",
-      "reason": "Electron-builder app icon master render; the packaging toolchain and scripts/icons/check-brand.ts require PNG input."
+      "path": "docs/brand/icons/icon.png",
+      "reason": "Shared OS app-icon master render consumed by electron-builder and scripts/build/native.ts; the packaging toolchain and scripts/icons/check-brand.ts require PNG input."
     }
   ]
 }

@@ -10,10 +10,10 @@ attaching a profiler.
 
 - Dev server: `GET /api/metrics` (same host/origin guard as `/api/*`)
 - Desktop app: `window.herdrT3.metrics()` over IPC
-- Client helper: `fetchMetrics()` in `src/lib/client/api.ts`
+- Client helper: `fetchMetrics()` in `web/src/lib/client/api.ts`
 
 Counters are process-local; they reset on restart. Shapes are owned by
-`server/bridge/metrics.ts`.
+`web/server/bridge/metrics.ts`.
 
 ## Metric names
 
@@ -46,7 +46,7 @@ isolated herdr session, drive a representative workload, then diff
 
 ## Native (GPUI) stall forensics — issue #715
 
-The Electron renderer probe `src/lib/client/diagProbe.ts` (issue #649) has a
+The Electron renderer probe `web/src/lib/client/diagProbe.ts` (issue #649) has a
 native port in `crates/herdr-ui/src/debug/forensics.rs`, always on and
 bounded. It keeps the same evidence classes so a stall on the GPUI
 path leaves a record:

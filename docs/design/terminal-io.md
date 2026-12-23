@@ -1,7 +1,7 @@
 # ターミナル入出力契約 (v0.5.0 正本)
 
-hoxay のターミナル surface (`src/lib/ghostty/canvas/surface.ts` +
-`src/lib/ghostty/session.ts` + `shared/ghostty/engine.ts`) が pane の pty と
+hoxay のターミナル surface (`web/src/lib/ghostty/canvas/surface.ts` +
+`web/src/lib/ghostty/session.ts` + `web/shared/ghostty/engine.ts`) が pane の pty と
 ユーザー入力の間で守るべき契約。Issue #150 の実装と #155 の契約テストは
 この文書に従う。upstream の参照実装: Ghostty (libghostty-vt が内包)、
 xterm.js の mouse/IME 扱い、herdr client-shell (`src/client/shell/input.rs`,
@@ -151,7 +151,7 @@ pane が要求した mouse mode (`session.modes().mouse`) と format
   `pointerCancel`・空選択・`clearSelection` では発行しない
   (`selection_change` は clear/invalidate でも飛ぶ通知であり、確定
   信号とは区別する)。clipboard 書き込みは host 層
-  (`PaneTerminal` → `src/lib/clipboard/selection.ts`) が設定を commit ごとに
+  (`PaneTerminal` → `web/src/lib/clipboard/selection.ts`) が設定を commit ごとに
   読んで行い、書き込みは commit 順に直列化する — 遅い write が新しい
   コピーを上書きしない。失敗は握り潰し、本文をログ・外部送信しない。
   明示 copy・OSC 52 (`onClipboardWrite`)・#429 の構造化コピー経路とは
@@ -372,7 +372,7 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
 ### 7.1 カバレッジ対応表 (issue #155)
 
 `bun test` に DOM がないため、契約は「DOM 非依存の policy 層
-(`src/lib/ghostty/input/policy.ts`) + engine 層 (`session.ts`)」で検証し、
+(`web/src/lib/ghostty/input/policy.ts`) + engine 層 (`session.ts`)」で検証し、
 `GhosttySurface` は DOM event を policy 呼び出しへ写像するだけの薄い
 adapter とする。
 

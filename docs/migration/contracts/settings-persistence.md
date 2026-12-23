@@ -11,9 +11,9 @@ file formats may evolve only through the #239 compatibility rules.
 - Settings sections (each one typed store, one storage key — no second
   source of truth):
   - `herdr-t3:settings:terminal` — fontFamily, fontSize, lineHeight,
-    scrollbackLines, copyOnSelect (`src/lib/prefs/settings.ts`).
+    scrollbackLines, copyOnSelect (`web/src/lib/prefs/settings.ts`).
   - `herdr-t3:settings:general` — confirmCloseWorkspace.
-  - Appearance mode lives in `src/lib/prefs/theme.ts` (also drives the OS
+  - Appearance mode lives in `web/src/lib/prefs/theme.ts` (also drives the OS
     theme bridge); launch-at-login lives in the OS, read/written only
     through desktop IPC — never duplicated in renderer storage.
 - Machines/connections: persisted via herdr `machine` commands
@@ -31,7 +31,7 @@ file formats may evolve only through the #239 compatibility rules.
 - Settings apply live where the UI supports it (terminal font/size,
   theme); others apply on next launch — the contract records which.
 - `userData` is profile-scoped: dev builds use `hoxay-dev` so they
-  never touch the stable profile (`desktop/main.ts`). The hoxay brand
+  never touch the stable profile (`web/desktop/main.ts`). The hoxay brand
   migration copies a legacy `herdr-t3`/`herdr-t3-dev` profile forward
   once at first launch (ADR-0038 §2); the legacy directory is retained
   untouched.
@@ -55,6 +55,6 @@ file formats may evolve only through the #239 compatibility rules.
 
 ## Evidence today
 
-`src/lib/prefs/settings.test.ts`, `src/lib/prefs/theme.ts`, `src/lib/client/localStorage.ts`,
-`desktop/main.ts` (userData, diagnostics), `docs/development.md`
+`web/src/lib/prefs/settings.test.ts`, `web/src/lib/prefs/theme.ts`, `web/src/lib/client/localStorage.ts`,
+`web/desktop/main.ts` (userData, diagnostics), `docs/development.md`
 (pc-setup profile ownership). Round-trip/fault-injection contracts: #239.

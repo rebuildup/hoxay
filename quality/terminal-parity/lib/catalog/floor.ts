@@ -15,7 +15,7 @@
  * Every call is deadline-bounded: a hung server fails the measurement
  * instead of stalling the comparison run.
  */
-import { herdrRpc } from "../../../../server/herdr/client.ts";
+import { herdrRpc } from "../../../../web/server/herdr/client.ts";
 
 export interface FloorSample {
   method: string;

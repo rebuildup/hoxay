@@ -6,7 +6,7 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "./verify";
+} from "./verify.ts";
 
 const UNIX_ENV = { HOME: "/srv/tester", HERDR_SOCKET: undefined } as Record<
   string,

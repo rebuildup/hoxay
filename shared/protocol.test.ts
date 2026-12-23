@@ -7,7 +7,7 @@ import {
   TERMINAL_NONINTERFERENCE_CAPABILITIES,
   type HistoryAnchor,
   type ServerFrame,
-} from "./protocol";
+} from "./protocol.ts";
 
 describe("RPC_METHODS allow-list (issue #113)", () => {
   test("exposes the parity methods the client actually calls", () => {

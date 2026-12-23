@@ -24,7 +24,10 @@ bun run desktop:dev       # Electron window reading the Vite dev URL
 `dev.sh` exports `PORT=4738`, `HERDR_T3_PORT` (the Vite proxy target) and
 `HERDR_T3_ALLOWED_ORIGINS` for the Vite origin, then runs the bridge and
 `vite` together; Ctrl-C stops both. `desktop:dev` additionally builds
-`desktop/main.cjs` and launches Electron against the same Vite origin.
+`web/desktop/main.cjs` and launches Electron against the same Vite origin.
+Client-specific commands (`dev`/`build`/`server`/`typecheck`/`storybook`)
+are owned by the `web/` workspace package; the root `package.json` keeps
+them as compatibility entrypoints.
 
 For destructive or automated checks, point at an isolated herdr session:
 
@@ -34,7 +37,7 @@ HERDR_SOCKET=... HERDR_T3_PROFILE=dev bun run desktop:dev
 ```
 
 Tests must never touch the default live socket: the server test suite
-refuses it when the isolation env vars are set (see `server/*.test.ts`).
+refuses it when the isolation env vars are set (see `web/server/*.test.ts`).
 
 ## Stable
 

@@ -2,8 +2,8 @@
 
 Canonical contract for font resolution, IME, pointer capture, focus and
 clipboard on the CPUI product path, derived from the shipping web/Electron
-implementation (`src/index.css`, `src/components/pane/terminal.tsx`,
-`src/shell/*`). Layer gate: #1016 under #908. Depends on L1b
+implementation (`web/src/index.css`, `web/src/components/pane/terminal.tsx`,
+`web/src/shell*`). Layer gate: #1016 under #908. Depends on L1b
 (`docs/design/cpui/app-shell-layout.md`) and, for the font and IME
 mechanisms, on the vendored cpui line merged via #984.
 
@@ -18,7 +18,7 @@ resolved families for the product visual are the Pen values — a
 `visual-change` item owned by the L1c follow-up tickets.
 
 The web app resolves text through CSS custom properties
-(`src/index.css:79-83`):
+(`web/src/index.css:79-83`):
 
 - sans: `-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI",
   system-ui, sans-serif`

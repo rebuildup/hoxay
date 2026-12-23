@@ -20,7 +20,7 @@
  *   default/live session — issue #356)
  */
 import { $ } from "bun";
-import { assertBridgeTargetIsolated, VerifyIsolationError } from "../guard/verify";
+import { assertBridgeTargetIsolated, VerifyIsolationError } from "../guard/verify.ts";
 
 const argv = process.argv.slice(2);
 // Positional args are baseUrl/paneId; --session/--socket consume a value.

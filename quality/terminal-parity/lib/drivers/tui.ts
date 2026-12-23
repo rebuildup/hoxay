@@ -13,10 +13,10 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { join } from "node:path";
-import { GhosttyEngine, GhosttyModule } from "../../../../shared/ghostty/engine.ts";
+import { GhosttyEngine, GhosttyModule } from "../../../../web/shared/ghostty/engine.ts";
 
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..");
-const WASM_PATH = join(REPO_ROOT, "shared", "ghostty", "libghostty-vt.wasm");
+const WASM_PATH = join(REPO_ROOT, "web", "shared", "ghostty", "libghostty-vt.wasm");
 const DRIVER_PATH = join(REPO_ROOT, "quality", "terminal-parity", "tui", "pty_driver.py");
 
 export class TuiDriverError extends Error {}

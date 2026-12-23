@@ -15,7 +15,7 @@ ADR-0013, policy: `docs/migration/gpui-policy.md`). Tickets #235
   cases). Where a canonical doc already exists it is referenced, not
   duplicated (`docs/design/terminal-io.md`, ADRs, `docs/upstream.md`).
 - `story-contract.md` — framework-neutral shared story definitions
-  (issue #911, program #908) consumed by `harness/story/stories/*.json`
+  (issue #911, program #908) consumed by `quality/harness/story/stories/*.json`
   and validated by `scripts/story/check-manifest.ts`; the component-level
   acceptance contract for the Web and CPUI story runners.
 - `layer-gates.md` — the #908 re-revision (2026-12-03) L0–L5 gate ledger:
