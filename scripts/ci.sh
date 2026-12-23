@@ -91,4 +91,9 @@ bun scripts/check/layer-gates.ts --self-test
 # keeps its self-contained validator suite.
 bun test scripts/scope/check-cpui.test.ts
 
+printf 'Lifecycle contract test (rebuildup/hoxay#1666)...\n'
+# macOS-only: the POSIX lifecycle needs ditto/PlistBuddy/lsregister.
+# The script self-skips on other platforms so Linux CI stays green.
+bash lifecycle/contract-test.sh
+
 printf 'All repository checks passed.\n'
