@@ -1,0 +1,4 @@
+cpui: ime allowed=true
+cpui: ime set_allowed=true focused=true
+cpui: ime reset
+cpui: ime set_allowed=true focused=true
