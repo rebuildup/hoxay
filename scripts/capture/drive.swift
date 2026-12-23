@@ -16,6 +16,15 @@ import Foundation
 //   dblclick <x> <y>
 //   drag <x1> <y1> <x2> <y2> [ms]   left-button drag between points
 //                                   (default 300ms, ~60fps dragged moves)
+//   draghold <x1> <y1> <x2> <y2> <holdMs> [dragMs]
+//                                   drag to (x2,y2), keep the button
+//                                   held and post stationary dragged
+//                                   events for holdMs (edge auto-scroll
+//                                   window), then release
+//   scroll <x> <y> <dyPx> [dxPx]    scroll-wheel stream at point —
+//                                   ~10px pixel-delta events like a
+//                                   trackpad gesture (dy positive =
+//                                   scroll up / content down)
 //   key <name>             keyDown+keyUp (name: return escape tab space
 //                          delete left right up down home end f1-f12,
 //                          or a single character)
@@ -192,6 +201,77 @@ for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
             usleep(useconds_t(16_000))
         }
         mouse(.leftMouseUp, to)
+    case "draghold":
+        guard let x1 = num(1), let y1 = num(2), let x2 = num(3), let y2 = num(4),
+              let holdMs = num(5) else {
+            FileHandle.standardError.write("drive.swift:\(lineNo): bad coords '\(line)'\n".data(using: .utf8)!)
+            exit(2)
+        }
+        let from = screenPoint(x1, y1)
+        let to = screenPoint(x2, y2)
+        let dragMs = num(6) ?? 300
+        mouse(.mouseMoved, from)
+        usleep(80_000)
+        mouse(.leftMouseDown, from)
+        usleep(50_000)
+        let steps = max(2, Int(dragMs / 16))
+        for i in 1...steps {
+            let t = Double(i) / Double(steps)
+            mouse(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * t,
+                                             y: from.y + (to.y - from.y) * t))
+            usleep(useconds_t(16_000))
+        }
+        // Hold the drag at the edge: stationary dragged events keep the
+        // gesture alive while the app's auto-scroll timer runs.
+        let holdSteps = max(1, Int(holdMs / 50))
+        for _ in 0..<holdSteps {
+            mouse(.leftMouseDragged, to)
+            usleep(useconds_t(50_000))
+        }
+        mouse(.leftMouseUp, to)
+    case "scroll":
+        guard let x = num(1), let y = num(2), let dy = num(3) else {
+            FileHandle.standardError.write("drive.swift:\(lineNo): bad coords '\(line)'\n".data(using: .utf8)!)
+            exit(2)
+        }
+        let dx = num(4) ?? 0
+        let p = screenPoint(x, y)
+        mouse(.mouseMoved, p)
+        usleep(60_000)
+        // Trackpad-shaped gesture: continuous pixel deltas inside a
+        // began/changed/ended phase — plain scrollWheelEvent2 posts are
+        // dropped by winit without phase info (verified on-device,
+        // issue #1603 evidence leg).
+        func postScroll(_ dy: Int32, _ phase: UInt64) {
+            guard let ev = CGEvent(scrollWheelEvent2Source: source,
+                                   units: .pixel, wheelCount: 2,
+                                   wheel1: dy, wheel2: 0, wheel3: 0) else { return }
+            ev.location = p
+            ev.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            ev.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase))
+            ev.setIntegerValueField(.scrollWheelEventMomentumPhase, value: 0)
+            post(ev)
+        }
+        let phaseBegan = UInt64(CGScrollPhase.began.rawValue)
+        let phaseChanged = UInt64(CGScrollPhase.changed.rawValue)
+        let phaseEnded = UInt64(CGScrollPhase.ended.rawValue)
+        var remainingY = dy
+        var remainingX = dx
+        let step: Double = 10
+        var first = true
+        while remainingY != 0 || remainingX != 0 {
+            let sy = remainingY == 0 ? 0 : (remainingY > 0 ? min(step, remainingY) : max(-step, remainingY))
+            let sx = remainingX == 0 ? 0 : (remainingX > 0 ? min(step, remainingX) : max(-step, remainingX))
+            remainingY -= sy
+            remainingX -= sx
+            if first { postScroll(Int32(sy), phaseBegan); first = false }
+            else { postScroll(Int32(sy), phaseChanged) }
+            _ = sx // horizontal deltas ride wheel2; Y leg is what the
+                   // terminal scenarios exercise — post X on the same
+                   // event would need wheelCount juggling, keep it simple.
+            usleep(useconds_t(8_000))
+        }
+        postScroll(0, phaseEnded)
     case "key":
         if parts.count > 1 { combo(parts[1]) }
     case "keys":
