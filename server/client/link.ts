@@ -189,6 +189,20 @@ export type ServerEvent =
   | { type: "shutdown"; reason: string | null }
   | { type: "mouse_capture"; enabled: boolean; sgrPixels: boolean }
   | { type: "keyboard_protocol"; flags: number; modifyOtherKeysLevel: number }
+  /**
+   * herdr `ServerMessage::Clipboard` (variant 5): OSC 52 clipboard data
+   * forwarded from a PTY — `data` is base64 of the raw clipboard bytes
+   * (wire.rs @ e8d7d97). Currently sent only to foreground ClientShell
+   * clients (herdrdev/herdr#6381 keeps attach clients out), but the
+   * decoder accepts it so the bridge is ready the day herdr routes it.
+   */
+  | { type: "clipboard"; data: string }
+  /**
+   * herdr `ServerMessage::TerminalBell` (variant 9): BEL characters
+   * parsed from one PTY read — `count` is the batch size. Same
+   * delivery caveat as `clipboard`.
+   */
+  | { type: "bell"; count: number }
   | { type: "other"; variant: number };
 
 function readOptionString(buf: Uint8Array, offset: number): [string | null, number] {
@@ -238,6 +252,15 @@ export function decodeServerMessage(payload: Uint8Array): ServerEvent {
         const [reason] = readOptionString(payload, offset);
         return { type: "shutdown", reason };
       }
+      case 5: {
+        // Clipboard { data: String } — base64 clipboard bytes the pane's
+        // program wrote via OSC 52. Decoded but ignored upstream until
+        // herdrdev/herdr#6381 routes it to attach clients; trailing
+        // fields a future wire revision adds are tolerated (we stop at
+        // `data`, like every other case here).
+        const [data] = readString(payload, offset);
+        return { type: "clipboard", data };
+      }
       case 8: {
         // MouseCapture { enabled: bool, sgr_pixels: bool } — pushed to
         // writable TerminalAttach clients on attach and on change since
@@ -250,6 +273,11 @@ export function decodeServerMessage(payload: Uint8Array): ServerEvent {
           enabled: payload[offset] === 1,
           sgrPixels: payload[offset + 1] === 1,
         };
+      }
+      case 9: {
+        // TerminalBell { count: u16 } — BELs parsed from one PTY read.
+        const [count] = decodeVarint(payload, offset);
+        return { type: "bell", count: Number(count) };
       }
       case 16: {
         // DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 }

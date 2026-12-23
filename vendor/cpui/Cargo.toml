@@ -27,7 +27,7 @@ autotests = false
 autobenches = false
 description = "An immediate-mode UI framework rendered on the CPU: small, light on memory and independent of the GPU."
 homepage = "https://cpui.io"
-readme = "README.md"
+readme = "README.upstream.md"
 keywords = [
     "gui",
     "ui",

@@ -14,9 +14,9 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/11-settings-appearance.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/11-settings-appearance.png
  2. PORT UNDER REVIEW (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/11-settings-appearance.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/11-settings-appearance.png
 
  State under review: settings dialog, appearance tab. Both are desktop captures of the hoxay app (dark theme shell:
  left sidebar, top bar, terminal canvas, optional right panel).
@@ -29,9 +29,9 @@
 
 
  The user wants a visual parity review between two screenshots:
- 1. Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/11-settings-appearance.png
+ 1. Reference (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/11-settings-appearance.png
  2. Port Under Review (GPUI/Rust):
-    /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/11-settings-appearance.png
+    $HOME/work/hoxay-806/docs/design/evidence/gpui-states/11-settings-appearance.png
 
  State: settings dialog, appearance tab.
 

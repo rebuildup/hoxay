@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import { fixtureSnapshotSha256, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, type CaptureShell } from "./capture-observation";
+import { fixtureSnapshotSha256, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, PRESENTED_WINDOWS_CAPTURE_TOOL, type CaptureShell } from "./capture/observation";
 import { loadVerifiedReference } from "./pen-manifest";
 import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
 
@@ -71,7 +71,7 @@ function input(overrides: Partial<VerdictInput> = {}): VerdictInput {
     },
     candidate: {
       sha: "a".repeat(40),
-      tool: "scripts/capture22/cpui.sh",
+      tool: "scripts/capture/cpui.sh",
       viewport: { width: 1440, height: 900 },
       dpr: 2,
       theme: "dark",
@@ -439,7 +439,7 @@ describe("verifyExportCapture", () => {
   const candidateSha = "a".repeat(40);
 
   const observed = {
-    tool: "scripts/capture22/cpui.sh" as const,
+    tool: "scripts/capture/cpui.sh" as const,
     sha: candidateSha,
     viewport: { width: 1440, height: 900 },
     dpr: 2,
@@ -595,6 +595,21 @@ describe("verifyExportCapture", () => {
       tool: ISOLATED_WINDOWS_CAPTURE_TOOL,
       present: true,
     })).verdict).toBe("blocked-not-present");
+  });
+
+  test("the presented Windows producer qualifies like the macOS one", async () => {
+    const i = boundInput();
+    i.candidate.tool = PRESENTED_WINDOWS_CAPTURE_TOOL;
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...observed,
+      tool: PRESENTED_WINDOWS_CAPTURE_TOOL,
+    })).verdict).toBe("accept");
+    // An unregistered producer string still cannot qualify.
+    i.candidate.tool = "scripts/visual/capture/windows.ps1.bak";
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...observed,
+      tool: "scripts/visual/capture/windows.ps1.bak",
+    } as never)).verdict).toBe("blocked-not-present");
   });
 
   test("requires a stable snapshot of the named herdr fixture from capture time", async () => {

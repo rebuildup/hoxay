@@ -35,7 +35,7 @@ let session = args.count > 2 ? args[2] : "hoximeime"
 let paneId = args.count > 3 ? args[3] : "w1:p1"
 let evidenceDir = args.count > 4
     ? args[4]
-    : "/Users/rebui/work/hoxay/docs/design/evidence/938-ime"
+    : cwd + "/docs/design/evidence/938-ime"
 
 let profile = NSTemporaryDirectory() + "cpui_ime_verify-" + UUID().uuidString
 try? FileManager.default.createDirectory(
@@ -57,7 +57,6 @@ let wrapDir = appPath + "/Contents/MacOS"
 try? FileManager.default.createDirectory(atPath: wrapDir, withIntermediateDirectories: true)
 let plist = """
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>hoxay-cpui</string>
 <key>CFBundleIdentifier</key><string>dev.hoxay.cpui_ime_verify</string>
@@ -239,8 +238,8 @@ func savePNG(_ img: CGImage, _ path: String) {
 
 func paneRead() -> String {
     let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/Users/rebui/.local/bin/herdr")
-    p.arguments = ["--session", session, "pane", "read", paneId, "--lines", "15"]
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    p.arguments = ["herdr", "--session", session, "pane", "read", paneId, "--lines", "15"]
     let pipe = Pipe()
     p.standardOutput = pipe
     try? p.run()
@@ -327,6 +326,23 @@ let romaji: [(String, CGKeyCode)] = [
 ]
 for (_, kc) in romaji { typeKey(kc) }
 usleep(800_000)
+
+// Issue #1654: macOS per-app input sources are keyed by bundle id, and
+// TISSelectInputSource only affects this script's process — the wrapped
+// app keeps whatever source it last used (ABC on a fresh bundle id), so
+// Kotoeri never engages and no `ime enabled`/`preedit` events appear.
+// Detect that here instead of failing later at the commit check.
+let errText = (try? String(contentsOfFile: errLog, encoding: .utf8)) ?? ""
+if !errText.contains("ime enabled") {
+    print("FAIL ime_never_engaged :: the wrapped app's input source is not")
+    print("  Kotoeri (bundle id dev.hoxay.cpui_ime_verify has no per-app")
+    print("  IME selection).")
+    print("  Fix: select a Japanese input source while the app is focused")
+    print("  once (it is remembered per bundle id), or reuse a bundle id")
+    print("  that already has one (e.g. dev.hoxay.cpui-ime-verify).")
+    kill(appPid, SIGTERM)
+    exit(1)
+}
 
 let compRead = paneRead()
 try? compRead.write(toFile: evidenceDir + "/pane-composition.txt", atomically: true, encoding: .utf8)

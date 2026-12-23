@@ -32,7 +32,7 @@
  },
  "notes": "Raw PNG captures are local-only (/tmp, docs/design/evidence/rc-*/). Windows 11 remains unverifiable from this machine (windows-wirt unresolvable). Terminal inner padding/rounding intentionally deferred per spec.",
  "live_session_acceptance": {
-  "session": "~/Users/rebui/.config/herdr/herdr.sock (default live session, herdr 0.9.5)",
+  "session": "~$HOME/.config/herdr/herdr.sock (default live session, herdr 0.9.5)",
   "topology": "6 workspaces / 10 panes / 6 agents (devin working/idle/done) at verification time",
   "results": [
    "GUI renders all live workspaces + Agents section with real agent_status (done/idle/working)",

@@ -259,15 +259,23 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
 - **選択ドラッグ中の viewport 端オートスクロール (issue #433)**:
   pointer がグリッド外へ出ても select drag は継続し、ポインタ位置を
   cell 単位の float で保持する。最外周 1 行またはオーバーシュート
-  で edge zone に入り、`tick()` が `scroll_request {direction, lines}`
-  を毎フレーム発行する (速度はオーバーシュート距離で逓増、行数で
-  クランプ)。ホストはこれを `pane.scroll` へ写像し、結果は
+  で edge zone に入り、`tick()` が毎フレーム scroll を要求する
+  (速度はオーバーシュート距離で逓増、行数でクランプ)。ホスト
+  viewport が報告済み (`hostScrollChanged` 受信後) の場合は
+  `scroll_viewport_request {rows}` — `pane.scroll` の絶対 offset —
+  を発行する (issue #1636)。相対 `scroll_request` にフォールバック
+  すると engine ローカルの scroll が走り、`viewport_top - shift`
+  投影が scrollback とずれて選択ハイライトが無関係な行に残る。
+  host viewport 未報告のローカル履歴モードでは従来どおり
+  `scroll_request {direction, lines}` を発行し、ホストが
+  `pane.scroll` またはローカル履歴へ写像する。結果はいずれも
   `pane.scroll_changed` → `hostScrollChanged` で戻る。wheel 経路
   (`AttachScroll`) は select drag 中には使わない — TUI の mouse
   report との arbitration を避けるため。pointerup/cancel/dispose で
   停止する。
 - **スクロール flush 中の release (issue #639)**: ドラッグ中に
-  `scroll_request` を出した、または gesture 中に viewport が動いた
+  edge auto-scroll の scroll 要求 (`scroll_request` /
+  `scroll_viewport_request`) を出した、または gesture 中に viewport が動いた
   場合、pointerup 時点では in-flight の `pane.scroll` /
   `pane.scroll_changed` が未着で端点が確定できない。core はドラッグを
   settle 状態に移し (edge scroll は停止)、移動端の再導出だけを
@@ -333,6 +341,19 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
   `pane.send_input` が mode の正本を持つため機能差はない。
 - OSC 52 等の clipboard write は `onClipboardWrite` →
   `navigator.clipboard.writeText` (現行維持)。
+  **attach 経路の既知ギャップ (issue #1101 / #1635)**: pane の
+  OSC 52 / BEL は herdr server が消費し `AppEvent::ClipboardWrite` /
+  `TerminalBell` として **foreground ClientShell にのみ** 転送する
+  (`send_to_foreground_client`、`is_active_shell_client` ゲート)。
+  TerminalAttach/Observe client には variant 5/9 が配送されず
+  (attach stream の `Terminal` frame にも生 byte は含まれない)、
+  attach 配下の pane が書く OSC 52 は client に届かない
+  (upstream: herdrdev/herdr#6381)。#1101 で client 側の配管は完了済み:
+  `link.ts` / `herdr-bridge` は variant 5/9 を decode し、
+  `terminal_clipboard`/`terminal_bell` bridge frame 経由で
+  Electron (`terminal.tsx`) と CPUI/GPUI host の bell dot /
+  clipboard write 経路へ届く。残るのは upstream の配送実装のみ。
+  非 attach の engine 直結経路では `onClipboardWrite` がそのまま機能する。
 - 構造化コピー (issue #429): pane コンテキストメニューの
   「Copy output…」が transcript/scrollback/pattern の候補から
   明示コピーする経路。詳細契約は `docs/design/ux/report-copy.md`。

@@ -4,11 +4,11 @@
 // Env: HOXAY_EXE, CDP_PORT, HERDR_SOCKET, BOOTPROBE_OUT, PROFILE.
 const EXE =
   process.env.HOXAY_EXE ??
-  String.raw`C:\Users\rebui\AppData\Local\Programs\hoxay\hoxay.exe`;
+  `${process.env.LOCALAPPDATA ?? "%LOCALAPPDATA%"}\\Programs\\hoxay\\hoxay.exe`;
 const PORT = Number(process.env.CDP_PORT ?? 9777);
 const SOCKET =
   process.env.HERDR_SOCKET ??
-  String.raw`C:\Users\rebui\AppData\Roaming\herdr\sessions\ht3boot\herdr.sock`;
+  `${process.env.APPDATA ?? "%APPDATA%"}\\herdr\\sessions\\ht3boot\\herdr.sock`;
 const OUT = process.env.BOOTPROBE_OUT ?? "bootprobe.jsonl";
 
 const spawnMs = Date.now();

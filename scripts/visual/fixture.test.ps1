@@ -2,7 +2,7 @@
 param([switch]$StatusOnly)
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '../verify/cpui-fixture.ps1')
+. (Join-Path $PSScriptRoot '../verify/probes/cpui-fixture.ps1')
 
 $statusRoot = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("hoxay bridge status " + [guid]::NewGuid().ToString('N')))).FullName
 try {
@@ -33,7 +33,7 @@ try {
 }
 if ($StatusOnly) { return }
 
-. (Join-Path $PSScriptRoot '../verify/cpui-iso.ps1')
+. (Join-Path $PSScriptRoot '../verify/probes/cpui-iso.ps1')
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("hoxay fixture " + [guid]::NewGuid().ToString('N')))).FullName
 $job = [IntPtr]::Zero
 $fixture = $null

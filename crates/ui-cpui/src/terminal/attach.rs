@@ -684,14 +684,21 @@ impl TerminalAttach {
                 }
             }
             HostAction::ScrollRequest { direction, lines } => {
-                // No authoritative-viewport wire form on protocol v22 —
-                // the GPUI fallback scrolls the local kept history.
-                let delta = if direction == "up" {
-                    lines as i64
-                } else {
+                // Selection edge auto-scroll before the first
+                // `pane.scroll_changed` has armed the core's host
+                // projection (issue #1636): the authoritative viewport
+                // still moves via `pane.scroll` — the TS `onScrollRequest`
+                // path — never a local engine scroll, which would desync
+                // the engine viewport from herdr's offset and strand
+                // selection highlights on unrelated rows.
+                let signed = if direction == "up" {
                     -(lines as i64)
+                } else {
+                    lines as i64
                 };
-                let _ = self.surface.scroll_by(delta);
+                if let Some(target) = observe_scroll_target(self.scroll, signed) {
+                    self.channel.scroll_to(target);
+                }
             }
             HostAction::ScrollViewportRequest { rows } => {
                 // Keyboard scroll chord (issue #1255): `pane.scroll` is
@@ -1545,5 +1552,45 @@ mod tests {
         assert_eq!(t.pump().find_requests, vec![FindRequest::EndSearch]);
         t.surface.feed_input(&end()).expect("feed");
         assert!(t.pump().find_requests.is_empty());
+    }
+
+    /// Issue #1652: drag-select while the host viewport is scrolled
+    /// must still produce a selection. The attach stream delivers
+    /// viewport snapshots, so the engine holds no scrollback
+    /// (`scrollback = 0`, `viewport_top = 0`) — the surface must map
+    /// pointer rows onto engine rows 0.. rather than collapsing every
+    /// row onto kept-row 0.
+    #[test]
+    fn select_while_host_scrolled() {
+        let f = Fixture::new(true, true);
+        let mut t = f.attach();
+        // Fill the 4-row grid exactly — nothing scrolls off.
+        t.feed_data(b"a0\r\na1\r\na2\r\na3").expect("write");
+        t.pump();
+        t.feed_host_scroll(HostScrollInfo {
+            offset_from_bottom: 40,
+            max_offset_from_bottom: 74,
+            viewport_rows: 4,
+        })
+        .expect("host scroll");
+        let rect = SurfaceRect { left: 0.0, top: 0.0 };
+        let mut input = Input::default();
+        input.pointer = Some((10.0, 10.0));
+        t.surface.feed_pointer(&input, rect).expect("hover");
+        input.pressed = true;
+        t.surface.feed_pointer(&input, rect).expect("press");
+        input.pressed = false;
+        input.down = true;
+        input.pointer = Some((100.0, 30.0));
+        t.surface.feed_pointer(&input, rect).expect("drag");
+        input.down = false;
+        input.released = true;
+        t.surface.feed_pointer(&input, rect).expect("release");
+        t.pump();
+        let sel = t.surface.get_selection_text().expect("sel text");
+        assert!(
+            sel.contains("a2"),
+            "selection must reach the dragged-to row, got {sel:?}"
+        );
     }
 }

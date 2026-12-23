@@ -10,16 +10,23 @@ on:
     paths:
       - "crates/**"
       - "scripts/ghostty-vt/**"
-      - "scripts/verify/cpui-iso*.ps1"
-      - "scripts/verify/cpui-fixture.ps1"
+      - "scripts/verify/probes/cpui-iso*.ps1"
+      - "scripts/verify/probes/cpui-fixture.ps1"
       - "scripts/visual/fixture.test.ps1"
       - "scripts/visual/job.test.ps1"
-      - "scripts/visual/capture-observation*.ps1"
-      - "scripts/visual/capture-worker*.ps1"
+      - "scripts/visual/capture/observation*.ps1"
+      - "scripts/visual/capture/worker*.ps1"
       - ".github/workflows/windows-native.yml"
   push:
     branches: ["744"]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   isolated-job-contract:
@@ -29,13 +36,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate capture metadata offline
         shell: powershell
-        run: ./scripts/visual/capture-observation.test.ps1
+        run: ./scripts/visual/capture/observation.test.ps1
       - name: Exercise Job Object containment without a desktop or input
         shell: powershell
         run: ./scripts/visual/job.test.ps1
       - name: Exercise stalled capture worker termination without a desktop
         shell: powershell
-        run: ./scripts/visual/capture-worker.test.ps1
+        run: ./scripts/visual/capture/worker.test.ps1
       - name: Exercise owned herdr fixture startup, restart and deadline
         shell: powershell
         run: |
@@ -54,6 +61,7 @@ jobs:
 
   build:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: goto-bus-stop/setup-zig@v2
@@ -123,7 +131,7 @@ jobs:
           # Env vars are NOT path-converted by MSYS — the native exe
           # needs a real Windows path for its profile dir.
           WIN_PROFILE="$(cygpath -w "$PROFILE")"
-          cleanup() { taskkill //F //IM hoxay-cpui.exe >/dev/null 2>&1 || true; }
+          cleanup() { taskkill //F //IM hoxay-cpui.exe >/dev/null 2>&1 || printf 'warn: taskkill hoxay-cpui.exe failed\n' >&2; }
           trap cleanup EXIT
           # Liveness: 0 alive, 1 confirmed absent, 2 unknown (tasklist
           # itself failed — keep polling rather than declare death).

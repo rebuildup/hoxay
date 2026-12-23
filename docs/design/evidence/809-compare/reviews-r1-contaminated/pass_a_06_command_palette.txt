@@ -1,4 +1,4 @@
-2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  State under review: command palette open. Both are desktop captures of the hoxay app (dark theme shell: left sidebar,
  top bar, terminal canvas, optional right panel).
@@ -13,24 +13,24 @@
  The user wants me to perform a visual parity review between two screenshots of a command palette in two different
  versions of the hoxay app (Electron vs GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- Under Review: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ Under Review: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  I need to look at both images and identify discrepancies.
 
 ╭─── Checking existence of screenshots ───────────────────────────────────────────────────────────────────────────────╮
-│   ls -l /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                        │
-│   /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png  25ms                         │
+│   ls -l $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                        │
+│   $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png  25ms                         │
 ├─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ -rw-r--r-- 1 rebui staff 209882 Dec  1 03:01                                                                        │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                                │
+│ $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                                │
 │ -rw-r--r-- 1 rebui staff 710700 Dec  1 03:03                                                                        │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png                                 │
+│ $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png                                 │
 ╰─── ⏱ 65ms/5m ───────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ╭─── Comparing screenshots visually using ImageMagick ────────────────────────────────────────────────────────────────╮
-│   × magick compare -metric AE /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png  │
-│   /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png diff.png  exit 127            │
+│   × magick compare -metric AE $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png  │
+│   $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png diff.png  exit 127            │
 │     && print("Difference image created")                                                                            │
 ├─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ bash: line 1: magick: command not found                                                                             │
@@ -45,8 +45,8 @@
  I will read both images and compare them.
 
  The images are:
- 1. REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. PORT: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. PORT: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  I will use read to get the images.
 
@@ -58,8 +58,8 @@
    └─ ~/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  The user wants a visual parity review between two screenshots:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  Looking at the images provided in the tool output:
  - Image 1 (Reference): Clean command palette open.

@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  State under review: workspace ui-b selected. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -30,8 +30,8 @@
  429 Your organization reached its limit… — error; retried
 
  The user wants a visual parity review between two screenshots:
- 1. Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- 2. Port (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ 1. Reference (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ 2. Port (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  I need to examine both images and identify user-noticeable discrepancies.
 
@@ -49,8 +49,8 @@
 
  The user wants a visual parity review between a reference Electron screenshot and a port GPUI/Rust screenshot.
 
- Reference (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
- Port (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
+ Reference (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png
+ Port (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png
 
  Wait, looking at the provided images:
  Image 1 (top): Dark theme, left sidebar with "Search", "Local" (expanded) showing "ui-a", "ui-b" (selected), "Lab
@@ -87,8 +87,8 @@
  discrepancy.
 
  Wait, let me check if I swapped them.
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png -> Image 1.
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png -> Image 2.
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/02-workspace-b.png -> Image 1.
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/02-workspace-b.png -> Image 2.
 
  Yes, Image 1 is Electron, Image 2 is GPUI.
 

@@ -1,4 +1,4 @@
-   Compiling herdr-bridge v0.0.0 (/Users/rebui/work/hoxay/crates/herdr-bridge)
+   Compiling herdr-bridge v0.0.0 ($HOME/work/hoxay/crates/herdr-bridge)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 3.89s
      Running tests/remote_live.rs (target/debug/build/herdr-bridge/a576cb887b587cd1/out/remote_live-a576cb887b587cd1)
 

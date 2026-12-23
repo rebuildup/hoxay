@@ -3,7 +3,7 @@
  * Generate hoxay OS icons from the canonical Rikyū master SVG
  * (docs/brand/originals/hoxay_sea_turtle_symbol_concept_1.svg).
  *
- * Provenance contract (docs/brand/README.md "Production and source
+ * Provenance contract (docs/brand/guide.md "Production and source
  * hierarchy"): the master geometry is never redrawn — this script only
  * performs allowed derived treatments: recolor (black -> white),
  * placement on the accepted near-black rounded-square surface with a

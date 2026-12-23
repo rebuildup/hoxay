@@ -80,13 +80,13 @@ describe("sshArgs", () => {
       id: "m1",
       target: "device-wsl",
       session: "default",
-      remoteHerdr: "/home/u/.local/bin/herdr",
+      remoteHerdr: "/srv/u/.local/bin/herdr",
     });
     expect(args).toContain("BatchMode=yes");
     expect(args).toContain("ControlMaster=auto");
     expect(args[args.length - 1]).toBe("device-wsl");
     const cmd = remoteBridgeCommand(
-      { id: "m1", target: "device-wsl", session: "default", remoteHerdr: "/home/u/.local/bin/herdr" },
+      { id: "m1", target: "device-wsl", session: "default", remoteHerdr: "/srv/u/.local/bin/herdr" },
       "remote-api-bridge",
     );
     expect(cmd).toContain("remote-api-bridge");
@@ -153,10 +153,10 @@ describe("windows remote bridge commands", () => {
 
   test("posix endpoint keeps the shell-quoted form", () => {
     const cmd = remoteBridgeCommand(
-      { id: "p", target: "h", session: "s1", remoteHerdr: "/home/u/herdr" },
+      { id: "p", target: "h", session: "s1", remoteHerdr: "/srv/u/herdr" },
       "remote-api-bridge",
     );
-    expect(cmd).toBe("'/home/u/herdr' --session 's1' remote-api-bridge");
+    expect(cmd).toBe("'/srv/u/herdr' --session 's1' remote-api-bridge");
   });
 });
 
@@ -305,9 +305,9 @@ describe("remotePluginArgv remote bun resolution (issue #339)", () => {
   const endpoint = { id: "m", target: "h", session: "default", remoteHerdr: "/usr/bin/herdr" };
 
   test("a resolved remoteBun replaces the bare bun argv head", () => {
-    const resolved = { ...endpoint, remoteBun: "/home/basic/.local/share/mise/installs/bun/1.4.5/bin/bun" };
+    const resolved = { ...endpoint, remoteBun: "/srv/basic/.local/share/mise/installs/bun/1.4.5/bin/bun" };
     expect(remotePluginArgv(resolved, ["bun", "run", "src/cli.ts", "capability"])).toEqual([
-      "/home/basic/.local/share/mise/installs/bun/1.4.5/bin/bun",
+      "/srv/basic/.local/share/mise/installs/bun/1.4.5/bin/bun",
       "run",
       "src/cli.ts",
       "capability",

@@ -255,20 +255,25 @@ function scrollRequests(effects: SurfaceEffect[]) {
 }
 
 describe("surface core: commit settle on release during scroll flush (issue #639)", () => {
-  /** drag to the bottom edge so tick() emits scroll_request, then release */
+  /** drag to the top edge so tick() emits scroll_viewport_request
+   *  (issue #1636: with a host viewport the edge auto-scroll asks for an
+   *  absolute `pane.scroll` target, never a relative scroll_request),
+   *  then release */
   async function edgeDrag() {
     const made = await makeCore();
     made.core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
     made.core.pointerDown(pointer(2, 105), RECT);
-    made.core.pointerMove(pointer(10, 105), RECT);
-    expect(scrollRequests(made.core.tick().effects)).toHaveLength(1);
+    made.core.pointerMove(pointer(10, 5), RECT);
+    const tickEffects = made.core.tick().effects;
+    expect(viewportRequests(tickEffects)).toEqual([1]);
+    expect(scrollRequests(tickEffects)).toEqual([]);
     return made;
   }
 
   it("defers the commit until the in-flight scroll flush goes quiet", async () => {
     const { core, session } = await edgeDrag();
     const staleText = core.getSelectionText().value;
-    const up = core.pointerUp({ ...pointer(10, 105), at: 2100 }, RECT).effects;
+    const up = core.pointerUp({ ...pointer(10, 5), at: 2100 }, RECT).effects;
     // no synchronous commit: the scroll flush may still be landing
     expect(commits(up)).toEqual([]);
     expect(changes(up)).toEqual([]);
@@ -277,7 +282,7 @@ describe("surface core: commit settle on release during scroll flush (issue #639
     core.hostScrollChanged({ offsetFromBottom: 1, maxOffsetFromBottom: 4, viewportRows: 6 });
     const mid = core.tick().effects;
     expect(commits(mid)).toEqual([]);
-    expect(scrollRequests(mid)).toEqual([]);
+    expect(viewportRequests(mid)).toEqual([]);
 
     // once the viewport version stays quiet the commit lands exactly once,
     // carrying the final tracked text — not the stale pre-flush range
@@ -312,7 +317,7 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 
   it("a new pointerDown flushes the pending commit exactly once", async () => {
     const { core, session } = await edgeDrag();
-    core.pointerUp({ ...pointer(10, 105), at: 2100 }, RECT);
+    core.pointerUp({ ...pointer(10, 5), at: 2100 }, RECT);
     const down = core.pointerDown(pointer(2, 45), RECT).effects;
     expect(commits(down)).toHaveLength(1);
     // and the settle does not fire a second commit afterwards
@@ -324,7 +329,7 @@ describe("surface core: commit settle on release during scroll flush (issue #639
 
   it("clearSelection during the settle drops the commit entirely", async () => {
     const { core, session } = await edgeDrag();
-    core.pointerUp({ ...pointer(10, 105), at: 2100 }, RECT);
+    core.pointerUp({ ...pointer(10, 5), at: 2100 }, RECT);
     core.clearSelection();
     for (let i = 0; i < 20; i++) {
       expect(commits(core.tick().effects)).toEqual([]);
@@ -842,6 +847,49 @@ describe("surface core: keyboard protocol (issue #1429)", () => {
     // flags=0 restores legacy encoding
     core.setKeyboardProtocol(0, 0);
     expect(session.modes().kittyFlags).toBe(0);
+    session.dispose();
+  });
+});
+
+describe("surface core: edge auto-scroll with a host viewport (issue #1636)", () => {
+  it("requests an absolute pane.scroll target, never a relative scroll_request", async () => {
+    const { core, session } = await makeCore();
+    core.hostScrollChanged({ offsetFromBottom: 2, maxOffsetFromBottom: 4, viewportRows: 6 });
+    core.pointerDown(pointer(2, 105), RECT);
+    core.pointerMove(pointer(10, 105), RECT);
+    const down = core.tick().effects;
+    // bottom edge, one line toward the bottom: offset 2 -> target 1
+    expect(viewportRequests(down)).toEqual([1]);
+    expect(scrollRequests(down)).toEqual([]);
+
+    // the host has not reported the move yet, so the next tick repeats
+    // the same absolute target — still no relative request
+    const again = core.tick().effects;
+    expect(viewportRequests(again)).toEqual([1]);
+    expect(scrollRequests(again)).toEqual([]);
+
+    // flip to the top edge: offset 2 -> target 3
+    core.pointerMove(pointer(10, 5), RECT);
+    const up = core.tick().effects;
+    expect(viewportRequests(up)).toEqual([3]);
+    expect(scrollRequests(up)).toEqual([]);
+
+    // parked at the max offset the request clamps and goes quiet
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    core.pointerMove(pointer(10, 5), RECT);
+    const clamped = core.tick().effects;
+    expect(viewportRequests(clamped)).toEqual([]);
+    expect(scrollRequests(clamped)).toEqual([]);
+    session.dispose();
+  });
+
+  it("keeps the relative scroll_request contract without a host viewport", async () => {
+    const { core, session } = await makeCore();
+    core.pointerDown(pointer(2, 105), RECT);
+    core.pointerMove(pointer(10, 105), RECT);
+    const fx = core.tick().effects;
+    expect(scrollRequests(fx)).toHaveLength(1);
+    expect(viewportRequests(fx)).toEqual([]);
     session.dispose();
   });
 });

@@ -568,7 +568,7 @@ impl<'u, 'a, W: Widget> Element<'u, 'a, W> {
     /// ui.row().w(200).gap(8).children(|ui| {
     ///     // The path is shortened before the name is.
     ///     ui.text("report-final.pdf").truncate().layout_priority(1.0);
-    ///     ui.text("/Users/ada/Documents/work").truncate().muted();
+    ///     ui.text("~/Documents/work").truncate().muted();
     /// });
     /// # });
     /// ```

@@ -1017,15 +1017,15 @@ selection-foreground = #cdd6f4
     #[test]
     fn config_paths_cover_xdg_and_platform_defaults() {
         let mut env = HashMap::new();
-        let home = Path::new("/home/u");
+        let home = Path::new("/srv/u");
         let mac = ghostty_config_paths(&env, home, GhosttyPlatform::MacOS);
-        assert_eq!(mac[0], PathBuf::from("/home/u/.config/ghostty/config"));
+        assert_eq!(mac[0], PathBuf::from("/srv/u/.config/ghostty/config"));
         env.insert("XDG_CONFIG_HOME".into(), "/xdg".into());
         let xdg = ghostty_config_paths(&env, home, GhosttyPlatform::Linux);
         assert_eq!(xdg[0], PathBuf::from("/xdg/ghostty/config"));
         let mut win_env = HashMap::new();
-        win_env.insert("APPDATA".into(), "C:\\Users\\u\\AppData\\Roaming".into());
-        let win = ghostty_config_paths(&win_env, Path::new("C:\\Users\\u"), GhosttyPlatform::Windows);
+        win_env.insert("APPDATA".into(), "C:\\data\\u\\AppData\\Roaming".into());
+        let win = ghostty_config_paths(&win_env, Path::new("C:\\data\\u"), GhosttyPlatform::Windows);
         assert!(win[0].to_string_lossy().contains("ghostty"));
     }
 

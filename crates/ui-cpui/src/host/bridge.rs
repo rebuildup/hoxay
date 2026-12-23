@@ -42,6 +42,9 @@ use herdr_bridge::ssh::{self, EndpointResolver, SshTransport};
 use herdr_bridge::local_connector;
 use protocol_codec::{self, ClientFrame, MachineInfo, SessionSnapshot};
 use serde_json::{json, Map, Value};
+use state_projections::focus_intent::{
+    apply_focus_intent, focus_matches, FocusIntent, FOCUS_INTENT_TTL,
+};
 use terminal_render::memory_host::{BoundedOpQueue, SLOT_QUEUE_MAX_BYTES, SLOT_QUEUE_MAX_OPS};
 
 /// Bound on server frames queued for the UI poll — the `sync_channel`
@@ -70,6 +73,12 @@ const BRIDGE_FRAME_SEND_TIMEOUT: Duration = Duration::from_secs(10);
 /// bound (issue #713).
 const TERMINAL_INBOUND_MAX_OPS: usize = SLOT_QUEUE_MAX_OPS;
 const TERMINAL_INBOUND_MAX_BYTES: usize = SLOT_QUEUE_MAX_BYTES;
+
+/// rpc id prefix for focus intents (issue #1637) — `focus-intent-{gen}`
+/// correlates an `rpc_result` failure back to the intent generation
+/// that issued it. Distinct from the attach channel's `ui-focus-*`
+/// ids (`terminal/attach.rs`) and the palette's `palette-focus-*`.
+const FOCUS_RPC_PREFIX: &str = "focus-intent-";
 
 /// Upper bound on a deferred `workspace.create` waiting for its
 /// machine's session to come up — parity with the canonical
@@ -202,6 +211,24 @@ pub enum TerminalInbound {
         flags: u16,
         modify_other_keys_level: u8,
     },
+    /// `terminal_clipboard` — OSC 52 clipboard bytes the pane's program
+    /// wrote (herdr `ServerMessage::Clipboard`, issue #1101). Upstream
+    /// currently sends it only to foreground ClientShell clients
+    /// (herdrdev/herdr#6381); the frame is already plumbed so it lands
+    /// the day herdr routes it to attach clients.
+    Clipboard {
+        machine: String,
+        pane_id: String,
+        data: Vec<u8>,
+    },
+    /// `terminal_bell` — BELs parsed from one PTY read (herdr
+    /// `ServerMessage::TerminalBell`, issue #1101). Same upstream
+    /// delivery caveat as `Clipboard`.
+    Bell {
+        machine: String,
+        pane_id: String,
+        count: u64,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -260,6 +287,32 @@ pub struct RenameTarget {
     pub machine: String,
     pub return_focus: Option<cpui::Response>,
 }
+/// Local focus intents pending remote acknowledgement (issue #1637).
+/// `intents` holds the latest intent per machine (rapid repeats
+/// supersede — only the newest click displays); `raw` stashes the
+/// latest *remote* snapshot per overlaid machine so expiry/failure/
+/// session reset restores remote truth verbatim.
+#[derive(Default)]
+struct FocusState {
+    /// Monotonic generation — `focus-intent-{gen}` rpc ids correlate
+    /// failures back to the issuing intent.
+    seq: u64,
+    intents: HashMap<String, FocusEntry>,
+    raw: HashMap<String, SessionSnapshot>,
+}
+
+struct FocusEntry {
+    intent: FocusIntent,
+    /// `true` once the overlay has been merged into `snapshots[m]`.
+    applied: bool,
+    /// `true` once herdr's `rpc_result` ok arrived for this entry's
+    /// `focus-intent-{gen}` id — the causal half of the ack contract
+    /// (issue #1637 audit): snapshot fetches race, so a snapshot that
+    /// merely *reports* the intent's ids may be causally older than
+    /// the mutation; only a post-`rpc_ok` matching report acks.
+    rpc_ok: bool,
+}
+
 /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
 /// for the `PaneMessageDialog` port (#1015).
 pub type PaneMessageTarget = (String, bool, String, String);
@@ -332,10 +385,13 @@ pub struct BridgeHost {
     /// `reportStatus()` parity external verify (`verify.sh --live`)
     /// reads. Fed from `handle_frame_value` on the same triggers.
     status: BridgeStatus,
-    /// Monotonic count of successfully parsed `ready`/`snapshot`
-    /// frames — the view's deferred-focus gate waits for a bump so it
-    /// acts on the post-mutation snapshot, not the stale pre-RPC canvas
-    /// (issue #684).
+    /// Monotonic count of `snapshots` mutations — bumped once per
+    /// delivered `ready`/`snapshot` frame and once per reconcile pass
+    /// that rewrote a snapshot (focus-intent overlay apply/restore,
+    /// issue #1637). The view's deferred-focus gate waits for a bump
+    /// so it acts on the post-mutation snapshot, not the stale
+    /// pre-RPC canvas (issue #684); seq-gated consumers (attention
+    /// observe, worktree sync) treat it as "snapshots changed".
     snapshot_seq: u64,
     /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
@@ -377,6 +433,16 @@ pub struct BridgeHost {
     /// once `has_session` reports the connect landed, bounded by
     /// [`PENDING_WORKSPACE_CREATE_TIMEOUT`].
     pending_workspace_create: Rc<RefCell<HashMap<String, Instant>>>,
+    /// Local focus intents + remote-truth stash (issue #1637) —
+    /// `RefCell` because the focus APIs run from `&self` click
+    /// handlers during render; the merge itself happens in `poll`
+    /// (`&mut`) and `handle_frame_value`.
+    focus: RefCell<FocusState>,
+    /// Correlated focus-RPC failures `(machine, message)` — drained
+    /// once per frame by the shell into the toast pipeline. Kept out
+    /// of `machine_errors`: a routine "pane already gone" focus miss
+    /// is surface data, not machine ill-health.
+    focus_errors: VecDeque<(String, String)>,
 }
 
 /// `plugin_call` payload fields (ADR-0011) carried as one unit — the
@@ -434,6 +500,8 @@ impl BridgeHost {
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            focus: RefCell::new(FocusState::default()),
+            focus_errors: VecDeque::new(),
         }
     }
 
@@ -592,6 +660,8 @@ impl BridgeHost {
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            focus: RefCell::new(FocusState::default()),
+            focus_errors: VecDeque::new(),
         }
     }
 
@@ -675,6 +745,11 @@ impl BridgeHost {
         while let Ok(frame) = self.frames.try_recv() {
             changed |= self.handle_frame_value(&frame);
         }
+        // Reconcile-driven snapshot mutations (overlay apply, remote-
+        // truth restore) are model changes too — without this the
+        // next-frame local feedback would wait for an unrelated
+        // inbound frame (issue #1637 audit).
+        changed |= self.reconcile_focus_intents();
         self.flush_pending_workspace_create();
         changed
     }
@@ -817,9 +892,9 @@ impl BridgeHost {
         self.send_client_frame(Value::Object(frame))
     }
 
-    /// Count of `ready`/`snapshot` frames successfully parsed so far —
-    /// bumped once per delivered snapshot (issue #684 deferred-focus
-    /// gate).
+    /// Count of `snapshots` mutations so far — bumped per delivered
+    /// snapshot and per reconcile-driven rewrite (issue #684
+    /// deferred-focus gate, issue #1637).
     pub fn snapshot_seq(&self) -> u64 {
         self.snapshot_seq
     }
@@ -924,11 +999,23 @@ impl BridgeHost {
                 "machine": machine,
             }));
         }
-        let _ = self.rpc(
-            machine,
-            "workspace.focus",
-            json!({ "workspace_id": workspace_id }),
-        );
+        // Issue #1637: the selection display is locally determinable —
+        // record the intent so the overlay paints next frame; the
+        // correlated `focus-intent-{gen}` id lets an rpc failure
+        // expire it instead of faking success.
+        let gen = self.note_focus_intent(machine, Some(workspace_id), None, None);
+        let id = format!("{FOCUS_RPC_PREFIX}{gen}");
+        if self
+            .rpc_with_id(
+                machine,
+                "workspace.focus",
+                json!({ "workspace_id": workspace_id }),
+                &id,
+            )
+            .is_err()
+        {
+            self.expire_focus_intent(machine, gen);
+        }
     }
 
     /// `machine_connect` client frame — lazily brings an enabled
@@ -984,6 +1071,11 @@ impl BridgeHost {
             "type": "machine_disconnect",
             "machine": machine,
         }));
+        // Issue #1637: the session is going away — expire any pending
+        // focus intent so the overlay reverts to remote truth on the
+        // next poll instead of pinning a focus the machine no longer
+        // has.
+        self.expire_focus_intent(machine, u64::MAX);
     }
 
     /// `machine_add` client frame — `machineAdd` parity
@@ -1012,6 +1104,8 @@ impl BridgeHost {
             "id": format!("ui-{}", uuidish()),
             "machine": machine,
         }));
+        // Same focus-intent expiry as `machine_disconnect` (issue #1637).
+        self.expire_focus_intent(machine, u64::MAX);
     }
 
     /// `machine_update` client frame — `machineUpdate` parity; at
@@ -1034,15 +1128,169 @@ impl BridgeHost {
 
     /// `tab.focus` for the content tab strip.
     pub fn focus_tab(&self, machine: &str, tab_id: &str) {
-        let _ = self.rpc(machine, "tab.focus", json!({ "tab_id": tab_id }));
+        let gen = self.note_focus_intent(machine, None, Some(tab_id), None);
+        let id = format!("{FOCUS_RPC_PREFIX}{gen}");
+        if self
+            .rpc_with_id(machine, "tab.focus", json!({ "tab_id": tab_id }), &id)
+            .is_err()
+        {
+            self.expire_focus_intent(machine, gen);
+        }
     }
 
     /// `pane.focus` for a canvas pane placeholder click.
     pub fn focus_pane(&self, machine: &str, pane_id: &str) {
-        let _ = self.rpc(machine, "pane.focus", json!({ "pane_id": pane_id }));
+        let gen = self.note_focus_intent(machine, None, None, Some(pane_id));
+        let id = format!("{FOCUS_RPC_PREFIX}{gen}");
+        if self
+            .rpc_with_id(machine, "pane.focus", json!({ "pane_id": pane_id }), &id)
+            .is_err()
+        {
+            self.expire_focus_intent(machine, gen);
+        }
         // Operator-role bookkeeping (issue #584): real input intent, not
         // a bare focus — but pane.focus is what the TS canvas issues on
         // click, so mirror it exactly.
+    }
+
+    /// Record a local focus intent for `machine` (issue #1637) — the
+    /// newest intent wins; the overlay merges on the next `poll` /
+    /// snapshot pass. Returns the generation for `focus-intent-{gen}`
+    /// rpc id correlation. Callers that issue the RPC through a
+    /// non-correlated path (palette jump stages) do not call this —
+    /// their sequenced navigation intentionally awaits acks.
+    fn note_focus_intent(
+        &self,
+        machine: &str,
+        workspace_id: Option<&str>,
+        tab_id: Option<&str>,
+        pane_id: Option<&str>,
+    ) -> u64 {
+        let mut st = self.focus.borrow_mut();
+        st.seq += 1;
+        let gen = st.seq;
+        st.intents.insert(
+            machine.to_string(),
+            FocusEntry {
+                intent: FocusIntent {
+                    workspace_id: workspace_id.map(str::to_string),
+                    tab_id: tab_id.map(str::to_string),
+                    pane_id: pane_id.map(str::to_string),
+                    generation: gen,
+                    deadline: Instant::now() + FOCUS_INTENT_TTL,
+                },
+                applied: false,
+                rpc_ok: false,
+            },
+        );
+        gen
+    }
+
+    /// Mark `machine`'s intent with `generation` expired — the next
+    /// `poll` reconcile restores the stashed remote snapshot. Used
+    /// when the RPC could not even be sent, or the session is being
+    /// torn down (`machine_disconnect`/`machine_remove`).
+    fn expire_focus_intent(&self, machine: &str, generation: u64) {
+        let mut st = self.focus.borrow_mut();
+        if let Some(entry) = st.intents.get_mut(machine) {
+            if generation == u64::MAX || entry.intent.generation == generation {
+                entry.intent.deadline = Instant::now();
+            }
+        }
+    }
+
+    /// Merge pending focus intents into `snapshots` and expire stale
+    /// ones — runs on the UI poll tick so a click's overlay lands on
+    /// the next frame, never inside a network wait (issue #1637).
+    /// Expiry covers the TTL and explicit marks (send failure,
+    /// disconnect/remove, correlated rpc failure). Returns `true` when
+    /// any `snapshots` entry was rewritten — `poll` folds that into
+    /// its model-changed flag and `snapshot_seq` so seq-gated
+    /// consumers (attention observe, worktree sync) see the mutation.
+    fn reconcile_focus_intents(&mut self) -> bool {
+        let now = Instant::now();
+        let expired: Vec<String> = {
+            let st = self.focus.borrow();
+            st.intents
+                .iter()
+                .filter(|(_, entry)| entry.intent.expired(now))
+                .map(|(machine, _)| machine.clone())
+                .collect()
+        };
+        let mut changed = false;
+        for machine in expired {
+            changed |= self.restore_focus_machine(&machine);
+        }
+        let pending: Vec<String> = self
+            .focus
+            .borrow()
+            .intents
+            .iter()
+            .filter(|(_, entry)| !entry.applied)
+            .map(|(machine, _)| machine.clone())
+            .collect();
+        if pending.is_empty() {
+            if changed {
+                self.snapshot_seq += 1;
+            }
+            return changed;
+        }
+        let mut st = self.focus.borrow_mut();
+        // Split the map borrows once — `RefMut` derefs cannot prove
+        // `intents`/`raw` disjoint across separate accesses.
+        let FocusState { intents, raw, .. } = &mut *st;
+        for machine in pending {
+            let (Some(entry), Some(snapshot)) = (
+                intents.get_mut(&machine),
+                self.snapshots.get_mut(&machine),
+            ) else {
+                continue;
+            };
+            // First overlay for this machine: stash the remote truth
+            // so expiry/failure/session reset restores it verbatim.
+            // Later remote snapshots keep refreshing the stash inside
+            // `handle_frame_value` while the intent stays pending.
+            if !raw.contains_key(&machine) {
+                raw.insert(machine.clone(), snapshot.clone());
+            }
+            let before = snapshot.clone();
+            apply_focus_intent(snapshot, &entry.intent);
+            entry.applied = true;
+            changed |= *snapshot != before;
+        }
+        drop(st);
+        if changed {
+            self.snapshot_seq += 1;
+        }
+        changed
+    }
+
+    /// Drop `machine`'s intent and restore the stashed remote snapshot.
+    /// The stash belongs to the machine's *displayed overlay*, not to
+    /// the pending entry's `applied` flag (issue #1637 audit): a rapid
+    /// repeat replaces the entry (`applied=false`) while the previous
+    /// overlay is still on screen, so gating the restore on `applied`
+    /// strands the stale focus until the next remote frame. Restoring
+    /// whenever `raw` holds a snapshot returns the display to
+    /// authoritative truth deterministically. Returns `true` when
+    /// `snapshots[machine]` was rewritten.
+    fn restore_focus_machine(&mut self, machine: &str) -> bool {
+        let mut st = self.focus.borrow_mut();
+        st.intents.remove(machine);
+        let Some(raw) = st.raw.remove(machine) else {
+            return false;
+        };
+        if self.snapshots.get(machine) == Some(&raw) {
+            return false;
+        }
+        self.snapshots.insert(machine.to_string(), raw);
+        true
+    }
+
+    /// Drain correlated focus-RPC failures — `(machine, message)` for
+    /// the shell's toast pipeline (issue #1637). Called once per frame.
+    pub fn drain_focus_errors(&mut self) -> Vec<(String, String)> {
+        self.focus_errors.drain(..).collect()
     }
 
     /// Last-pane jump target (issue #1286) — herdr's `LastPane` guard:
@@ -1152,6 +1400,8 @@ impl BridgeHost {
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            focus: RefCell::new(FocusState::default()),
+            focus_errors: VecDeque::new(),
         }
     }
 
@@ -1215,6 +1465,16 @@ impl BridgeHost {
             .to_string();
         match ty {
             "ready" | "snapshot" => {
+                // Issue #1637: a `ready` frame starts a new session
+                // epoch — pending focus intents from the previous
+                // connection are dropped and the fresh snapshot is
+                // authoritative again (no stale intent may outlive
+                // the session it was issued against).
+                if ty == "ready" {
+                    let mut st = self.focus.borrow_mut();
+                    st.intents.remove(&machine);
+                    st.raw.remove(&machine);
+                }
                 if let Some(forensics) = &self.forensics {
                     forensics.lock().unwrap().note_snapshot_push(&machine);
                 }
@@ -1246,7 +1506,7 @@ impl BridgeHost {
                     }
                 }
                 match protocol_codec::parse_session_snapshot(snap_v) {
-                    Ok(snap) => {
+                    Ok(mut snap) => {
                         // Issue #1129: the Electron `send()` hook reports
                         // every local ready/snapshot as bridge-status
                         // `ok` with pane/workspace counts.
@@ -1257,6 +1517,33 @@ impl BridgeHost {
                                 .note_ok(format!("{panes} panes, {workspaces} workspaces"));
                         }
                         self.seed_pane_scroll(&machine, &snap);
+                        // Issue #1637 local-intent merge: while a focus
+                        // intent is pending, the *remote* snapshot is
+                        // stashed and the intent overlaid on top — a
+                        // late/stale snapshot re-applies the overlay
+                        // instead of clobbering newer local intent. A
+                        // snapshot that already reports the intent's
+                        // ids acks ONLY after herdr's `rpc_result` ok
+                        // (`rpc_ok`): snapshot fetches race, so an
+                        // id-matching report can be causally older than
+                        // the mutation (issue #1637 audit). The intent
+                        // then clears and remote truth is stored
+                        // unmodified.
+                        {
+                            let mut st = self.focus.borrow_mut();
+                            let FocusState { intents, raw, .. } = &mut *st;
+                            let acked = intents.get(&machine).is_some_and(|e| {
+                                e.rpc_ok && focus_matches(&snap, &e.intent)
+                            });
+                            if acked {
+                                intents.remove(&machine);
+                                raw.remove(&machine);
+                            } else if let Some(entry) = intents.get_mut(&machine) {
+                                raw.insert(machine.clone(), snap.clone());
+                                apply_focus_intent(&mut snap, &entry.intent);
+                                entry.applied = true;
+                            }
+                        }
                         self.snapshots.insert(machine.clone(), snap);
                         self.snapshot_seq += 1;
                     }
@@ -1344,6 +1631,82 @@ impl BridgeHost {
                     result: v.get("result").cloned(),
                     error: v.get("error").cloned(),
                 });
+                // Issue #1637: a failed focus RPC expires its intent —
+                // the overlay reverts to remote truth on the next
+                // reconcile and the shell surfaces the error as a
+                // toast. Exempt from `machine_errors`: a routine
+                // "target already gone" focus miss is surface data,
+                // not machine ill-health (same class as `lnk-`/`wt-`).
+                let mut focus_changed = false;
+                match v.get("ok").and_then(Value::as_bool) {
+                    Some(false) => {
+                        if let Some(gen) = id
+                            .strip_prefix(FOCUS_RPC_PREFIX)
+                            .and_then(|s| s.parse::<u64>().ok())
+                        {
+                            let mut st = self.focus.borrow_mut();
+                            if st
+                                .intents
+                                .get(&machine)
+                                .is_some_and(|e| e.intent.generation == gen)
+                            {
+                                if let Some(entry) = st.intents.get_mut(&machine) {
+                                    entry.intent.deadline = Instant::now();
+                                }
+                                let msg = v
+                                    .pointer("/error/message")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("focus request failed")
+                                    .to_string();
+                                self.focus_errors.push_back((machine.clone(), msg));
+                                // Toast queued + deadline marked — worth
+                                // a repaint this pass, not next tick.
+                                focus_changed = true;
+                            }
+                        }
+                    }
+                    Some(true) => {
+                        // rpc ok is the causal half of the ack contract
+                        // (issue #1637 audit): herdr processed the
+                        // mutation, so the freshest *remote* report —
+                        // the stash while overlaid, the live snapshot
+                        // before first apply — matching the intent's ids
+                        // is a valid ack even if no new snapshot has
+                        // arrived yet (dedup can suppress an identical
+                        // refetch). A not-yet-matching report keeps the
+                        // intent pending for the next snapshot.
+                        if let Some(gen) = id
+                            .strip_prefix(FOCUS_RPC_PREFIX)
+                            .and_then(|s| s.parse::<u64>().ok())
+                        {
+                            let mut st = self.focus.borrow_mut();
+                            let FocusState { intents, raw, .. } = &mut *st;
+                            if let Some(entry) = intents.get_mut(&machine) {
+                                if entry.intent.generation == gen {
+                                    entry.rpc_ok = true;
+                                    let remote = match raw.get(&machine) {
+                                        Some(r) => Some(r),
+                                        None if !entry.applied => {
+                                            self.snapshots.get(&machine)
+                                        }
+                                        None => None,
+                                    };
+                                    if remote.is_some_and(|r| {
+                                        focus_matches(r, &entry.intent)
+                                    }) {
+                                        intents.remove(&machine);
+                                        if let Some(truth) = raw.remove(&machine) {
+                                            self.snapshots
+                                                .insert(machine.clone(), truth);
+                                            focus_changed = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
                 // Pane-link requests (`lnk-`, issue #751) are exempt for
                 // the same reason: a resolve/activate miss on a
                 // link-less pane or an older herdr is the designed inert
@@ -1357,6 +1720,7 @@ impl BridgeHost {
                     && !id.starts_with(LINK_ID_PREFIX)
                     && !id.starts_with(WT_ID_PREFIX)
                     && !id.starts_with(crate::workspace_git::WSG_ID_PREFIX)
+                    && !id.starts_with(FOCUS_RPC_PREFIX)
                 {
                     let msg = v
                         .pointer("/error/message")
@@ -1372,7 +1736,7 @@ impl BridgeHost {
                     self.machine_errors.insert(machine, msg);
                     return true;
                 }
-                false
+                focus_changed
             }
             "terminal_closed" => {
                 let pane = v.get("paneId").and_then(Value::as_str);
@@ -1446,6 +1810,43 @@ impl BridgeHost {
                     machine: machine.clone(),
                     pane_id: pane.to_string(),
                     enabled,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
+            "terminal_clipboard" => {
+                let (Some(pane), Some(data)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("data").and_then(Value::as_str),
+                ) else {
+                    return false;
+                };
+                // Malformed base64 is dropped, never partially applied —
+                // same rule `terminal_data` applies.
+                let Some(bytes) = herdr_bridge::base64_decode(data) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::Clipboard {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    data: bytes,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
+            "terminal_bell" => {
+                let (Some(pane), Some(count)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("count").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::Bell {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    count,
                 });
                 // Surface-only state — repaint rides the inbound drain
                 // (issue #688), no model rebuild.
@@ -1841,6 +2242,14 @@ mod tests {
             "paneId": "w1:p1", "flags": 15, "modifyOtherKeysLevel": 2
         })));
         assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_clipboard", "machine": "local",
+            "paneId": "w1:p1", "data": "dGVzdA=="
+        })));
+        assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_bell", "machine": "local",
+            "paneId": "w1:p1", "count": 3
+        })));
+        assert!(!h.handle_frame_value(&json!({
             "type": "event", "machine": "local",
             "event": {"event": "pane.scroll_changed",
                 "data": {"pane_id": "w1:p1",
@@ -1849,7 +2258,7 @@ mod tests {
         })));
         // …but the frames still reached the inbound queue the view
         // drains for repaint + surface routing.
-        assert_eq!(h.terminal_inbound.len(), 4);
+        assert_eq!(h.terminal_inbound.len(), 6);
         // Model-relevant frames still report changed.
         assert!(h.handle_frame_value(&snapshot_frame(None)));
     }
@@ -1966,6 +2375,39 @@ mod tests {
         assert_eq!(ready_marks, 1);
     }
 
+    /// Issue #1101: `terminal_clipboard`/`terminal_bell` decode into
+    /// typed inbound frames — clipboard `data` is base64 like
+    /// `terminal_data`; bell carries the PTY-read count.
+    #[test]
+    fn terminal_clipboard_and_bell_decode_to_inbound() {
+        let mut h = host();
+        h.handle_frame_value(&json!({
+            "type": "terminal_clipboard", "machine": "local",
+            "paneId": "w1:p1", "data": "aGVsbG8="
+        }));
+        h.handle_frame_value(&json!({
+            "type": "terminal_bell", "machine": "local",
+            "paneId": "w1:p1", "count": 3
+        }));
+        // Malformed base64 is dropped, never partially applied.
+        h.handle_frame_value(&json!({
+            "type": "terminal_clipboard", "machine": "local",
+            "paneId": "w1:p1", "data": "!!!"
+        }));
+        let inbound = h.drain_terminal_inbound();
+        assert_eq!(inbound.len(), 2);
+        assert!(matches!(
+            &inbound[0],
+            TerminalInbound::Clipboard { pane_id, data, .. }
+                if pane_id == "w1:p1" && data == b"hello"
+        ));
+        assert!(matches!(
+            &inbound[1],
+            TerminalInbound::Bell { pane_id, count, .. }
+                if pane_id == "w1:p1" && *count == 3
+        ));
+    }
+
     /// Issue #713: the terminal inbound queue is bounded by bytes —
     /// overflow sheds the OLDEST frames (counted) and keeps the newest,
     /// so a stalled UI poll cannot grow memory without bound.
@@ -2064,5 +2506,464 @@ mod tests {
             Duration::ZERO,
         );
         assert_eq!(dropped.load(Ordering::Relaxed), 1);
+    }
+
+    /* -------------------- focus intents (issue #1637) ------------------ */
+
+    /// Two-tab/two-pane snapshot fixture for the focus-overlay tests —
+    /// `focused_*` args seed the remote-reported focus.
+    fn focus_frame(focused_ws: &str, focused_tab: &str, focused_pane: &str) -> Value {
+        json!({
+            "type": "snapshot",
+            "snapshot": {
+                "version": "22", "protocol": 22,
+                "focused_workspace_id": focused_ws,
+                "focused_tab_id": focused_tab,
+                "focused_pane_id": focused_pane,
+                "workspaces": [
+                    { "workspace_id": "w1", "label": "a", "active_tab_id": "w1:t1",
+                      "focused": focused_ws == "w1" },
+                    { "workspace_id": "w2", "label": "b", "active_tab_id": "w2:t1",
+                      "focused": focused_ws == "w2" }
+                ],
+                "tabs": [
+                    { "tab_id": "w1:t1", "workspace_id": "w1", "focused": focused_tab == "w1:t1" },
+                    { "tab_id": "w1:t2", "workspace_id": "w1", "focused": focused_tab == "w1:t2" },
+                    { "tab_id": "w2:t1", "workspace_id": "w2", "focused": focused_tab == "w2:t1" }
+                ],
+                "panes": [
+                    { "pane_id": "w1:p1", "tab_id": "w1:t1", "workspace_id": "w1",
+                      "focused": focused_pane == "w1:p1" },
+                    { "pane_id": "w1:p2", "tab_id": "w1:t2", "workspace_id": "w1",
+                      "focused": focused_pane == "w1:p2" },
+                    { "pane_id": "w2:p1", "tab_id": "w2:t1", "workspace_id": "w2",
+                      "focused": focused_pane == "w2:p1" }
+                ],
+                "layouts": [
+                    { "workspace_id": "w1", "tab_id": "w1:t1", "focused_pane_id": "w1:p1" },
+                    { "workspace_id": "w1", "tab_id": "w1:t2", "focused_pane_id": "w1:p2" },
+                    { "workspace_id": "w2", "tab_id": "w2:t1", "focused_pane_id": "w2:p1" }
+                ],
+                "agents": []
+            }
+        })
+    }
+
+    #[test]
+    fn focus_intent_overlays_until_remote_ack() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+
+        // Local intent applies on the next poll — no RPC/snapshot
+        // round-trip gates the display.
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+
+        // A late/stale snapshot still reporting t1 must NOT clobber
+        // the newer local intent — the overlay re-applies.
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+
+        // The confirming snapshot acks once herdr's rpc_result ok has
+        // arrived (the causal gate — issue #1637 audit): intent +
+        // stash clear and the remote truth is stored unmodified.
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": true,
+            "result": {}
+        }));
+        h.handle_frame_value(&focus_frame("w1", "w1:t2", "w1:p2"));
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+    }
+
+    #[test]
+    fn focus_intent_ttl_restores_remote_snapshot() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_pane("local", "w1:p2");
+        h.poll();
+        // p2 lives in t2 — the pane intent resolves the whole chain.
+        assert_eq!(
+            h.snapshots["local"].focused_pane_id.as_deref(),
+            Some("w1:p2")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+
+        // Force expiry — the stashed remote snapshot returns verbatim.
+        {
+            let mut st = h.focus.borrow_mut();
+            st.intents
+                .get_mut("local")
+                .unwrap()
+                .intent
+                .deadline = Instant::now();
+        }
+        h.poll();
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_pane_id.as_deref(),
+            Some("w1:p1")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+    }
+
+    #[test]
+    fn focus_rpc_failure_expires_intent_and_reports() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": false,
+            "error": { "code": "not_found", "message": "tab not found" }
+        }));
+        h.poll();
+        // Overlay reverted to remote truth; the failure is queued for
+        // the toast pipeline and NOT recorded as machine ill-health.
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+        assert!(h.focus.borrow().intents.is_empty());
+        assert_eq!(h.machine_errors.get("local"), None);
+        let errs = h.drain_focus_errors();
+        assert_eq!(errs.len(), 1);
+        assert_eq!(errs[0].0, "local");
+        assert_eq!(errs[0].1, "tab not found");
+    }
+
+    #[test]
+    fn ready_frame_drops_pending_intent() {
+        // Emits a `ready` frame → `bridge.ready` startup mark; serialize
+        // with `ready_mark_fires_once` like the other ready emitters.
+        let _marks = READY_MARKS_LOCK.lock().unwrap();
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        assert!(h.focus.borrow().intents.contains_key("local"));
+
+        // A `ready` frame is a new session epoch — the pending intent
+        // dies with the old connection and the fresh snapshot is
+        // stored raw.
+        let mut ready = focus_frame("w1", "w1:t1", "w1:p1");
+        ready["type"] = json!("ready");
+        h.handle_frame_value(&ready);
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+    }
+
+    #[test]
+    fn machine_disconnect_expires_focus_intent() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+
+        h.machine_disconnect("local");
+        h.poll();
+        assert!(h.focus.borrow().intents.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+    }
+
+    #[test]
+    fn rapid_focus_repeats_keep_only_latest_intent() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.focus_pane("local", "w1:p2");
+        h.poll();
+        {
+            let st = h.focus.borrow();
+            assert_eq!(st.intents.len(), 1);
+            let entry = &st.intents["local"];
+            assert_eq!(entry.intent.pane_id.as_deref(), Some("w1:p2"));
+            assert!(entry.intent.tab_id.is_none());
+        }
+        // Latest intent wins the display: p2's owning tab is t2.
+        assert_eq!(
+            h.snapshots["local"].focused_pane_id.as_deref(),
+            Some("w1:p2")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+    }
+
+    /// Issue #1637 audit: a focus RPC failure landing *between* the
+    /// intent replacement and the next reconcile poll must still roll
+    /// the display back to the authoritative snapshot. Sequence:
+    /// remote A → intent B applied (raw=A stashed) → intent C replaces
+    /// the entry (`applied=false`) → C's `rpc_result` failure arrives
+    /// before any poll applies C. The stash belongs to the machine's
+    /// overlay, not to the pending entry — restore must not key on
+    /// `applied` or B's overlay stays pinned forever.
+    #[test]
+    fn focus_failure_before_reconcile_restores_remote_snapshot() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+        // C supersedes B before the next poll — the entry is replaced
+        // (`applied=false`) while the display still carries B's overlay.
+        h.focus_pane("local", "w1:p1");
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": false,
+            "error": { "code": "not_found", "message": "pane not found" }
+        }));
+        h.poll();
+        // Remote truth A returns verbatim — B must not stay stuck.
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_pane_id.as_deref(),
+            Some("w1:p1")
+        );
+    }
+
+    /// Same rollback defect via the disconnect path: `machine_disconnect`
+    /// expires the intent; the stashed remote snapshot must restore even
+    /// though the replacement entry never reached `applied=true`.
+    #[test]
+    fn focus_disconnect_before_reconcile_restores_remote_snapshot() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        h.focus_pane("local", "w1:p1");
+        h.machine_disconnect("local");
+        h.poll();
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1")
+        );
+    }
+
+    /// Issue #1637 audit: `poll()`'s changed flag and `snapshot_seq`
+    /// must reflect reconcile-driven snapshot mutations — the overlay
+    /// apply and the remote-truth restore both rewrite
+    /// `snapshots[machine]` without any inbound frame, and the view
+    /// only rebuilds the model / re-derives seq-gated state when the
+    /// poll reports a change.
+    #[test]
+    fn poll_reports_reconcile_mutations() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        let seq0 = h.snapshot_seq();
+
+        // Overlay apply with zero inbound frames → changed + seq bump.
+        h.focus_tab("local", "w1:t2");
+        assert!(h.poll(), "reconcile apply must report changed");
+        assert!(h.snapshot_seq() > seq0);
+        let seq1 = h.snapshot_seq();
+
+        // A poll with nothing pending reports no change and no bump.
+        assert!(!h.poll());
+        assert_eq!(h.snapshot_seq(), seq1);
+
+        // Restore on expiry → changed + seq bump again.
+        {
+            let mut st = h.focus.borrow_mut();
+            st.intents
+                .get_mut("local")
+                .unwrap()
+                .intent
+                .deadline = Instant::now();
+        }
+        assert!(h.poll(), "reconcile restore must report changed");
+        assert!(h.snapshot_seq() > seq1);
+    }
+
+    /// Issue #1637 audit (causality): snapshot fetches race — a
+    /// causally-old snapshot can be delivered after a newer one (the
+    /// bridge dedups on wire JSON, not on state age). ID equality alone
+    /// must therefore NOT ack an intent: a snapshot reporting the
+    /// intent's ids that arrives before the correlated `rpc_result`
+    /// ok is not proof herdr processed the mutation. The ack requires
+    /// `rpc_ok` — herdr's own acknowledgement — plus a matching remote
+    /// report.
+    #[test]
+    fn stale_snapshot_cannot_ack_before_rpc_result() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+
+        // A stale/reordered snapshot already reporting t2 (generated
+        // before herdr saw our RPC — e.g. an older in-flight fetch or
+        // another client's earlier state) must not clear the intent.
+        h.handle_frame_value(&focus_frame("w1", "w1:t2", "w1:p2"));
+        {
+            let st = h.focus.borrow();
+            assert!(
+                st.intents.contains_key("local"),
+                "id-matching snapshot before rpc ok must not ack"
+            );
+        }
+        // The overlay still pins the intent's display.
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+
+        // herdr's rpc_result ok is the causal gate: the freshest remote
+        // report (the stashed snapshot above) already matches, so the
+        // intent acks immediately — no extra snapshot wait.
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": true,
+            "result": {}
+        }));
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+    }
+
+    /// Ack still requires a *matching* remote report after rpc ok —
+    /// herdr acknowledging the RPC while the snapshot still shows the
+    /// old focus (refetch in flight) keeps the intent pending until a
+    /// matching snapshot lands.
+    #[test]
+    fn rpc_ok_without_matching_snapshot_keeps_intent() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        h.poll();
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": true,
+            "result": {}
+        }));
+        // Remote truth still reports t1 → no ack; overlay stays.
+        assert!(h.focus.borrow().intents.contains_key("local"));
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t2")
+        );
+        // The confirming snapshot acks now that rpc_ok is set.
+        h.handle_frame_value(&focus_frame("w1", "w1:t2", "w1:p2"));
+        assert!(h.focus.borrow().intents.is_empty());
+        assert!(h.focus.borrow().raw.is_empty());
+    }
+
+    /// Reorder safety while pending: snapshots arriving out of causal
+    /// order (newer fetch delivered before an older one finishes) are
+    /// each re-overlaid — the displayed focus never regresses to a
+    /// stale report, and the stash tracks the freshest *received*
+    /// remote truth for the eventual restore.
+    #[test]
+    fn reordered_snapshots_stay_overlaid_while_pending() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.focus_tab("local", "w1:t2");
+        let gen = h.focus.borrow().intents["local"].intent.generation;
+        h.handle_frame_value(&json!({
+            "type": "rpc_result",
+            "id": format!("{FOCUS_RPC_PREFIX}{gen}"),
+            "machine": "local",
+            "ok": true,
+            "result": {}
+        }));
+        // Newer remote report first, then a causally-older one — both
+        // pre-ack candidates; the overlay must hold on each.
+        h.handle_frame_value(&focus_frame("w1", "w1:t2", "w1:p2"));
+        assert!(h.focus.borrow().intents.is_empty(), "post-rpc-ok match acks");
+        // Second intent, then out-of-order delivery: the t1 snapshot
+        // (older) arrives after the t2 one was already seen.
+        h.focus_tab("local", "w1:t1");
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.handle_frame_value(&focus_frame("w1", "w1:t2", "w1:p2"));
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w1:t1"),
+            "stale t2 report must not clobber the newer t1 intent"
+        );
+    }
+
+    #[test]
+    fn select_workspace_records_workspace_intent() {
+        let mut h = host();
+        h.handle_frame_value(&focus_frame("w1", "w1:t1", "w1:p1"));
+        h.select_workspace("local", "w2", "local");
+        h.poll();
+        // The whole chain resolves from w2's stored active tab and
+        // its layout's focused pane — selection paints next frame.
+        assert_eq!(
+            h.snapshots["local"].focused_workspace_id.as_deref(),
+            Some("w2")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_tab_id.as_deref(),
+            Some("w2:t1")
+        );
+        assert_eq!(
+            h.snapshots["local"].focused_pane_id.as_deref(),
+            Some("w2:p1")
+        );
     }
 }

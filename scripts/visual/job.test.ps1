@@ -3,7 +3,7 @@
 param([string]$ControllerFixture)
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '../verify/cpui-iso.ps1')
+. (Join-Path $PSScriptRoot '../verify/probes/cpui-iso.ps1')
 
 function Read-FixtureChildId([string]$Directory) {
   $parentMarker = Join-Path $Directory 'parent-ready'

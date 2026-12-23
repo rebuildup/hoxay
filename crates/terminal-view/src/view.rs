@@ -419,23 +419,35 @@ impl TerminalView {
                 HostAction::BlinkDisarm => self.disarm_blink(),
                 HostAction::ScrollRequest { direction, lines } => {
                     // TS fallback with no authoritative viewport handler:
-                    // scroll the local kept history — "up" reveals older
-                    let delta = if direction == "up" {
-                        lines as i64
+                    // scroll the local kept history — "up" reveals older.
+                    // A host that wired `on_scroll_request` owns the
+                    // scroll instead (issue #1636): the local fallback
+                    // would desync the engine viewport from the host's
+                    // `pane.scroll` offset and strand selection
+                    // highlights on unrelated rows.
+                    if self.handlers.on_scroll_request.is_some() {
+                        self.emit(SurfaceEvent::Action(HostAction::ScrollRequest {
+                            direction,
+                            lines,
+                        }));
                     } else {
-                        -(lines as i64)
-                    };
-                    {
-                        let mut s = self.surface.borrow_mut();
-                        // client_scroll_by routes through the C4
-                        // ClientViewport when a data-plane client is
-                        // attached (emits ScrollViewport + history
-                        // fetches); unattached it falls back to the
-                        // engine scroll like the TS surface
-                        let _ = s.client_scroll_by(delta);
+                        let delta = if direction == "up" {
+                            lines as i64
+                        } else {
+                            -(lines as i64)
+                        };
+                        {
+                            let mut s = self.surface.borrow_mut();
+                            // client_scroll_by routes through the C4
+                            // ClientViewport when a data-plane client is
+                            // attached (emits ScrollViewport + history
+                            // fetches); unattached it falls back to the
+                            // engine scroll like the TS surface
+                            let _ = s.client_scroll_by(delta);
+                        }
+                        // the scroll queued fresh output — pump it too
+                        self.pump_output(window, cx);
                     }
-                    // the scroll queued fresh output — pump it too
-                    self.pump_output(window, cx);
                 }
                 HostAction::SelectionCommit { ref text } => {
                     if self.clipboard {
@@ -462,8 +474,17 @@ impl TerminalView {
                     font,
                     color,
                 } => {
+                    // Issue #1644: the core re-emits `ImeView` with the
+                    // empty start payload when scroll/resize moves the
+                    // composition geometry mid-composition — keep the
+                    // mirrored marked text instead of blanking it.
+                    let marked = if text.is_empty() {
+                        self.ime_view.text.clone().unwrap_or_default()
+                    } else {
+                        text
+                    };
                     self.ime_view = ImeViewState {
-                        text: Some(text),
+                        text: Some(marked),
                         left,
                         top,
                         font,
@@ -488,16 +509,27 @@ impl TerminalView {
                 HostAction::BlinkArm { delay_ms } => self.arm_blink(delay_ms, cx),
                 HostAction::BlinkDisarm => self.disarm_blink(),
                 HostAction::ScrollRequest { direction, lines } => {
-                    let delta = if direction == "up" {
-                        lines as i64
+                    // Same handler-preference as `pump_output` (issue
+                    // #1636): a wired `on_scroll_request` owns the
+                    // authoritative scroll; only the bare fallback
+                    // scrolls the local kept history.
+                    if self.handlers.on_scroll_request.is_some() {
+                        self.emit(SurfaceEvent::Action(HostAction::ScrollRequest {
+                            direction,
+                            lines,
+                        }));
                     } else {
-                        -(lines as i64)
-                    };
-                    {
-                        let mut s = self.surface.borrow_mut();
-                        let _ = s.client_scroll_by(delta);
+                        let delta = if direction == "up" {
+                            lines as i64
+                        } else {
+                            -(lines as i64)
+                        };
+                        {
+                            let mut s = self.surface.borrow_mut();
+                            let _ = s.client_scroll_by(delta);
+                        }
+                        self.pump_output_plain(cx);
                     }
-                    self.pump_output_plain(cx);
                 }
                 HostAction::SelectionCommit { ref text } => {
                     if self.clipboard {
@@ -518,8 +550,16 @@ impl TerminalView {
                     font,
                     color,
                 } => {
+                    // Issue #1644: same marked-text preservation as
+                    // `pump_output` — geometry refreshes carry the
+                    // empty start payload.
+                    let marked = if text.is_empty() {
+                        self.ime_view.text.clone().unwrap_or_default()
+                    } else {
+                        text
+                    };
                     self.ime_view = ImeViewState {
-                        text: Some(text),
+                        text: Some(marked),
                         left,
                         top,
                         font,

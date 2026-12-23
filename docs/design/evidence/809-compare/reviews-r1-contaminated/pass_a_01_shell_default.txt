@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
 
  State under review: default workspace shell. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -30,8 +30,8 @@
  The user wants me to perform a visual-parity review between a reference screenshot (Electron) and a port under review
  (GPUI/Rust).
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
 
  I need to compare these images and list discrepancies.
 
@@ -95,8 +95,8 @@
  compare these two specific files.
 
  Wait, is the bottom image actually the port?
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/01-shell-default.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/01-shell-default.png
 
  Yes.
 

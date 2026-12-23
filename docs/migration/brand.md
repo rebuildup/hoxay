@@ -2,7 +2,7 @@
 
 Canonical migration plan for the v0.8.0 hoxay brand release. Decision
 record: [ADR-0038](../adr/ADR-0038.md). Brand canon:
-[docs/brand/README.md](../brand/README.md) (#490 / PR #491). Plugin-side
+[docs/brand/guide.md](../brand/guide.md) (#490 / PR #491). Plugin-side
 precedent: `rebuildup/hoxay-plugins` ADR-0034 (executed).
 
 v0.7.0 formal release is the boundary. This plan covers the **name**
@@ -19,7 +19,7 @@ Audit of `release-0-8-0` @ planning time. Three layers per ADR-0038.
 | Surface | Current | Target |
 | --- | --- | --- |
 | GitHub repo | `rebuildup/herdr-t3` | maintainer-selected hoxay name (approval-gated, §5) |
-| `electron-builder.yml` `productName` | `herdr-t3` | `hoxay` |
+| `package.json` `build.productName` | `herdr-t3` | `hoxay` |
 | `package.json` `name` / `description` / `repository` | `herdr-t3` / herdr-t3 description / herdr-t3 URL | `hoxay` / hoxay description / new repo URL |
 | Window title (`desktop/main.ts`) | `herdr-t3` | `hoxay` |
 | macOS `.app` / Windows shortcut & install dir display names | derive from `productName` | `hoxay` |
@@ -40,7 +40,7 @@ Audit of `release-0-8-0` @ planning time. Three layers per ADR-0038.
 | SSH control dir `~/.cache/herdr-t3/ssh` (win: `%LOCALAPPDATA%\herdr-t3\ssh`) | `server/machine/ssh.ts` `controlDir()` | persisted ControlMaster socket dir; transient but renaming orphans live sockets for zero benefit |
 | diagnostics log `herdr-t3.log` | `desktop/diagnostics.ts` | file name inside userData; tooling-stable, cosmetic only |
 | Cargo crates `herdr-bridge`, `herdr-ui` | `crates/` | internal names reflecting herdr runtime coupling; revisit at native boundary |
-| `appId` `com.github.rebuildup.herdr-t3` | `electron-builder.yml` | preserves NSIS/macOS upgrade identity (§4) |
+| `appId` `com.github.rebuildup.herdr-t3` | `package.json` `build` | preserves NSIS/macOS upgrade identity (§4) |
 
 ### Runtime infrastructure (herdr-owned) — untouched
 

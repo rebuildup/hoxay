@@ -33,7 +33,7 @@
               "workspace_id": "w1",
               "display_agent": "Claude",
               "name": "fix-parser",
-              "foreground_cwd": "/Users/rebui/work/hoxay-939"
+              "foreground_cwd": "/Users\/me/work/hoxay-939"
             },
             "workspaceTitle": "hoxay",
             "tabLabel": "Editor"
@@ -56,7 +56,7 @@
           "working",
           "Claude",
           "hoxay · Editor · This Mac",
-          "/Users/rebui/work/hoxay-939",
+          "/Users\/me/work/hoxay-939",
           "w1:p2"
         ]
       }

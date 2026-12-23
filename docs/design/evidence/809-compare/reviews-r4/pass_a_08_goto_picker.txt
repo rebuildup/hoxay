@@ -14,8 +14,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
 
  State under review: goto picker dialog open. Both are desktop captures of the hoxay app (dark theme shell: left
  sidebar, top bar, terminal canvas, optional right panel).
@@ -32,8 +32,8 @@
  The user wants me to compare two screenshots of the same app state ("goto picker dialog open") and report
  discrepancies.
 
- 1. REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
- 2. PORT UNDER REVIEW: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
+ 1. REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/08-goto-picker.png
+ 2. PORT UNDER REVIEW: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/08-goto-picker.png
 
  I need to look at both images and identify visual differences.
 

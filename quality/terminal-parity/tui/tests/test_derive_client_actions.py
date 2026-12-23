@@ -1,4 +1,5 @@
 import json
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = HERE / "derive" / "client_actions.py"
-HERDR = "/Users/rebui/work/herdr-1250-source"
+HERDR = os.environ.get("HERDR_SOURCE", "")
 
 
 def derive():

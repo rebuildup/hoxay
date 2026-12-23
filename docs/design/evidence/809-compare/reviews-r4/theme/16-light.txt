@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/16-theme-light.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/16-theme-light.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/16-theme-light.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/16-theme-light.png
 
  State under review: light theme. Both are desktop captures of the hoxay app (dark theme shell: left sidebar, top bar,
  terminal canvas, optional right panel).
@@ -31,8 +31,8 @@
  The user wants me to compare two screenshots of the hoxay app to check for visual parity between an Electron
  implementation (Reference) and a GPUI/Rust port (Port under review) for the "light theme" state.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/16-theme-light.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/16-theme-light.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/16-theme-light.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/16-theme-light.png
 
  I need to look for:
  - Missing/misplaced UI chrome.

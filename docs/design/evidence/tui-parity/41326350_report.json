@@ -79,7 +79,7 @@
       "pass": true,
       "failures": [],
       "details": {
-        "socketPath": "/Users/rebui/.config/herdr/sessions/ht3parityfloor/herdr.sock",
+        "socketPath": "$HOME/.config/herdr/sessions/ht3parityfloor/herdr.sock",
         "results": [
           {
             "method": "session.snapshot",

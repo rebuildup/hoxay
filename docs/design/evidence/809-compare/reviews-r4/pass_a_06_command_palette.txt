@@ -15,8 +15,8 @@
 
 
  You are an independent visual-parity reviewer. Read these two screenshots of the same app state:
- 1. REFERENCE (Electron): /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. PORT UNDER REVIEW (GPUI/Rust): /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. REFERENCE (Electron): $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. PORT UNDER REVIEW (GPUI/Rust): $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  State under review: command palette open. Both are desktop captures of the hoxay app (dark theme shell: left sidebar,
  top bar, terminal canvas, optional right panel).
@@ -30,8 +30,8 @@
 
  The user wants me to act as a visual-parity reviewer.
  I need to compare two screenshots:
- 1. Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  The state is "command palette open".
  I need to look for:
@@ -52,19 +52,19 @@
  Let's start by reading/viewing the images.
 
 ╭─── Checking existence of screenshots ───────────────────────────────────────────────────────────────────────────────╮
-│   ls -lh /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                       │
-│   /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png  16ms                         │
+│   ls -lh $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                       │
+│   $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png  16ms                         │
 ├─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ -rw-r--r-- 1 rebui staff 149K Dec  1 04:06                                                                          │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                                │
+│ $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png                                │
 │ -rw-r--r-- 1 rebui staff 237K Dec  1 04:18                                                                          │
-│ /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png                                 │
+│ $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png                                 │
 ╰─── ⏱ 55ms/5m ───────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
  The user wants me to compare two screenshots of the hoxay app (Electron vs GPUI) and report discrepancies.
  I need to look at:
- 1. REFERENCE: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- 2. PORT UNDER REVIEW: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ 1. REFERENCE: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ 2. PORT UNDER REVIEW: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  I will use the image tools to see them. Since I am an LLM that can process images, I will describe the differences.
 
@@ -100,8 +100,8 @@
 
  The user wants a visual parity review between a reference (Electron) screenshot and a port (GPUI/Rust) screenshot.
 
- Reference: /Users/rebui/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
- Port: /Users/rebui/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
+ Reference: $HOME/work/hoxay-806/docs/design/evidence/809-electron/06-command-palette.png
+ Port: $HOME/work/hoxay-806/docs/design/evidence/gpui-states/06-command-palette.png
 
  Comparing the two images:
 

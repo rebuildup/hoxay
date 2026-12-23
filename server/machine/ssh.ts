@@ -430,7 +430,7 @@ const resolvedBuns = new Map<string, string>();
  * locations; print the first executable candidate.
  */
 const BUN_PROBE_SCRIPT = [
-  'for c in "$(command -v bun 2>/dev/null)" "$HOME/.bun/bin/bun" "$(ls -d "$HOME"/.local/share/mise/installs/bun/*/bin/bun 2>/dev/null | tail -1)" "$HOME/.local/share/mise/shims/bun" "$HOME/.local/bin/bun" /opt/homebrew/bin/bun /usr/local/bin/bun /home/linuxbrew/.linuxbrew/bin/bun; do',
+  'for c in "$(command -v bun 2>/dev/null)" "$HOME/.bun/bin/bun" "$(ls -d "$HOME"/.local/share/mise/installs/bun/*/bin/bun 2>/dev/null | tail -1)" "$HOME/.local/share/mise/shims/bun" "$HOME/.local/bin/bun" /opt/homebrew/bin/bun /usr/local/bin/bun "$(brew --prefix 2>/dev/null)/bin/bun"; do',
   '  if [ -n "$c" ] && [ -x "$c" ]; then printf "%s\\n" "$c"; exit 0; fi',
   "done",
   "exit 1",

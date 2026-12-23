@@ -1,7 +1,7 @@
 {
   "name": "hoxay",
   "private": true,
-  "version": "0.10.1",
+  "version": "0.10.3",
   "type": "module",
   "description": "Hoxay — agent development environment GUI client for herdr (macOS/Windows)",
   "license": "MIT",
@@ -56,5 +56,36 @@
     "vite": "^8.3.4"
   },
   "packageManager": "bun@1.4.4",
-  "main": "desktop/main.cjs"
+  "main": "desktop/main.cjs",
+  "knip": {
+    "ignore": [
+      "vendor/lint-plugins/**"
+    ]
+  },
+  "build": {
+    "appId": "com.github.rebuildup.herdr-t3",
+    "productName": "hoxay",
+    "directories": {
+      "output": "release.noindex"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "shared/protocol-codec.wasm",
+      "package.json",
+      "!**/*.map"
+    ],
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.developer-tools",
+      "identity": null
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  }
 }

@@ -38,7 +38,7 @@ not a reference.
   `AgentIdentityIcon`/close/new-tab, focused-pane summary +
   `AgentStatusBadge`, Zoomed button, split right/down actions,
   overflow "⋯" trigger. Empty header until workspace+active tab.
-- `ac302ead`+`c9a4dda1` — `scripts/capture22/cpui.sh`: real 1440×900
+- `ac302ead`+`c9a4dda1` — `scripts/capture/cpui.sh`: real 1440×900
   `hoxay-cpui` window against the isolated `ht3cpui` fixture (same seed
   as `ui-electron.sh`/`capture-gpui.sh`), AX raise + `-l` capture;
   first captures at `docs/design/evidence/cpui/`.

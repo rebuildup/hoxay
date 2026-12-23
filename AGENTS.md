@@ -2,7 +2,7 @@
 
 This is the always-on contract for AI agents working on `hoxay`
 (`rebuildup/hoxay`, renamed from `rebuildup/herdr-t3` per #664).
-The product brand is **hoxay** (see `docs/brand/README.md`, ADR-0038);
+The product brand is **hoxay** (see `docs/brand/guide.md`, ADR-0038);
 persisted and wire identifiers intentionally keep `herdr-t3`/`herdr-plugins`
 names — do not "fix" them.
 

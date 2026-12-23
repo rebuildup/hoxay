@@ -16,6 +16,6 @@ export HERDR_T3_ALLOWED_ORIGINS="${HERDR_T3_ALLOWED_ORIGINS:-http://localhost:57
 
 bun run server &
 bridge_pid=$!
-trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT
+trap 'kill "$bridge_pid" 2>/dev/null || printf "warn: could not stop bridge pid %s\n" "$bridge_pid" >&2' EXIT
 
 exec bun --bun vite

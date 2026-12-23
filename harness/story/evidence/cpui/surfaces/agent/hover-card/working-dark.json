@@ -34,7 +34,7 @@
         "ok": true
       },
       {
-        "want": "/Users/rebui/work/hoxay-939",
+        "want": "$HOME/work/hoxay-939",
         "ok": true
       },
       {
@@ -46,7 +46,7 @@
   },
   "actions": [],
   "observed": {
-    "text": "cargo test --workspace\nworking\nClaude\nhoxay · Editor · This Mac\n/Users/rebui/work/hoxay-939\nw1:p2",
+    "text": "cargo test --workspace\nworking\nClaude\nhoxay · Editor · This Mac\n$HOME/work/hoxay-939\nw1:p2",
     "text_chars": 99,
     "node_count": 6,
     "nodes": [
@@ -92,7 +92,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/rebui/work/hoxay-939",
+        "label": "$HOME/work/hoxay-939",
         "bounds": {
           "x": 50.0,
           "y": 121.0,

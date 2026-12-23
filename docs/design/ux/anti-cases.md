@@ -371,7 +371,7 @@ visible brand cannot diverge.
 
 **Unguaranteed.** Does not cover other duplicated-geometry patterns
 beyond the brand probe; does not judge whether text-only "hoxay" is the
-final wordmark treatment (open brand task per `docs/brand/README.md`).
+final wordmark treatment (open brand task per `docs/brand/guide.md`).
 
 ## AC-005 — Sidebar empty state renders before first snapshot arrives
 

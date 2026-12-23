@@ -339,11 +339,10 @@ impl ProductApp {
                         };
                         if let Some(id) = view.tabs.get(next).copied().and_then(opt_tab_id) {
                             if id != cur {
-                                let _ = bridge.rpc(
-                                    &machine,
-                                    "tab.focus",
-                                    json!({ "tab_id": id }),
-                                );
+                                // Issue #1637: `focus_tab` records the
+                                // local intent — the strip repaints
+                                // next frame, not after the snapshot.
+                                bridge.focus_tab(&machine, id);
                             }
                         }
                     }
@@ -356,12 +355,12 @@ impl ProductApp {
                     .and_then(|i| view.tabs.get(i).copied())
                     .and_then(opt_tab_id)
                 {
-                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                    bridge.focus_tab(&machine, id);
                 }
             }
             "tab.last" => {
                 if let Some(id) = view.tabs.last().copied().and_then(opt_tab_id) {
-                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                    bridge.focus_tab(&machine, id);
                 }
             }
             "pane.split_right" | "pane.split_down" => {
@@ -409,11 +408,7 @@ impl ProductApp {
                         .and_then(opt_pane_id)
                     {
                         if id != cur {
-                            let _ = bridge.rpc(
-                                &machine,
-                                "pane.focus",
-                                json!({ "pane_id": id }),
-                            );
+                            bridge.focus_pane(&machine, id);
                         }
                     }
                 }
@@ -1902,5 +1897,44 @@ mod tests {
         cx.frame(&mut window, &mut app);
         assert!(!is_settings(&app));
         assert_eq!(app.router.current_hash(), "#/w/local/w1");
+    }
+
+    #[test]
+    fn settings_nav_rows_are_accessible_buttons() {
+        // Issue #1617: the settings section nav must expose an
+        // accessibility action — a plain row leaves the update surface
+        // unreachable for assistive tech and for the qualified GUI
+        // automation route (AXStaticText carries no press action).
+        let fonts = crate::tokens::product_fonts();
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(crate::bridge_host::BridgeHost::isolated_for_test());
+        app.router.navigate(&Router::workspace_hash("local", "w1"));
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        for _ in 0..3 {
+            cx.frame(&mut window, &mut app);
+        }
+        cx.inject_input(|input| input.shortcuts.push(Shortcut::command(',')));
+        cx.frame(&mut window, &mut app);
+        cx.frame(&mut window, &mut app);
+
+        let labels: Vec<String> = cx
+            .accessibility()
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.role() == Role::Button)
+            .filter_map(|(_, node)| node.label().map(str::to_string))
+            .collect();
+        for section in ["General", "Terminal", "Appearance", "About"] {
+            assert!(
+                labels.iter().any(|l| l == section),
+                "settings nav exposes {section:?} as a button (got: {labels:?})"
+            );
+        }
     }
 }

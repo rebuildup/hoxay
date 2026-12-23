@@ -153,8 +153,8 @@
         "id": "web-app",
         "title": "Web App",
         "repos": [
-         { "root": "/Users/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
-         { "root": "/Users/me/web-app-docs", "remote": null, "added_at": null }
+         { "root": "/Users\/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
+         { "root": "/Users\/me/web-app-docs", "remote": null, "added_at": null }
         ],
         "pinned": true,
         "archived": false,
@@ -179,8 +179,8 @@
        "id": "web-app",
        "title": "Web App",
        "repos": [
-        { "root": "/Users/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
-        { "root": "/Users/me/web-app-docs", "remote": null, "added_at": null }
+        { "root": "/Users\/me/web-app", "remote": "github.com/acme/web-app", "added_at": null },
+        { "root": "/Users\/me/web-app-docs", "remote": null, "added_at": null }
        ],
        "pinned": true,
        "archived": false,
@@ -191,7 +191,7 @@
        "project_id": "web-app",
        "repos": [
         {
-         "root": "/Users/me/web-app",
+         "root": "/Users\/me/web-app",
          "remote": "github.com/acme/web-app",
          "added_at": null,
          "branch": "main",
@@ -199,7 +199,7 @@
          "has_submodules": true
         },
         {
-         "root": "/Users/me/web-app-docs",
+         "root": "/Users\/me/web-app-docs",
          "remote": null,
          "added_at": null,
          "branch": null,
@@ -208,7 +208,7 @@
         }
        ],
        "skipped": [
-        { "root": "/Users/me/web-app-old", "reason": "not a git repository" }
+        { "root": "/Users\/me/web-app-old", "reason": "not a git repository" }
        ],
        "generated_at": null
       },
@@ -224,7 +224,7 @@
        "generated_at": null
       },
       "titleDraft": "Web App",
-      "repoPaths": "/Users/me/web-app\n/Users/me/other",
+      "repoPaths": "/Users\/me/web-app\n/Users\/me/other",
       "settingKey": "editor.fontSize",
       "settingValue": "14",
       "busy": false
@@ -233,26 +233,26 @@
       "result": {
        "repos": [
         {
-         "cwd": "/Users/me/api",
-         "root": "/Users/me/api",
+         "cwd": "/Users\/me/api",
+         "root": "/Users\/me/api",
          "remote": "github.com/acme/api",
          "registered_project_id": "api"
         },
         {
-         "cwd": "/Users/me/side",
-         "root": "/Users/me/side",
+         "cwd": "/Users\/me/side",
+         "root": "/Users\/me/side",
          "remote": null,
          "registered_project_id": null
         }
        ],
        "skipped": [
-        { "cwd": "/Users/me/tmp", "reason": "no git repository" }
+        { "cwd": "/Users\/me/tmp", "reason": "no git repository" }
        ],
        "generated_at": null
       }
      },
      "register": {
-      "path": "/Users/me/new-repo",
+      "path": "/Users\/me/new-repo",
       "title": "New Repo",
       "id": "new-repo"
      }
@@ -276,11 +276,11 @@
      "display.title",
      "editor.fontSize",
      "Unset",
-     "/Users/me/web-app-old — skipped (not a git repository)",
+     "/Users\/me/web-app-old — skipped (not a git repository)",
      "Git repositories found in session panes",
-     "github.com/acme/api · cwd /Users/me/api",
-     "no remote · cwd /Users/me/side",
-     "/Users/me/tmp — skipped (no git repository)",
+     "github.com/acme/api · cwd /Users\/me/api",
+     "no remote · cwd /Users\/me/side",
+     "/Users\/me/tmp — skipped (no git repository)",
      "Register project",
      "Repo path"
     ]

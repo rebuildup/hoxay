@@ -23,7 +23,7 @@
     "vite_port": 5742,
     "cdp_port": 9334,
     "session": "ht3frame",
-    "socket": "/Users/rebui/.config/herdr/sessions/ht3frame/herdr.sock",
+    "socket": "herdr-sessions/ht3frame/herdr.sock",
     "pane_id": "w2:p1",
     "headless_chrome": true,
     "viewport": "1440x900@2x"

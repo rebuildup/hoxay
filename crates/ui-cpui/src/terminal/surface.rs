@@ -222,7 +222,7 @@ const FX_COPY_MS: f64 = 420.0;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_READY_FILE` is set, the first terminal text paint
-/// creates the file so `scripts/capture22/cpui.sh` can wait for real
+/// creates the file so `scripts/capture/cpui.sh` can wait for real
 /// pixels instead of racing a fixed settle sleep. Diagnostics only —
 /// never affects rendering, and a no-op when the env var is unset.
 fn note_terminal_painted() {

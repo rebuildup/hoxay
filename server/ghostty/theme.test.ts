@@ -225,9 +225,9 @@ describe("theme file discovery", () => {
   });
 
   test("config paths cover XDG and platform defaults", () => {
-    const mac = ghosttyConfigPaths({}, "/home/u", "darwin");
-    expect(mac[0]).toBe("/home/u/.config/ghostty/config");
-    const xdg = ghosttyConfigPaths({ XDG_CONFIG_HOME: "/xdg" }, "/home/u", "linux");
+    const mac = ghosttyConfigPaths({}, "/srv/u", "darwin");
+    expect(mac[0]).toBe("/srv/u/.config/ghostty/config");
+    const xdg = ghosttyConfigPaths({ XDG_CONFIG_HOME: "/xdg" }, "/srv/u", "linux");
     expect(xdg[0]).toBe("/xdg/ghostty/config");
     const win = ghosttyConfigPaths({ APPDATA: "C:\\Users\\u\\AppData\\Roaming" }, "C:\\Users\\u", "win32");
     expect(win[0]).toContain("ghostty");

@@ -2331,7 +2331,7 @@ mod tests {
         json!({
             "host": "macbook",
             "herdr_session": "default",
-            "session_key": "macbook /Users/x/.config/herdr/herdr.sock",
+            "session_key": "macbook /data/x/.config/herdr/herdr.sock",
             "workspace_id": "w1",
             "tab_id": "w1:t1",
             "pane_id": "w1:p1",

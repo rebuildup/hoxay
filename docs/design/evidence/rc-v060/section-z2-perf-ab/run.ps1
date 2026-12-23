@@ -1,17 +1,17 @@
 param(
-  [string]$OutDir = "C:\Users\rebui\ht3-perf\results",
+  [string]$OutDir = "%USERPROFILE%\ht3-perf\results",
   [int]$Rounds = 5,
   [int]$Iterations = 5,
   [int]$Spinners = 10
 )
 $ErrorActionPreference = "Continue"
-$Bun = "C:\Users\rebui\.bun\bin\bun.exe"
+$Bun = "%USERPROFILE%\.bun\bin\bun.exe"
 $Rel = "$env:LOCALAPPDATA\herdr-t3\releases"
 $script:Arms = [ordered]@{
   "0e3c14e" = "$Rel\0e3c14eba55bf9a827f617cc78882bc524e69e1a"
   "932ce11" = "$Rel\932ce11d341385006a6389591a329f74a550d9d4"
   "2febbbf" = "$Rel\2febbbf6cfe78e455c46c5709e171309295aaba0"
-  "9bb50cf" = "C:\Users\rebui\ht3-perf\repo"
+  "9bb50cf" = "%USERPROFILE%\ht3-perf\repo"
 }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = Join-Path $OutDir "runner.log"

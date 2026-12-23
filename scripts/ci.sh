@@ -28,7 +28,7 @@ printf 'UI lint...\n'
 bun run lint:ui
 
 printf 'Stable identifiers (hoxay brand migration)...\n'
-bun scripts/check2/stable-ids.ts
+bun scripts/check/stable-ids.ts
 
 printf 'Brand icon pipeline...\n'
 bun scripts/icons/check-brand.ts
@@ -40,8 +40,8 @@ import re
 from pathlib import Path
 
 adr_dir = Path("docs/adr")
-index = (adr_dir / "README.md").read_text(encoding="utf-8")
-indexed = set(re.findall(r"\((?:\./)?(ADR-\d{4})\.md\)", index))
+index = Path("docs/adr-index.md").read_text(encoding="utf-8")
+indexed = set(re.findall(r"\((?:\./)?(?:adr/)?(ADR-\d{4})\.md\)", index))
 present = {path.stem for path in adr_dir.glob("ADR-*.md")}
 missing = present - indexed
 if missing:
@@ -50,8 +50,8 @@ print("ok      ADR index covers all ADR files")
 PY
 
 printf 'Checking migration registry...\n'
-bun scripts/check2/migration-registry.ts
-bun scripts/check2/migration-registry.ts --self-test
+bun scripts/check/migration-registry.ts
+bun scripts/check/migration-registry.ts --self-test
 
 printf 'Checking UI conformance scenarios...\n'
 bun scripts/ui/check-scenarios.ts
@@ -83,8 +83,8 @@ bun scripts/ledger/check-icon.ts
 bun scripts/ledger/check-icon.ts --self-test
 
 printf 'Checking CPUI layer-gate ledger (issue #1017)...\n'
-bun scripts/check2/layer-gates.ts
-bun scripts/check2/layer-gates.ts --self-test
+bun scripts/check/layer-gates.ts
+bun scripts/check/layer-gates.ts --self-test
 # The freeze scope gate itself (issue #1071) is NOT executed here on the
 # candidate checkout: it must run from the trusted base (workflow
 # release-path.yml) so a candidate cannot approve its own diff. ci.sh
