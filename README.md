@@ -64,13 +64,13 @@ bun scripts/build/native.ts --ui cpui  # CPUI 候補バンドル (hoxay-cpui.app
 
 ```bash
 # 既定 (native / GPUI shell)
-rebuildup/pc-setup/components/hoxay/install.sh
+rebuildup/pc-setup/hoxay/lifecycle/install.sh
 
 # Electron へ明示的に切り替える (Web fallback)
-rebuildup/pc-setup/components/hoxay/install.sh --flavor electron
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor electron
 
 # CPUI (現行製品の移行先) を明示選択
-rebuildup/pc-setup/components/hoxay/install.sh --flavor cpui
+rebuildup/pc-setup/hoxay/lifecycle/install.sh --flavor cpui
 ```
 
 flavor は導入時に記録され、`update.sh` と `rollback.sh` は記録された
@@ -83,11 +83,13 @@ flavor を維持する (更新が暗黙に backend を変えない)。`--flavor 
 ### Windows 11
 
 ```powershell
-rebuildup/pc-setup\components\hoxay\install.ps1
+rebuildup/pc-setup\hoxay\lifecycle\install.ps1
 ```
 
-Windows の導入経路は Electron の 1 系統のみ (native/GPUI の Windows
-bundle は未整備 — Issue #744)。
+Windows も `electron` / `native` / `cpui` の flavor をサポートする
+(pc-setup#576 / hoxay#1202 の lifecycle contract)。ただし flavor 未記録の
+既存 install と新規 install の fallback は `electron` で、Windows での
+CPUI packaged leg の実機検証は RC 証跡の範囲外 (POSIX 依存 leg も未実施)。
 
 ### 対応状況の要約
 
@@ -96,7 +98,8 @@ bundle は未整備 — Issue #744)。
 | macOS (arm64) | native (GPUI) | 既定 |
 | macOS (arm64) | Electron | 明示 opt-in |
 | macOS (arm64) | CPUI | 明示 opt-in — v0.10.0 の機能単位 (Core workflow)。層ゲート・RC 検証は freeze SHA で実施 (#1081/#1474) |
-| Windows 11 | Electron | 既定 |
+| Windows 11 | Electron | fallback/既定 (flavor 未記録時) |
+| Windows 11 | native (GPUI) / CPUI | サポート済み — packaged 実機 leg は未検証 |
 
 macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態からの
 自動起動・接続 (ADR-0039) を含む。macOS Intel は未検証。
@@ -105,9 +108,10 @@ macOS の native 経路は v0.9.0 で正規化され、herdr 未起動状態か�
 
 - macOS の Electron 経路は明示 opt-in (既定は native/GPUI)。5 秒の
   起動契約は実測で満たす (packaged 実測 3.8 秒、負荷依存の変動あり)。
-- Windows 11 の Electron 経路は既定。起動契約・corpus (gui/workflow) は
-  実機で検証済み。IME の実機検証と `tui`/`native` corpus
-  leg は未実施 (POSIX 依存のため Windows 未対応)。OSC 52 clipboard /
+- Windows 11 は flavor 未記録時 Electron が fallback。起動契約・corpus
+  (gui/workflow) は Electron 経路で実機検証済み。IME の実機検証と
+  `tui`/`native` corpus leg は未実施 (POSIX 依存のため Windows 未対応)。
+  OSC 52 clipboard /
   BEL は herdr 側の配送経路がなく現状 end-to-end で動作しない
   (issue #1101、既知の制約)。
 
