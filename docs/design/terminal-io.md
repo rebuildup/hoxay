@@ -333,6 +333,19 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
   `pane.send_input` が mode の正本を持つため機能差はない。
 - OSC 52 等の clipboard write は `onClipboardWrite` →
   `navigator.clipboard.writeText` (現行維持)。
+  **attach 経路の既知ギャップ (issue #1101 / #1635)**: pane の
+  OSC 52 / BEL は herdr server が消費し `AppEvent::ClipboardWrite` /
+  `TerminalBell` として **foreground ClientShell にのみ** 転送する
+  (`send_to_foreground_client`、`is_active_shell_client` ゲート)。
+  TerminalAttach/Observe client には `ServerMessage::Clipboard`
+  (variant 5) / `TerminalBell` (variant 9) の配送経路がプロトコル上
+  存在せず、attach stream の `Terminal` frame にも生 byte は含まれない。
+  したがって attach 配下の pane が書く OSC 52 は client に届かない
+  (upstream: herdrdev/herdr#6381)。herdr が配送を実装した時点で
+  `link.ts` / `herdr-bridge` の variant 5/9 decode と
+  `terminal_clipboard`/`terminal_bell` bridge frame を追加する
+  (#1101 の残作業)。非 attach の engine 直結経路では
+  `onClipboardWrite` がそのまま機能する。
 - 構造化コピー (issue #429): pane コンテキストメニューの
   「Copy output…」が transcript/scrollback/pattern の候補から
   明示コピーする経路。詳細契約は `docs/design/ux/report-copy.md`。
