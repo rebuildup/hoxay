@@ -282,6 +282,15 @@ pub enum ServerEvent {
     Shutdown {
         reason: Option<String>,
     },
+    /// OSC 52 clipboard data forwarded from a PTY (herdr wire variant
+    /// 5): `data` is base64 of the raw clipboard bytes. Upstream sends
+    /// it only to foreground ClientShell clients today
+    /// (herdrdev/herdr#6381); decoded so the bridge is ready when the
+    /// delivery path lands (hoxay#1101).
+    Clipboard { data: String },
+    /// BEL characters parsed from one PTY read (herdr wire variant 9);
+    /// `count` is the batch size. Same upstream caveat as `Clipboard`.
+    Bell { count: u16 },
     MouseCapture {
         enabled: bool,
         sgr_pixels: bool,
@@ -362,6 +371,11 @@ pub fn decode_server_message(payload: &[u8]) -> Result<ServerEvent, String> {
             let (reason, _) = read_option_string(payload, offset).map_err(bad)?;
             Ok(ServerEvent::Shutdown { reason })
         }
+        5 => {
+            // Clipboard { data: String } — base64 clipboard bytes.
+            let (data, _) = read_string(payload, offset).map_err(bad)?;
+            Ok(ServerEvent::Clipboard { data })
+        }
         8 => {
             // MouseCapture { enabled: bool, sgr_pixels: bool }
             if offset + 2 > payload.len() {
@@ -370,6 +384,13 @@ pub fn decode_server_message(payload: &[u8]) -> Result<ServerEvent, String> {
             Ok(ServerEvent::MouseCapture {
                 enabled: payload[offset] == 1,
                 sgr_pixels: payload[offset + 1] == 1,
+            })
+        }
+        9 => {
+            // TerminalBell { count: u16 }
+            let (count, _) = decode_varint(payload, offset).map_err(bad)?;
+            Ok(ServerEvent::Bell {
+                count: count as u16,
             })
         }
         16 => {
@@ -397,6 +418,8 @@ pub enum LinkEvent {
         full: bool,
         bytes: Vec<u8>,
     },
+    Clipboard { data: String },
+    Bell { count: u16 },
     MouseCapture {
         enabled: bool,
         sgr_pixels: bool,
@@ -429,6 +452,8 @@ impl From<ServerEvent> for LinkEvent {
                 full,
                 bytes,
             },
+            ServerEvent::Clipboard { data } => LinkEvent::Clipboard { data },
+            ServerEvent::Bell { count } => LinkEvent::Bell { count },
             ServerEvent::Shutdown { reason } => LinkEvent::Shutdown { reason },
             ServerEvent::MouseCapture {
                 enabled,

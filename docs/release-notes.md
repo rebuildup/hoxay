@@ -74,7 +74,8 @@ not transfer.
   and forwards them only to foreground ClientShell clients, which the
   hoxay terminal attach path never becomes (hoxay#1101,
   herdrdev/herdr#6381). The client-side handlers landed in #938 and
-  activate once herdr routes the events to attach clients.
+  the attach-path plumbing in #1101; both activate once herdr routes
+  the events to attach clients.
 - **Plugin surfaces were non-functional between v0.9.0 and the
   intermediate train** (issue #1082). The #1061 fix removed the legacy
   `src/cli.ts` fallback; the fallback is restored on this train.

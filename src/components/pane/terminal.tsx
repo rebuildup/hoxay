@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   onHerdrEvent,
+  onTerminalBell,
+  onTerminalClipboard,
   onTerminalClosed,
   onTerminalData,
   onTerminalKeyboardProtocol,
@@ -33,6 +35,7 @@ import { createSelectionCopy } from "../../lib/clipboard/selection.ts";
 import { registerPaneSurface, unregisterPaneSurface } from "../../lib/pane/surfaces.ts";
 import { registerTerminalScrollProbe } from "../../lib/desktop/uiState.ts";
 import { GhosttySession } from "../../lib/ghostty/session.ts";
+import type { EngineEffect } from "../../../shared/ghostty/engine.ts";
 import { awaitingInput } from "../../lib/ghostty/input/awaiting.ts";
 import { AttachEgress, observeScrollTarget } from "../../lib/pane/operator.ts";
 import { isMacPlatform } from "../../lib/prefs/shortcuts.ts";
@@ -412,6 +415,36 @@ export function PaneTerminal({
       onCopied: () => surface?.notifySelectionCopied(),
     });
 
+    // BEL → 900 ms dot (issue #752). Shared by the engine's `onBell`
+    // effect and herdr's out-of-band `terminal_bell` frame (#1101) —
+    // the wire `count` is a batch size, the dot only needs one ring.
+    const ringBell = () => {
+      setBell(true);
+      if (bellTimer.current) clearTimeout(bellTimer.current);
+      bellTimer.current = setTimeout(() => setBell(false), 900);
+    };
+    // OSC 52 clipboard writes (issue #1275 location routing, Ghostty
+    // `NSPasteboard.ghostty(_:)`): `standard` -> system clipboard,
+    // `selection` -> the app-global selection slot, `primary` ->
+    // dropped (macOS/Windows have no primary selection; the macOS
+    // apprt returns nil for it too). Shared by the engine's
+    // `clipboardWrite` effect and herdr's out-of-band
+    // `terminal_clipboard` frame (#1101) — the wire frame carries only
+    // base64 bytes, no location or mime, so it maps to `standard`
+    // text/plain like herdr's own client (`write_osc52_bytes` → system
+    // clipboard).
+    const applyClipboardWrite = (
+      effect: Extract<EngineEffect, { type: "clipboardWrite" }>,
+    ) => {
+      const text = effect.contents.find((c) => c.mime.startsWith("text/"));
+      if (!text) return;
+      const decoded = new TextDecoder().decode(text.data);
+      if (effect.location === "selection") {
+        setSelectionClipboard(decoded);
+      } else if (effect.location === "standard") {
+        void navigator.clipboard?.writeText(decoded).catch(() => {});
+      }
+    };
     void GhosttySession.create({
       cols: sizeRef.current.cols,
       rows: sizeRef.current.rows,
@@ -421,26 +454,8 @@ export function PaneTerminal({
       // while observing, flushed on promotion — but never an intent
       // themselves (issue #584).
       onReply: (bytes) => egress.reply(() => send(bytes), bytes.length),
-      onBell: () => {
-        setBell(true);
-        if (bellTimer.current) clearTimeout(bellTimer.current);
-        bellTimer.current = setTimeout(() => setBell(false), 900);
-      },
-      onClipboardWrite: (effect) => {
-        // OSC 52 location routing (issue #1275, Ghostty
-        // `NSPasteboard.ghostty(_:)`): `standard` -> system clipboard,
-        // `selection` -> the app-global selection slot, `primary` ->
-        // dropped (macOS/Windows have no primary selection; the macOS
-        // apprt returns nil for it too).
-        const text = effect.contents.find((c) => c.mime.startsWith("text/"));
-        if (!text) return;
-        const decoded = new TextDecoder().decode(text.data);
-        if (effect.location === "selection") {
-          setSelectionClipboard(decoded);
-        } else if (effect.location === "standard") {
-          void navigator.clipboard?.writeText(decoded).catch(() => {});
-        }
-      },
+      onBell: ringBell,
+      onClipboardWrite: applyClipboardWrite,
     })
       .then((created) => {
         if (disposed) {
@@ -677,6 +692,24 @@ export function PaneTerminal({
       if (m !== machine || id !== paneId) return;
       keyboardProtocolRef.current = { flags, level };
       surfaceRef.current?.setKeyboardProtocol(flags, level);
+    });
+    // herdr TerminalBell / Clipboard (issue #1101): out-of-band
+    // ServerMessage variants herdr currently sends only to foreground
+    // ClientShell clients (herdrdev/herdr#6381) — decoded and routed
+    // here so they light the same bell dot / clipboard path the engine
+    // effects use once upstream delivery lands. `count` is a batch
+    // size; one ring per message is enough for the dot.
+    const bellOff = onTerminalBell((m, id) => {
+      if (m !== machine || id !== paneId) return;
+      ringBell();
+    });
+    const clipboardOff = onTerminalClipboard((m, id, data) => {
+      if (m !== machine || id !== paneId) return;
+      applyClipboardWrite({
+        type: "clipboardWrite",
+        location: "standard",
+        contents: [{ mime: "text/plain", data: decodeBase64(data) }],
+      });
     });
     const closedOff = onTerminalClosed((m, id, reason) => {
       if (m !== machine || id !== paneId) return;
@@ -1157,6 +1190,8 @@ export function PaneTerminal({
       dataOff();
       mouseCaptureOff();
       keyboardProtocolOff();
+      bellOff();
+      clipboardOff();
       closedOff();
       scrollEventOff();
       themeOff();

@@ -192,6 +192,24 @@ pub enum TerminalInbound {
         flags: u16,
         modify_other_keys_level: u8,
     },
+    /// `terminal_clipboard` — OSC 52 clipboard bytes the pane's program
+    /// wrote (herdr `ServerMessage::Clipboard`, issue #1101). Upstream
+    /// currently sends it only to foreground ClientShell clients
+    /// (herdrdev/herdr#6381); the frame is already plumbed so it lands
+    /// the day herdr routes it to attach clients.
+    Clipboard {
+        machine: String,
+        pane_id: String,
+        data: Vec<u8>,
+    },
+    /// `terminal_bell` — BELs parsed from one PTY read (herdr
+    /// `ServerMessage::TerminalBell`, issue #1101). Same upstream
+    /// delivery caveat as `Clipboard`.
+    Bell {
+        machine: String,
+        pane_id: String,
+        count: u64,
+    },
     /// `pane.scroll_changed` herdr event — the server-authoritative
     /// shared viewport moved (wheel, `pane.scroll`, another client).
     ScrollChanged {
@@ -962,6 +980,43 @@ impl BridgeHost {
                 // (issue #688), no model rebuild.
                 false
             }
+            "terminal_clipboard" => {
+                let (Some(pane), Some(data)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("data").and_then(Value::as_str),
+                ) else {
+                    return false;
+                };
+                // Malformed base64 is dropped, never partially applied —
+                // same rule `terminal_data` applies.
+                let Some(bytes) = herdr_bridge::base64_decode(data) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::Clipboard {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    data: bytes,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
+            "terminal_bell" => {
+                let (Some(pane), Some(count)) = (
+                    v.get("paneId").and_then(Value::as_str),
+                    v.get("count").and_then(Value::as_u64),
+                ) else {
+                    return false;
+                };
+                self.queue_terminal_inbound(TerminalInbound::Bell {
+                    machine: machine.clone(),
+                    pane_id: pane.to_string(),
+                    count,
+                });
+                // Surface-only state — repaint rides the inbound drain
+                // (issue #688), no model rebuild.
+                false
+            }
             "terminal_keyboard_protocol" => {
                 let (Some(pane), Some(flags), Some(level)) = (
                     v.get("paneId").and_then(Value::as_str),
@@ -1354,6 +1409,14 @@ mod tests {
             "paneId": "w1:p1", "enabled": true
         })));
         assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_clipboard", "machine": "local",
+            "paneId": "w1:p1", "data": "dGVzdA=="
+        })));
+        assert!(!h.handle_frame_value(&json!({
+            "type": "terminal_bell", "machine": "local",
+            "paneId": "w1:p1", "count": 3
+        })));
+        assert!(!h.handle_frame_value(&json!({
             "type": "event", "machine": "local",
             "event": {"event": "pane.scroll_changed",
                 "data": {"pane_id": "w1:p1",
@@ -1362,7 +1425,7 @@ mod tests {
         })));
         // …but the frames still reached the inbound queue the view
         // drains for repaint + surface routing.
-        assert_eq!(h.terminal_inbound.len(), 3);
+        assert_eq!(h.terminal_inbound.len(), 5);
         // Model-relevant frames still report changed.
         assert!(h.handle_frame_value(&snapshot_frame(None)));
     }

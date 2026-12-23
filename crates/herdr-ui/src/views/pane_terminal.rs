@@ -523,6 +523,12 @@ pub struct PaneTerminal {
     /// increments (same engine-thread constraint as `replies`); the
     /// sync pass turns a non-zero count into `PaneIo::bell_at`.
     pub bells: Arc<AtomicU64>,
+    /// Out-of-band OSC 52 clipboard writes queued by
+    /// `terminal_clipboard` bridge frames (issue #1101) — the wire
+    /// carries no location/mime so they map to `standard` text. The
+    /// render pass drains them through `cx.write_to_clipboard` (the
+    /// engine callback has no `cx`, same constraint as `bells`).
+    pub clip_writes: Arc<Mutex<Vec<String>>>,
     /// Diagnostic frame ledger shared with [`PaneLink::outbox`].
     pub outbox: Arc<Mutex<Vec<Value>>>,
     /// The [`SurfaceColors`] last pushed to this surface — the theme

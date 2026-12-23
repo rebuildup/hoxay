@@ -1836,6 +1836,8 @@ impl TerminalHost {
                 TerminalInbound::Data { machine, pane_id, .. }
                 | TerminalInbound::MouseCapture { machine, pane_id, .. }
                 | TerminalInbound::KeyboardProtocol { machine, pane_id, .. }
+                | TerminalInbound::Clipboard { machine, pane_id, .. }
+                | TerminalInbound::Bell { machine, pane_id, .. }
                 | TerminalInbound::ScrollChanged { machine, pane_id, .. }
                 | TerminalInbound::Closed { machine, pane_id, .. }
                 | TerminalInbound::LinkStage { machine, pane_id, .. } => (machine, pane_id),
@@ -1882,6 +1884,26 @@ impl TerminalHost {
                 }
                 TerminalInbound::MouseCapture { enabled, .. } => {
                     let _ = m.attach.feed_mouse_capture(enabled);
+                }
+                TerminalInbound::Clipboard { data, .. } => {
+                    // herdr `ServerMessage::Clipboard` (issue #1101):
+                    // the wire carries only base64 bytes — no location
+                    // or mime — so it maps to `standard` text, the same
+                    // slot the engine's OSC 52 `standard` writes feed
+                    // (`clip_writes` → `pending_clipboard` →
+                    // `ui.copy_text`, ungated like the TS
+                    // `onClipboardWrite` path).
+                    m.clip_writes
+                        .lock()
+                        .unwrap()
+                        .push(String::from_utf8_lossy(&data).into_owned());
+                }
+                TerminalInbound::Bell { count, .. } => {
+                    // herdr `ServerMessage::TerminalBell` (issue #1101):
+                    // `count` BELs from one PTY read — the same counter
+                    // the engine's `on_bell` bumps, so the 900 ms dot
+                    // re-arms identically.
+                    m.bells.fetch_add(count, Ordering::Relaxed);
                 }
                 TerminalInbound::KeyboardProtocol {
                     flags,

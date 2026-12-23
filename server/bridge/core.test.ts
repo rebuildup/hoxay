@@ -877,6 +877,40 @@ describe("demand-driven delivery: visible usage only (#572)", () => {
   });
 });
 
+describe("OSC 52 / BEL out-of-band frames (issue #1101)", () => {
+  test("variant 5 Clipboard and variant 9 TerminalBell forward as bridge frames", async () => {
+    const { sessions, clientConns, frames } = makeTaggedSessions(["m"], MULTI);
+    const session = sessions[0]!;
+    await session.start();
+    session.handleFrame({ type: "subscribe_terminal", paneId: "p1", cols: 80, rows: 24 });
+    await waitFor(() => clientConns.length === 1, "attach");
+    const link = clientConns[0]!;
+    link.handlers.data(welcomeFrame());
+    await waitFor(() => attachTakeovers(link).length === 1, "attach frame");
+
+    // ServerMessage::Clipboard { data: "dGVzdA==" } (variant 5) —
+    // base64 "test", the wire shape herdrdev/herdr wire.rs defines.
+    const clipboardPayload = [5, 8, ...encoder.encode("dGVzdA==")];
+    link.handlers.data(serverFrame(clipboardPayload));
+    // ServerMessage::TerminalBell { count: 3 } (variant 9).
+    link.handlers.data(serverFrame([9, 3]));
+
+    await waitFor(
+      () => frames[0]!.some((f) => f.type === "terminal_clipboard"),
+      "terminal_clipboard forward",
+    );
+    await waitFor(
+      () => frames[0]!.some((f) => f.type === "terminal_bell"),
+      "terminal_bell forward",
+    );
+    const clip = frames[0]!.find((f) => f.type === "terminal_clipboard");
+    expect(clip).toMatchObject({ paneId: "p1", data: "dGVzdA==", machine: "m" });
+    const bell = frames[0]!.find((f) => f.type === "terminal_bell");
+    expect(bell).toMatchObject({ paneId: "p1", count: 3, machine: "m" });
+    session.close();
+  });
+});
+
 describe("multi-client non-interference (#572)", () => {
   test("a second non-takeover client cannot perturb the writable link", async () => {
     const { sessions, clientConns } = makeTaggedSessions(["writable", "observer"], MULTI);

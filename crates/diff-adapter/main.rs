@@ -243,6 +243,16 @@ fn decode_server_message(payload: &[u8]) -> Result<Value, String> {
                 let (reason, _) = read_option_string(payload, offset)?;
                 Ok(json!({ "type": "shutdown", "reason": reason }))
             }
+            5 => {
+                // Clipboard { data: String } — base64 clipboard bytes.
+                let (len, o) = decode_varint(payload, offset)?;
+                let end = o + len as usize;
+                if end > payload.len() {
+                    return Err("truncated clipboard data".to_string());
+                }
+                let data = String::from_utf8_lossy(&payload[o..end]).into_owned();
+                Ok(json!({ "type": "clipboard", "data": data }))
+            }
             8 => {
                 // MouseCapture { enabled: bool, sgr_pixels: bool }
                 if offset + 2 > payload.len() {
@@ -253,6 +263,11 @@ fn decode_server_message(payload: &[u8]) -> Result<Value, String> {
                     "enabled": payload[offset] == 1,
                     "sgrPixels": payload[offset + 1] == 1,
                 }))
+            }
+            9 => {
+                // TerminalBell { count: u16 }
+                let (count, _) = decode_varint(payload, offset)?;
+                Ok(json!({ "type": "bell", "count": count }))
             }
             16 => {
                 // DirectTerminalKeyboardProtocol { flags: u16, modify_other_keys_level: u8 }

@@ -1190,6 +1190,26 @@ pub enum ServerFrame {
         #[serde(flatten)]
         extra: JsonMap,
     },
+    /// herdr `ServerMessage::Clipboard` (issue #1101): OSC 52 clipboard
+    /// bytes, `data` base64 like `terminal_data`.
+    TerminalClipboard {
+        #[serde(rename = "paneId")]
+        pane_id: String,
+        data: String,
+        machine: String,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
+    /// herdr `ServerMessage::TerminalBell` (issue #1101): BELs parsed
+    /// from one PTY read.
+    TerminalBell {
+        #[serde(rename = "paneId")]
+        pane_id: String,
+        count: u64,
+        machine: String,
+        #[serde(flatten)]
+        extra: JsonMap,
+    },
     TerminalClosed {
         #[serde(rename = "paneId")]
         pane_id: String,

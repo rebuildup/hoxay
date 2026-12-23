@@ -168,6 +168,10 @@ export type TerminalDataListener = (machine: string, paneId: string, dataBase64:
 export type TerminalClosedListener = (machine: string, paneId: string, reason: string | undefined) => void;
 export type TerminalMouseCaptureListener = (machine: string, paneId: string, enabled: boolean) => void;
 export type TerminalKeyboardProtocolListener = (machine: string, paneId: string, flags: number, modifyOtherKeysLevel: number) => void;
+/** `data` is base64 clipboard bytes (herdr `ServerMessage::Clipboard`, issue #1101). */
+export type TerminalClipboardListener = (machine: string, paneId: string, dataBase64: string) => void;
+/** `count` BELs parsed from one PTY read (herdr `ServerMessage::TerminalBell`, issue #1101). */
+export type TerminalBellListener = (machine: string, paneId: string, count: number) => void;
 export type MachinesListener = (machines: MachineInfo[]) => void;
 export type MachineStatusListener = (machine: MachineInfo) => void;
 /** Raw herdr `events.subscribe` frame (`{event, data}`), already machine-tagged by the bridge. */
@@ -181,6 +185,8 @@ const terminalDataListeners = new Set<TerminalDataListener>();
 const terminalClosedListeners = new Set<TerminalClosedListener>();
 const terminalMouseCaptureListeners = new Set<TerminalMouseCaptureListener>();
 const terminalKeyboardProtocolListeners = new Set<TerminalKeyboardProtocolListener>();
+const terminalClipboardListeners = new Set<TerminalClipboardListener>();
+const terminalBellListeners = new Set<TerminalBellListener>();
 const machinesListeners = new Set<MachinesListener>();
 const machineStatusListeners = new Set<MachineStatusListener>();
 const herdrEventListeners = new Set<HerdrEventListener>();
@@ -283,6 +289,12 @@ function handleFrame(frame: ServerFrame): void {
       for (const listener of terminalKeyboardProtocolListeners) {
         listener(frame.machine, frame.paneId, frame.flags, frame.modifyOtherKeysLevel);
       }
+      return;
+    case "terminal_clipboard":
+      for (const listener of terminalClipboardListeners) listener(frame.machine, frame.paneId, frame.data);
+      return;
+    case "terminal_bell":
+      for (const listener of terminalBellListeners) listener(frame.machine, frame.paneId, frame.count);
       return;
     case "machines":
       for (const listener of machinesListeners) listener(frame.machines);
@@ -397,6 +409,16 @@ export function onTerminalMouseCapture(listener: TerminalMouseCaptureListener): 
 export function onTerminalKeyboardProtocol(listener: TerminalKeyboardProtocolListener): () => void {
   terminalKeyboardProtocolListeners.add(listener);
   return () => terminalKeyboardProtocolListeners.delete(listener);
+}
+
+export function onTerminalClipboard(listener: TerminalClipboardListener): () => void {
+  terminalClipboardListeners.add(listener);
+  return () => terminalClipboardListeners.delete(listener);
+}
+
+export function onTerminalBell(listener: TerminalBellListener): () => void {
+  terminalBellListeners.add(listener);
+  return () => terminalBellListeners.delete(listener);
 }
 
 export function onMachines(listener: MachinesListener): () => void {

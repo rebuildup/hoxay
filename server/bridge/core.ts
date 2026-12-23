@@ -603,6 +603,17 @@ function attachTerminal(
           modifyOtherKeysLevel: event.modifyOtherKeysLevel,
           machine: state.machine,
         });
+      } else if (event.type === "clipboard") {
+        // herdr ServerMessage::Clipboard: OSC 52 clipboard bytes the
+        // pane's program wrote (base64). Upstream currently sends it
+        // only to foreground ClientShell clients — TerminalAttach links
+        // see nothing until herdrdev/herdr#6381 lands — but the decode
+        // and this forward are already in place (issue #1101).
+        state.send({ type: "terminal_clipboard", paneId, data: event.data, machine: state.machine });
+      } else if (event.type === "bell") {
+        // herdr ServerMessage::TerminalBell: BELs parsed from one PTY
+        // read. Same upstream-blocked delivery as clipboard (#1101).
+        state.send({ type: "terminal_bell", paneId, count: event.count, machine: state.machine });
       } else if (event.type === "shutdown") {
         dropTerminal(state, paneId, slot, event.reason ?? "herdr_shutdown");
         slot.link?.close();

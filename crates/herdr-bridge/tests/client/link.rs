@@ -128,6 +128,26 @@ fn decode_welcome_terminal_mouse_capture_shutdown() {
         }
     );
 
+    // Clipboard { data: "dGVzdA==" } — base64 "test" (issue #1101).
+    let mut clipboard = vec![5, 8];
+    clipboard.extend_from_slice(b"dGVzdA==");
+    assert_eq!(
+        decode_server_message(&clipboard).unwrap(),
+        ServerEvent::Clipboard {
+            data: "dGVzdA==".to_string()
+        }
+    );
+
+    // TerminalBell { count } — 3 inline, 300 takes the u16 tag form.
+    assert_eq!(
+        decode_server_message(&[9, 3]).unwrap(),
+        ServerEvent::Bell { count: 3 }
+    );
+    assert_eq!(
+        decode_server_message(&[9, 251, 0x2c, 0x01]).unwrap(),
+        ServerEvent::Bell { count: 300 }
+    );
+
     // DirectTerminalKeyboardProtocol { flags: 15, modify_other_keys_level: 2 }
     // — small varints stay inline; flags=300 takes the u16 tag form.
     assert_eq!(
