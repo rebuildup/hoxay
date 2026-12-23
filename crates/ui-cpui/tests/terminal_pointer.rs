@@ -164,6 +164,71 @@ fn focused_button_owns_ime_input_instead_of_terminal() {
         "clicking the terminal restores its input");
 }
 
+/// Issue #1638: the marked-text mirror is painted by the host outside
+/// the scene's dirty-row tracking, so the #1236 banded-damage
+/// declarations cannot see it. While a composition overlay is latched
+/// the mount must declare whole-element damage (no bands), and every
+/// preedit text change must bump the content revision — otherwise the
+/// paint-entry hash stays identical, the renderer declares zero damage
+/// and skips the frame: marked text frozen or never presented.
+#[test]
+fn ime_preedit_changes_invalidate_whole_element_damage() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    // Dirty the grid so the banded-damage predictor has rows to
+    // declare — the state every real session reaches after output.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"banded damage line one\r\nbanded damage line two\r\n")
+        .expect("feed");
+    rig.pump(3);
+    assert!(
+        rig.probe(PANE_A).damage_bands > 0,
+        "precondition: banded damage active before composition"
+    );
+
+    // Composition start: preedit appears, the engine latches
+    // ImeAnchor/ImeView and the host mirrors the marked text.
+    rig.frame(Some(&|i| i.preedit.push('あ')));
+    rig.pump(4);
+    let mid = rig.probe(PANE_A);
+    assert_eq!(mid.ime_text.as_deref(), Some("あ"));
+    assert!(mid.ime_anchor.is_some());
+    assert_eq!(
+        mid.damage_bands, 0,
+        "composition overlay must declare whole-element damage, got {} bands",
+        mid.damage_bands
+    );
+    assert_eq!(mid.damage_pending_rows, 0);
+
+    // Steady-state preedit update: the mirror text changes, so the
+    // mount's content revision must move — a stable revision means the
+    // frame's paint hash cannot see the new marked text.
+    let rev_before = mid.paint_rev;
+    rig.frame(Some(&|i| i.preedit.push('い')));
+    rig.pump(3);
+    let updated = rig.probe(PANE_A);
+    assert_eq!(updated.ime_text.as_deref(), Some("あい"));
+    assert!(
+        updated.paint_rev > rev_before,
+        "preedit update must invalidate the mount (rev {rev_before} -> {})",
+        updated.paint_rev
+    );
+    assert_eq!(updated.damage_bands, 0);
+
+    // Cancel: preedit clears with no commit — the overlay latches off
+    // and banded damage resumes from the retained predictor.
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.pump(4);
+    let after = rig.probe(PANE_A);
+    assert_eq!(after.ime_text, None);
+    assert!(
+        after.damage_bands > 0,
+        "banded damage must resume after the composition ends"
+    );
+}
+
 impl Rig {
     fn new() -> Self {
         let fonts = cpui::FontSet::default();

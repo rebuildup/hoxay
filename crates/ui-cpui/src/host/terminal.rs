@@ -667,6 +667,11 @@ pub struct MountProbe {
     pub ime_anchor: Option<Rect>,
     /// Cumulative marked-text overlay draws handed to the painter.
     pub ime_draws_painted: u64,
+    /// Content revision handed to `CustomOptions::revision` — bumps
+    /// when the host-side paint inputs (including the IME mirror text)
+    /// change, so a stable value across a preedit update means the
+    /// frame's paint hash cannot see the change (issue #1638).
+    pub paint_rev: u64,
     /// Resolved link regions are installed on this mount's surface —
     /// the `pane.link.resolve` → `set_link_regions` half of the
     /// hover/click chain (issue #751/#938 evidence).
@@ -1493,38 +1498,55 @@ impl TerminalHost {
         // damage, the always-safe default.
         let damage_rects = match self.mounts.get_mut(pane_key) {
             Some(m) => {
-                // Bands cover pending rows (known stale) plus the last
-                // render's dirty rows (predictor for the render this
-                // pass's paint will actually draw). Both empty reuses
-                // the last bands so the paint-entry hash stays stable.
-                let rows: BTreeSet<u16> = m
-                    .damage_pending
-                    .iter()
-                    .chain(m.damage_predict.iter())
-                    .copied()
-                    .collect();
-                let (rects, declared, declared_all) = if rows.is_empty() {
-                    if m.damage_rects.is_empty() {
-                        (Vec::new(), BTreeSet::new(), true)
-                    } else {
-                        (m.damage_rects.clone(), BTreeSet::new(), false)
-                    }
+                // IME marked-text overlay (issue #1638): `paint` draws
+                // the preedit mirror outside the scene's dirty-row
+                // tracking, so row bands cannot cover it — while a
+                // composition overlay is latched, declare
+                // whole-element damage or the mirror clips out of the
+                // bands (or never repaints on a preedit-only frame).
+                // `damage_predict` keeps its last non-empty set for the
+                // post-composition band declarations.
+                if m.ime_view.is_some() {
+                    m.damage_rects.clear();
+                    m.damage_pending.clear();
+                    m.damage_declared = BTreeSet::new();
+                    m.damage_declared_all = true;
+                    m.damage_armed = true;
+                    Vec::new()
                 } else {
-                    match m.attach.surface.metrics() {
-                        Some(metrics) => {
-                            let sorted: Vec<u16> = rows.iter().copied().collect();
-                            let rects =
-                                crate::terminal::surface::damage_rects_for(&sorted, metrics);
-                            (rects, rows, false)
+                    // Bands cover pending rows (known stale) plus the last
+                    // render's dirty rows (predictor for the render this
+                    // pass's paint will actually draw). Both empty reuses
+                    // the last bands so the paint-entry hash stays stable.
+                    let rows: BTreeSet<u16> = m
+                        .damage_pending
+                        .iter()
+                        .chain(m.damage_predict.iter())
+                        .copied()
+                        .collect();
+                    let (rects, declared, declared_all) = if rows.is_empty() {
+                        if m.damage_rects.is_empty() {
+                            (Vec::new(), BTreeSet::new(), true)
+                        } else {
+                            (m.damage_rects.clone(), BTreeSet::new(), false)
                         }
-                        None => (Vec::new(), BTreeSet::new(), true),
-                    }
-                };
-                m.damage_rects = rects.clone();
-                m.damage_declared = declared;
-                m.damage_declared_all = declared_all;
-                m.damage_armed = true;
-                rects
+                    } else {
+                        match m.attach.surface.metrics() {
+                            Some(metrics) => {
+                                let sorted: Vec<u16> = rows.iter().copied().collect();
+                                let rects =
+                                    crate::terminal::surface::damage_rects_for(&sorted, metrics);
+                                (rects, rows, false)
+                            }
+                            None => (Vec::new(), BTreeSet::new(), true),
+                        }
+                    };
+                    m.damage_rects = rects.clone();
+                    m.damage_declared = declared;
+                    m.damage_declared_all = declared_all;
+                    m.damage_armed = true;
+                    rects
+                }
             }
             None => Vec::new(),
         };
@@ -2453,8 +2475,24 @@ impl TerminalHost {
                 && !focused_text
                 && !input.preedit.is_empty()
             {
+                let mut mirror_changed = false;
                 if let Some(iv) = m.ime_view.as_mut() {
-                    iv.text = input.preedit.clone();
+                    if iv.text != input.preedit {
+                        iv.text = input.preedit.clone();
+                        mirror_changed = true;
+                    }
+                }
+                if mirror_changed {
+                    // Issue #1638: the marked-text mirror is painted by
+                    // the host outside the scene's dirty-row tracking —
+                    // a preedit change must invalidate the mount like an
+                    // `ImeView` latch does, or the banded-damage paint
+                    // hash stays identical and the renderer skips the
+                    // frame entirely (marked text frozen/invisible).
+                    m.paint_rev += 1;
+                    m.damage_rects.clear();
+                    m.damage_pending.clear();
+                    repaint = true;
                 }
             }
         }
@@ -2771,6 +2809,7 @@ impl TerminalHost {
             ime_text: m.ime_view.as_ref().map(|iv| iv.text.clone()),
             ime_anchor: m.ime_anchor,
             ime_draws_painted: m.ime_draws,
+            paint_rev: m.paint_rev,
             link_regions_active: m.link_regions_active,
             capture: m.capture,
             drag_active: m.attach.surface.drag_active(),
