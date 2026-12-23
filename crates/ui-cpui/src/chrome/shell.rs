@@ -1462,6 +1462,13 @@ impl ShellView {
         for (title, body) in self.inbox.take_notices() {
             self.toasts.push_error(&title, body);
         }
+        // Focus-intent RPC failures (issue #1637) — the overlay already
+        // reverted to remote truth; the toast is the explicit failure
+        // surface (`pushNotice` parity, not `machine_errors`).
+        for (machine, msg) in bridge.drain_focus_errors() {
+            self.toasts
+                .push_error(&format!("Focus change failed on {machine}"), Some(msg));
+        }
         // Context-card `runScript` `pushNotice` outcomes.
         for (kind, title, body) in self.panel.data.take_card_notices() {
             let kind = match kind {
@@ -2234,8 +2241,12 @@ fn pane_actions_menu(
                 let focus_next = focused.as_deref().and_then(|fid_str| {
                     let panes: Vec<PaneInfo> =
                         view.tab_panes.iter().map(|p| (*p).clone()).collect();
-                    next_pane_in_reading_order(&panes, view.layout, Some(fid_str))
-                        .map(|np| rpc("pane.focus", serde_json::json!({"pane_id": np})))
+                    next_pane_in_reading_order(&panes, view.layout, Some(fid_str)).map(|np| {
+                        // Issue #1637: `focus_pane` records the local
+                        // intent — focus repaints next frame.
+                        let (m, np) = (m.clone(), np);
+                        Box::new(move || bridge.focus_pane(&m, &np)) as Box<dyn FnOnce()>
+                    })
                 });
                 item(
                     ui,
@@ -2709,7 +2720,9 @@ fn pane_context_menu(
             *bridge.copy_pane.borrow_mut() = Some((machine.clone(), pane.clone()));
         }
         Some(Action::EditScrollback) => {
-            rpc("pane.focus");
+            // Issue #1637: focus intent paints next frame; the
+            // scrollback mode RPC follows unchanged.
+            bridge.focus_pane(machine, pane);
             rpc("pane.edit_scrollback");
         }
         Some(Action::Clear) => rpc("pane.clear"),

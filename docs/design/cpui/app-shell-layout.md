@@ -178,7 +178,36 @@ Pen-measured header anatomy (`ObqcY`/`aNN60`/`TdUiN` family, audit §2–§3)
   `bg-popover` surface) over the full-width content column. Backdrop
   blur is a recorded diff.
 
-## 6. L1a handoff
+## 6. Local intent vs remote authority (issue #1637)
+
+Feedback that is **locally determinable** must paint on the next frame;
+it must not wait for the remote RPC acknowledgement or the confirming
+snapshot. The authority/merge contract, implemented by
+`state_projections::focus_intent` + `BridgeHost`'s focus-intent state
+(`crates/ui-cpui/src/host/bridge.rs`):
+
+| Operation class | Authority | Contract |
+| --- | --- | --- |
+| Focus/selection display: `workspace.focus`, `tab.focus`, `pane.focus`, `select_workspace`, pane/tab/workspace row activation | **Local intent + remote reconcile** | The click records a `FocusIntent` (latest wins per machine). The overlay merges into `snapshots[machine]` on the next UI `poll` — before any network wait — patching `focused_*` ids, per-entity `focused` flags, `active_tab_id` and layout `focused_pane_id` so the post-ack snapshot renders identically. Every incoming snapshot is re-overlaid while pending, so a late/stale/reordered snapshot cannot clobber newer intent. The remote snapshot that reports the intent's ids is the ack: intent and stash clear, remote truth stores unmodified. |
+| Pending-intent failure | **Explicit surface, no fake success** | `focus-intent-{gen}` rpc ids correlate `rpc_result` failures to the issuing generation: the intent expires, the stashed remote snapshot restores verbatim, and the shell raises a toast (`drain_focus_errors` → `push_error`). Focus misses are exempt from `machine_errors` (surface data, not machine ill-health). Send failure, `machine_disconnect`/`machine_remove`, and `ready` (new session epoch) also expire the intent. `FOCUS_INTENT_TTL` (10 s) bounds any lost RPC/snapshot. |
+| Menu/popover open, router/hash navigation, sidebar machine pick, rename/message drafts, panel open/close | **Local authoritative** | Pure client state (cpui popup, `Router`, `ShellView`, dialog `RefCell`s) — already next-frame; no remote round-trip exists to wait on. |
+| Structure: workspace/tab/pane create, split, swap, zoom, close, reorder, equalize | **Remote authoritative** | herdr owns geometry and membership; the UI sends the RPC and the next snapshot re-derives (`derive_workspace` + `pane_canvas_view`). No optimistic structure is fabricated; failures surface via `rpc_result` → `machine_errors`/toasts. |
+| Scroll/viewport position | **Server-authoritative with local gesture path** | `pane.scroll`/`terminal_scroll` egress plus `pane.scroll_changed` events own the shared offset; observe-mode wheel gestures apply locally in the terminal crates (#1634–#1636 track). The UI never invents scroll state. |
+| Terminal bytes/echo | **Never fabricated** | Attach stream is the truth; nothing the user typed is echoed or replayed locally (AGENTS.md §3, terminal-io.md §1). |
+
+Ordering/backpressure is unchanged: intents are per-machine single-slot
+state merged on the existing UI poll tick — no new queues, no RPC
+storm (one intent record per user action, RPCs still serialize through
+the hub), and the UI thread never blocks on network or IO.
+
+Deferred (recorded, not waived): the palette Goto sequencer
+(`PaletteJump`) intentionally awaits correlated `rpc_result`s before
+navigating — its intermediate stages record no intent so the origin
+canvas is not pre-empted; `pane.focus_direction` and the attach
+channel's link-press `pane.focus` (`terminal/attach.rs`) are remote-
+authoritative until their target is locally resolvable.
+
+## 7. L1a handoff
 
 When the window-chrome contract lands: traffic-light / caption-button
 insets apply to the *top 52px rows* (sidebar header left inset on
