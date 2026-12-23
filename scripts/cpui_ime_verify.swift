@@ -327,6 +327,23 @@ let romaji: [(String, CGKeyCode)] = [
 for (_, kc) in romaji { typeKey(kc) }
 usleep(800_000)
 
+// Issue #1654: macOS per-app input sources are keyed by bundle id, and
+// TISSelectInputSource only affects this script's process — the wrapped
+// app keeps whatever source it last used (ABC on a fresh bundle id), so
+// Kotoeri never engages and no `ime enabled`/`preedit` events appear.
+// Detect that here instead of failing later at the commit check.
+let errText = (try? String(contentsOfFile: errLog, encoding: .utf8)) ?? ""
+if !errText.contains("ime enabled") {
+    print("FAIL ime_never_engaged :: the wrapped app's input source is not")
+    print("  Kotoeri (bundle id dev.hoxay.cpui_ime_verify has no per-app")
+    print("  IME selection).")
+    print("  Fix: select a Japanese input source while the app is focused")
+    print("  once (it is remembered per bundle id), or reuse a bundle id")
+    print("  that already has one (e.g. dev.hoxay.cpui-ime-verify).")
+    kill(appPid, SIGTERM)
+    exit(1)
+}
+
 let compRead = paneRead()
 try? compRead.write(toFile: evidenceDir + "/pane-composition.txt", atomically: true, encoding: .utf8)
 let compImg = windowImage()
