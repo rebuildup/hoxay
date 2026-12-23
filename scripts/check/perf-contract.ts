@@ -17,14 +17,14 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { LruCache } from "../../src/lib/memory/lru.ts";
+import { LruCache } from "../../web/src/lib/memory/lru.ts";
 import {
   evaluateMemoryBudget,
   memoryBudgetStatus,
   registerMemoryProbe,
   registerMemoryShedder,
-} from "../../src/lib/memory/budget.ts";
-import { metricAdd, metricsReset, metricsSnapshot } from "../../server/bridge/metrics.ts";
+} from "../../web/src/lib/memory/budget.ts";
+import { metricAdd, metricsReset, metricsSnapshot } from "../../web/server/bridge/metrics.ts";
 import { sampleGpuiReport, validateGpuiReport } from "../schema/perf-gpui.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
@@ -60,22 +60,22 @@ const PIECES: ContractPiece[] = [
     id: "scrollback-byte-cap",
     description: "per-pane scrollback byte cap (SCROLLBACK_MAX_BYTES / scrollback_bytes) on both engines",
     verify: () => [
-      ...sourceHas("shared/ghostty/engine.ts", [
+      ...sourceHas("web/shared/ghostty/engine.ts", [
         /SCROLLBACK_MAX_BYTES_DEFAULT\s*=/,
         /scrollbackBytes/,
         /SCROLLBACK_MAX_BYTES/,
       ]),
-      ...sourceHas("src/lib/ghostty/session.ts", [/scrollbackBytes\s*=\s*SCROLLBACK_BYTES/]),
+      ...sourceHas("web/src/lib/ghostty/session.ts", [/scrollbackBytes\s*=\s*SCROLLBACK_BYTES/]),
       ...sourceHas("crates/terminal-core/src/engine.rs", [/scrollback_bytes/]),
-      ...fileHas("shared/ghostty/engine.test.ts", [/scrollback/i]),
+      ...fileHas("web/shared/ghostty/engine.test.ts", [/scrollback/i]),
       ...fileHas("crates/terminal-core/tests.rs", [/scrollback/i]),
     ],
   },
   {
     id: "memory-budget-shed",
-    description: "aggregate memory budget with lossless cache shedding (src/lib/memory/budget.ts)",
+    description: "aggregate memory budget with lossless cache shedding (web/src/lib/memory/budget.ts)",
     verify: () => {
-      const failures = sourceHas("src/lib/memory/budget.ts", [
+      const failures = sourceHas("web/src/lib/memory/budget.ts", [
         /registerMemoryProbe/,
         /registerMemoryShedder/,
         /shedMemoryCaches/,
@@ -115,19 +115,19 @@ const PIECES: ContractPiece[] = [
     id: "bridge-slot-queue-cap",
     description: "bridge attach slot queue caps (SLOT_QUEUE_MAX_OPS / SLOT_QUEUE_MAX_BYTES)",
     verify: () => [
-      ...sourceHas("server/bridge/core.ts", [
+      ...sourceHas("web/server/bridge/core.ts", [
         /SLOT_QUEUE_MAX_OPS\s*=/,
         /SLOT_QUEUE_MAX_BYTES\s*=/,
         /slot\.queueBytes \+ bytes > SLOT_QUEUE_MAX_BYTES/,
       ]),
-      ...fileHas("server/bridge/core.test.ts", [/queue cap/i]),
+      ...fileHas("web/server/bridge/core.test.ts", [/queue cap/i]),
     ],
   },
   {
     id: "pane-pending-cap",
     description: "PaneTerminal pending-frame caps before the surface exists (PENDING_MAX_BYTES / PENDING_MAX_FRAMES)",
     verify: () =>
-      sourceHas("src/components/pane/terminal.tsx", [
+      sourceHas("web/src/components/pane/terminal.tsx", [
         /PENDING_MAX_BYTES\s*=/,
         /PENDING_MAX_FRAMES\s*=/,
         /streamOverflow/,
@@ -137,18 +137,18 @@ const PIECES: ContractPiece[] = [
     id: "plugin-exec-semaphore",
     description: "bounded concurrent plugin execs (DEFAULT_MAX_CONCURRENT_EXECS / maxConcurrentExecs)",
     verify: () => [
-      ...sourceHas("server/plugins/host.ts", [
+      ...sourceHas("web/server/plugins/host.ts", [
         /DEFAULT_MAX_CONCURRENT_EXECS\s*=/,
         /maxConcurrentExecs/,
       ]),
-      ...fileHas("server/plugins/host.test.ts", [/concurrent execs per machine are bounded/]),
+      ...fileHas("web/server/plugins/host.test.ts", [/concurrent execs per machine are bounded/]),
     ],
   },
   {
     id: "lru-bounds",
     description: "bounded LRU for renderer caches (entry + byte caps, silent eviction)",
     verify: () => {
-      const failures = fileHas("src/lib/memory/lru.test.ts", [/LruCache/]);
+      const failures = fileHas("web/src/lib/memory/lru.test.ts", [/LruCache/]);
       try {
         const cache = new LruCache<string, number>(2);
         cache.set("a", 1);
@@ -186,14 +186,14 @@ const PIECES: ContractPiece[] = [
     description: "terminal delivery volume metrics: metricAdd meters, per-phase delivery bytes, attach/detach/op counters, bench legs (#572)",
     verify: () => {
       const failures = [
-        ...sourceHas("server/bridge/metrics.ts", [/metricAdd\(/, /meters/]),
-        ...sourceHas("server/client/link.ts", [
+        ...sourceHas("web/server/bridge/metrics.ts", [/metricAdd\(/, /meters/]),
+        ...sourceHas("web/server/client/link.ts", [
           /terminal\.delivery\.bytes/,
           /phase: scrollSeen \? "scroll" : "initial"/,
           /terminal\.link\.open/,
           /terminal\.link\.close/,
         ]),
-        ...sourceHas("server/bridge/core.ts", [
+        ...sourceHas("web/server/bridge/core.ts", [
           /bridge\.terminal\.attach/,
           /bridge\.terminal\.detach/,
           /bridge\.terminal\.op/,
@@ -204,7 +204,7 @@ const PIECES: ContractPiece[] = [
           /meters\?: Record<string/,
         ]),
         ...fileHas("scripts/load/perf-bridge.test.ts", [/terminal-io/, /meters/]),
-        ...fileHas("server/bridge/metrics.test.ts", [/metricAdd/, /meters/]),
+        ...fileHas("web/server/bridge/metrics.test.ts", [/metricAdd/, /meters/]),
       ];
       // Functional proof: a meter accumulates quantity (not duration).
       try {
@@ -227,21 +227,21 @@ const PIECES: ContractPiece[] = [
     description: "multi-client non-interference + hidden-surface gate: takeover flag contract, observer isolation tests, hidden bench leg (#572)",
     verify: () => [
       ...sourceHas("shared/protocol.ts", [/takeover\?: boolean/]),
-      ...sourceHas("server/bridge/core.ts", [/frame\.takeover === true/]),
-      ...sourceHas("server/client/link.ts", [/msgAttachTerminal\(terminalId, options\.takeover \?\? false\)/]),
+      ...sourceHas("web/server/bridge/core.ts", [/frame\.takeover === true/]),
+      ...sourceHas("web/server/client/link.ts", [/msgAttachTerminal\(terminalId, options\.takeover \?\? false\)/]),
       ...sourceHas("scripts/bench/perf-memory.ts", [
         /hidden/,
         /api\/metrics/,
         /HIDDEN_DELIVERY_MAX_BYTES/,
         /bridgeMetricsDelta/,
       ]),
-      ...fileHas("server/bridge/core.test.ts", [
+      ...fileHas("web/server/bridge/core.test.ts", [
         /multi-client non-interference/,
         /attachTakeovers/,
         /OBSERVER-TYPED/,
         /demand-driven delivery/,
       ]),
-      ...fileHas("server/machine/manager.test.ts", [/machine scoping/, /machine_unavailable/]),
+      ...fileHas("web/server/machine/manager.test.ts", [/machine scoping/, /machine_unavailable/]),
     ],
   },
   {
@@ -251,7 +251,7 @@ const PIECES: ContractPiece[] = [
       // The four #586 contract tests must keep existing — they are the
       // cheap deterministic half of the assurance program; the live legs
       // stay in perf-bridge-load / perf-memory-bench.
-      ...fileHas("server/bridge/core.test.ts", [
+      ...fileHas("web/server/bridge/core.test.ts", [
         /non-interference contract: observe cannot move the writable link/,
         /operator handoff: writable follows focus/,
         /local history scroll is viewport-only/,
@@ -259,7 +259,7 @@ const PIECES: ContractPiece[] = [
       ]),
       // The semantics they pin: observe-mode ops dropped at the slot, and
       // mode negotiation flipping slot.writable on a live slot (#571).
-      ...sourceHas("server/bridge/core.ts", [
+      ...sourceHas("web/server/bridge/core.ts", [
         /!slot\.writable\) return/,
         /existing\.writable = writable/,
       ]),
@@ -268,33 +268,33 @@ const PIECES: ContractPiece[] = [
   },
   {
     id: "c5-conformance-corpus",
-    description: "H-NI-6 C5 non-interference conformance corpus: JSON bridge attach scenarios + TS adapter (harness/scenarios/bridge, harness/lib/adapters/bridge.ts) — the shared fixture both TS bridge tests and future Rust herdr-bridge tests consume",
+    description: "H-NI-6 C5 non-interference conformance corpus: JSON bridge attach scenarios + TS adapter (quality/harness/scenarios/bridge, quality/harness/lib/adapters/bridge.ts) — the shared fixture both TS bridge tests and future Rust herdr-bridge tests consume",
     verify: () => {
       const failures = [
-        ...sourceHas("harness/lib/adapters/bridge.ts", [
+        ...sourceHas("quality/harness/lib/adapters/bridge.ts", [
           /createBridgeSession/,
           /deliver_welcome/,
           /bridge_state/,
           /close_client_conn/,
           /inject_event/,
         ]),
-        ...sourceHas("harness/lib/runner.ts", [/createBridgeAdapter/]),
-        ...fileHas("harness/self.test.ts", [/scenarioFiles/]),
+        ...sourceHas("quality/harness/lib/runner.ts", [/createBridgeAdapter/]),
+        ...fileHas("quality/harness/self.test.ts", [/scenarioFiles/]),
       ];
       // Every corpus scenario must stay a real C5 contract pin: declared
       // contract, ts adapter, and at least one bridge_state expectation.
-      const dir = join(REPO_ROOT, "harness/scenarios/bridge");
+      const dir = join(REPO_ROOT, "quality/harness/scenarios/bridge");
       if (!existsSync(dir)) {
-        failures.push("harness/scenarios/bridge/ missing — C5 corpus gone");
+        failures.push("quality/harness/scenarios/bridge/ missing — C5 corpus gone");
         return failures;
       }
       const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
       if (files.length < 6) {
-        failures.push(`harness/scenarios/bridge: only ${files.length} scenarios (need >=6 C5 pins)`);
+        failures.push(`quality/harness/scenarios/bridge: only ${files.length} scenarios (need >=6 C5 pins)`);
       }
       for (const f of files) {
         try {
-          const sc = JSON.parse(read(join("harness/scenarios/bridge", f))) as {
+          const sc = JSON.parse(read(join("quality/harness/scenarios/bridge", f))) as {
             contract?: string;
             adapters?: string[];
             steps?: { op?: string; expect?: unknown }[];
@@ -320,18 +320,18 @@ const PIECES: ContractPiece[] = [
     id: "window-activity-operator-gate",
     description: "GUI window inactive/blur releases the operator role and suppresses promotion — no writable attach held for an unseen window (#600 verifying #584)",
     verify: () => [
-      ...sourceHas("src/lib/desktop/activity.ts", [
+      ...sourceHas("web/src/lib/desktop/activity.ts", [
         /windowActive/,
         /operatorAfterWindowActivity/,
         /subscribeWindowActivity/,
         /visibilitychange/,
       ]),
-      ...sourceHas("src/shell/canvas/workspace.tsx", [
+      ...sourceHas("web/src/shell/canvas/workspace.tsx", [
         /subscribeWindowActivity/,
         /operatorAfterWindowActivity/,
         /windowActive/,
       ]),
-      ...fileHas("src/lib/desktop/activity.test.ts", [/windowActive/, /operatorAfterWindowActivity/, /subscribeWindowActivity/]),
+      ...fileHas("web/src/lib/desktop/activity.test.ts", [/windowActive/, /operatorAfterWindowActivity/, /subscribeWindowActivity/]),
     ],
   },
   {
@@ -339,23 +339,23 @@ const PIECES: ContractPiece[] = [
     description: "machine_select summary detail mode: unselected hosts get stripped snapshots, no terminal delivery, structure/status flow kept (#585)",
     verify: () => [
       ...sourceHas("shared/protocol.ts", [/machine_select/, /detail\?: "summary"/]),
-      ...sourceHas("server/bridge/core.ts", [/summarizeSnapshot/, /applyDetail/, /detail === "summary"/]),
-      ...sourceHas("server/machine/manager.ts", [/detailFor/, /detailMachine/, /selectMachine/]),
-      ...fileHas("server/bridge/core.test.ts", [/summary detail mode/, /machine_idle/]),
-      ...fileHas("server/machine/manager.test.ts", [/machine_select detail mode/]),
-      ...fileHas("harness/scenarios/bridge/summary_detail_gates.json", [/set_detail/, /summary/]),
+      ...sourceHas("web/server/bridge/core.ts", [/summarizeSnapshot/, /applyDetail/, /detail === "summary"/]),
+      ...sourceHas("web/server/machine/manager.ts", [/detailFor/, /detailMachine/, /selectMachine/]),
+      ...fileHas("web/server/bridge/core.test.ts", [/summary detail mode/, /machine_idle/]),
+      ...fileHas("web/server/machine/manager.test.ts", [/machine_select detail mode/]),
+      ...fileHas("quality/harness/scenarios/bridge/summary_detail_gates.json", [/set_detail/, /summary/]),
     ],
   },
   {
     id: "attach-egress-promotion-bounds",
     description: "AttachEgress promotion buffer: in-order flush behind the writable subscribe, bounded by ops and bytes (#584)",
     verify: () => [
-      ...sourceHas("src/lib/pane/operator.ts", [
+      ...sourceHas("web/src/lib/pane/operator.ts", [
         /ATTACH_PENDING_MAX_OPS\s*=/,
         /ATTACH_PENDING_MAX_BYTES\s*=/,
         /pendingBytes/,
       ]),
-      ...fileHas("src/lib/pane/operator.test.ts", [/bounded/, /flush/, /promot/]),
+      ...fileHas("web/src/lib/pane/operator.test.ts", [/bounded/, /flush/, /promot/]),
     ],
   },
   {
@@ -506,7 +506,7 @@ const PIECES: ContractPiece[] = [
     id: "ui-verification-budgets",
     description: "UI verification time budgets + independent watchdog + real-machine lease (#416): every wait bounded, hangs fail inside budget, cleanup only touches recorded pids",
     verify: () => [
-      ...sourceHas("harness/ui/lib/budget.ts", [
+      ...sourceHas("quality/harness/ui/lib/budget.ts", [
         /class BudgetExceeded/,
         /withTimeout/,
         /waitFor/,
@@ -516,18 +516,18 @@ const PIECES: ContractPiece[] = [
         /fixtureMs/,
         /runMs/,
       ]),
-      ...sourceHas("harness/ui/lib/watchdog.ts", [
+      ...sourceHas("quality/harness/ui/lib/watchdog.ts", [
         /startWatchdog/,
         /acquireLease/,
         /writeDiagnostics/,
         /readPids/,
       ]),
-      ...sourceHas("harness/ui/lib/runner.ts", [
+      ...sourceHas("quality/harness/ui/lib/runner.ts", [
         /withTimeout/,
         /scenarioDeadline/,
         /BudgetExceeded/,
       ]),
-      ...sourceHas("harness/ui/adapters/electron.ts", [
+      ...sourceHas("quality/harness/ui/adapters/electron.ts", [
         /cdpCallMs/,
         /spawnedAtMs/,
         /readyDeadline/,
@@ -536,7 +536,7 @@ const PIECES: ContractPiece[] = [
         /api\/health/,
         /measuredReadyMs/,
       ]),
-      ...sourceHas("harness/ui/run.ts", [
+      ...sourceHas("quality/harness/ui/run.ts", [
         /UI_ELECTRON_SPAWN_MS/,
         /ready_ms/,
         /harness_ms/,
@@ -550,15 +550,15 @@ const PIECES: ContractPiece[] = [
         /reap-cli\.ts/,
         /UI_ELECTRON_SPAWN_MS/,
       ]),
-      ...sourceHas("harness/ui/lib/watchdog.ts", [
+      ...sourceHas("quality/harness/ui/lib/watchdog.ts", [
         /openSync\(path, "wx"\)/,
         /defaultLeasePath/,
         /collectTree/,
         /reapRecorded/,
         /Win32_Process/,
       ]),
-      ...sourceHas("harness/ui/reap-cli.ts", [/reapRecorded/, /pids-file/]),
-      ...fileHas("harness/ui/lib/budget.test.ts", [
+      ...sourceHas("quality/harness/ui/reap-cli.ts", [/reapRecorded/, /pids-file/]),
+      ...fileHas("quality/harness/ui/lib/budget.test.ts", [
         /BudgetExceeded/,
         /startWatchdog/,
         /acquireLease/,
@@ -570,10 +570,10 @@ const PIECES: ContractPiece[] = [
   },
   {
     id: "committed-baselines",
-    description: "committed perf baselines for the RC compare leg (perf-reports/)",
+    description: "committed perf baselines for the RC compare leg (quality/perf-reports/)",
     verify: () => {
-      const dir = join(REPO_ROOT, "perf-reports");
-      if (!existsSync(dir)) return ["perf-reports/ missing — no committed baselines"];
+      const dir = join(REPO_ROOT, "quality", "perf-reports");
+      if (!existsSync(dir)) return ["quality/perf-reports/ missing — no committed baselines"];
       const files: string[] = [];
       const walk = (d: string, rel: string) => {
         for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -586,10 +586,10 @@ const PIECES: ContractPiece[] = [
       walk(dir, "");
       const failures: string[] = [];
       if (!files.some((f) => /(^|\/)(mem\/|mem-|baseline)/.test(f) && f.endsWith(".json"))) {
-        failures.push("perf-reports: no memory-baseline report (baseline-*/mem-*.json)");
+        failures.push("quality/perf-reports: no memory-baseline report (baseline-*/mem-*.json)");
       }
       if (!files.some((f) => f.includes("frame") && f.endsWith(".json"))) {
-        failures.push("perf-reports: no frame-bench report (frame-*.json)");
+        failures.push("quality/perf-reports: no frame-bench report (frame-*.json)");
       }
       return failures;
     },

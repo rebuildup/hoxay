@@ -11,7 +11,7 @@
 //! - `t3` — colored brand artwork generated from `agentIconData.ts` into
 //!   `assets/agent-icons/brand/*.svg` (light/dark variants), rendered
 //!   through `img()` so gradients/brand colors survive.
-//! - `svg` — the vendored monochrome `src/components/agent/icons/*.svg`
+//! - `svg` — the vendored monochrome `web/src/components/agent/icons/*.svg`
 //!   assets, rendered through gpui's monochrome `svg()` element so they
 //!   take the surrounding text color exactly like the TS SVG-filter
 //!   recolor path.
@@ -473,21 +473,21 @@ fn brand_svg(path: &str) -> Option<&'static [u8]> {
 fn mono_svg(path: &str) -> Option<&'static [u8]> {
     let kind = path.strip_prefix("agent-icons/mono/")?.strip_suffix(".svg")?;
     Some(match kind {
-        "agy" => include_bytes!("../../../../src/components/agent/icons/assistants/agy.svg"),
-        "amp" => include_bytes!("../../../../src/components/agent/icons/cli/amp.svg"),
-        "cline" => include_bytes!("../../../../src/components/agent/icons/assistants/cline.svg"),
-        "copilot" => include_bytes!("../../../../src/components/agent/icons/assistants/copilot.svg"),
-        "devin" => include_bytes!("../../../../src/components/agent/icons/assistants/devin.svg"),
-        "droid" => include_bytes!("../../../../src/components/agent/icons/cli/droid.svg"),
-        "gemini" => include_bytes!("../../../../src/components/agent/icons/assistants/gemini.svg"),
-        "kilo" => include_bytes!("../../../../src/components/agent/icons/cli/kilo.svg"),
-        "kimi" => include_bytes!("../../../../src/components/agent/icons/cli/kimi.svg"),
+        "agy" => include_bytes!("../../../../web/src/components/agent/icons/assistants/agy.svg"),
+        "amp" => include_bytes!("../../../../web/src/components/agent/icons/cli/amp.svg"),
+        "cline" => include_bytes!("../../../../web/src/components/agent/icons/assistants/cline.svg"),
+        "copilot" => include_bytes!("../../../../web/src/components/agent/icons/assistants/copilot.svg"),
+        "devin" => include_bytes!("../../../../web/src/components/agent/icons/assistants/devin.svg"),
+        "droid" => include_bytes!("../../../../web/src/components/agent/icons/cli/droid.svg"),
+        "gemini" => include_bytes!("../../../../web/src/components/agent/icons/assistants/gemini.svg"),
+        "kilo" => include_bytes!("../../../../web/src/components/agent/icons/cli/kilo.svg"),
+        "kimi" => include_bytes!("../../../../web/src/components/agent/icons/cli/kimi.svg"),
         "mastracode" => {
-            include_bytes!("../../../../src/components/agent/icons/cli/mastracode.svg")
+            include_bytes!("../../../../web/src/components/agent/icons/cli/mastracode.svg")
         }
-        "omp" => include_bytes!("../../../../src/components/agent/icons/cli/omp.svg"),
-        "qodercli" => include_bytes!("../../../../src/components/agent/icons/cli/qodercli.svg"),
-        "qwen" => include_bytes!("../../../../src/components/agent/icons/cli/qwen.svg"),
+        "omp" => include_bytes!("../../../../web/src/components/agent/icons/cli/omp.svg"),
+        "qodercli" => include_bytes!("../../../../web/src/components/agent/icons/cli/qodercli.svg"),
+        "qwen" => include_bytes!("../../../../web/src/components/agent/icons/cli/qwen.svg"),
         _ => return None,
     })
 }

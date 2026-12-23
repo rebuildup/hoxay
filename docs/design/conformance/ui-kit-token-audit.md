@@ -9,13 +9,13 @@
 > per-variable disposition against `tokens.rs` live in
 > `pen-token-audit.md` (#1016).
 
-Inventory of every custom property defined in `src/index.css` (the
+Inventory of every custom property defined in `web/src/index.css` (the
 Electron canonical token source) with its disposition for
 `crates/ui-kit`. Roles are what the contract pins; literal values are
 resolved once at the token boundary (`tokens.rs`), matching the
 `ui-shell@1` contract.
 
-Theme structure in `src/index.css`:
+Theme structure in `web/src/index.css`:
 
 - `:root` — metrics + light palette, `@variant dark` — dark palette.
 - `[data-app-sidebar]` — sidebar-scoped palette override (applied by

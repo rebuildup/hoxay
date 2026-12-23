@@ -60,7 +60,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState, type Approval, type ContentApproval } from "../scope/check-cpui";
+import { inspectChanges, digest, validateState, mergeInstallations, revokeInstallations, type Change, type InstallProvenance, type LayerState, type Approval, type ContentApproval } from "../scope/check-cpui.ts";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const gitBytes = (...args: string[]) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
@@ -71,7 +71,7 @@ type Category = "canonical-layout" | "foundation" | "frozen-removal";
 type Canon = { path: string; sha256: string };
 
 /** Canonical evidence must live in the canonical product sources. */
-const CANON_ROOT = /^(src\/|docs\/design\/)/;
+const CANON_ROOT = /^(web\/src\/|src\/|docs\/design\/)/;
 
 /**
  * Visual/structural canonical for CPUI product-shell hunks (ADR-0043,
@@ -114,65 +114,65 @@ const CLASSIFICATION: [RegExp, Category, string[], string, Admission][] = [
     "Ported worktrees surface component — frozen L4 scope until the L4 unfreeze", "L4"],
   // --- canonical product shell (L1b re-acceptance, #1015) ---
   [/crates\/ui-cpui\/src\/chrome\/shell.rs$/, "canonical-layout",
-    ["src/AppShell.tsx", "src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/canvas/workspace.tsx", "src/shell/chrome/WorkspaceHeader.tsx", "src/shell/chrome/TabStrip.tsx"],
+    ["web/src/AppShell.tsx", "web/src/shell/chrome/WorkspaceSidebar.tsx", "web/src/shell/canvas/workspace.tsx", "web/src/shell/chrome/WorkspaceHeader.tsx", "web/src/shell/chrome/TabStrip.tsx"],
     "Canonical app shell regions: sidebar/list, workspace header + tab strip, multi-pane canvas", "L1b"],
   [/crates\/ui-cpui\/src\/chrome\/sidebar.rs$/, "canonical-layout",
-    ["src/shell/chrome/WorkspaceSidebar.tsx", "src/shell/chrome/sidebarFrame.tsx"],
+    ["web/src/shell/chrome/WorkspaceSidebar.tsx", "web/src/shell/chrome/sidebarFrame.tsx"],
     "Canonical workspace sidebar structure and rows", "L1b"],
   [/crates\/ui-cpui\/src\/components\/nav\/shell_rows.rs$/, "canonical-layout",
-    ["src/shell/chrome/WorkspaceRow.tsx", "src/shell/chrome/AgentRow.tsx"],
+    ["web/src/shell/chrome/WorkspaceRow.tsx", "web/src/shell/chrome/AgentRow.tsx"],
     "Canonical workspace/agent row metrics and content", "L1b"],
   [/crates\/ui-cpui\/src\/components\/nav\/workspace_sidebar.rs$/, "canonical-layout",
-    ["src/shell/chrome/WorkspaceSidebar.tsx"],
+    ["web/src/shell/chrome/WorkspaceSidebar.tsx"],
     "Canonical workspace sidebar composition", "L1b"],
   [/crates\/ui-cpui\/src\/chrome\/right_panel.rs$/, "canonical-layout",
-    ["src/shell/panels/RightPanel.tsx"],
+    ["web/src/shell/panels/RightPanel.tsx"],
     "Canonical right-panel surface registry, dock/resize/overlay structure", "L1b"],
   [/crates\/ui-cpui\/src\/app\/product.rs$/, "canonical-layout",
-    ["src/AppShell.tsx"],
+    ["web/src/AppShell.tsx"],
     "Canonical product shell composition and shell-grain parity", "L1b"],
   [/crates\/ui-cpui\/src\/state\/pane_duplicate.rs$/, "canonical-layout",
-    ["src/components/dialogs/PaneDuplicateDialog.tsx"],
+    ["web/src/components/dialogs/PaneDuplicateDialog.tsx"],
     "Canonical pane-copy dialog data path (conversations history + agent.read fallback + agent.prompt submit)", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/palette.rs$/, "canonical-layout",
-    ["src/shell/overlays/CommandMenu.tsx"],
+    ["web/src/shell/overlays/CommandMenu.tsx"],
     "Canonical command palette structure", "L1b"],
   [/crates\/ui-cpui\/src\/plugins\/agent\/controls.rs$/, "canonical-layout",
-    ["src/shell/plugins/agent/controls.ts"],
+    ["web/src/shell/plugins/agent/controls.ts"],
     "Canonical controls helpers", "L1b"],
   [/crates\/ui-cpui\/src\/infra\/mount.rs$/, "canonical-layout",
-    ["src/AppShell.tsx"],
+    ["web/src/AppShell.tsx"],
     "Canonical shell mount composition", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/tokens.rs$/, "canonical-layout",
-    ["src/index.css"],
-    "Canonical design tokens parity with src/index.css", "L1b"],
+    ["web/src/index.css"],
+    "Canonical design tokens parity with web/src/index.css", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/grain.rs$/, "canonical-layout",
-    ["src/index.css"],
-    "Canonical --surface-grain parity (src/index.css surface-grain utility)", "L1b"],
+    ["web/src/index.css"],
+    "Canonical --surface-grain parity (web/src/index.css surface-grain utility)", "L1b"],
   [/crates\/ui-cpui\/src\/theme\/lucide.rs$/, "canonical-layout",
-    ["src/shell/panels/RightPanel.tsx", "src/components/ui/overlays/menu.tsx"],
+    ["web/src/shell/panels/RightPanel.tsx", "web/src/components/ui/overlays/menu.tsx"],
     "Canonical lucide glyph tables generated from lucide-react by scripts/icons/gen-lucide.ts", "L1b"],
   [/crates\/ui-cpui\/src\/components\/feedback\/agent_status.rs$/, "canonical-layout",
-    ["src/components/agent/statusBadge.tsx", "src/shell/chrome/AgentRow.tsx"],
+    ["web/src/components/agent/statusBadge.tsx", "web/src/shell/chrome/AgentRow.tsx"],
     "Canonical agent status badge parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/menu.rs$/, "canonical-layout",
-    ["src/components/ui/overlays/menu.tsx", "src/components/ui/overlays/context-menu.tsx"],
+    ["web/src/components/ui/overlays/menu.tsx", "web/src/components/ui/overlays/context-menu.tsx"],
     "Canonical MenuItem sm spec parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/popover.rs$/, "canonical-layout",
-    ["src/components/ui/overlays/popover.tsx"],
+    ["web/src/components/ui/overlays/popover.tsx"],
     "Canonical popover surface contract", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/tooltip.rs$/, "canonical-layout",
-    ["src/components/ui/overlays/tooltip.tsx"],
+    ["web/src/components/ui/overlays/tooltip.tsx"],
     "Canonical tooltip parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/feedback\/toast.rs$/, "canonical-layout",
-    ["src/components/ui/feedback/toast.tsx", "src/shell/overlays/NoticeToasts.tsx"],
+    ["web/src/components/ui/feedback/toast.tsx", "web/src/shell/overlays/NoticeToasts.tsx"],
     "Canonical toast parity", "L1b"],
   [/crates\/ui-cpui\/src\/components\/overlays\/settings_modal.rs$/, "canonical-layout",
-    ["src/shell/overlays/SettingsModal.tsx"],
+    ["web/src/shell/overlays/SettingsModal.tsx"],
     "Canonical settings modal token/metric parity", "L1b"],
   // --- foundation: engine, bridge, terminal, build ---
   [/crates\/terminal-(?:core|view)\/src\/awaiting_input\.rs$/, "foundation",
-    ["src/lib/ghostty/input/awaiting.ts"],
+    ["web/src/lib/ghostty/input/awaiting.ts"],
     "Shared awaiting-input detector shared by the terminal legs (awaiting.ts parity, #1248)"],
   [/crates\/terminal-(?:core|view)\//, "foundation",
     ["docs/design/terminal-io.md"],
@@ -193,7 +193,7 @@ const CLASSIFICATION: [RegExp, Category, string[], string, Admission][] = [
     ["docs/design/terminal-io.md", "docs/design/cpui/window.md"],
     "Terminal host foundation: font metrics ink-box parity, resize propagation, IME lifecycle forensics (#938)", "L1d"],
   [/crates\/ui-cpui\/src\/infra\/forensics\.rs$/, "foundation",
-    ["src/lib/client/diagProbe.ts"],
+    ["web/src/lib/client/diagProbe.ts"],
     "Forensics/diag event foundation: IME lifecycle event recording (#938 device verification)", "L1d"],
   [/crates\/ui-cpui\/src\/lib\.rs$/, "foundation",
     ["docs/design/cpui/app-shell-layout.md"],
@@ -243,17 +243,17 @@ const DECLARED_INPUTS: { path: string; reason: string; canonical: string[] }[] =
   {
     path: "scripts/icons/gen-lucide.ts",
     reason: "Generation source for crates/ui-cpui/src/theme/lucide.rs — changes to the glyph pipeline must be reviewed like product code",
-    canonical: ["src/shell/panels/RightPanel.tsx", "src/components/ui/overlays/menu.tsx"],
+    canonical: ["web/src/shell/panels/RightPanel.tsx", "web/src/components/ui/overlays/menu.tsx"],
   },
 ];
 
 /** Product inputs needing exact content approval (proposed categories). */
 const CONTENT_CLASSIFICATION: [RegExp, Category, string[], string][] = [
-  [/^assets_cpui_surface-grain\.png$/, "canonical-layout",
-    ["src/index.css"],
+  [/^crates\/ui-cpui\/src\/theme\/surface-grain\.png$/, "canonical-layout",
+    ["web/src/index.css"],
     "Canonical --surface-grain tile consumed via include_bytes! in crates/ui-cpui/src/theme/grain.rs"],
   [/^scripts\/icons\/gen-lucide\.ts$/, "foundation",
-    ["src/shell/panels/RightPanel.tsx"],
+    ["web/src/shell/panels/RightPanel.tsx"],
     "Generation source for crates/ui-cpui/src/theme/lucide.rs (declared product input)"],
 ];
 
@@ -264,7 +264,7 @@ const ADMISSION_IDS = ["L0", "L1a", "L1b", "L1c", "L1d", "L2", "L3", "L4", "L5",
 
 function canonicalAt(rev: string, paths: string[]): Canon[] {
   return paths.map((path) => {
-    if (!CANON_ROOT.test(path)) throw new Error(`canonical evidence outside src//docs/design/: ${path}`);
+    if (!CANON_ROOT.test(path)) throw new Error(`canonical evidence outside web/src//src//docs/design/: ${path}`);
     return { path, sha256: sha256(gitBytes("show", `${rev}:${path}`)) };
   });
 }

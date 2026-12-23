@@ -22,8 +22,8 @@ Canonical sources (the normative spec the native side inherits):
   surface re-implementations are measured against
 - `docs/design/conformance/verification.md` — component/token comparison procedure,
   state-by-state capture matrix, RC checklist
-- `src/index.css` — theme tokens; `src/components/ui/*` — ported
-  primitives; `src/components/plugins/surfaceLayout.tsx` — the single shared
+- `web/src/index.css` — theme tokens; `web/src/components/ui/*` — ported
+  primitives; `web/src/components/plugins/surfaceLayout.tsx` — the single shared
   panel-density composition layer (the analog of T3's
   `settingsLayout.tsx` + `itemRows.ts`, plus the details/inline-density
   treatments: `SurfaceSection`/`SurfacePanelHeader`/`SurfaceGroup`/
@@ -34,7 +34,7 @@ Canonical sources (the normative spec the native side inherits):
 ## Requirements (inherited, implementation-independent)
 
 1. **Token roles, not literals.** Colors, surfaces, borders, and
-   radii come from theme token roles (the `src/index.css` custom
+   radii come from theme token roles (the `web/src/index.css` custom
    properties); literal color/spacing values are defects. Geometry may
    use token-var references; arbitrary values only where the lint
    `allow` list permits (layout/transition categories + named
@@ -73,7 +73,7 @@ Lint cannot run on Rust, so the guarantee is layered — each layer maps
 to an existing mechanism:
 
 - **Contract/semantic layer**: `ui-shell@1` ui-conformance scenarios
-  (`harness/ui/`) assert the semantic actions, focus, motion, and
+  (`quality/harness/ui/`) assert the semantic actions, focus, motion, and
   state→display mappings on BOTH adapters (real Electron app +
   `crates/ui-test-host`). Scenario format stays DOM-free; GPUI
   `debug_selector`s map the same semantic targets.
@@ -138,6 +138,6 @@ Pixel-perfect equality is **not** required — semantic equivalence is
 `docs/design/evidence/1303/` (Pen canonical, ADR-0043),
 `docs/design/ux/conformance-audit.md` (#407 audit + #410 outcome),
 `docs/design/conformance/verification.md` + `docs/design/evidence/`,
-`src/components/plugins/surfaceLayout.tsx`, `src/components/ui/feedback/alert.tsx`,
+`web/src/components/plugins/surfaceLayout.tsx`, `web/src/components/ui/feedback/alert.tsx`,
 `scripts/ui/lint.ts` (`bun run lint:ui`),
-`scripts/ui/check-scenarios.ts`, `harness/ui/`.
+`scripts/ui/check-scenarios.ts`, `quality/harness/ui/`.

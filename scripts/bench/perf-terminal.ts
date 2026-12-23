@@ -11,9 +11,9 @@ import { join } from "node:path";
 import {
   GhosttyEngine,
   GhosttyModule,
-} from "../../shared/ghostty/engine.ts";
+} from "../../web/shared/ghostty/engine.ts";
 
-const wasmPath = join(import.meta.dir, "../../shared/ghostty/libghostty-vt.wasm");
+const wasmPath = join(import.meta.dir, "../../web/shared/ghostty/libghostty-vt.wasm");
 const wasm = await WebAssembly.compile(readFileSync(wasmPath));
 const module = new GhosttyModule(new WebAssembly.Instance(wasm, {}));
 
@@ -28,7 +28,7 @@ const engine = new GhosttyEngine(module, COLS, ROWS, {
 const enc = new TextEncoder();
 
 const words = [
-  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../web/src/components/pane/terminal.tsx", "../../web/server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];

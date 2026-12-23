@@ -14,7 +14,7 @@ use std::time::Instant;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let path = args.get(1).map(String::as_str).unwrap_or("harness/fixtures/projection-snapshot.json");
+    let path = args.get(1).map(String::as_str).unwrap_or("quality/harness/fixtures/projection-snapshot.json");
     let iters: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(20_000);
     let snap_value: Value = serde_json::from_str(&fs::read_to_string(path).expect("read snapshot"))
         .expect("parse snapshot json");

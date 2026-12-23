@@ -2,8 +2,8 @@
 """Multi-axis story evaluator (issue #914, program #908).
 
 Pairs `herdr-t3/story-evidence` v1 records produced by the Web runner
-(`adapter: "web"`, harness/story/evidence/web/) and the CPUI Native
-Story Runner (`adapter: "cpui"`, harness/story/evidence/cpui/) and
+(`adapter: "web"`, quality/harness/story/evidence/web/) and the CPUI Native
+Story Runner (`adapter: "cpui"`, quality/harness/story/evidence/cpui/) and
 judges eight independent axes. No axis may pass silently: every axis
 emits PASS / FAIL / UNVERIFIED with the evidence it used, and UNVERIFIED
 is never collapsed into PASS.

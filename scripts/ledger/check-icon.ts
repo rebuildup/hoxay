@@ -35,7 +35,7 @@ import { join, resolve } from "node:path";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 const LEDGER_PATH = join(REPO_ROOT, "docs/migration/ledger/icon.json");
-const SRC_DIR = join(REPO_ROOT, "src");
+const SRC_DIR = join(REPO_ROOT, "web", "src");
 const ICONS_RS = join(REPO_ROOT, "crates/herdr-ui/src/icons/registry.rs");
 const GPUI_SRC_DIR = join(REPO_ROOT, "crates/herdr-ui/src");
 
@@ -370,7 +370,7 @@ function fixtureLedger(): Ledger {
         asset: "icons/x.svg",
         status: "mapped",
         import_sites: 1,
-        files: ["src/a.tsx"],
+        files: ["web/src/a.tsx"],
         note: "fixture",
       },
     ],
@@ -380,7 +380,7 @@ function fixtureLedger(): Ledger {
 function fixtureFiles(ledger: Ledger, extra: Record<string, string> = {}): Record<string, string> {
   return {
     "docs/migration/ledger/icon.json": JSON.stringify(ledger),
-    "src/a.tsx": `import { XIcon } from "lucide-react";\n`,
+    "web/src/a.tsx": `import { XIcon } from "lucide-react";\n`,
     "crates/herdr-ui/src/icons/registry.rs": `pub enum UiIcon {\n    X,\n}\n// "icons/x.svg"\n"x" => include_bytes!("../../assets/icons/actions/x.svg"),\n`,
     "crates/herdr-ui/assets/icons/actions/x.svg": `<svg xmlns="http://www.w3.org/2000/svg"><path stroke="currentColor"/></svg>`,
     "crates/herdr-ui/src/app.rs": "",
@@ -406,12 +406,12 @@ function selfTest(): string[] {
   // Negative: a lucide import with no ledger entry.
   check(
     "unmapped import",
-    fixtureFiles(fixtureLedger(), { "src/a.tsx": `import { YIcon } from "lucide-react";\n` }),
+    fixtureFiles(fixtureLedger(), { "web/src/a.tsx": `import { YIcon } from "lucide-react";\n` }),
     "missing from icon-ledger.json",
   );
   // Negative: stale entry after the Electron import is removed.
   {
-    const files = fixtureFiles(fixtureLedger(), { "src/a.tsx": "export {};\n" });
+    const files = fixtureFiles(fixtureLedger(), { "web/src/a.tsx": "export {};\n" });
     check("stale entry", files, "stale ledger entry");
   }
   // Negative: mapped variant missing from the UiIcon enum.

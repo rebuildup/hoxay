@@ -96,11 +96,11 @@ real failure mode, not a style preference.
   (ADR-0043, #1309): its Variables, Components and Panels nodes are
   normative, mapped in `docs/design/cpui/pen-canonical.md`. Approximate
   "Pen-style" rendering is a defect. T3 Code's real implementation
-  (`src/components/ui/`, `src/index.css`, `docs/design/`) remains the
+  (`web/src/components/ui/`, `web/src/index.css`, `docs/design/`) remains the
   reference for states Pen does not cover and for ported-primitive
-  rationale; the Electron `src/` tree remains the semantic/behavioral
+  rationale; the Electron `web/src/` tree remains the semantic/behavioral
   contract where Pen is silent. Approximate "T3-style" CSS is a defect.
-- Controls come from `src/components/ui`; do not restyle raw
+- Controls come from `web/src/components/ui`; do not restyle raw
   `<button>/<input>/<select>/<textarea>` into controls a primitive provides.
 - Theme-only rules use `@variant dark` / `@variant light`, not `.dark`
   selectors. No `style={{}}` for static values a class covers.
@@ -174,7 +174,7 @@ Follow `organization/profiles/release-driven-solo.md`:
 
 - `./scripts/ci.sh` is the fast gate (install, typecheck, unit tests, lint
   basics). Run it before pushing.
-- `bun test` covers `server/` and `shared/` unit tests.
+- `bun test` covers `web/server/`, `web/shared/` and `shared/` unit tests.
 - UI changes need visual verification against the T3 reference before release
   candidate review; see `docs/design/`.
 

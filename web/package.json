@@ -1,0 +1,7 @@
+{
+  "name": "hoxay-web",
+  "private": true,
+  "version": "0.10.3",
+  "type": "module",
+  "description": "hoxay web app: Vite client, bridge server and Electron shell sources"
+}

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkChanges, digest, mergeInstallations, revokeInstallations, validateState, type Approval, type Change, type ContentApproval, type InstallProvenance, type LayerState, type ProductInput } from "./check-cpui";
+import { checkChanges, digest, mergeInstallations, revokeInstallations, validateState, type Approval, type Change, type ContentApproval, type InstallProvenance, type LayerState, type ProductInput } from "./check-cpui.ts";
 
-const canonicalPath = "src/shell/panels/RightPanel.tsx";
+const canonicalPath = "web/src/shell/panels/RightPanel.tsx";
 const canonical = "const MIN_WIDTH = 360;";
 const layoutHunk = "@@\n-const PANEL_MIN_WIDTH: f32 = 340.0;\n+const PANEL_MIN_WIDTH: f32 = 360.0;\n";
 const state = (): LayerState => JSON.parse(readFileSync(join(import.meta.dir, "../../docs/migration/cpui/layer-state.json"), "utf8"));
@@ -50,7 +50,7 @@ describe("CPUI freeze scope", () => {
     const base = contract();
     expect(check(base, base, [{ ...change(layoutHunk), binary: true }])).toEqual([]);
     expect(check(base, base, [{ ...change(layoutHunk), hunks: [] }])).toEqual([]);
-    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { productInput: true })])).toEqual([]);
+    expect(check(base, base, [binaryChange("crates/ui-cpui/src/theme/surface-grain.png", { productInput: true })])).toEqual([]);
     const genChange: Change = { ...change("@@\n-old\n+new\n", "scripts/icons/gen-lucide.ts") };
     expect(check(base, base, [genChange])).toEqual([]);
   });
@@ -325,7 +325,7 @@ describe("CPUI freeze scope", () => {
   });
   test("binary and asset changes anywhere outside frozen scope are ordinary diffs", () => {
     const base = contract();
-    expect(check(base, base, [binaryChange("assets_cpui_surface-grain.png", { productInput: true })])).toEqual([]);
+    expect(check(base, base, [binaryChange("crates/ui-cpui/src/theme/surface-grain.png", { productInput: true })])).toEqual([]);
     expect(check(base, base, [binaryChange("assets/cpui/unreferenced.bin")])).toEqual([]);
     expect(check(base, base, [binaryChange("docs/design/evidence/shell-matrix/x/cpui/y.webp")])).toEqual([]);
     expect(check(base, base, [binaryChange("crates/ui-cpui/assets/surface-grain.png")])).toEqual([]);
@@ -623,7 +623,7 @@ describe("CPUI freeze scope", () => {
 
     test("shared content approvals follow the same last-basis lifecycle", () => {
       const mkContent = (): ContentApproval => ({
-        path: "assets_cpui_surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
+        path: "crates/ui-cpui/src/theme/surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
         category: "canonical-layout", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
         reason: "reviewed",
       });
@@ -766,7 +766,7 @@ describe("CPUI freeze scope", () => {
       s.scopeApprovals[0]!.admission = { layer: "L1b", issue: 1015 };
       expect(validateState(s)).toEqual([]);
       s.contentApprovals = [{
-        path: "assets_cpui_surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
+        path: "crates/ui-cpui/src/theme/surface-grain.png", baseBlob: null, headBlob: "c".repeat(40),
         category: "canonical-layout", reason: "r", canonical: [{ path: canonicalPath, sha256: digest(canonical) }],
         admission: { layer: "bogus" },
       }];

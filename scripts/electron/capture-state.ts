@@ -9,7 +9,7 @@
  *
  * Usage: bun scripts/electron/capture-state.ts <out.png> [baseUrl]
  */
-import { assertBridgeTargetIsolated } from "../guard/verify";
+import { assertBridgeTargetIsolated } from "../guard/verify.ts";
 
 const OUT = process.argv[2] ?? "docs/design/evidence/electron-state.png";
 const BASE = process.argv[3] ?? "http://localhost:5737/";

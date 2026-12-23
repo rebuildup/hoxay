@@ -12,16 +12,16 @@ ledger.
 
 ## Implementations
 
-- **Electron (TS)**: `src/lib/model/scrollbackMode.ts` — pure model over
+- **Electron (TS)**: `web/src/lib/model/scrollbackMode.ts` — pure model over
   `CopyModeEnv` (`textRows`/`textOf` from `GhosttyEngine`) plus
   `CopyModeHost`, the per-surface controller mirroring Rust
   `ScrollbackMode` (mode state + tracked-row anchors + event/snapshot
-  types). Host wiring in `src/components/pane/terminal.tsx`; the same
+  types). Host wiring in `web/src/components/pane/terminal.tsx`; the same
   host drives `SurfaceCore::{enter,exit}_scrollback_mode`,
   `scrollback_key`/`scrollback_frame`/`scrollback_snapshot` for the
-  differential harness. Tests: `src/lib/model/scrollbackMode.test.ts`
+  differential harness. Tests: `web/src/lib/model/scrollbackMode.test.ts`
   (incl. real libghostty-vt tracked-ref regressions).
-- **Differential coverage**: `harness/scenarios/terminal/surface/scrollback-mode.json`
+- **Differential coverage**: `quality/harness/scenarios/terminal/surface/scrollback-mode.json`
   drives `surface_scrollback_{enter,key,frame,snapshot,active,exit}`
   through both `SurfaceCore` ports on the real engine — entry/selection
   clearing, all motion families, search + `n`/`N` direction pinning,
@@ -221,7 +221,7 @@ output/wheel/resize frame *before* the next key is handled:
   RIS reset+replay) cannot produce a wrong copy — the pins simply report
   the rows as gone.
 
-Regression evidence: `src/lib/model/scrollbackMode.test.ts` "row
+Regression evidence: `web/src/lib/model/scrollbackMode.test.ts` "row
 identity (real engine)" runs tracked refs against the real
 libghostty-vt wasm for growth stability, scrollback-clear discard, RIS
 reset, and `CopyModeHost` remap/drop end-to-end;

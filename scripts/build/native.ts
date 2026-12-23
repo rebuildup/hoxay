@@ -20,7 +20,7 @@
  * `…herdr-t3.cpui`) so the GPUI product path stays the default — the
  * switch waits for the ADR-0041 equivalence evidence (issue #1007).
  *
- * The bundle reuses `build/icon.icns` from scripts/icons/generate-brand.ts
+ * The bundle reuses `web/build/icon.icns` from scripts/icons/generate-brand.ts
  * and keeps bundle id `com.github.rebuildup.herdr-t3` — the appId rename
  * is deferred to the native distribution boundary per
  * docs/migration/brand.md (separate ADR + migrate story).
@@ -53,7 +53,7 @@ const OUT = join(
       : "hoxay-windows-x64"
     : `${BUNDLE_NAME}.app`,
 );
-const ICON = join(ROOT, "build", "icon.icns");
+const ICON = join(ROOT, "web", "build", "icon.icns");
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
@@ -145,7 +145,7 @@ chmodSync(join(contents, "MacOS", BUNDLE_NAME), 0o755);
 if (existsSync(ICON)) {
   copyFileSync(ICON, join(contents, "Resources", "icon.icns"));
 } else {
-  console.warn("build/icon.icns missing — run `bun scripts/icons/generate-brand.ts` first");
+  console.warn("web/build/icon.icns missing — run `bun scripts/icons/generate-brand.ts` first");
 }
 
 const plist = `<?xml version="1.0" encoding="UTF-8"?>

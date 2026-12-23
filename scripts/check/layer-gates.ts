@@ -22,7 +22,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { STATE_PATH, validateState, type LayerState } from "../scope/check-cpui";
+import { STATE_PATH, validateState, type LayerState } from "../scope/check-cpui.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 const GATE_PATH = join(REPO_ROOT, "docs/migration/layer-gates.md");

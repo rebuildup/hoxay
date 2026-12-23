@@ -17,9 +17,9 @@ document per `docs/design/cpui/pen-canonical.md` §3–§4 (variables →
 tokens, component masters → primitives); T3 serves only where Pen is
 silent. In both cases:
 
-- primitives: `src/components/ui/` vs `t3code/apps/web/src/components/ui/`
+- primitives: `web/src/components/ui/` vs `t3code/apps/web/src/components/ui/`
   (Electron leg); CPUI primitives vs the Pen component masters
-- tokens: `src/index.css` custom properties vs T3's theme tokens
+- tokens: `web/src/index.css` custom properties vs T3's theme tokens
   (Electron leg); CPUI tokens vs Pen `Variables` (CPUI leg)
 - layout/density: sidebar width, row padding, tab strip height, pane chrome
 
@@ -129,7 +129,7 @@ candidate's own directory — do not reuse 0.6.0 captures.
 Automated coverage already proves the deterministic halves: the IME
 composition lifecycle byte contract (commit exactly once, cancel zero,
 no mid-composition leak, independent consecutive commits) is covered by
-`src/lib/ghostty/input/policy.test.ts`, and the live attach-path checks
+`web/src/lib/ghostty/input/policy.test.ts`, and the live attach-path checks
 (composition overlay visible, commit dedupe, non-echo `insertText`,
 cancel sends nothing) run in `scripts/verify/terminal-input.ts` items
 1–2. Focus-report and TUI-mouse rows above are likewise automated where
@@ -208,8 +208,8 @@ it is a starting point for diff review, not a fidelity claim.
 ### Time budgets, watchdog and real-machine lease (issue #416)
 
 Real-machine UI verification must fail on hangs, not stall on them. The
-contracts live in `harness/ui/lib/budget.ts`, `harness/ui/lib/watchdog.ts`
-and are exercised by `harness/ui/lib/budget.test.ts` (injected hangs must
+contracts live in `quality/harness/ui/lib/budget.ts`, `quality/harness/ui/lib/watchdog.ts`
+and are exercised by `quality/harness/ui/lib/budget.test.ts` (injected hangs must
 be detected inside budget — a checker that cannot fail is rejected by
 `scripts/check/perf-contract.ts` piece `ui-verification-budgets`).
 
@@ -235,7 +235,7 @@ be detected inside budget — a checker that cannot fail is rejected by
   bridge RPC path both responsive). A live CDP port, an existing window
   or a loaded document is not a pass.
 - **Independent watchdog**: `scripts/electron/ui.sh` starts
-  `harness/ui/watchdog-cli.ts` as a separate process. It never talks to
+  `quality/harness/ui/watchdog-cli.ts` as a separate process. It never talks to
   the app, so a hung target cannot stall the timeout mechanism. On
   budget expiry it writes `diagnostics.md` + a process-table snapshot
   into the run's diag dir and reaps the recorded pids *plus their

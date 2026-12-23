@@ -10,11 +10,11 @@
     "url": "git+https://github.com/rebuildup/hoxay.git"
   },
   "scripts": {
-    "dev": "bun --bun vite",
-    "build": "bun --bun vite build",
-    "server": "bun run server/index.ts",
+    "dev": "cd web && bun --bun vite",
+    "build": "cd web && bun --bun vite build",
+    "server": "bun run web/server/index.ts",
     "start": "bun run build && bun run server",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p web/tsconfig.json",
     "test": "bun test",
     "check": "bun run typecheck && bun run test",
     "desktop:build": "bun run scripts/build/desktop.ts",
@@ -25,9 +25,9 @@
     "native:build": "bun run scripts/build/native.ts",
     "native:pack": "bun run scripts/build/native.ts --release",
     "update": "bun run scripts/update/hoxay.ts",
-    "lint:ui": "oxlint src && bun scripts/ui/lint.ts && bun scripts/ui/lint.ts --self-test",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "lint:ui": "oxlint web/src && bun scripts/ui/lint.ts && bun scripts/ui/lint.ts --self-test",
+    "storybook": "cd web && storybook dev -p 6006",
+    "build-storybook": "cd web && storybook build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -56,7 +56,7 @@
     "vite": "^8.3.4"
   },
   "packageManager": "bun@1.4.4",
-  "main": "desktop/main.cjs",
+  "main": "web/desktop/main.cjs",
   "knip": {
     "ignore": [
       "vendor/lint-plugins/**"
@@ -69,19 +69,21 @@
       "output": "release.noindex"
     },
     "files": [
-      "dist/**/*",
-      "desktop/**/*",
-      "shared/protocol-codec.wasm",
+      "web/dist/**/*",
+      "web/desktop/**/*",
+      "web/shared/protocol-codec.wasm",
       "package.json",
       "!**/*.map"
     ],
     "mac": {
       "target": "dir",
       "category": "public.app-category.developer-tools",
-      "identity": null
+      "identity": null,
+      "icon": "web/build/icon.icns"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "web/build/icon.ico"
     },
     "nsis": {
       "oneClick": true,

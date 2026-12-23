@@ -5,7 +5,7 @@ from the inter-client operator role); capability specs C1–C5 added by
 #587. Scope: how hoxay keeps merely *viewing* herdr panes from
 perturbing other clients (the TUI, a second GUI window, socket scripts).
 Binds the client↔bridge attach-mode contract implemented in
-`server/client/link.ts` / `server/bridge/core.ts` and specifies the
+`web/server/client/link.ts` / `web/server/bridge/core.ts` and specifies the
 capabilities upstream herdr — or the future hoxay native backend — must
 provide for the full design. Related: ADR-0010 (size authority),
 ADR-0007 (libghostty-vt), issue #214, upstream herdrdev/herdr#6188,
@@ -66,7 +66,7 @@ Consequences that shape this contract:
   a pane becomes the operator only on real input intent — a primary
   click on the pane frame, keystrokes/IME commits, mouse presses and
   reports, paste, link activation (`PaneTerminal.onOperatorIntent`,
-  gated client-side by `AttachEgress` in `src/lib/pane/operator.ts`).
+  gated client-side by `AttachEgress` in `web/src/lib/pane/operator.ts`).
   Hover, history scrolling and engine query replies never promote.
 - While a pane observes, `AttachEgress` buffers every attach-bound op in
   order — nothing is sent, because the server would drop it anyway — and
@@ -216,10 +216,10 @@ observe/promotion interim. A v23 client talking to a v22 server falls
 back to the interim contract — the fallback path already exists and is
 the differential oracle.
 
-**hoxay consumer.** `server/client/link.ts` gains
+**hoxay consumer.** `web/server/client/link.ts` gains
 `msgAttachTerminalSharedSize` beside `msgAttachTerminal` /
 `msgObserveTerminal`; `subscribe_terminal` gains `manageSize?: boolean`
-(default true = current behavior). `server/bridge/core.ts` `TerminalSlot`
+(default true = current behavior). `web/server/bridge/core.ts` `TerminalSlot`
 adds `sharedSize` to the mode-negotiation key alongside `writable`;
 `PaneTerminal` requests `writable + manageSize:false` for the focused
 pane once upstream ships, removing the last size lock (ADR-0010
@@ -266,10 +266,10 @@ mode messages; the client falls back to reconnect-per-flip (current
 behavior, already correct). C2b: additive variant or optional trailing
 field under a new protocol version.
 
-**hoxay consumer.** `server/bridge/core.ts` `ensureTerminal` mode
+**hoxay consumer.** `web/server/bridge/core.ts` `ensureTerminal` mode
 negotiation (the `existing.writable !== writable` branch) becomes an
 in-place `ClientMessage` on the live link instead of close+reopen;
-`server/client/link.ts` exposes `switchMode(...)`. Input queued in the
+`web/server/client/link.ts` exposes `switchMode(...)`. Input queued in the
 slot's op queue flushes across the switch — the existing queue already
 implements the ordering; only the transport changes.
 
@@ -344,8 +344,8 @@ unchanged. Bridge whitelists the new method only when the server
 advertises it (protocol version or `plugin_list`-style capability —
 recommend a `Welcome.capabilities` bitmask or version gate).
 
-**hoxay consumer.** `server/client/link.ts` gains the message pair;
-`server/bridge/core.ts` exposes `terminal_history` over `rpc` (new
+**hoxay consumer.** `web/server/client/link.ts` gains the message pair;
+`web/server/bridge/core.ts` exposes `terminal_history` over `rpc` (new
 `RPC_METHODS` entry) and per-slot page cache; `PaneTerminal`/search fetch
 pages on demand at scroll-top and for deep search instead of relying on
 10k-line client retention (`SCROLLBACK_MAX_BYTES` stays as a bound, not
@@ -410,8 +410,8 @@ ClientMessage::AttachScrollViewport {        // new variant (v23+)
 **Backward compatibility.** New variant + additive event/API fields;
 v22 behavior (shared offset) is the default when the variant is unused.
 
-**hoxay consumer.** `server/client/link.ts` gains
-`attachScrollViewport`; `server/bridge/core.ts` keeps per-slot scroll
+**hoxay consumer.** `web/server/client/link.ts` gains
+`attachScrollViewport`; `web/server/bridge/core.ts` keeps per-slot scroll
 offsets (one per `TerminalSlot`, already refcounted) and sends
 `terminal_scroll` in viewport scope for observe panes — removing the
 promote-to-scroll path. `PaneTerminal` wheel on an observe pane scrolls
@@ -582,18 +582,18 @@ hoxay `docs/migration/contracts/terminal/noninterference.md`.
 
 ## Verification
 
-- `server/client/link.test.ts` "observe mode": wire encoding of
+- `web/server/client/link.test.ts` "observe mode": wire encoding of
   `ObserveTerminal` (variant 7) and the writable default.
-- `server/bridge/core.test.ts` "observe/writable attach modes": observe
+- `web/server/bridge/core.test.ts` "observe/writable attach modes": observe
   subscribe produces `[hello, observe]` only; input/scroll/mouse dropped,
   resize forwarded; promotion/demotion re-attach on new connections with
   the slot and op queue intact; two panes coexist observe+writable
   without cross-talk; absent `writable` keeps the writable default.
-- `server/bridge/core.test.ts` "operator role separation (issue #584)":
+- `web/server/bridge/core.test.ts` "operator role separation (issue #584)":
   in-flight input flushes on the writable link ahead of an observe
   demotion; a promote→demote flip never leaks `ClientInput` onto the
   observe link (queued writable-epoch ops are discarded).
-- `src/lib/pane/operator.test.ts`: the client egress contract — viewing
+- `web/src/lib/pane/operator.test.ts`: the client egress contract — viewing
   sends nothing, engine replies hold without promoting, first input
   promotes and flushes in order, hover/motion never promotes, demotion
   re-gates and re-promotion flushes; observe wheel scroll targets clamp
@@ -611,7 +611,7 @@ hoxay `docs/migration/contracts/terminal/noninterference.md`.
 - `crates/protocol-codec` mirrors the `writable` field validation;
   `shared/protocol-codec.wasm` is rebuilt via
   `scripts/protocol_codec_build_wasm.sh`.
-- `harness/scenarios/bridge/*.json` + `harness/lib/adapters/bridge.ts`
+- `quality/harness/scenarios/bridge/*.json` + `quality/harness/lib/adapters/bridge.ts`
   (issue #600, H-NI-6 groundwork): the shared C5 conformance corpus —
   `terminal-noninterference@3` JSON scenarios driving `createBridgeSession`
   in-process with fake connectors, covering the eight C5 checklist
@@ -624,7 +624,7 @@ hoxay `docs/migration/contracts/terminal/noninterference.md`.
   `adapters: ["ts", "rust"]` — the Rust side is
   `crates/herdr-bridge/src/bin/herdr-bridge-adapter`, which drives the
   product `AttachManager` over the same fake connectors.
-- `src/lib/desktop/activity.ts` + `src/lib/desktop/activity.test.ts` +
+- `web/src/lib/desktop/activity.ts` + `web/src/lib/desktop/activity.test.ts` +
   `WorkspaceCanvas` wiring (issue #600 verifying #584): a hidden or
   blurred GUI window loses the operator role — `operatorAfterWindowActivity`
   demotes to observe so the resize lock is released, and `grantOperator`

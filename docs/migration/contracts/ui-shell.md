@@ -79,14 +79,14 @@ behavior, not the DOM.
 ## Ordering and semantics
 
 - Keyboard: `mod` = Meta on macOS / Ctrl elsewhere; shortcuts are
-  centralized (`src/lib/prefs/shortcuts.ts`, `useShortcuts`); every
+  centralized (`web/src/lib/prefs/shortcuts.ts`, `useShortcuts`); every
   user-visible action reachable via palette or documented shortcut.
 - Focus: visible focus states, focus trap in dialogs/menus, focus
   returns to invoker on close; pane focus vs chrome focus drives
   terminal focus reports (see terminal-session known gaps).
 - Motion: list add/move/remove and menu/popover transitions honor
   `prefers-reduced-motion` (instant swap).
-- Density/typography come from `src/index.css` tokens — the semantic
+- Density/typography come from `web/src/index.css` tokens — the semantic
   contract is the token *roles* (surface/fg/accent/etc.), not literal
   values; #238 asserts roles, visual review asserts fidelity.
 - Window chrome: macOS hiddenInset + traffic-light positioning,
@@ -122,8 +122,8 @@ behavior, not the DOM.
 
 `docs/design/conformance/verification.md` state matrix + RC checklist,
 `scripts/evidence/capture.ts` + `docs/design/evidence/`,
-`docs/design/ux/rules.md` lint contract, `src/shell/*.test.ts`,
-`src/lib/*.test.ts`, `src/components/ui/feedback/toast.test.ts`. Visual review
+`docs/design/ux/rules.md` lint contract, `web/src/shell*.test.ts`,
+`web/src/lib*.test.ts`, `web/src/components/ui/feedback/toast.test.ts`. Visual review
 harness: Storybook (`.storybook/`, `bun run storybook`, stories under
 `src/**/*.stories.tsx`) — the issue #550 reference surface for the
 glyph grammar, sidebar rows, tab strip and notice toasts, including

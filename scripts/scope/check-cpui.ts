@@ -227,11 +227,11 @@ export function validateState(state: LayerState, options: { bootstrap?: boolean 
   else for (const a of state.scopeApprovals) {
     if (!protectedPath(a.path) || !/^[a-f0-9]{40}$/.test(a.baseBlob) || !/^[a-f0-9]{64}$/.test(a.hunkSha256)
       || !CATEGORIES.includes(a.category) || !a.reason?.trim() || !a.canonical?.length
-      || a.canonical.some((e) => !/^(src\/|docs\/design\/)/.test(e.path) || !/^[a-f0-9]{64}$/.test(e.sha256))) errors.push(`STATE_SCOPE: invalid approval for ${a.path}`);
+      || a.canonical.some((e) => !/^(web\/src\/|src\/|docs\/design\/)/.test(e.path) || !/^[a-f0-9]{64}$/.test(e.sha256))) errors.push(`STATE_SCOPE: invalid approval for ${a.path}`);
   }
   const blobOrNull = (b: unknown) => b === null || (typeof b === "string" && /^[a-f0-9]{40}$/.test(b));
   const validCanonical = (c: unknown) => Array.isArray(c) && c.length > 0
-    && c.every((e) => e && /^(src\/|docs\/design\/)/.test(e.path) && /^[a-f0-9]{64}$/.test(e.sha256));
+    && c.every((e) => e && /^(web\/src\/|src\/|docs\/design\/)/.test(e.path) && /^[a-f0-9]{64}$/.test(e.sha256));
   if (state.contentApprovals !== undefined) {
     if (!Array.isArray(state.contentApprovals)) errors.push("STATE_CONTENT: contentApprovals must be an array");
     else for (const a of state.contentApprovals) {

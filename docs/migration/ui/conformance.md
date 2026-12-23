@@ -13,7 +13,7 @@ and siblings; capabilities: `docs/migration/capabilities.json`.
 ## Files
 
 ```
-harness/ui/
+quality/harness/ui/
   targets.json            semantic target registry (stable IDs)
   scenarios/<area>/*.json versioned scenarios
   lib/                    runner + adapter interface (types.ts, runner.ts)
@@ -58,7 +58,7 @@ scripts/ui/check-scenarios.ts   validator (CI)
   semantic GPUI test host cannot measure) — the readiness gate then
   requires PASS evidence only from the claimed adapters. `adapters_note`
   (optional string) records why the restriction exists. The runner
-  (`harness/ui/run.ts`) enforces the declaration: unclaimed scenarios
+  (`quality/harness/ui/run.ts`) enforces the declaration: unclaimed scenarios
   are reported as `SKIP` and recorded under `evidence/<adapter>/` with
   `skipped: true` + `skip_reason` — never executed and never a silent
   pass (issue #631). Adapter names are validated against the runner's
@@ -90,17 +90,17 @@ format.
 
 ## Status
 
-- **Electron adapter: implemented.** `harness/ui/adapters/electron.ts`
+- **Electron adapter: implemented.** `quality/harness/ui/adapters/electron.ts`
   drives the real app over CDP (`Input.dispatchMouseEvent` for clicks and
   wheel, `Runtime.evaluate` for observation via the read-only
-  `window.__herdrT3Ui.observe()` bridge in `src/lib/desktop/uiState.ts`). Launch
+  `window.__herdrT3Ui.observe()` bridge in `web/src/lib/desktop/uiState.ts`). Launch
   the stack with `scripts/electron/ui.sh`, which seeds an isolated herdr
   fixture session — never the user's live session (AGENTS.md §3).
 - **GPUI adapter: implemented.** `crates/ui-test-host` is a durable test
   host (not a throwaway demo): a real gpui window view with
   `debug_selector`s matching the semantic targets, driven through
   `TestAppContext` input simulation (`simulate_click`, `ScrollWheelEvent`
-  over `debug_bounds`). `harness/ui/adapters/gpui.ts` speaks JSON-lines
+  over `debug_bounds`). `quality/harness/ui/adapters/gpui.ts` speaks JSON-lines
   over stdio; `UI_INJECT_FAULT` mirrors the Electron fault names.
 - **CPUI adapter: implemented (issue #915).** `ui-cpui-host`
   (`crates/ui-cpui/src/bin/ui_cpui_host.rs`, state machine in
@@ -110,11 +110,11 @@ format.
   assert `state.*`/`goto.*`/`dialog.*`/`terminal.*` values, never
   pixels, so state-level parity is the honest CPUI stand-in until the
   product surfaces are ported — CPUI pixel rendering of this world
-  arrives with the component-port tickets. `harness/ui/adapters/cpui.ts`
+  arrives with the component-port tickets. `quality/harness/ui/adapters/cpui.ts`
   is a line-for-line port of the GPUI adapter client.
-- **Same scenarios, same verdicts.** `bun harness/ui/run.ts --adapter
+- **Same scenarios, same verdicts.** `bun quality/harness/ui/run.ts --adapter
   electron|gpui|cpui` replays every scenario on all implementations and
-  records `herdr-t3/ui-evidence` v1 files under `harness/ui/evidence/`.
+  records `herdr-t3/ui-evidence` v1 files under `quality/harness/ui/evidence/`.
 - **Fault-injection proven.** `--inject-fault scroll-not-preserved` and
   `--inject-fault selection-lost` make the session-switch scenario FAIL
   on all adapters while unrelated scenarios still pass — the harness

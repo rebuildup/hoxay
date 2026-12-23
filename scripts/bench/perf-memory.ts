@@ -7,7 +7,7 @@
  * session; pass --session/--socket or HERDR_VERIFY_SESSION/HERDR_SOCKET.
  *
  * Usage:
- *   bun scripts/bench/perf-memory.ts [--session ht3mem] [--out perf-reports/mem-<sha>.json]
+ *   bun scripts/bench/perf-memory.ts [--session ht3mem] [--out quality/perf-reports/mem-<sha>.json]
  *     [--storm-mb 256] [--storm-seconds 30] [--scenario all|idle|storm|kitty|switch|storm2|switch2|hidden]
  *     [--hidden-workspaces 6] [--max-hidden-delivery-mb 4]
  *     [--check] [--max-jsheap-mb 256] [--max-chrome-mb 2048] [--max-bridge-mb 512] [--max-herdr-mb 512]
@@ -21,7 +21,7 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "../guard/verify";
+} from "../guard/verify.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 
@@ -61,7 +61,7 @@ const HIDDEN_WORKSPACES = Number(flag("--hidden-workspaces", "6"));
  */
 const HIDDEN_DELIVERY_MAX_BYTES = Number(flag("--max-hidden-delivery-mb", "4")) * 1024 * 1024;
 const CHROME = flag("--chrome", process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-const OUT = flag("--out", join(REPO_ROOT, "perf-reports", `mem-${gitSha().slice(0, 8)}.json`));
+const OUT = flag("--out", join(REPO_ROOT, "quality", "perf-reports", `mem-${gitSha().slice(0, 8)}.json`));
 const CHECK = flag("--check", "false") === "true";
 
 /**
@@ -90,7 +90,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const COLS = 120;
 const enc = new TextEncoder();
 const words = [
-  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../web/src/components/pane/terminal.tsx", "../../web/server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];
@@ -261,8 +261,8 @@ function stopSampling(): void {
 
 // ---------- spawn helpers ----------
 interface Proc { kill: () => void; pid?: number }
-function spawnLogged(cmd: string[], env: Record<string, string>, log: string): Proc {
-  const p = Bun.spawn(cmd, { cwd: REPO_ROOT, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+function spawnLogged(cmd: string[], env: Record<string, string>, log: string, cwd: string = REPO_ROOT): Proc {
+  const p = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
   void Bun.write(log, p.stdout as ReadableStream);
   void Bun.write(`${log}.err`, p.stderr as ReadableStream);
   return { kill: () => p.kill(), pid: p.pid };
@@ -394,7 +394,7 @@ async function main(): Promise<number> {
     const viteLog = join(work, "vite.log");
     const allowedOrigins = `${new URL(BASE_URL).origin},http://localhost:${VITE_PORT},http://127.0.0.1:${VITE_PORT}`;
     const bridge = spawnLogged(
-      ["bun", "run", "server/index.ts"],
+      ["bun", "run", "web/server/index.ts"],
       {
         PORT: String(BRIDGE_PORT), HERDR_T3_PORT: String(BRIDGE_PORT), HOST: "127.0.0.1",
         HERDR_SOCKET: socket, HERDR_T3_ALLOWED_ORIGINS: allowedOrigins,
@@ -410,7 +410,7 @@ async function main(): Promise<number> {
 
     procs.push(spawnLogged(
       ["bun", "--bun", "vite", "--port", String(VITE_PORT), "--strictPort"],
-      { HERDR_T3_PORT: String(BRIDGE_PORT) }, viteLog,
+      { HERDR_T3_PORT: String(BRIDGE_PORT) }, viteLog, join(REPO_ROOT, "web"),
     ));
     await waitHttp(`${BASE_URL}/`);
     await assertBridgeTargetIsolated(BASE_URL, { argv: guardArgv });
@@ -609,7 +609,7 @@ async function main(): Promise<number> {
       summary,
       samples,
     };
-    mkdirSync(join(REPO_ROOT, "perf-reports"), { recursive: true });
+    mkdirSync(join(REPO_ROOT, "quality", "perf-reports"), { recursive: true });
     writeFileSync(OUT, JSON.stringify(report, null, 2));
     console.log(`\nwrote ${OUT}`);
     console.log(JSON.stringify(summary, null, 2));

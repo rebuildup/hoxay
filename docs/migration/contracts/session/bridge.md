@@ -77,8 +77,8 @@ ADR-0010; wire shapes: protocol-frames.
 
 ## Evidence today
 
-`server/herdr/client.test.ts`, `server/bridge/core.ts` paths,
-`server/bridge/core.test.ts` (attach-queue semantics: pre-attach frames
+`web/server/herdr/client.test.ts`, `web/server/bridge/core.ts` paths,
+`web/server/bridge/core.test.ts` (attach-queue semantics: pre-attach frames
 flush in order on attach, are dropped with no subscription, and are
 abandoned on attach failure or session teardown — issue #356),
 `scripts/verify/terminal-input.ts` (live attach-path checks),

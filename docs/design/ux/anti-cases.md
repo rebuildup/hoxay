@@ -60,7 +60,7 @@ dense sections hit the cap. Switching settings sections visibly resizes
 the dialog — the user-reported "設定モーダルの縦幅が変わった".
 
 **Evidence.** User report on the deployed 0.7.0 build (2026-11-27,
-#407 policy revision). Code: `src/shell/overlays/SettingsModal.tsx` popup class
+#407 policy revision). Code: `web/src/shell/overlays/SettingsModal.tsx` popup class
 `sm:h-auto` added by `cedcd71` ("fix(ui): address RC v0.6.0 z5 visual
 review findings (#480)").
 
@@ -104,7 +104,7 @@ matching the #83 contract. The z5 "empty area" observation is absorbed
 by the content column's own spacing, not by re-deriving frame height.
 
 **Detection (landed).** Scenario `shell.settings-modal-frame-contract`
-(`harness/ui/scenarios/shell/`, contract `settings-modal-frame@1`)
+(`quality/harness/ui/scenarios/shell/`, contract `settings-modal-frame@1`)
 asserts `dialog.settings_frame_contract` — an electron-adapter observe
 that computes the expected frame height in-page (viewport content box
 capped at the resolved `max-height`) and compares it to the rendered
@@ -118,7 +118,7 @@ the real Electron app: PASS with the fix, FAIL at step 3 with
 `sm:h-auto` restored.
 
 **Status.** `fix+gate landed` — fix + contract scenario + committed
-PASS evidence (`harness/ui/evidence/electron/`). GPUI-side coverage
+PASS evidence (`quality/harness/ui/evidence/electron/`). GPUI-side coverage
 lands when the settings modal is ported; until then the scenario's
 `adapters` claim keeps the gate honest rather than rubber-stamped.
 
@@ -175,7 +175,7 @@ whose meaning genuinely needs a label.
 **Detection (landed).**
 
 1. `herdr-t3/no-text-button-in-surface-slot`
-   (`lint-plugin/rules/no_text_button_in_surface_slot.ts`, error in
+   (`quality/lint-plugin/rules/no_text_button_in_surface_slot.ts`, error in
    `.oxlintrc.json`) flags non-`icon-*` `size` `Button`s inside the
    `actions`/`action` props of `SurfacePanelHeader`, `SurfaceSection`,
    `SurfaceDetailsSection`, and `SurfaceGroupHeader`. Suppressions need
@@ -272,13 +272,13 @@ preserved — this is not a badge-count limit.
 
 **Detection (partially landed).**
 
-1. `StatusBadge` (`src/components/ui/feedback/status-badge.tsx`) is the typed
+1. `StatusBadge` (`web/src/components/ui/feedback/status-badge.tsx`) is the typed
    status channel: `status: "ok" | "info" | "warning" | "error" |
    "neutral"` maps to the Badge variant union in one place.
 2. `herdr-t3/no-raw-badge`
-   (`lint-plugin/rules/no/raw-badge.ts`) flags raw `<Badge>` JSX. It is
-   `error` everywhere except `src/components/ui/**` (the primitives
-   themselves) and tests. `src/components/**` was promoted warn→error
+   (`quality/lint-plugin/rules/no/raw-badge.ts`) flags raw `<Badge>` JSX. It is
+   `error` everywhere except `web/src/components/ui/**` (the primitives
+   themselves) and tests. `web/src/components**` was promoted warn→error
    after the #534 burn-down cleared every unclassified call site.
 3. Metadata values render via muted text (`text-2xs
    text-muted-foreground`, `font-mono` for ids/paths); status and
@@ -288,7 +288,7 @@ Honest limit: whether a value is "meaning-bearing" is partially a
 judgment call; the rule enforces the *channel* (status component vs raw
 badge vs text) and the audit records each call site's classification.
 Until the component-level warn debt is burned down, new raw `<Badge>`
-inside `src/components/**` only warns — that gap is explicit, not
+inside `web/src/components**` only warns — that gap is explicit, not
 silent.
 
 **Fixtures.** `scripts/lint-fixtures/bad.tsx` carries a raw
@@ -304,7 +304,7 @@ identification pill keeps raw `Badge` with a reasoned suppression — it
 is a persistent environment *classification*, matching T3's own
 badge usage for environment identification.
 
-**Fix delivered (full burn-down).** Every `src/components/**` call site
+**Fix delivered (full burn-down).** Every `web/src/components**` call site
 was classified and converted: status/severity/guard-state indicators →
 `StatusBadge` (per-file `*Status()` helpers now return
 `StatusBadgeStatus` instead of Badge variant unions); kind/provider/
@@ -312,7 +312,7 @@ path/count/id/flag metadata → muted `text-2xs` spans; two genuine
 classifications kept raw `Badge` with reasoned suppressions —
 `HandoffsSurface` lineage-kind badge (carries a parent tooltip) and
 `SidebarChrome`'s environment identification pill (T3-parity
-classification). `no-raw-badge` is now `error` in `src/components/**`;
+classification). `no-raw-badge` is now `error` in `web/src/components**`;
 `oxlint src` reports zero errors and zero un-suppressed raw `<Badge>`
 outside `ui/`.
 
@@ -336,9 +336,9 @@ content; today the probe measures ~123 px, below the 208 px
 future wordmark wider than the floor silently over-constrains the
 sidebar minimum, and the duplicated markup invites further drift.
 
-**Evidence.** `src/AppShell.tsx` `SidebarBrandWidthProbe`
+**Evidence.** `web/src/AppShell.tsx` `SidebarBrandWidthProbe`
 (~lines 122–125) hardcodes `<span …>herdr</span><span …>-t3</span>`;
-`src/shell/chrome/sidebarFrame.tsx` `SidebarBrand` (~lines 137–141) renders
+`web/src/shell/chrome/sidebarFrame.tsx` `SidebarBrand` (~lines 137–141) renders
 `hoxay`. DOM probe on the RC build (vite dev, 1440×900): probe width
 123.1 px vs visible wordmark 38.1 px; `--sidebar-width` floor resolves
 to `max(208 px, 123 px)` = 208 px, masking the drift.
@@ -386,7 +386,7 @@ create a workspace that may already exist.
 **Evidence.** Independent design review on the v0.7.0 RC (#413): DOM
 polling showed the empty state for ~4.8 s between connection open
 (~15.2 s) and first snapshot (~19.9 s) under load. Code:
-`src/shell/chrome/WorkspaceSidebar.tsx` gated the empty state only on
+`web/src/shell/chrome/WorkspaceSidebar.tsx` gated the empty state only on
 `totalWorkspaces === 0 && bridge.connection === "open"` with no
 snapshot-arrival guard; the `snapshots[m.id] === undefined` pattern
 already existed for agent-organize resolution in the same file.
@@ -403,7 +403,7 @@ that renders an emptiness claim from `totalWorkspaces`-style derived
 counts before per-machine snapshots resolve.
 
 **Detection.** Unit level: `awaitingFirstSnapshots` predicate in
-`src/shell/bridge/view.ts` (covered by `view.test.ts`) — true while any
+`web/src/shell/bridge/view.ts` (covered by `view.test.ts`) — true while any
 non-stale machine lacks its first snapshot. Rendered level: cold-start
 DOM probe asserting the empty state is absent until snapshots resolve
 (reuse the review's DOM-polling method; no committed scenario yet —
@@ -429,7 +429,7 @@ never claim empty while unknown).
 **Statement.** Every GPUI modal/palette/settings/dialog backdrop renders
 `gpui::rgba(0x00000055)` or `gpui::rgba(0x00000066)` — a literal black
 scrim at two different alphas — regardless of color scheme. The TS
-contract (`dialog-backdrop` in `src/index.css`) derives the scrim from
+contract (`dialog-backdrop` in `web/src/index.css`) derives the scrim from
 `--background` at 60% alpha (light) / 64% (dark); in the light theme
 the correct scrim is a translucent *light* wash, not black. Palette and
 goto overlays additionally used a different alpha (0x55) than dialogs

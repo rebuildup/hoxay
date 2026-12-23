@@ -261,7 +261,7 @@ export const CATALOG: Scenario[] = [
     deadlineMs: 5000,
     criterion: "identical observable behaviour (docs/design/terminal-io.md §7)",
     evidence: "contract",
-    reference: "src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)",
+    reference: "web/src/lib/ghostty/input/policy.test.ts (deterministic half) + docs/design/conformance/verification.md row 1 (real IME leg)",
   },
   {
     id: "mouse.capture-reporting",
@@ -445,7 +445,7 @@ export const CATALOG: Scenario[] = [
     },
     deadlineMs: 900000,
     criterion:
-      "neither side hangs (every wait deadline-bounded) and memory stays inside the product's memory budget (server/bridge/metrics.ts)",
+      "neither side hangs (every wait deadline-bounded) and memory stays inside the product's memory budget (web/server/bridge/metrics.ts)",
     evidence: "measured",
     phases: ["stability.gui-soak", "stability.tui-soak"],
     note:

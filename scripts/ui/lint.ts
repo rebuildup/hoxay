@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * CSS portion of the hoxay UI lint. JSX/TS rules live in .oxlintrc.json +
- * lint-plugin/ (see docs/design/ux/rules.md for the T3 mapping).
+ * quality/lint-plugin/ (see docs/design/ux/rules.md for the T3 mapping).
  *
  *  C1 theme-selector: `.dark`/`.light` class selectors in CSS are errors;
  *     use `@variant dark` / `@variant light` (Tailwind v4).
@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
-const SRC = join(ROOT, "src");
+const SRC = join(ROOT, "web", "src");
 
 function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {

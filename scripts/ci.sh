@@ -21,7 +21,7 @@ else
   ./scripts/ghostty-vt/ensure-native.sh
   cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
   cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
-  bun harness/run.ts harness/scenarios --adapters rust
+  bun quality/harness/run.ts quality/harness/scenarios --adapters rust
 fi
 
 printf 'UI lint...\n'
