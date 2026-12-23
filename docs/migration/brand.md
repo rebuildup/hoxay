@@ -23,7 +23,7 @@ Audit of `release-0-8-0` @ planning time. Three layers per ADR-0038.
 | `package.json` `name` / `description` / `repository` | `herdr-t3` / herdr-t3 description / herdr-t3 URL | `hoxay` / hoxay description / new repo URL |
 | Window title (`web/desktop/main.ts`) | `herdr-t3` | `hoxay` |
 | macOS `.app` / Windows shortcut & install dir display names | derive from `productName` | `hoxay` |
-| OS icons | already generated from hoxay master (`build/icon.*`, `docs/brand/icon-manifest.json`) | verify provenance at RC |
+| OS icons | already generated from hoxay master (`docs/brand/icons/icon.*`, `docs/brand/icon-manifest.json`) | verify provenance at RC |
 | README / AGENTS.md §1 / living docs voice | herdr-t3 | hoxay (history in ADRs/evidence unchanged) |
 
 ### Stable technical identifiers — preserve

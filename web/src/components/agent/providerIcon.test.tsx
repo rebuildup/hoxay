@@ -104,7 +104,7 @@ describe("agentIconSource / bundledAgentIconUrl", () => {
   });
 
   test("every svg kind has an asset file and no orphans exist", () => {
-    const dir = new URL("./icons", import.meta.url).pathname;
+    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
     const files = readdirSync(dir, { recursive: true }).map(String).filter((name) => name.endsWith(".svg")).map((name) => name.split("/").pop()!);
     const expected = ALL_KINDS.filter((kind) => KIND_ICON_SOURCE[kind] === "svg").map(
       (kind) => `${kind}.svg`,
@@ -142,7 +142,7 @@ describe("bundled svg assets", () => {
     // The render path recolors every painted pixel to currentColor via an
     // SVG filter, so ACP source art must not carry its own palette — a
     // hard-coded fill would pin the icon to one theme (issue #311).
-    const dir = new URL("./icons", import.meta.url).pathname;
+    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
     for (const [kind, entry] of Object.entries(manifestJson.agents)) {
       if ((entry as { source?: string }).source !== "acpRegistry") continue;
       const rel = readdirSync(dir, { recursive: true }).map(String).find((name) => name.endsWith(`/${kind}.svg`) || name === `${kind}.svg`)!;
@@ -153,7 +153,7 @@ describe("bundled svg assets", () => {
   });
 
   test("non-ACP assets are still valid local svg documents", async () => {
-    const dir = new URL("./icons", import.meta.url).pathname;
+    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
     for (const kind of ["omp", "mastracode"]) {
       const rel = readdirSync(dir, { recursive: true }).map(String).find((name) => name.endsWith(`/${kind}.svg`) || name === `${kind}.svg`)!;
       const svg = await Bun.file(`${dir}/${rel}`).text();

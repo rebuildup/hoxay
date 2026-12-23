@@ -3,9 +3,10 @@
  * #335). The kind -> icon-source table and alias spellings live in
  * shared/agent-icons.json — the single source of truth the GPUI renderer
  * will also consume — while this module binds it to the bundled assets:
- * T3 Code path data (agentIconData.ts) and vendored monochrome SVGs
- * (agent-icons/, rendered by AgentProviderIcon). Unknown kinds and the
- * `generic` entries resolve to the lucide Bot fallback.
+ * T3 Code path data (agentIconData.ts) and the vendored monochrome SVGs
+ * shared/agent-icons/ (the same canonical assets crates/herdr-ui embeds
+ * via include_bytes!, rendered here by AgentProviderIcon). Unknown
+ * kinds and the `generic` entries resolve to the lucide Bot fallback.
  *
  * All dictionary lookups are own-property only: agent labels are
  * user-influenced strings, and a plain-object index would otherwise
@@ -13,19 +14,19 @@
  */
 import manifestJson from "../../../../shared/agent-icons.json";
 
-import agyUrl from "./icons/assistants/agy.svg?url";
-import ampUrl from "./icons/cli/amp.svg?url";
-import clineUrl from "./icons/assistants/cline.svg?url";
-import copilotUrl from "./icons/assistants/copilot.svg?url";
-import devinUrl from "./icons/assistants/devin.svg?url";
-import droidUrl from "./icons/cli/droid.svg?url";
-import geminiUrl from "./icons/assistants/gemini.svg?url";
-import kiloUrl from "./icons/cli/kilo.svg?url";
-import kimiUrl from "./icons/cli/kimi.svg?url";
-import mastracodeUrl from "./icons/cli/mastracode.svg?url";
-import ompUrl from "./icons/cli/omp.svg?url";
-import qodercliUrl from "./icons/cli/qodercli.svg?url";
-import qwenUrl from "./icons/cli/qwen.svg?url";
+import agyUrl from "../../../../shared/agent-icons/assistants/agy.svg?url";
+import ampUrl from "../../../../shared/agent-icons/cli/amp.svg?url";
+import clineUrl from "../../../../shared/agent-icons/assistants/cline.svg?url";
+import copilotUrl from "../../../../shared/agent-icons/assistants/copilot.svg?url";
+import devinUrl from "../../../../shared/agent-icons/assistants/devin.svg?url";
+import droidUrl from "../../../../shared/agent-icons/cli/droid.svg?url";
+import geminiUrl from "../../../../shared/agent-icons/assistants/gemini.svg?url";
+import kiloUrl from "../../../../shared/agent-icons/cli/kilo.svg?url";
+import kimiUrl from "../../../../shared/agent-icons/cli/kimi.svg?url";
+import mastracodeUrl from "../../../../shared/agent-icons/cli/mastracode.svg?url";
+import ompUrl from "../../../../shared/agent-icons/cli/omp.svg?url";
+import qodercliUrl from "../../../../shared/agent-icons/cli/qodercli.svg?url";
+import qwenUrl from "../../../../shared/agent-icons/cli/qwen.svg?url";
 
 export type AgentIconSource = "t3" | "svg" | "generic";
 

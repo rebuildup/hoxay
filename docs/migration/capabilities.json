@@ -3588,7 +3588,7 @@
       "evidence": [
         "scripts/build/desktop.ts",
         "package.json",
-        "web/build/"
+        "docs/brand/icons/"
       ],
       "stage": "current-verified",
       "status": {

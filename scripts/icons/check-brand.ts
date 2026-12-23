@@ -3,12 +3,12 @@
  * Brand icon pipeline check (issues #490/#517).
  *
  * Provenance chain this verifies:
- *   source of truth : web/build/icon.png (1024x1024 master render)
- *   macOS derivative: web/build/icon.icns (icns container, ic07-ic14 set)
- *   Windows derivative: web/build/icon.ico (PNG-compressed entries to 256px)
+ *   source of truth : docs/brand/icons/icon.png (1024x1024 master render)
+ *   macOS derivative: docs/brand/icons/icon.icns (icns container, ic07-ic14 set)
+ *   Windows derivative: docs/brand/icons/icon.ico (PNG-compressed entries to 256px)
  *   distribution path: package.json `build` (electron-builder) —
- *     `build.mac.icon`/`build.win.icon` point at web/build/icon.icns /
- *     web/build/icon.ico. No `icon:` override may point elsewhere
+ *     `build.mac.icon`/`build.win.icon` point at docs/brand/icons/icon.icns /
+ *     docs/brand/icons/icon.ico. No `icon:` override may point elsewhere
  *     without the file existing.
  *
  * The binaries are hoxay derivatives produced from the Rikyū master SVG
@@ -24,7 +24,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
-const BUILD = join(ROOT, "web", "build");
+const BUILD = join(ROOT, "docs", "brand", "icons");
 
 const errors: string[] = [];
 const fail = (msg: string) => errors.push(msg);
