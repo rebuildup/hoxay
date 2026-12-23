@@ -614,7 +614,11 @@ impl<M: TextMetrics> GhosttyScene<M> {
             self.mark_overlay_dirty_all();
             return;
         };
-        let vp = h.viewport_top as i64 - self.viewport_shift;
+        // Clamp at 0 like the surface's `projected_viewport_top`: a host
+        // scroll offset can exceed the engine's kept scrollback (herdr
+        // attach streams viewport snapshots — issue #1652), and the
+        // displayed rows are then engine rows 0.., not negative kept rows.
+        let vp = (h.viewport_top as i64 - self.viewport_shift).max(0);
         let (start, end) = (
             (range.start.y as i64).min(range.end.y as i64),
             (range.start.y as i64).max(range.end.y as i64),
@@ -662,7 +666,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
             self.mark_overlay_dirty_all();
             return;
         };
-        let vp = h.viewport_top as i64 - shift;
+        let vp = (h.viewport_top as i64 - shift).max(0);
         let last = vp + i64::from(m.rows) - 1;
         let mut dirty: Vec<u16> = Vec::new();
         for (a, b) in spans {
@@ -1113,7 +1117,10 @@ impl<M: TextMetrics> GhosttyScene<M> {
         out.push(PaintOp::Clear {
             rect: Rect { x: 0.0, y: 0.0, w: m.cols as f64 * m.cell_w, h: m.rows as f64 * m.cell_h },
         });
-        let viewport_top = self.session.history()?.viewport_top as i64 - self.viewport_shift;
+        // Clamp at 0 for the same reason as `mark_range_rows_dirty`:
+        // host scroll offsets can exceed the engine's kept scrollback
+        // (issue #1652), leaving the first displayed row at engine row 0.
+        let viewport_top = (self.session.history()?.viewport_top as i64 - self.viewport_shift).max(0);
         let selection = self.selection;
         let selection_color = self
             .options

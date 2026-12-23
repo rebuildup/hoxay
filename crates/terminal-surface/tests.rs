@@ -2304,3 +2304,36 @@ fn keyboard_protocol_sets_kitty_flags_and_modify_other_keys() {
         assert_eq!(bytes, b"\x1b[105;5u");
     });
 }
+
+#[test]
+fn select_while_host_scrolled_with_empty_engine_scrollback() {
+    // issue #1652: herdr's attach stream delivers viewport snapshots, so
+    // the engine keeps `scrollback = 0` / `viewport_top = 0` while the
+    // host viewport sits `offset_from_bottom` rows up. Pointer→cell
+    // mapping must treat the displayed rows as engine rows 0.. — the old
+    // `viewport_top - shift` projection went negative and every row
+    // clamped to kept-row 0, collapsing drag selections.
+    let mut c = core(false, false, false);
+    // Fill the 6-row grid exactly — nothing scrolls off, so the engine
+    // holds no scrollback, matching the attach-snapshot stream.
+    c.write(b"r0\r\nr1\r\nr2\r\nr3\r\nr4\r\nr5");
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(40, 74, 6));
+
+    // Drag from row 1 (client_y 30) to row 4 (client_y 90).
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_y = 90.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+
+    let range = c.selection_range().expect("drag selection");
+    assert_eq!(range.start.y, 1);
+    assert_eq!(range.end.y, 4);
+    let text = c.get_selection_text();
+    let text = text.value.as_str().expect("selection text");
+    assert!(text.contains("r1"), "selection text: {text:?}");
+    assert!(text.contains("r3"), "selection text: {text:?}");
+}

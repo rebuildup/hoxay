@@ -1503,3 +1503,66 @@ fn single_frame_gesture_keeps_both_edge_positions() {
         sel.end
     );
 }
+
+/* ----------------------------- issue #1652 ---------------------------- */
+
+/// Issue #1652: with the host scrolled (`pane.scroll_changed` →
+/// `offset_from_bottom` ≫ 0) and the engine holding no scrollback —
+/// herdr's attach stream delivers viewport snapshots, not
+/// scrollback-building bytes — drag-selection must still map pointer
+/// rows onto the displayed engine rows instead of collapsing every
+/// row onto kept-row 0.
+#[test]
+fn select_while_host_scrolled_without_engine_scrollback() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    let rows = rig.probe(PANE_A).metrics.unwrap().rows;
+
+    // Viewport-snapshot bytes: absolute row writes, nothing scrolls
+    // off — `scrollback` stays 0 and `viewport_top` stays 0, exactly
+    // like the live attach stream.
+    let mut data = b"\x1b[2J\x1b[H".to_vec();
+    for row in 0..rows {
+        data.extend_from_slice(format!("\x1b[{};1Hsnap-{row:02}\r", row + 1).as_bytes());
+    }
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, &data)
+        .expect("feed pane data");
+    rig.pump(2);
+
+    // Arm the host scroll: 40 rows above the bottom.
+    rig.app
+        .bridge
+        .note_pane_scroll_for_test("local", "p1", 40, 74, rows);
+    rig.pump(3);
+
+    let (x1, y1) = rig.cell_point(PANE_A, 1, 1);
+    let (x2, y2) = rig.cell_point(PANE_A, 12, 3);
+
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x1, y1));
+        i.pressed = true;
+        i.down = true;
+    }));
+    rig.pump(1);
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x2, y2));
+        i.down = true;
+    }));
+    rig.pump(1);
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((x2, y2));
+        i.released = true;
+        i.down = false;
+    }));
+    rig.pump(3);
+
+    let p = rig.probe(PANE_A);
+    let sel = p.selection.expect("scrolled drag committed no selection");
+    let text = p.selection_text.clone().unwrap_or_default();
+    assert!(
+        text.contains("snap-02"),
+        "selection must reach the dragged-to rows, got sel={sel:?} text={text:?}"
+    );
+}
