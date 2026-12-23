@@ -19,9 +19,15 @@
 //! - **Remote truth is preserved.** The host stashes the pre-overlay
 //!   snapshot and restores it verbatim on expiry/failure/session
 //!   reset — the overlay never mutates authoritative state.
-//! - **Ack = remote reports the intent's ids.** [`focus_matches`]
-//!   compares only the fields the intent set; a partial intent acks on
-//!   its own fields.
+//! - **Ack = rpc ok + remote reports the intent's ids.** Snapshot
+//!   fetches race (the bridge dedups pushes on wire JSON, not state
+//!   age), so [`focus_matches`] id-equality alone can be satisfied by a
+//!   causally-old report. The host therefore gates the ack on the
+//!   correlated `rpc_result` ok (`FocusEntry::rpc_ok`) and evaluates
+//!   [`focus_matches`] against the freshest *remote* report — the
+//!   stash while overlaid, else the live snapshot. [`focus_matches`]
+//!   itself compares only the fields the intent set; a partial intent
+//!   acks on its own fields.
 //! - **Latest intent wins.** Rapid repeats replace the pending intent;
 //!   earlier RPCs still reach herdr in order (the hub serializes
 //!   sends) — only the display follows the newest click.
