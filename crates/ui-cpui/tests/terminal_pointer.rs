@@ -229,6 +229,46 @@ fn ime_preedit_changes_invalidate_whole_element_damage() {
     );
 }
 
+/// Issue #1644: `composition_start` latches the IME anchor once, but
+/// output moving the caret mid-composition must re-anchor the OS
+/// candidate window (`CustomOptions::ime_caret`) and the preedit
+/// mirror — the core re-derives the geometry every tick and the host
+/// latch follows.
+#[test]
+fn ime_anchor_tracks_caret_motion_mid_composition() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.focus(PANE_A);
+    seed_text(&mut rig, PANE_A);
+    rig.frame(Some(&|i| i.preedit.push('あ')));
+    rig.pump(4);
+    let mid = rig.probe(PANE_A);
+    assert_eq!(mid.ime_text.as_deref(), Some("あ"));
+    let anchor_before = mid.ime_anchor.expect("composition latches an anchor");
+
+    // Pane output moves the caret down a row while the composition is
+    // still active — the latched anchor must follow within a few
+    // frames, not wait for composition_end.
+    rig.app
+        .host
+        .feed_pane_data(PANE_A, b"\r\nline after composition start\r\n")
+        .expect("feed");
+    rig.pump(5);
+    let after = rig.probe(PANE_A);
+    let anchor_after = after
+        .ime_anchor
+        .expect("anchor stays latched through the composition");
+    assert!(
+        (anchor_after.y - anchor_before.y).abs() > 0.5,
+        "IME anchor must track the moved caret: {anchor_before:?} -> {anchor_after:?}"
+    );
+    assert_eq!(
+        after.ime_text.as_deref(),
+        Some("あ"),
+        "geometry re-emission must not wipe the mirrored marked text"
+    );
+}
+
 impl Rig {
     fn new() -> Self {
         let fonts = cpui::FontSet::default();

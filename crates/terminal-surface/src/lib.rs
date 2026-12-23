@@ -833,6 +833,13 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     drag: Option<Drag>,
     composition: CompositionTracker,
     ime_anchor: Option<ScreenPoint>,
+    /// Last `ImeAnchor`/`ImeView` geometry emitted while composing —
+    /// the per-tick refresh (issue #1644) re-derives the caret cell
+    /// after scroll/resize/cursor motion and only re-emits on change.
+    /// `ime_view_sent == None` means the last view effect was
+    /// `ImeViewHide` (or none was ever emitted).
+    ime_anchor_sent: Option<RectJson>,
+    ime_view_sent: Option<(f64, f64, String, String)>,
     last_cursor: Option<ScreenPoint>,
     hover_point: Option<HoverPoint>,
     last_hover_sent: Option<ScreenPoint>,
@@ -918,6 +925,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             drag: None,
             composition: CompositionTracker::new(),
             ime_anchor: None,
+            ime_anchor_sent: None,
+            ime_view_sent: None,
             last_cursor: None,
             hover_point: None,
             last_hover_sent: None,
@@ -2204,6 +2213,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 });
             }
         }
+        // IME geometry refresh (issue #1644): while a composition is
+        // active the caret cell can move after `composition_start`
+        // latched the anchor — host scroll, resize/reflow, cursor
+        // motion — so re-derive and re-emit on change every tick.
+        self.refresh_composition_geometry(&mut effects);
         self.flush_hover_motion(&mut effects);
         self.flush_drag_motion(&mut effects);
         self.flush_pending_wheel(&mut effects);
@@ -2534,42 +2548,114 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(effects)
     }
 
-    fn position_ime_anchor(&self, effects: &mut Vec<SurfaceEffect>) {
+    /// The caret cell's surface-local rect — the `CustomOptions::
+    /// ime_caret` payload on the CPUI leg (issue #1644 re-derives it
+    /// every tick while composing).
+    fn ime_anchor_rect(&self) -> Option<RectJson> {
         let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
-            return;
+            return None;
         };
-        effects.push(SurfaceEffect::ImeAnchor {
-            rect: Some(RectJson {
-                left: a.x as f64 * m.cell_w,
-                top: a.y as f64 * m.cell_h,
-                width: m.cell_w * 16.0,
-                height: m.cell_h * 2.0,
-            }),
-        });
+        Some(RectJson {
+            left: a.x as f64 * m.cell_w,
+            top: a.y as f64 * m.cell_h,
+            width: m.cell_w * 16.0,
+            height: m.cell_h * 2.0,
+        })
+    }
+
+    /// `(left, top, font, color)` the composition overlay should use —
+    /// `None` maps to `ImeViewHide` (issue #1644).
+    fn ime_view_spec(&self) -> Option<(f64, f64, String, String)> {
+        let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
+            return None;
+        };
+        Some((
+            a.x as f64 * m.cell_w,
+            a.y as f64 * m.cell_h,
+            format!("{}px {}", self.font_size, self.font_family),
+            self.colors.foreground.clone(),
+        ))
+    }
+
+    fn position_ime_anchor(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        self.ime_anchor_sent = self.ime_anchor_rect();
+        if let Some(rect) = self.ime_anchor_sent.clone() {
+            effects.push(SurfaceEffect::ImeAnchor { rect: Some(rect) });
+        }
+    }
+
+    /// Re-derive the composition anchor and overlay geometry — runs
+    /// every tick while a composition is active (issue #1644).
+    /// `composition_start` latches the caret cell once, but host-driven
+    /// scroll (`pane.scroll_changed`), resize/reflow, cursor motion and
+    /// font/color changes all move the caret afterwards; without this
+    /// the OS candidate window and the preedit mirror stay at the
+    /// stale origin until the composition ends. Emits `ImeAnchor` /
+    /// `ImeView` / `ImeViewHide` only when the derived geometry
+    /// actually changed, so idle composing frames stay quiet.
+    fn refresh_composition_geometry(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if !self.composition.active() {
+            return;
+        }
+        self.ime_anchor = self.anchor_for_composition(effects);
+        let rect = self.ime_anchor_rect();
+        if rect != self.ime_anchor_sent {
+            self.ime_anchor_sent = rect.clone();
+            // `None` is reported too — the host must drop a stale
+            // anchor rather than keep the pre-move caret rect.
+            effects.push(SurfaceEffect::ImeAnchor { rect });
+        }
+        let view = self.ime_view_spec();
+        if view != self.ime_view_sent {
+            self.ime_view_sent = view.clone();
+            match view {
+                Some((left, top, font, color)) => {
+                    // The marked text itself is the host's view-side
+                    // mirror of the platform preedit — the core always
+                    // sends the empty start payload (same as
+                    // `composition_start`).
+                    effects.push(SurfaceEffect::ImeView {
+                        text: String::new(),
+                        left,
+                        top,
+                        font,
+                        color,
+                    });
+                }
+                None => effects.push(SurfaceEffect::ImeViewHide),
+            }
+        }
     }
 
     fn reset_ime_anchor(&self, effects: &mut Vec<SurfaceEffect>) {
         effects.push(SurfaceEffect::ImeAnchor { rect: None });
     }
 
-    fn position_composition_view(&self, text: &str, effects: &mut Vec<SurfaceEffect>) {
-        let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
-            effects.push(SurfaceEffect::ImeViewHide);
-            return;
-        };
-        effects.push(SurfaceEffect::ImeView {
-            text: text.to_string(),
-            left: a.x as f64 * m.cell_w,
-            top: a.y as f64 * m.cell_h,
-            font: format!("{}px {}", self.font_size, self.font_family),
-            color: self.colors.foreground.clone(),
-        });
+    fn position_composition_view(&mut self, text: &str, effects: &mut Vec<SurfaceEffect>) {
+        match self.ime_view_spec() {
+            Some((left, top, font, color)) => {
+                self.ime_view_sent = Some((left, top, font.clone(), color.clone()));
+                effects.push(SurfaceEffect::ImeView {
+                    text: text.to_string(),
+                    left,
+                    top,
+                    font,
+                    color,
+                });
+            }
+            None => {
+                self.ime_view_sent = None;
+                effects.push(SurfaceEffect::ImeViewHide);
+            }
+        }
     }
 
     fn end_composition_view(&mut self, effects: &mut Vec<SurfaceEffect>) {
         effects.push(SurfaceEffect::ImeViewHide);
         self.reset_ime_anchor(effects);
         self.ime_anchor = None;
+        self.ime_anchor_sent = None;
+        self.ime_view_sent = None;
     }
 
     // ---- hover / drag motion ---------------------------------------------------------------

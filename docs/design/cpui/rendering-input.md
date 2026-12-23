@@ -121,8 +121,15 @@ Contract for CPUI:
   engine's cell-grid anchor: `ImeAnchor` latches per mount and
   `mount_element` passes it as `CustomOptions::ime_caret` (PATCH.md
   seventeenth entry) in the content-box-relative `ImeTarget.caret`
-  space — one frame of lag, same as the paint-rect cache. `ImeView`/
-  `ImeViewHide` drive the marked-text overlay described above.
+  space — one frame of lag, same as the paint-rect cache. The anchor
+  and the `ImeView`/`ImeViewHide` overlay origin are **re-derived every
+  tick while a composition is active** (issue #1644): host-driven
+  scroll, resize/reflow, cursor motion and font/color changes move the
+  caret cell after `composition_start`, so the core re-emits the
+  geometry effects only when the derived values change — the candidate
+  window and preedit mirror track the live caret instead of the
+  composition-start latch. `ImeView`/`ImeViewHide` drive the
+  marked-text overlay described above.
 
 ## 3. Pointer capture
 

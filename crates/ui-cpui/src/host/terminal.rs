@@ -2422,8 +2422,20 @@ impl TerminalHost {
                         font,
                         color,
                     } => {
+                        // Issue #1644: geometry refreshes re-emit
+                        // `ImeView` with the empty start payload — keep
+                        // the mirrored marked text rather than blanking
+                        // the overlay until the next preedit mirror.
+                        let marked = if text.is_empty() {
+                            m.ime_view
+                                .as_ref()
+                                .map(|v| v.text.clone())
+                                .unwrap_or_default()
+                        } else {
+                            text.clone()
+                        };
                         m.ime_view = Some(ImeViewState {
-                            text: text.clone(),
+                            text: marked,
                             left: *left,
                             top: *top,
                             font: font.clone(),
