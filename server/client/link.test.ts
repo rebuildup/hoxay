@@ -261,9 +261,31 @@ describe("decodeServerMessage", () => {
     });
   });
 
+  test("decodes Clipboard (variant 5): base64 data string", () => {
+    // Clipboard { data: String } — "dGVzdA==" is base64 "test".
+    const payload = new Uint8Array([5, 8, 100, 71, 86, 122, 100, 65, 61, 61]);
+    expect(decodeServerMessage(payload)).toEqual({
+      type: "clipboard",
+      data: "dGVzdA==",
+    });
+  });
+
+  test("decodes TerminalBell (variant 9) with a tagged varint count", () => {
+    // TerminalBell { count: u16 } — 3 stays a literal varint; 300 uses
+    // the u16 tag form (251 + LE).
+    expect(decodeServerMessage(new Uint8Array([9, 3]))).toEqual({
+      type: "bell",
+      count: 3,
+    });
+    expect(decodeServerMessage(new Uint8Array([9, 251, 44, 1]))).toEqual({
+      type: "bell",
+      count: 300,
+    });
+  });
+
   test("skips unhandled variants without decoding their payload", () => {
-    // variant 9 (TerminalBell) with arbitrary trailing bytes
-    expect(decodeServerMessage(new Uint8Array([9, 1, 0, 0xde, 0xad]))).toEqual({ type: "other", variant: 9 });
+    // variant 99 with arbitrary trailing bytes
+    expect(decodeServerMessage(new Uint8Array([99, 0xde, 0xad]))).toEqual({ type: "other", variant: 99 });
   });
 
   test("rejects truncated frames", () => {

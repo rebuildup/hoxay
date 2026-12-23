@@ -3308,6 +3308,40 @@ impl AppView {
                             .set_keyboard_protocol(flags, modify_other_keys_level);
                     }
                 }
+                TerminalInbound::Bell {
+                    machine,
+                    pane_id,
+                    count,
+                } => {
+                    // herdr `ServerMessage::TerminalBell` (issue #1101):
+                    // `count` BELs from one PTY read — the same counter
+                    // the engine's `on_bell` bumps, so the 900 ms dot
+                    // (sync_terminal_bells) re-arms identically.
+                    let key = terminal_key(&machine, &pane_id);
+                    if let Some(t) = self.terminals.get(&key) {
+                        t.bells.fetch_add(count, Ordering::Relaxed);
+                    }
+                }
+                TerminalInbound::Clipboard {
+                    machine,
+                    pane_id,
+                    data,
+                } => {
+                    // herdr `ServerMessage::Clipboard` (issue #1101):
+                    // the wire carries only base64 bytes — no location
+                    // or mime — so it maps to `standard` text. GPUI has
+                    // no clipboard write inside the engine callback
+                    // (needs `cx`), so text queues here and the render
+                    // pass drains it through `write_to_clipboard` —
+                    // ungated like the TS `onClipboardWrite` path.
+                    let key = terminal_key(&machine, &pane_id);
+                    if let Some(t) = self.terminals.get(&key) {
+                        t.clip_writes
+                            .lock()
+                            .unwrap()
+                            .push(String::from_utf8_lossy(&data).into_owned());
+                    }
+                }
                 TerminalInbound::ScrollChanged {
                     machine,
                     pane_id,
@@ -3424,6 +3458,22 @@ impl AppView {
             }
         }
         changed
+    }
+
+    /// Drain per-pane out-of-band clipboard writes queued by
+    /// `terminal_clipboard` bridge frames (issue #1101) into the
+    /// platform clipboard — `PaneTerminal`'s `onClipboardWrite`
+    /// `standard` parity (ungated; the wire frame has no location so
+    /// every payload maps to the system clipboard like herdr's own
+    /// client `write_osc52_bytes`). Runs on the render cadence so
+    /// fixture mounts drain too.
+    fn sync_terminal_clipboard(&mut self, cx: &mut Context<Self>) {
+        for t in self.terminals.values() {
+            let texts = std::mem::take(&mut *t.clip_writes.lock().unwrap());
+            for text in texts {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+            }
+        }
     }
 
     /// Pane-link hover sync (issue #751): fire the debounced
@@ -4149,6 +4199,9 @@ impl AppView {
         io.borrow_mut().last_writable = link.writable();
         let replies = Arc::new(Mutex::new(VecDeque::new()));
         let bells = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        // Out-of-band OSC 52 writes from `terminal_clipboard` frames
+        // (issue #1101) — drained to the platform clipboard in render.
+        let clip_writes = Arc::new(Mutex::new(Vec::new()));
         // Construction-time scrollback cap — the TS `PaneTerminal`
         // always passes `scrollbackLines`, so the native session gets
         // the line cap AND the paired byte cap at open, not only after
@@ -4190,6 +4243,7 @@ impl AppView {
                 link,
                 replies,
                 bells,
+                clip_writes,
                 outbox,
                 colors: surface_colors(p, cursor_text.as_deref()),
                 settings_applied: None,
@@ -24368,6 +24422,11 @@ impl Render for AppView {
         // hosts; this per-render pass covers fixture mounts and
         // test-driven surface writes that bypass `poll_bridge`.
         self.sync_terminal_bells();
+        // Out-of-band OSC 52 drain (issue #1101): `terminal_clipboard`
+        // frames queued per pane write to the platform clipboard here —
+        // the same ungated `standard` path the engine's OSC 52 writes
+        // take (`cx` is only available in the render pass).
+        self.sync_terminal_clipboard(cx);
         // Notice auto-dismiss for mounts without a poll loop
         // (fixtures/tests): expire on the render cadence too.
         self.notice_store.expire(Instant::now());

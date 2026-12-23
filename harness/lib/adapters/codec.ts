@@ -68,6 +68,8 @@ const SERVER_FRAME_TYPES = new Set([
   "terminal_data",
   "terminal_mouse_capture",
   "terminal_keyboard_protocol",
+  "terminal_clipboard",
+  "terminal_bell",
   "terminal_closed",
   "terminal_history_page",
   "machines",
@@ -100,6 +102,10 @@ function serverFrameShapeOk(frame: Record<string, unknown>): boolean {
         typeof frame["modifyOtherKeysLevel"] === "number" &&
         str("machine")
       );
+    case "terminal_clipboard":
+      return str("paneId") && str("data") && str("machine");
+    case "terminal_bell":
+      return str("paneId") && typeof frame["count"] === "number" && str("machine");
     case "terminal_closed":
       return str("paneId") && str("machine");
     case "terminal_history_page":
@@ -180,6 +186,10 @@ export const codecAdapter: Adapter = {
           } else if (event.type === "keyboard_protocol") {
             value["flags"] = event.flags;
             value["modifyOtherKeysLevel"] = event.modifyOtherKeysLevel;
+          } else if (event.type === "clipboard") {
+            value["data"] = event.data;
+          } else if (event.type === "bell") {
+            value["count"] = event.count;
           } else {
             value["variant"] = event.variant;
           }
