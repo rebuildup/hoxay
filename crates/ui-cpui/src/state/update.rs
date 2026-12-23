@@ -727,7 +727,7 @@ impl UpdateStore {
             state_dir: state_dir.clone(),
             lifecycle_dir,
             current_version: version,
-            status: if install == InstallKind::Managed {
+            status: if install != InstallKind::Dev {
                 read_status(&state_dir)
             } else {
                 InstallStatus::default()
@@ -994,12 +994,14 @@ impl Shared {
 }
 
 /// Re-read the state-dir markers — the worker tick keeps the UI's
-/// `pending`/`current` fresh while a stage runs. Only managed
-/// installs carry markers; standalone/dev builds have nothing to
-/// refresh.
+/// `pending`/`current` fresh while a stage runs. Managed installs
+/// always carry markers; a standalone install gains them the moment
+/// the bundled lifecycle stages its first update, so refresh for
+/// every non-dev install kind (issue #1666 — otherwise a standalone
+/// `pending` marker would be invisible and Apply could never fire).
 fn refresh_files(shared: &Arc<Mutex<Shared>>) {
     let mut st = shared.lock().unwrap();
-    if st.install == InstallKind::Managed {
+    if st.install != InstallKind::Dev {
         st.status = read_status(&st.state_dir.clone());
     }
 }
