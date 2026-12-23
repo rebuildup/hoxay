@@ -185,11 +185,15 @@ pub struct ShellView {
     /// `set-` RPC state; persisted values ride the shared
     /// `LocalStorage` document.
     settings_view: crate::settings_view::SettingsView,
-    /// Managed-install update state (issue #1606) — background tag
-    /// checks + lifecycle script runs for the Settings → About
-    /// "Updates" surface; never touches the running app except on an
-    /// explicit apply/rollback click.
+    /// Managed-install update state (issue #1606, standalone contract
+    /// #1664/#1667) — background release checks + lifecycle script runs
+    /// for the Settings → About "Updates" surface; never touches the
+    /// running app except on an explicit apply/rollback click.
     update: crate::update::UpdateStore,
+    /// Last frame's update-badge state — the rising edge pushes the
+    /// "update available/ready" toast once per transition (issue
+    /// #1667: the notification must not require opening Settings).
+    update_badge_was: bool,
     capture: Option<CaptureFrame>,
 }
 
@@ -711,6 +715,7 @@ impl ShellView {
             inbox: InboxView::new(),
             settings_view: crate::settings_view::SettingsView::new(),
             update: crate::update::UpdateStore::start(),
+            update_badge_was: false,
             capture: CaptureFrame::from_env(),
         }
     }
@@ -1476,6 +1481,45 @@ impl ShellView {
                 _ => state_projections::notices::NoticeKind::Error,
             };
             self.toasts.push_notice(kind, &title, body);
+        }
+        // Update notification (issue #1667): the badge rising edge —
+        // staged-ready beats merely-available — pushes one toast per
+        // transition so the user learns about the update without
+        // opening Settings → About. Re-arms when the flag clears.
+        {
+            let snap = self.update.snapshot();
+            let badge = snap.badge();
+            if badge && !self.update_badge_was {
+                let (title, body) = if snap.update_ready {
+                    let name = snap
+                        .status
+                        .pending
+                        .as_ref()
+                        .map(|p| p.name.clone())
+                        .unwrap_or_else(|| "an update".to_string());
+                    (
+                        "hoxay update ready".to_string(),
+                        Some(format!(
+                            "{name} is staged — open Settings → About to apply."
+                        )),
+                    )
+                } else {
+                    let name = snap
+                        .latest
+                        .as_ref()
+                        .map(|l| l.name.clone())
+                        .unwrap_or_else(|| "a new release".to_string());
+                    (
+                        "hoxay update available".to_string(),
+                        Some(format!(
+                            "{name} is available — open Settings → About."
+                        )),
+                    )
+                };
+                self.toasts
+                    .push_notice(state_projections::notices::NoticeKind::Info, &title, body);
+            }
+            self.update_badge_was = badge;
         }
         let toast_position = toast_position(self.panel.store.storage());
         self.toasts.frame(
