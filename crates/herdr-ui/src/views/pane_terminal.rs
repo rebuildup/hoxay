@@ -702,6 +702,31 @@ fn surface_handlers(
         }));
     }
 
+    // ---- selection edge auto-scroll `scroll_request` (issue #1636):
+    // before the core's host projection is armed it still emits the
+    // relative request — resolve it to an absolute `pane.scroll` target
+    // like the TS `onScrollRequest`. A local engine scroll would desync
+    // the engine viewport from herdr's offset and strand selection
+    // highlights on unrelated rows.
+    {
+        let io = Rc::clone(io);
+        let link = link.clone();
+        handlers.on_scroll_request = Some(Rc::new(move |direction: &'static str, lines: u32| {
+            let signed = if direction == "up" {
+                -(lines as i64)
+            } else {
+                lines as i64
+            };
+            let target = {
+                let guard = io.borrow();
+                observe_scroll_target(guard.scroll, signed)
+            };
+            if let Some(target) = target {
+                link.pane_scroll_to(target);
+            }
+        }));
+    }
+
     // ---- clipboard paste: newline-bearing insertText arrives as raw
     // text (issue #434) — deliver through `pane.send_input`, which
     // wraps bracketed paste iff the pane enabled mode 2004.

@@ -2298,14 +2298,40 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 whole
             };
             if whole > 0 {
-                // `scroll_request` stays the contract in both timed and
-                // untimed modes — the host maps it onto `pane.scroll`
-                // whether the viewport is host- or engine-owned, and the
-                // differential harness pins that shape (issue #1603).
-                effects.push(SurfaceEffect::ScrollRequest {
-                    direction: edge.direction,
-                    lines: whole,
-                });
+                // Host-driven viewport (attach/observe): ask for an
+                // absolute `pane.scroll` target through
+                // `scroll_viewport_request` — the same effect the
+                // keyboard scroll chords emit. A relative `scroll_request`
+                // here would fall back to a local engine scroll that
+                // desyncs the engine viewport from the host's
+                // authoritative offset: the `viewport_top - shift`
+                // projection then lands selection/highlights on unrelated
+                // rows while `textOf` still reads the anchor coordinates
+                // (issue #1636). Without a host viewport the relative
+                // request stays the contract — the host maps it onto
+                // `pane.scroll` or the local kept history (issue #1603).
+                if self.host_scroll.is_some() {
+                    // NB: push directly — `request_scroll_viewport` would
+                    // schedule a second frame; the edge branch schedules
+                    // once below.
+                    if let Some(max) = self.max_offset(effects) {
+                        let cur = self.current_offset();
+                        let delta = if edge.direction == "up" {
+                            i64::from(whole)
+                        } else {
+                            -i64::from(whole)
+                        };
+                        let target = (cur + delta).clamp(0, max);
+                        if target != cur {
+                            effects.push(SurfaceEffect::ScrollViewportRequest { rows: target });
+                        }
+                    }
+                } else {
+                    effects.push(SurfaceEffect::ScrollRequest {
+                        direction: edge.direction,
+                        lines: whole,
+                    });
+                }
                 if let Some(d) = self.drag.as_mut() {
                     d.scrolled = true;
                 }

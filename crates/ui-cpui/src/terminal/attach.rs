@@ -684,14 +684,21 @@ impl TerminalAttach {
                 }
             }
             HostAction::ScrollRequest { direction, lines } => {
-                // No authoritative-viewport wire form on protocol v22 —
-                // the GPUI fallback scrolls the local kept history.
-                let delta = if direction == "up" {
-                    lines as i64
-                } else {
+                // Selection edge auto-scroll before the first
+                // `pane.scroll_changed` has armed the core's host
+                // projection (issue #1636): the authoritative viewport
+                // still moves via `pane.scroll` — the TS `onScrollRequest`
+                // path — never a local engine scroll, which would desync
+                // the engine viewport from herdr's offset and strand
+                // selection highlights on unrelated rows.
+                let signed = if direction == "up" {
                     -(lines as i64)
+                } else {
+                    lines as i64
                 };
-                let _ = self.surface.scroll_by(delta);
+                if let Some(target) = observe_scroll_target(self.scroll, signed) {
+                    self.channel.scroll_to(target);
+                }
             }
             HostAction::ScrollViewportRequest { rows } => {
                 // Keyboard scroll chord (issue #1255): `pane.scroll` is
