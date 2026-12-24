@@ -31,6 +31,17 @@ $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 . (Join-Path $Here "state.ps1")
 
+# Interpreter used for every lifecycle subprocess. On Windows prefer the
+# `pwsh` command on PATH: for MSIX/Store installs the running process
+# image lives under WindowsApps and cannot be re-launched by path
+# (0xc0070005), while the App Execution Alias resolves correctly in the
+# interactive session the lifecycle targets.
+$script:PwshExe = (Get-Process -Id $PID).Path
+if ($IsWindows) {
+    $pwshCmd = Get-Command pwsh -ErrorAction SilentlyContinue
+    if ($pwshCmd) { $script:PwshExe = $pwshCmd.Source }
+}
+
 $script:Failures = 0
 function pass($msg) { Write-Host "[contract-test] ok: $msg" }
 function fail($msg) { Write-Host "[contract-test] FAIL: $msg" -ForegroundColor Red; $script:Failures++ }
@@ -122,10 +133,50 @@ if (-not $IsWindows) {
         }
     }
 } else {
-    $fixtureSrc = Join-Path $PSHOME "pwsh.exe"
-    if (-not (Test-Path $fixtureSrc)) { $fixtureSrc = Join-Path $PSHOME "pwsh" }
+    # A pwsh copy is not a viable fixture under an MSIX/Store install —
+    # the binary cannot execute outside its package context (0xc0070005).
+    # Prefer a compiled sleeper when a toolchain exists; rustc covers
+    # dev machines, a C compiler is tried first for parity with Unix.
+    $fixtureC2 = @'
+#include <windows.h>
+int main(void) { for (;;) Sleep(3600000); return 0; }
+'@
+    $bootDir = Join-Path $work "fixture-build"
+    New-Item -ItemType Directory -Force -Path $bootDir | Out-Null
+    $cc = Get-Command cc,gcc,clang,clang-cl -ErrorAction SilentlyContinue | Select-Object -First 1
+    $rustcCandidates = @()
+    $rustc = Get-Command rustc -ErrorAction SilentlyContinue
+    if ($rustc) { $rustcCandidates += $rustc.Source }
+    $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin\rustc.exe"
+    if (Test-Path $cargoBin) { $rustcCandidates += $cargoBin }
+    $miseRust = Get-ChildItem (Join-Path $env:LOCALAPPDATA "mise\installs\rust\*\bin\rustc.exe") -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending | ForEach-Object { $_.FullName }
+    $rustcCandidates += $miseRust
+    if ($cc) {
+        $csrc = Join-Path $work "fixture-win.c"
+        $cbin = Join-Path $bootDir "hoxay.exe"
+        $fixtureC2 | Set-Content $csrc
+        & $cc.Source -O2 -o $cbin $csrc 2>$null
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $cbin)) { $fixtureSrc = $cbin }
+    }
+    foreach ($candidate in $rustcCandidates) {
+        if ($fixtureSrc) { break }
+        $rs = Join-Path $work "fixture-win.rs"
+        $rbin = Join-Path $bootDir "hoxay.exe"
+        @'
+use std::time::Duration;
+fn main() { loop { std::thread::sleep(Duration::from_secs(3600)); } }
+'@ | Set-Content $rs
+        & $candidate -O -o $rbin $rs 2>$null
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $rbin)) { $fixtureSrc = $rbin }
+    }
+    if (-not $fixtureSrc) {
+        $fixtureSrc = Join-Path $PSHOME "pwsh.exe"
+        if (-not (Test-Path $fixtureSrc)) { $fixtureSrc = Join-Path $PSHOME "pwsh" }
+    }
     if (Test-Path $fixtureSrc) {
-        # pwsh copy doubles as the fixture binary; it sleeps via args.
+        # Fixture binaries sleep via args on pwsh, natively otherwise;
+        # commit probes stay skipped on Windows either way.
         $script:FixtureHasVersion = $false
     }
 }
@@ -298,7 +349,7 @@ if ($http) {
     $badDest = Join-Path $installDir $badTag
     New-Item -ItemType Directory -Force -Path $badDest | Out-Null
     Set-Content (Join-Path $badDest "hoxay.exe") "x"
-    $out = & pwsh -NoProfile -Command @"
+    $out = & $script:PwshExe -NoProfile -Command @"
 `$env:HOXAY_RELEASE_DOWNLOAD_BASE = '$base'
 . '$Here/state.ps1'
 Install-HoxayReleaseArtifact -Tag $badTag -InstallDir '$installDir' -StateDir '$stateDir'
@@ -320,7 +371,7 @@ function Invoke-UpdateApply {
     $env:APPDATA = Join-Path $work "appdata"
     $env:LOCALAPPDATA = Join-Path $work "localappdata"
     New-Item -ItemType Directory -Force -Path $env:APPDATA, $env:LOCALAPPDATA | Out-Null
-    $out = & pwsh -NoProfile -File (Join-Path $Here "update.ps1") @ExtraArgs 2>&1
+    $out = & $script:PwshExe -NoProfile -File (Join-Path $Here "update.ps1") @ExtraArgs 2>&1
     $code = $LASTEXITCODE
     Remove-Item Env:HOXAY_STATE_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:HOXAY_INSTALL_DIR -ErrorAction SilentlyContinue
@@ -382,7 +433,7 @@ if ($script:FixtureHasVersion -or $IsWindows) {
     # child's output through a pipe would wait on the fixture forever.
     $applyLog = Join-Path $work "apply-e2e.log"
     $applyErr = Join-Path $work "apply-e2e.err.log"
-    $pwshExe = Join-Path $PSHOME $(if ($IsWindows) { "pwsh.exe" } else { "pwsh" })
+    $pwshExe = $script:PwshExe
     $env:HOXAY_STATE_DIR = $e2eState
     $env:HOXAY_INSTALL_DIR = $e2eInstall
     $env:APPDATA = Join-Path $work "appdata"
