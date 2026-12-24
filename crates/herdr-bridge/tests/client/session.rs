@@ -338,7 +338,10 @@ impl LinkFactory for FakeFactory {
 
 /* ------------------------------- harness -------------------------------- */
 
-fn collect() -> (Arc<Mutex<Vec<Value>>>, Arc<dyn Fn(Value) + Send + Sync>) {
+type FrameLog = Arc<Mutex<Vec<Value>>>;
+type FrameSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+fn collect() -> (FrameLog, FrameSink) {
     let frames = Arc::new(Mutex::new(Vec::new()));
     let f = frames.clone();
     (frames, Arc::new(move |v| f.lock().unwrap().push(v)))
@@ -360,7 +363,7 @@ fn start_session(
     fake: &Arc<FakeHerdr>,
     factory: &Arc<FakeFactory>,
     detail: SnapshotDetail,
-) -> (ClientSession, Arc<Mutex<Vec<Value>>>) {
+) -> (ClientSession, FrameLog) {
     let (frames, send) = collect();
     let session = ClientSession::with_factory(
         fake.connector_arc(),
@@ -625,7 +628,7 @@ fn hub_routes_machine_frames_and_machine_select_switches_detail() {
     factory.resolve_next();
 
     wait_for(
-        || of_type(&frames.lock().unwrap(), "snapshot").len() >= 1,
+        || !of_type(&frames.lock().unwrap(), "snapshot").is_empty(),
         "detail snapshot push",
     );
     {
