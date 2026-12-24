@@ -10,9 +10,9 @@
  * soft frontal centered illumination, and scaling.
  *
  * Outputs:
- *   build/icon.png        1024x1024 opaque icon (electron-builder default)
- *   build/icon.icns       macOS iconset via iconutil
- *   build/icon.ico        Windows ICO (PNG-compressed entries)
+ *   docs/brand/icons/icon.png   1024x1024 opaque icon (shared brand distributable)
+ *   docs/brand/icons/icon.icns  macOS iconset via iconutil
+ *   docs/brand/icons/icon.ico   Windows ICO (PNG-compressed entries)
  *   docs/brand/icon-manifest.json  source->derived->distributable hashes
  *
  * Usage:
@@ -34,7 +34,7 @@ const ROOT = join(import.meta.dir, "../..");
 const MASTER = "docs/brand/originals/hoxay_sea_turtle_symbol_concept_1.svg";
 const MASTER_ABS = join(ROOT, MASTER);
 const MANIFEST = join(ROOT, "docs/brand/icon-manifest.json");
-const BUILD = join(ROOT, "build");
+const BUILD = join(ROOT, "docs", "brand", "icons");
 
 const CANVAS = 1024;
 const SURFACE = "#101014";
@@ -180,10 +180,10 @@ function generate(): void {
       note: "recolor+placement+scale only; master geometry untouched",
     },
     outputs: {
-      "build/icon.png": sha256(readFileSync(join(BUILD, "icon.png"))),
-      "build/icon.ico": sha256(readFileSync(join(BUILD, "icon.ico"))),
+      "docs/brand/icons/icon.png": sha256(readFileSync(join(BUILD, "icon.png"))),
+      "docs/brand/icons/icon.ico": sha256(readFileSync(join(BUILD, "icon.ico"))),
       ...(existsSync(join(BUILD, "icon.icns"))
-        ? { "build/icon.icns": sha256(readFileSync(join(BUILD, "icon.icns"))) }
+        ? { "docs/brand/icons/icon.icns": sha256(readFileSync(join(BUILD, "icon.icns"))) }
         : {}),
     },
   };

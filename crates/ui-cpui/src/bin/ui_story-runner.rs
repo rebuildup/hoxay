@@ -11,8 +11,8 @@
 //!     [--stories-dir DIR] [--story ui.button] [--out DIR] \
 //!     [--inject-fault drop-first-role-node]
 //!
-//! Defaults: stories at `<workspace>/harness/story/stories`, evidence
-//! at `<workspace>/harness/story/evidence/cpui`.
+//! Defaults: stories at `<workspace>/quality/harness/story/stories`,
+//! evidence at `<workspace>/quality/harness/story/evidence/cpui`.
 
 use std::path::{Path, PathBuf};
 
@@ -45,10 +45,10 @@ fn parse_args() -> Args {
     Args {
         stories_dir: get("--stories-dir")
             .map(PathBuf::from)
-            .unwrap_or_else(|| root.join("harness/story/stories")),
+            .unwrap_or_else(|| root.join("quality/harness/story/stories")),
         out_dir: get("--out")
             .map(PathBuf::from)
-            .unwrap_or_else(|| root.join("harness/story/evidence/cpui")),
+            .unwrap_or_else(|| root.join("quality/harness/story/evidence/cpui")),
         only_story: get("--story"),
         inject_fault: get("--inject-fault"),
     }

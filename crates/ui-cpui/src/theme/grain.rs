@@ -27,7 +27,7 @@ pub const CONTENT_TAG: u32 = u32::MAX - 1;
 
 // Repo-root `assets/` keeps the binary tile outside the #1071
 // protected CPUI paths — the scope gate cannot hunk-approve binaries.
-const TILE_PNG: &[u8] = include_bytes!("../../../../assets_cpui_surface-grain.png");
+const TILE_PNG: &[u8] = include_bytes!("surface-grain.png");
 /// Tile edge in the embedded bitmap (device px at 2x scale).
 const TILE_PX: u32 = 512;
 /// Tile period in logical px — `--surface-grain-size: 256px 256px`.

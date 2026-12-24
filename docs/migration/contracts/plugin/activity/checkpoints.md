@@ -175,8 +175,8 @@ plan/restore scope) + `docs/adr/ADR-0021.md` (re-pin @55df8d0a +
 work-unit auto-capture) + `docs/adr/ADR-0024.md` (re-pin @ae4f214 +
 save/restore-group/gc/prune + partial-report bridge convention).
 Implementation evidence:
-`src/shell/plugins/activity/checkpoints.ts` + `src/shell/plugins/activity/checkpoints.test.ts`,
-`src/components/plugins/agents/CheckpointsSurface.tsx`, menu wiring in
-`src/shell/chrome/WorkspaceHeader.tsx`, error-field allowlist in
-`server/plugins/host.ts` + `server/plugins/host.test.ts`. Live plugin hosts are
+`web/src/shell/plugins/activity/checkpoints.ts` + `web/src/shell/plugins/activity/checkpoints.test.ts`,
+`web/src/components/plugins/agents/CheckpointsSurface.tsx`, menu wiring in
+`web/src/shell/chrome/WorkspaceHeader.tsx`, error-field allowlist in
+`web/server/plugins/host.ts` + `web/server/plugins/host.test.ts`. Live plugin hosts are
 RC verification.

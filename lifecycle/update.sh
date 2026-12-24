@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# Update the stable hoxay install — staged, then user-applied
+# (rebuildup/hoxay#1606, artifact-based per rebuildup/hoxay#1666).
+#
+# The user's everyday app must stay independent of development and
+# automation: a new release artifact is downloaded, verified and staged
+# quietly in the background, and the running app is only quit,
+# replaced and relaunched when the user explicitly chooses
+# "update & restart".
+#
+#   update.sh [tag]          stage: download + verify the release
+#                            artifact into the state dir and record it
+#                            as pending. Never quits the running app,
+#                            never touches the apps dir or the
+#                            current/previous pointers.
+#   update.sh --apply [tag]  apply: perform the pending staged update —
+#                            quit the running app, stage the new
+#                            .app into the apps dir, flip
+#                            current/previous (rollback stays available
+#                            via rollback.sh) and relaunch the app if
+#                            it was running. `--apply` IS the explicit
+#                            user consent; passing a tag stages that
+#                            release first.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lifecycle/state.sh
+. "$HERE/state.sh"
+
+apply=0
+forward_args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --apply) apply=1; shift ;;
+    *) forward_args+=("$1"); shift ;;
+  esac
+done
+
+migrate_legacy_state_dir
+STATE_DIR="$(state_dir)"
+APPS_DIR="$(apps_dir)"
+CURRENT_FILE="$STATE_DIR/current"
+APP_FILE="$STATE_DIR/current_app"
+INSTALLED_FILE="$STATE_DIR/installed"
+PENDING_FILE="$STATE_DIR/pending"
+mkdir -p "$STATE_DIR/releases" "$STATE_DIR/logs"
+ensure_never_index "$STATE_DIR"
+
+stage_release() { # $1 = explicit tag (may be empty)
+  local tag
+  tag="$(resolve_tag "$1")"
+  local name
+  name="$(printf '%s' "$tag" | tr '/:' '__')"
+  log "fetching $tag"
+  fetch_release_artifact "$tag" "$STATE_DIR"
+  local commit="${RELEASE_COMMIT:-unknown}"
+  local app
+  app="$(release_app_of "$STATE_DIR" "$name")"
+  [[ -n "$app" ]] || die "no app payload under $STATE_DIR/releases/$name"
+  {
+    printf 'name=%s\n' "$name"
+    printf 'commit=%s\n' "$commit"
+    printf 'flavor=%s\n' "cpui"
+  } > "$PENDING_FILE"
+  log "staged $name ($commit) -> $STATE_DIR/releases/$name"
+}
+
+if [[ "$apply" == "1" ]]; then
+  # An explicit tag re-stages first so `--apply vX.Y.Z` is a one-shot
+  # "update & restart to this release".
+  if [[ ${#forward_args[@]} -gt 0 ]]; then
+    stage_release "${forward_args[0]}"
+  fi
+  [[ -f "$PENDING_FILE" ]] || die "no staged update; run 'update.sh [tag]' first"
+
+  pending_name="" pending_commit="" pending_flavor=""
+  while IFS='=' read -r key value; do
+    case "$key" in
+      name) pending_name="$value" ;;
+      commit) pending_commit="$value" ;;
+      flavor) pending_flavor="$value" ;;
+    esac
+  done < "$PENDING_FILE"
+  [[ -n "$pending_name" && -n "$pending_flavor" ]] \
+    || die "pending marker is malformed: $PENDING_FILE"
+  pending_commit="${pending_commit:-unknown}"
+
+  release_dir="$STATE_DIR/releases/$pending_name"
+  [[ -d "$release_dir" ]] || die "pending release dir missing: $release_dir"
+
+  # Remember whether the user had the app open: --apply restarts it
+  # only in that case ("update & restart", never a surprise launch).
+  local_was_running=0
+  [[ -n "$(running_managed_apps)" ]] && local_was_running=1
+
+  app="$(release_app_of "$STATE_DIR" "$pending_name")"
+  [[ -n "$app" ]] || die "pending release $pending_name has no app payload"
+
+  # Preflight identity — before any quit, swap or marker write. The
+  # staged release dir must still hold the commit the stage recorded,
+  # and the staged executable itself must report that commit: marker
+  # agreement alone does not prove the artifact bytes
+  # (rebuildup/pc-setup#584 audit; update.ps1 has carried this preflight
+  # since rebuildup/hoxay#1682 — macOS parity for #1681 re-audit).
+  # Artifact flavors must carry a real commit identity end-to-end: a
+  # missing/unknown pending commit would otherwise skip both checks
+  # below and reach activate. Electron is the legacy exemption — it has
+  # no `--version` commit contract (rebuildup/hoxay#1703).
+  if [[ "$pending_flavor" != "electron" && "$pending_commit" == "unknown" ]]; then
+    die "pending marker has no commit identity for $pending_flavor release $pending_name"
+  fi
+  staged_commit=""
+  [[ -f "$release_dir/commit" ]] && staged_commit="$(head -n1 "$release_dir/commit")"
+  if [[ "$pending_flavor" != "electron" || "$pending_commit" != "unknown" ]] \
+      && [[ "$staged_commit" != "$pending_commit" ]]; then
+    die "pending commit mismatch: marker recorded $pending_commit but releases/$pending_name/commit holds '${staged_commit:-none}'"
+  fi
+  if [[ "$pending_flavor" != "electron" ]]; then
+    staged_exe="$(app_executable_path "$app")"
+    exe_commit="$(exe_reported_commit "$staged_exe")"
+    [[ -n "$exe_commit" ]] \
+      || die "cannot read commit identity from staged exe $staged_exe"
+    [[ "$exe_commit" == "$pending_commit" ]] \
+      || die "staged exe reports commit $exe_commit, expected $pending_commit ($staged_exe)"
+  fi
+
+  apply_result="$STATE_DIR/apply-result"
+  write_apply_result() { # $1 = ok|failed, $2 = detail
+    {
+      printf 'status=%s\n' "$1"
+      printf 'name=%s\n' "$pending_name"
+      printf 'commit=%s\n' "$pending_commit"
+      printf 'at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      printf 'detail=%s\n' "$2"
+    } > "$apply_result"
+  }
+
+  # Capture the pre-apply pid set on the managed exe path so the
+  # post-relaunch check can prove a NEW process appeared — not merely
+  # that some process reports the expected commit
+  # (rebuildup/pc-setup#570 re-audit).
+  pre_apply_exe="" pre_apply_pids=""
+  if [[ "$local_was_running" == "1" ]]; then
+    pre_apply_app=""
+    if [[ -f "$APP_FILE" ]]; then
+      pre_apply_app="$(head -n1 "$APP_FILE")"
+    fi
+    if [[ -n "$pre_apply_app" && -d "$pre_apply_app" ]]; then
+      pre_apply_exe="$(app_executable_path "$pre_apply_app")"
+      [[ -n "$pre_apply_exe" ]] \
+        && pre_apply_pids="$(managed_exe_pids "$pre_apply_exe")"
+    fi
+  fi
+
+  # --apply is the explicit consent to quit and replace the running app.
+  # activate_hoxay_app fails closed before replacing anything when a
+  # managed process cannot be confirmed stopped (rebuildup/pc-setup#570).
+  # The subshell keeps its `die` from bypassing the failure marker below;
+  # all state changes it makes are file side effects and survive. Note
+  # the subshell also disables `set -e` inside activate, so every
+  # critical write there carries an explicit `|| die`
+  # (rebuildup/pc-setup#570 re-audit).
+  if ! ( activate_hoxay_app "$pending_name" "$app" "$pending_commit" "$pending_flavor" ); then
+    write_apply_result failed "activate failed before relaunch" \
+      || log "WARN: could not write apply-result marker"
+    die "apply failed; the previous install was left untouched — see log above"
+  fi
+
+  if [[ "$local_was_running" == "1" ]]; then
+    # HOXAY_EXPECT_RESTART makes launch.sh verify a NEW process on the
+    # managed exe path actually started (with one stale-instance retry);
+    # it exits non-zero when the staged version cannot be confirmed
+    # running. Apply is only a success when that verification passes —
+    # a warning is not a successful update (rebuildup/pc-setup#570 audit).
+    if ! HOXAY_EXPECT_RESTART=1 "$HERE/launch.sh"; then
+      write_apply_result failed "relaunch verification failed; staged version did not start" \
+        || log "WARN: could not write apply-result marker"
+      die "apply failed: the new version is installed but did not start — roll back with: $HERE/rollback.sh --allow-restart"
+    fi
+    # PID correlation: a pid on the managed exe path that was not running
+    # before the apply must exist — the old instance's pid alone cannot
+    # satisfy this (rebuildup/pc-setup#570 re-audit).
+    if [[ -n "$pre_apply_exe" ]]; then
+      post_apply_pids="$(managed_exe_pids "$pre_apply_exe")"
+      new_pid_seen=0 post_pid=""
+      for post_pid in $post_apply_pids; do
+        case " $pre_apply_pids " in
+          *" $post_pid "*) ;;
+          *) new_pid_seen=1; break ;;
+        esac
+      done
+      if [[ "$new_pid_seen" != "1" ]]; then
+        write_apply_result failed "no new managed pid after relaunch" \
+          || log "WARN: could not write apply-result marker"
+        die "apply failed: relaunch produced no new process on the managed exe path — roll back with: $HERE/rollback.sh --allow-restart"
+      fi
+    fi
+    # Running-identity check: the new process must be the expected
+    # commit, not merely any new pid on the managed exe path. The cpui
+    # backend reports its commit via `<exe> --version`. This probes the
+    # on-disk binary — a launch-adapter substitute for the running
+    # process's own build identity — and only counts while a verified
+    # pid is live on that exe (rebuildup/pc-setup#570 re-audit).
+    if [[ "$pending_commit" != "unknown" ]]; then
+      running_commit="$(managed_running_commit "$STATE_DIR")"
+      if [[ "$running_commit" != "$pending_commit" ]]; then
+        write_apply_result failed "running identity '${running_commit:-unreported}' != expected $pending_commit" \
+          || log "WARN: could not write apply-result marker"
+        die "apply failed: running app reports commit '${running_commit:-unreported}', expected $pending_commit — roll back with: $HERE/rollback.sh --allow-restart"
+      fi
+    fi
+  fi
+  write_apply_result ok "applied and verified" \
+    || die "apply completed but the result marker could not be written: $apply_result"
+  rollback_hint="$HERE/rollback.sh"
+  [[ "$local_was_running" == "1" ]] && rollback_hint="$rollback_hint --allow-restart"
+  log "applied $pending_name; roll back with: $rollback_hint"
+  exit 0
+fi
+
+# Stage only: download, verify and record the target release. The
+# running app, the apps dir and the current/previous pointers are
+# untouched, so this is safe to run while hoxay is in use — and safe
+# for agents and dev scripts to run without any special consent.
+stage_release "${forward_args[0]:-}"
+[[ -f "$PENDING_FILE" ]] || die "stage finished but no pending marker at $PENDING_FILE"
+staged_name="$(sed -n 's/^name=//p' "$PENDING_FILE" | head -1)"
+log "staged ${staged_name:-update} — hoxay was not touched"
+log "when you are ready: $HERE/update.sh --apply"

@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assertBridgeTargetIsolated } from "../guard/verify";
+import { assertBridgeTargetIsolated } from "../guard/verify.ts";
 
 // Positional args are outDir/baseUrl; --session/--socket consume a value.
 const VALUE_FLAGS = new Set(["--session", "--socket"]);

@@ -35,8 +35,8 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalJson, capturePixelSize, isCaptureShell, PRESENTED_CAPTURE_TOOLS, type CaptureObservation, type CaptureShell } from "./capture/observation";
-import { loadVerifiedReference, type PenReference } from "./pen-manifest";
+import { canonicalJson, capturePixelSize, isCaptureShell, PRESENTED_CAPTURE_TOOLS, type CaptureObservation, type CaptureShell } from "./capture/observation.ts";
+import { loadVerifiedReference, type PenReference } from "./pen-manifest.ts";
 
 export type Axis = "geometry" | "token" | "structure" | "image" | "review" | "material" | "component-state";
 export type RegionBasis = "pen-node" | "contract";

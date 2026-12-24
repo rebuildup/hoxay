@@ -21,7 +21,7 @@
 
 ## 2. Role mapping summary
 
-`tokens.rs` `Tokens` fields were derived from `src/index.css`
+`tokens.rs` `Tokens` fields were derived from `web/src/index.css`
 (Electron). Pen re-bases the *values and roles*; where Pen is silent
 the Electron semantic contract is retained (ADR-0043 §1). Dispositions:
 

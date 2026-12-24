@@ -48,7 +48,7 @@ native client を corpus で駆動する仕組みは、追加の基盤ではな�
 | 部品 | 場所 | 何ができるか |
 | --- | --- | --- |
 | JSON-lines プロトコル | `crates/ui-test-host/main.rs` (`enumerate` / `act` / `observe` / `setup` / `shutdown`) | 実際の gpui window に描画し、**実際の入力 dispatch** (click / key / wheel) を通して操作し、描画された状態を観測する |
-| gpui adapter | `harness/ui/adapters/gpui.ts` | 上記プロトコルを speak する既存 adapter (`harness/ui/lib/types.ts` の `UiAdapter` 契約) |
+| gpui adapter | `quality/harness/ui/adapters/gpui.ts` | 上記プロトコルを speak する既存 adapter (`quality/harness/ui/lib/types.ts` の `UiAdapter` 契約) |
 | live herdr fixture | `crates/ui-test-host/main.rs` の `live-herdr` (issue #329) | 実 herdr socket に接続し、live snapshot を gpui host に流す |
 
 つまり **native 脚は「既存 adapter を live fixture で駆動する」** ことで
@@ -213,7 +213,7 @@ Electron 実装には一切触らない。
 ## 8. 現状 (issue #705 実施後)
 
 - native の **UI conformance** (意味論契約) は release baseline で 4/4 PASS
-  (`harness/ui/evidence/gpui/`, `bun harness/ui/run.ts --adapter gpui`)
+  (`quality/harness/ui/evidence/gpui/`, `bun quality/harness/ui/run.ts --adapter gpui`)
 - native の **実用性 corpus** (6 tasks) に **native 脚を追加済み**
   (issue #705): `crates/herdr-parity-host` が `AppView::live` を
   `TestAppContext` で mount し、`quality/terminal-parity/native.sh` +

@@ -247,7 +247,7 @@ async function main(): Promise<number> {
 
   if (cmd === "record") {
     const iterations = Number(arg("--iterations", "7"));
-    const out = arg("--out", join(REPO_ROOT, "perf-reports", `baseline-${gitSha().slice(0, 8)}.json`));
+    const out = arg("--out", join(REPO_ROOT, "quality", "perf-reports", `baseline-${gitSha().slice(0, 8)}.json`));
     const cpuBefore = cpuTimes();
     const { totals, cells } = collect(iterations, BENCH);
     const sceneRun = collect(iterations, SCENE_BENCH);

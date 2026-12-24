@@ -6,7 +6,7 @@
  * Run: bun test scripts/matrix/pair-verdict.test.ts
  */
 import { describe, expect, test } from "bun:test";
-import { classifyPair, type LegState, type PairInput } from "./pair-verdict";
+import { classifyPair, type LegState, type PairInput } from "./pair-verdict.ts";
 
 const MACHINES_READY = {
   surface: "machines",

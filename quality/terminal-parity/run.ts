@@ -218,7 +218,7 @@ const STARTUP_DEADLINE_MS = 5000;
 
 /**
  * The operable probe — identical to the one the RC harness enforces
- * (harness/ui/adapters/electron.ts): observe() must answer AND the
+ * (quality/harness/ui/adapters/electron.ts): observe() must answer AND the
  * product health path must respond. A live CDP port alone is not
  * operable.
  */

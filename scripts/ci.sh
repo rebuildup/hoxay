@@ -21,7 +21,7 @@ else
   ./scripts/ghostty-vt/ensure-native.sh
   cargo build -p diff-adapter -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
   cargo test -p protocol-codec -p state-projections -p terminal-core -p terminal-input -p terminal-render -p terminal-surface -p terminal-view -p herdr-bridge -p herdr-ui -p herdr-parity-host -p ui-kit -p ui-test-host -p ui-cpui
-  bun harness/run.ts harness/scenarios --adapters rust
+  bun quality/harness/run.ts quality/harness/scenarios --adapters rust
 fi
 
 printf 'UI lint...\n'
@@ -90,5 +90,19 @@ bun scripts/check/layer-gates.ts --self-test
 # release-path.yml) so a candidate cannot approve its own diff. ci.sh
 # keeps its self-contained validator suite.
 bun test scripts/scope/check-cpui.test.ts
+
+printf 'Lifecycle contract test (rebuildup/hoxay#1666)...\n'
+# macOS-only: the POSIX lifecycle needs ditto/PlistBuddy/lsregister.
+# The script self-skips on other platforms so Linux CI stays green.
+bash lifecycle/tests/contract-test.sh
+
+printf 'Windows lifecycle contract test (rebuildup/hoxay#1682)...\n'
+# pwsh-only: runs wherever PowerShell 7 exists (macOS dev hosts, the
+# Windows CI leg, uuu). Skipped silently when pwsh is absent.
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -File lifecycle/tests/contract-test.ps1
+else
+  printf 'pwsh not found; skipping Windows lifecycle contract test\n'
+fi
 
 printf 'All repository checks passed.\n'

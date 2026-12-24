@@ -182,7 +182,7 @@ cleanup() {
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || printf 'warn: could not stop pid %s\n' "$pid" >&2; fi
   done
   if [[ -s "$PIDS_FILE" ]]; then
-    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+    if ! bun quality/harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
       printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
       rc=1
     fi
@@ -220,7 +220,7 @@ fail() {
 # self-contend on the lease it would otherwise acquire per window.
 LEASE_ARGS=()
 [[ -n "${UI_LEASE_FILE:-}" ]] && LEASE_ARGS=(--lease-file "$UI_LEASE_FILE")
-bun harness/ui/watchdog-cli.ts \
+bun quality/harness/ui/watchdog-cli.ts \
   --budget-ms "$MATRIX_BUDGET_MS" \
   --pids-file "$PIDS_FILE" \
   --diag-dir "$DIAG_DIR" \
@@ -257,7 +257,7 @@ check_port() { # $1 = port, $2 = root pid, $3 = label
 kill_tree() { # $1 = pid, $2 = label — reap only this pid + descendants
   local f="$DIAG_DIR/reap-$2-$$.txt"
   echo "$1 $2" >"$f"
-  if ! bun harness/ui/reap-cli.ts --pids-file "$f" >/dev/null 2>&1; then
+  if ! bun quality/harness/ui/reap-cli.ts --pids-file "$f" >/dev/null 2>&1; then
     printf 'error: process reap failed for %s\n' "$f" >&2
     rm -f "$f"
     return 1
@@ -302,8 +302,8 @@ bridge_up() {
 }
 vite_up() {
   STAGE="vite-spawn"
-  HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --host 127.0.0.1 --port "$VITE_PORT" --strictPort \
-    >"$DIAG_DIR/vite.log" 2>&1 &
+  (cd "$REPO_ROOT/web" && HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --host 127.0.0.1 --port "$VITE_PORT" --strictPort \
+    >"$DIAG_DIR/vite.log" 2>&1) &
   VITE_PID=$!
   record_pid "$VITE_PID" vite
   wait_http "http://127.0.0.1:$VITE_PORT/" vite || return 1

@@ -20,14 +20,14 @@
  * `…herdr-t3.cpui`) so the GPUI product path stays the default — the
  * switch waits for the ADR-0041 equivalence evidence (issue #1007).
  *
- * The bundle reuses `build/icon.icns` from scripts/icons/generate-brand.ts
+ * The bundle reuses `docs/brand/icons/icon.icns` from scripts/icons/generate-brand.ts
  * and keeps bundle id `com.github.rebuildup.herdr-t3` — the appId rename
  * is deferred to the native distribution boundary per
  * docs/migration/brand.md (separate ADR + migrate story).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync, cpSync } from "node:fs";
+import { join, sep } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
 const PROFILE = process.argv.includes("--release") ? "--release" : "";
@@ -53,7 +53,18 @@ const OUT = join(
       : "hoxay-windows-x64"
     : `${BUNDLE_NAME}.app`,
 );
-const ICON = join(ROOT, "build", "icon.icns");
+const ICON = join(ROOT, "docs", "brand", "icons", "icon.icns");
+// hoxay-owned lifecycle scripts (rebuildup/hoxay#1666) ship inside the
+// bundle so the installed app can stage/apply/rollback updates from
+// published artifacts without pc-setup or a source toolchain. The GUI
+// resolves them relative to its own executable (update.rs).
+const LIFECYCLE = join(ROOT, "lifecycle");
+// lifecycle/tests/ holds the contract suites — they run from the
+// repository, are not a runtime dependency, and must not ship inside
+// the signed bundle (rebuildup/hoxay#1699).
+const LIFECYCLE_TESTS = join(LIFECYCLE, "tests");
+const withoutLifecycleTests = (src: string) =>
+  src !== LIFECYCLE_TESTS && !src.startsWith(LIFECYCLE_TESTS + sep);
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
@@ -127,6 +138,13 @@ if (IS_WINDOWS) {
     join(OUT, "VERSION.txt"),
     `${pkg.version}\nwindows-x64\n${PROFILE ? "release" : "debug"}\nui=${UI}\n`,
   );
+  if (existsSync(LIFECYCLE)) {
+    cpSync(LIFECYCLE, join(OUT, "lifecycle"), { recursive: true, filter: withoutLifecycleTests });
+    for (const f of readdirSync(join(OUT, "lifecycle"))) {
+      if (f.endsWith(".ps1")) continue;
+      chmodSync(join(OUT, "lifecycle", f), 0o755);
+    }
+  }
   console.log(`native bundle: ${OUT}`);
   process.exit(0);
 }
@@ -145,7 +163,18 @@ chmodSync(join(contents, "MacOS", BUNDLE_NAME), 0o755);
 if (existsSync(ICON)) {
   copyFileSync(ICON, join(contents, "Resources", "icon.icns"));
 } else {
-  console.warn("build/icon.icns missing — run `bun scripts/icons/generate-brand.ts` first");
+  console.warn("docs/brand/icons/icon.icns missing — run `bun scripts/icons/generate-brand.ts` first");
+}
+
+// Bundle the hoxay-owned lifecycle under Resources so the installed
+// app resolves it next to its own executable (update.rs). Copied
+// before codesign so the scripts are covered by the signature.
+if (existsSync(LIFECYCLE)) {
+  const dest = join(contents, "Resources", "hoxay-lifecycle");
+  cpSync(LIFECYCLE, dest, { recursive: true, filter: withoutLifecycleTests });
+  for (const f of readdirSync(dest)) {
+    if (f.endsWith(".sh")) chmodSync(join(dest, f), 0o755);
+  }
 }
 
 const plist = `<?xml version="1.0" encoding="UTF-8"?>

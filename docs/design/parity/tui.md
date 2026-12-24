@@ -103,7 +103,7 @@ watchdog リース + 「自分が spawn したものだけ回収」の規則を�
 `--remote-debugging-port` を付けて起動し、CDP で実入力
 (`Input.dispatchMouseEvent` / `dispatchKeyEvent` / `insertText`) を
 合成する。状態観測はアプリ自身の read-only bridge
-`window.__herdrT3Ui.observe()` (`src/lib/desktop/uiState.ts`)。
+`window.__herdrT3Ui.observe()` (`web/src/lib/desktop/uiState.ts`)。
 入力配送の検証は **herdr `pane read` による帯域外確認** で行い、
 クライアント自身の画面を根拠にしない (AGENTS.md §3: attach stream
 が正本、`pane.read` で端末を再構築しない)。
@@ -759,7 +759,7 @@ finding は同 dir の `findings.json` (F-014 を追加)。
 
 | probe | TUI 脚 | native 脚 | 判定 |
 |---|---|---|---|
-| P1 nvim 起動・描画 | server/client とも tilde+statusline を確認 | 同左 | equivalent |
+| P1 nvim 起動・描画 | web/server/client とも tilde+statusline を確認 | 同左 | equivalent |
 | P2 `i`+text+Escape | insert 表示→normal 復帰を確認 | 同左 (GPUI keystroke/insertText 経路) | equivalent |
 | P6 pane 間分離 | server isolation 成立 (client は whole-screen のため帰属観測不可) | **paneB 宛入力が paneA に配送 (F-014)** | hoxay-worse |
 | P7 nvim 起動中の resize | `pane resize --direction right` 後も nvim 生存 | 同左 | equivalent |

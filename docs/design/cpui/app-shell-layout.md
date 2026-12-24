@@ -2,9 +2,9 @@
 
 Canonical region contract for the CPUI product shell, derived from the
 app-shell 正本 (`docs/design/ux/app-shell.md`) and the Electron sources it
-cites (`src/AppShell.tsx`, `src/shell/chrome/WorkspaceHeader.tsx`,
-`src/shell/canvas/workspace.tsx`, `src/shell/panels/RightPanel.tsx`,
-`src/lib/pane/canvas.ts`, `src/index.css`). **Authority note (ADR-0043,
+cites (`web/src/AppShell.tsx`, `web/src/shell/chrome/WorkspaceHeader.tsx`,
+`web/src/shell/canvas/workspace.tsx`, `web/src/shell/panels/RightPanel.tsx`,
+`web/src/lib/pane/canvas.ts`, `web/src/index.css`). **Authority note (ADR-0043,
 #1309):** the *visual/structural* canonical is now the Pen document —
 `docs/design/cpui/pen-canonical.md` maps the Pen shell nodes
 (`rQn7x`/`oEOh5` trees) onto these regions; where a Pen dimension,
@@ -122,7 +122,7 @@ Pen-measured header anatomy (`ObqcY`/`aNN60`/`TdUiN` family, audit §2–§3)
   **herdr-owned**: `snapshot.layouts[]` for the active tab carries
   `panes[].rect` in layout-area units plus `area`; the shared
   `state_projections::derive_workspace` + `pane_canvas_view` port
-  (`src/lib/pane/canvas.ts`) normalizes them to 0..1 fractions —
+  (`web/src/lib/pane/canvas.ts`) normalizes them to 0..1 fractions —
   resolution independent, identical to the Electron percentages.
 - Zoomed layouts render only the focused pane, full-bleed
   (`frame = {0,0,1,1}`); the model decides, the renderer obeys.

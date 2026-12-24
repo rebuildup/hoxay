@@ -1970,18 +1970,30 @@ fn update_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateSto
     let snap = update.snapshot();
     section_heading(ui, t, "Updates", |_| {});
     section_card(ui, t, |ui, first| {
-        if !snap.managed {
+        if snap.install == crate::update::InstallKind::Dev {
             srow(
                 ui,
                 t,
                 first,
-                "Managed install",
-                Some("This build is not the pc-setup managed install; in-app updates are unavailable."),
+                "Install",
+                Some("This is a development build; in-app updates are unavailable."),
                 |ui| {
-                    status_badge(ui, t, "neutral", "unmanaged");
+                    status_badge(ui, t, "neutral", "dev");
                 },
             );
             return;
+        }
+        if snap.install == crate::update::InstallKind::Standalone {
+            srow(
+                ui,
+                t,
+                first,
+                "Install",
+                Some("Standalone install — update checks run, but stage/apply need the hoxay lifecycle."),
+                |ui| {
+                    status_badge(ui, t, "neutral", "standalone");
+                },
+            );
         }
         let installed_label = if snap.status.installed_name.is_empty() {
             snap.current_version.clone()
@@ -1989,15 +2001,19 @@ fn update_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateSto
             format!("{} ({})", snap.status.installed_name, snap.current_version)
         };
         let installed_commit: String = snap.status.installed_commit.chars().take(8).collect();
-        let installed_desc = format!(
-            "Flavor: {} · {}",
-            snap.status.flavor,
-            if installed_commit.is_empty() {
-                snap.state_dir.clone()
-            } else {
-                format!("commit {} · {}", installed_commit, snap.state_dir)
-            }
-        );
+        let installed_desc = if snap.state_dir.is_empty() {
+            format!("Flavor: {}", snap.status.flavor)
+        } else {
+            format!(
+                "Flavor: {} · {}",
+                snap.status.flavor,
+                if installed_commit.is_empty() {
+                    snap.state_dir.clone()
+                } else {
+                    format!("commit {} · {}", installed_commit, snap.state_dir)
+                }
+            )
+        };
         let installed_text = installed_label.clone();
         srow(ui, t, first, "Installed", Some(&installed_desc), |ui| {
             ui.text(installed_text)
@@ -2020,19 +2036,29 @@ fn update_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateSto
             _ => match &snap.latest {
                 Some(tag) => {
                     let commit: String = tag.commit.chars().take(8).collect();
+                    let source = if commit.is_empty() {
+                        "Latest stable".to_string()
+                    } else {
+                        format!("Latest stable · commit {commit}")
+                    };
                     if snap.update_available {
                         (
                             "warning",
                             "update".to_string(),
                             tag.name.clone(),
-                            Some(format!("Latest stable · commit {commit}")),
+                            Some(match snap.asset {
+                                crate::update::AssetAvailability::Unsupported => {
+                                    format!("{source} — no build for this platform")
+                                }
+                                _ => source,
+                            }),
                         )
                     } else {
                         (
                             "ok",
                             "current".to_string(),
                             tag.name.clone(),
-                            Some(format!("Latest stable · commit {commit}")),
+                            Some(source),
                         )
                     }
                 }
@@ -2090,7 +2116,10 @@ fn update_section(ui: &mut Ui<'_>, t: &Tokens, update: &crate::update::UpdateSto
                     .button("Prepare")
                     .ghost()
                     .small()
-                    .disabled(busy)
+                    .disabled(
+                        busy
+                            || snap.asset == crate::update::AssetAvailability::Unsupported,
+                    )
                     .clicked()
                 {
                     update.request_stage();

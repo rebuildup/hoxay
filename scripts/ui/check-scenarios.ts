@@ -3,14 +3,14 @@
  * UI conformance scenario validator (issue #238). Checks format, closed
  * action/assert vocabularies, target registry membership, unique ids,
  * and per-OS coverage declarations. Execution adapters live in
- * harness/ui/adapters/ (Electron CDP + GPUI test host); see
+ * quality/harness/ui/adapters/ (Electron CDP + GPUI test host); see
  * docs/migration/ui/conformance.md.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
-const UI_DIR = join(ROOT, "harness/ui");
+const UI_DIR = join(ROOT, "quality/harness/ui");
 
 const ACTIONS = new Set([
   "select",
@@ -70,7 +70,7 @@ const FIXTURES = new Set([
   "default-settings",
 ]);
 const KNOWN_CAPABILITIES = /^(ui\.|settings\.|agent\.|workspace\.|terminal\.|protocol\.|bridge\.|machines\.|plugins\.|distribution\.|os\.)/;
-// Adapters the runner can actually drive (harness/ui/run.ts makeAdapter).
+// Adapters the runner can actually drive (quality/harness/ui/run.ts makeAdapter).
 // A typo here would silently drop the scenario from EVERY adapter —
 // coverage loss the readiness gate cannot see (issue #631).
 const ADAPTERS = new Set(["electron", "gpui", "cpui"]);

@@ -40,7 +40,7 @@ standing rules.
 ## 2. Current architecture and state ownership
 
 ```
-┌─ Electron main (desktop/main.ts, Node) ────────────────────────────┐
+┌─ Electron main (web/desktop/main.ts, Node) ────────────────────────────┐
 │  window lifecycle, nativeTheme watcher, diagnostics, userData      │
 │  MachineManager ── bridge session ── herdr socket / SSH / plugins  │
 └──────────────┬────────────────────────────────────────────────────┘
@@ -65,9 +65,9 @@ State ownership today:
 | --- | --- | --- |
 | pty, scrollback, agent state | herdr (remote or local) | herdr session |
 | plugin feature state (inbox, git, …) | hoxay-plugins on the herdr host | plugin state files (never read by hoxay) |
-| workspace/tab/pane projection, drafts, UI state | renderer stores (`src/shell/*`) | session snapshot from bridge; drafts in memory |
+| workspace/tab/pane projection, drafts, UI state | renderer stores (`web/src/shell*`) | session snapshot from bridge; drafts in memory |
 | user settings, machines, keys | renderer + Electron `userData` | localStorage / profile files (see #239 inventory) |
-| organize-state legacy overlay | `src/shell/agents/organize.ts` localStorage | one-time migration to plugin state (#173 → ADR-0011) |
+| organize-state legacy overlay | `web/src/shell/agents/organize.ts` localStorage | one-time migration to plugin state (#173 → ADR-0011) |
 
 ## 3. Candidate migration boundaries
 
@@ -77,12 +77,12 @@ measured readiness, not this list):
 | # | Boundary | Current implementation | Contract surface | State owner |
 | --- | --- | --- | --- | --- |
 | B1 | Protocol / frame codec | `shared/protocol.ts` | versioned ClientFrame/ServerFrame, `isClientFrame`, snapshot/revision semantics | bridge ↔ UI (stateless transport) |
-| B2 | herdr bridge core | `server/bridge/core.ts`, `herdr.ts`, `ssh.ts`, `plugins.ts`, `machines*.ts`, `machine-manager.ts` | herdr RPC/subscribe/attach, SSH transport, plugin_list/plugin_call, snapshot/reconnect semantics (AGENTS.md §3) | herdr session (remote); bridge holds none |
-| B3 | State projection | snapshot → `src/shell/*` stores, `agents.ts`, `inbox.ts`, `git.ts`, `worktrees.ts`, `goto.ts` | derived views, ordering, attention/dock semantics | app (derived; source of truth stays upstream) |
-| B4 | Terminal engine / frame | `shared/ghostty/engine.ts` + WASM, `src/lib/ghostty/{session,surface,renderer,keys,colors}.ts`, `inputPolicy.ts` | byte-level I/O contract `docs/design/terminal-io.md`, cell grid/attrs/scroll/selection | per-pane emulator (app-owned, mirrors herdr truth via attach stream) |
+| B2 | herdr bridge core | `web/server/bridge/core.ts`, `herdr.ts`, `ssh.ts`, `plugins.ts`, `machines*.ts`, `machine-manager.ts` | herdr RPC/subscribe/attach, SSH transport, plugin_list/plugin_call, snapshot/reconnect semantics (AGENTS.md §3) | herdr session (remote); bridge holds none |
+| B3 | State projection | snapshot → `web/src/shell*` stores, `agents.ts`, `inbox.ts`, `git.ts`, `worktrees.ts`, `goto.ts` | derived views, ordering, attention/dock semantics | app (derived; source of truth stays upstream) |
+| B4 | Terminal engine / frame | `shared/ghostty/engine.ts` + WASM, `web/src/lib/ghostty/{session,surface,renderer,keys,colors}.ts`, `inputPolicy.ts` | byte-level I/O contract `docs/design/terminal-io.md`, cell grid/attrs/scroll/selection | per-pane emulator (app-owned, mirrors herdr truth via attach stream) |
 | B5 | Streaming / render scheduling | `PaneTerminal.tsx`, renderer batching (#213), resize/scroll throttle | frame cadence, dirty-row, scroll-follow, input-to-paint | app |
-| B6 | Pane / UI composition | `src/shell/*`, `src/components/**` | semantic actions/targets, T3 design semantics (`docs/design/*`) | app |
-| B7 | Settings / persistence / OS integration | `desktop/main.ts`, `desktop/preload.cjs`, SettingsModal, localStorage/profile | settings schema, window chrome, theme watcher, diagnostics, clipboard/IME hooks | app (userData) |
+| B6 | Pane / UI composition | `web/src/shell*`, `web/src/components**` | semantic actions/targets, T3 design semantics (`docs/design/*`) | app |
+| B7 | Settings / persistence / OS integration | `web/desktop/main.ts`, `web/desktop/preload.cjs`, SettingsModal, localStorage/profile | settings schema, window chrome, theme watcher, diagnostics, clipboard/IME hooks | app (userData) |
 | B8 | Distribution | `scripts/build/desktop.ts`, electron-builder, pc-setup | install/update/rollback, bundle contents | release pipeline |
 
 Dependency direction (must stay acyclic toward the core):
@@ -168,7 +168,7 @@ GPUI/Rust target through contract `design-system@1`
 capabilities must pin (registry-enforced).
 
 - **Canonical sources are inherited, not re-derived.** Tokens
-  (`src/index.css` roles), primitives (`src/components/ui/*` and the
+  (`web/src/index.css` roles), primitives (`web/src/components/ui/*` and the
   `surfaceLayout` composition layer), composition rules, the type
   hierarchy, and the state-primitive requirements (`Empty*`/`Skeleton`/
   `Alert`/toast) are the spec; GPUI equivalents reproduce the

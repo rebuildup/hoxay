@@ -133,5 +133,5 @@ Scripts:
 (pin + scope + schema v2 re-pin + completion receipt + shell families /
 audit convergence). Implementation
 evidence lands with
-#252/#253 (`src/shell/projects*.ts`, dialog tests). Live plugin hosts
+#252/#253 (`web/src/shell/projects*.ts`, dialog tests). Live plugin hosts
 are RC verification.

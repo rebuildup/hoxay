@@ -2,7 +2,7 @@
  * Minimal Chrome DevTools Protocol client for the hoxay side of the
  * herdr TUI ⇄ hoxay comparison (issue #640).
  *
- * Deliberately independent of `../../../../harness/ui/adapters/electron.ts`: the RC
+ * Deliberately independent of `../../../../quality/harness/ui/adapters/electron.ts`: the RC
  * harness must not be perturbed by measurement work, and this harness
  * needs a *tight* poll loop (the shared runner polls at 100 ms, which is
  * too coarse to resolve a UI operation latency).

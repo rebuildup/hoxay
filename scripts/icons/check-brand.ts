@@ -3,13 +3,13 @@
  * Brand icon pipeline check (issues #490/#517).
  *
  * Provenance chain this verifies:
- *   source of truth : build/icon.png (1024x1024 master render)
- *   macOS derivative: build/icon.icns (icns container, ic07-ic14 set)
- *   Windows derivative: build/icon.ico (PNG-compressed entries to 256px)
- *   distribution path: package.json `build` (electron-builder) defaults —
- *     macOS packs build/icon.icns into the .app bundle, Windows packs
- *     build/icon.ico into the NSIS installer. No `icon:` override may
- *     point elsewhere without the file existing.
+ *   source of truth : docs/brand/icons/icon.png (1024x1024 master render)
+ *   macOS derivative: docs/brand/icons/icon.icns (icns container, ic07-ic14 set)
+ *   Windows derivative: docs/brand/icons/icon.ico (PNG-compressed entries to 256px)
+ *   distribution path: package.json `build` (electron-builder) —
+ *     `build.mac.icon`/`build.win.icon` point at docs/brand/icons/icon.icns /
+ *     docs/brand/icons/icon.ico. No `icon:` override may point elsewhere
+ *     without the file existing.
  *
  * The binaries are hoxay derivatives produced from the Rikyū master SVG
  * (docs/brand/originals/, PR #491) by scripts/icons/generate-brand.ts —
@@ -24,7 +24,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
-const BUILD = join(ROOT, "build");
+const BUILD = join(ROOT, "docs", "brand", "icons");
 
 const errors: string[] = [];
 const fail = (msg: string) => errors.push(msg);
@@ -110,25 +110,30 @@ function checkIco(rel: string) {
   if (entries.some((e) => !e.png)) fail(`${rel}: contains non-PNG image data; prefer PNG-compressed entries`);
 }
 
-/** electron-builder picks build/icon.icns (mac) / build/icon.ico (win)
- *  by convention; an explicit `icon:` key in the package.json `build`
- *  config must resolve to a real file. */
+/** electron-builder resolves `build.mac.icon`/`build.win.icon` (and a
+ *  top-level `build.icon`) from the package.json `build` config; every
+ *  configured path must resolve to a real file. */
 function checkBuilderConfig() {
   const p = join(ROOT, "package.json");
   if (!existsSync(p)) return fail("package.json: missing");
   const pkg = JSON.parse(readFileSync(p, "utf8")) as {
-    build?: { icon?: string | string[] };
+    build?: {
+      icon?: string | string[];
+      mac?: { icon?: string | string[] };
+      win?: { icon?: string | string[] };
+    };
   };
   const build = pkg.build;
   if (!build || typeof build !== "object") {
     return fail("package.json: missing electron-builder `build` config");
   }
-  const icons =
-    build.icon === undefined
-      ? []
-      : Array.isArray(build.icon)
-        ? build.icon
-        : [build.icon];
+  const collect = (v: string | string[] | undefined): string[] =>
+    v === undefined ? [] : Array.isArray(v) ? v : [v];
+  const icons = [
+    ...collect(build.icon),
+    ...collect(build.mac?.icon),
+    ...collect(build.win?.icon),
+  ];
   for (const icon of icons) {
     const target = join(ROOT, icon.replace(/^~\//, ""));
     if (!existsSync(target)) fail(`electron-builder icon "${icon}" does not exist`);

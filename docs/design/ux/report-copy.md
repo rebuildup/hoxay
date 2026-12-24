@@ -2,7 +2,7 @@
 
 pane/agent の出力を TUI 上でドラッグ選択せずにコピーするための契約。
 pane コンテキストメニューの「Copy output…」が `PaneCopyDialog`
-(`src/components/dialogs/PaneDuplicateDialog.tsx`) を開き、「候補を選ぶ →
+(`web/src/components/dialogs/PaneDuplicateDialog.tsx`) を開き、「候補を選ぶ →
 プレビュー確認 → 明示 Copy」で clipboard へ書き込む。通常画面に
 説明的ボタンは置かず、選択・コピー・OSC 52・copy-on-select
 (#440) とは独立した経路として共存する。
@@ -11,7 +11,7 @@ pane コンテキストメニューの「Copy output…」が `PaneCopyDialog`
 
 候補生成はダイアログを開いた時点の**有界 read 1 回**だけで行う
 (ポーリング・常時 scan なし)。各候補は `ReportCandidate`
-(`src/lib/clipboard/report.ts` — Electron/GPUI で共有する純粋な抽出
+(`web/src/lib/clipboard/report.ts` — Electron/GPUI で共有する純粋な抽出
 意味論) として label・source・`estimate`・notes・本文を持つ。
 
 1. **transcript** (`rebuildup.conversations` `history --pane`、
@@ -30,7 +30,7 @@ pane コンテキストメニューの「Copy output…」が `PaneCopyDialog`
      まだ進行中の可能性」note (「最新応答」を「最終報告」と
      同一視しない)
 2. **scrollback** (mount 済み pane の live engine `textOf`、
-   `src/lib/pane/surfaces.ts` registry): kept history 全体と表示中
+   `web/src/lib/pane/surfaces.ts` registry): kept history 全体と表示中
    viewport の 2 候補。常に `estimate` — TUI chrome が残り得る
    表示文字列であり、soft wrap は engine が既に join 済み。
 3. **agent.read** (`agent.read {lines:400, strip_ansi:true}`):

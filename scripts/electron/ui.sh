@@ -80,7 +80,7 @@ cleanup() {
   # GPU/renderer helpers) — cross-platform via reap-cli; concurrent
   # sessions' processes are never touched.
   if [[ -s "$PIDS_FILE" ]]; then
-    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+    if ! bun quality/harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
       printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
       rc=1
     fi
@@ -125,7 +125,7 @@ if [[ -z "$PACKAGED" ]]; then
   # transform/startup overhead. Override with UI_BUDGET_READY.
   export UI_BUDGET_READY="${UI_BUDGET_READY:-45000}"
 fi
-bun harness/ui/watchdog-cli.ts \
+bun quality/harness/ui/watchdog-cli.ts \
   --budget-ms "$RUN_BUDGET_MS" \
   --pids-file "$PIDS_FILE" \
   --diag-dir "$DIAG_DIR" \
@@ -198,7 +198,7 @@ else
   BRIDGE_PID=$!
   record_pid "$BRIDGE_PID" bridge
 
-  HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --port "$VITE_PORT" --strictPort >"$VITE_LOG" 2>&1 &
+  (cd "$REPO_ROOT/web" && HERDR_T3_PORT="$BRIDGE_PORT" bun --bun vite --port "$VITE_PORT" --strictPort >"$VITE_LOG" 2>&1) &
   VITE_PID=$!
   record_pid "$VITE_PID" vite
 
@@ -208,7 +208,7 @@ else
   done
   curl -sf "http://localhost:$VITE_PORT" >/dev/null || fail "vite did not come up on :$VITE_PORT"
 
-  # Rebuild the desktop bundle first: desktop/main.cjs is a gitignored build
+  # Rebuild the desktop bundle first: web/desktop/main.cjs is a gitignored build
   # artifact and a stale one silently drops newer ClientFrame types
   # (terminal_scroll/terminal_mouse/plugin_*) at the IPC guard.
   bun run desktop:build >/dev/null
@@ -231,7 +231,7 @@ if [[ -n "$PACKAGED" ]]; then
 else
   HERDR_T3_DEV_URL="http://localhost:$VITE_PORT" HERDR_T3_PROFILE=dev HERDR_SOCKET="$SOCK" \
     XDG_STATE_HOME="$ISO_STATE" \
-    ./node_modules/.bin/electron . --remote-debugging-port="$CDP_PORT" >"$ELECTRON_LOG" 2>&1 &
+    (cd "$REPO_ROOT" && "$REPO_ROOT/node_modules/.bin/electron" . --remote-debugging-port="$CDP_PORT" >"$ELECTRON_LOG" 2>&1) &
 fi
 ELECTRON_PID=$!
 record_pid "$ELECTRON_PID" electron
@@ -255,4 +255,4 @@ CDP_UP_MS="$(python3 -c 'import time; print(int(time.time()*1000))')"
 echo "electron CDP endpoint up $((CDP_UP_MS - ELECTRON_SPAWN_MS))ms after spawn"
 
 UI_ELECTRON_SPAWN_MS="$ELECTRON_SPAWN_MS" \
-  bun harness/ui/run.ts --adapter electron --cdp-port "$CDP_PORT" "$@"
+  bun quality/harness/ui/run.ts --adapter electron --cdp-port "$CDP_PORT" "$@"

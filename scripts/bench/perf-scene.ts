@@ -24,16 +24,16 @@ import { join } from "node:path";
 import {
   createGhosttySessionWith,
   GhosttySession,
-} from "../../src/lib/ghostty/session.ts";
+} from "../../web/src/lib/ghostty/session.ts";
 import {
   GhosttyScene,
   type SceneMetrics,
   type SceneTextMetrics,
-} from "../../src/lib/ghostty/canvas/scene.ts";
-import { SurfaceCore, type SurfaceEffect } from "../../src/lib/ghostty/canvas/surfaceCore.ts";
-import type { GhosttyThemeColors } from "../../src/lib/ghostty/colors.ts";
+} from "../../web/src/lib/ghostty/canvas/scene.ts";
+import { SurfaceCore, type SurfaceEffect } from "../../web/src/lib/ghostty/canvas/surfaceCore.ts";
+import type { GhosttyThemeColors } from "../../web/src/lib/ghostty/colors.ts";
 
-const wasmPath = join(import.meta.dir, "../../shared/ghostty/libghostty-vt.wasm");
+const wasmPath = join(import.meta.dir, "../../web/shared/ghostty/libghostty-vt.wasm");
 const wasm = await WebAssembly.compile(readFileSync(wasmPath));
 
 const COLS = 120;
@@ -59,7 +59,7 @@ const colors: GhosttyThemeColors = {
 
 /**
  * Deterministic stand-in for canvas font metrics — identical policy to
- * harness/lib/adapters/terminal.ts `fakeTextMetrics` and
+ * quality/harness/lib/adapters/terminal.ts `fakeTextMetrics` and
  * crates/terminal-render's FakeMetrics so TS/Rust scene numbers compare:
  * advance = cellW * display columns (cp > U+2E7F counts 2), font box is the
  * canvas fallback (0.8/0.25 of fontSize).
@@ -91,7 +91,7 @@ const sceneMetrics: SceneMetrics = {
 const enc = new TextEncoder();
 
 const words = [
-  "../../src/components/pane/terminal.tsx", "../../server/bridge/core.ts", "../../shared/protocol.ts",
+  "../../web/src/components/pane/terminal.tsx", "../../web/server/bridge/core.ts", "../../shared/protocol.ts",
   "compiled", "passed", "failed", "warning", "error", "12ms", "1.2s", "ok",
   "herdr-t3", "workspace", "snapshot", "attach", "scrollback", "render",
 ];

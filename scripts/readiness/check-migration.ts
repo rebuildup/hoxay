@@ -100,8 +100,8 @@ interface Gate {
  *    the harness detects real UI misbehavior rather than rubber-stamping.
  */
 function uiConformanceVerdict(): "PASS" | "BLOCKED" {
-  const scenariosDir = join(ROOT, "harness/ui/scenarios");
-  const evidenceDir = join(ROOT, "harness/ui/evidence");
+  const scenariosDir = join(ROOT, "quality/harness/ui/scenarios");
+  const evidenceDir = join(ROOT, "quality/harness/ui/evidence");
   if (!existsSync(scenariosDir)) return "BLOCKED";
   // id -> adapters the scenario claims; absent/empty means every adapter.
   const scenarioAdapters = new Map<string, string[]>();
@@ -175,12 +175,12 @@ function designConformanceVerdict(reg: Registry): "PASS" | "BLOCKED" {
     "docs/design/ux/conformance-audit.md",
     "docs/design/conformance/verification.md",
     "docs/design/ux/rules.md",
-    "src/index.css",
-    "src/components/plugins/surfaceLayout.tsx",
-    "src/components/ui/feedback/alert.tsx",
+    "web/src/index.css",
+    "web/src/components/plugins/surfaceLayout.tsx",
+    "web/src/components/ui/feedback/alert.tsx",
   ];
   if (!required.every((p) => existsSync(join(ROOT, p)))) return "BLOCKED";
-  const uiDir = join(ROOT, "src/components/ui");
+  const uiDir = join(ROOT, "web/src/components/ui");
   if (!existsSync(uiDir) || !readdirSync(uiDir).some((f) => f.endsWith(".tsx"))) {
     return "BLOCKED";
   }
@@ -201,22 +201,22 @@ function gates(reg: Registry): Gate[] {
     {
       id: "differential-harness",
       verdict:
-        has("harness/scenarios/codec/client-messages.json") &&
-        has("harness/scenarios/terminal/basic-screen.json") &&
+        has("quality/harness/scenarios/codec/client-messages.json") &&
+        has("quality/harness/scenarios/terminal/basic-screen.json") &&
         has("crates/diff-adapter/main.rs")
           ? "PASS"
           : "BLOCKED",
-      evidence: ["harness/", "crates/diff-adapter"],
+      evidence: ["quality/harness/", "crates/diff-adapter"],
       note: "protocol/terminal/state scenarios replay on TS + Rust reference adapters",
     },
     {
       id: "persistence-compat",
       verdict:
         has("docs/migration/persistence-compatibility.md") &&
-        has("src/lib/persistence/compat.test.ts")
+        has("web/src/lib/persistence/compat.test.ts")
           ? "PASS"
           : "BLOCKED",
-      evidence: ["docs/migration/persistence-compatibility.md", "src/lib/persistence/compat.test.ts"],
+      evidence: ["docs/migration/persistence-compatibility.md", "web/src/lib/persistence/compat.test.ts"],
       note: "format rules + fault-injection contract tests; live-profile OS evidence deferred to RC",
     },
     {
@@ -224,10 +224,10 @@ function gates(reg: Registry): Gate[] {
       verdict:
         has("scripts/baseline/perf.ts") &&
         has("docs/migration/performance-baseline.md") &&
-        dirHas("perf-reports", ".json")
+        dirHas("quality/perf-reports", ".json")
           ? "PASS"
           : "BLOCKED",
-      evidence: ["scripts/baseline/perf.ts", "docs/migration/performance-baseline.md", "perf-reports/"],
+      evidence: ["scripts/baseline/perf.ts", "docs/migration/performance-baseline.md", "quality/perf-reports/"],
       note: "reproducible bench + gate; comprehensive both-OS suite deferred to RC freeze",
     },
     {
@@ -235,9 +235,9 @@ function gates(reg: Registry): Gate[] {
       verdict: uiConformanceVerdict(),
       evidence: [
         "docs/migration/ui/conformance.md",
-        "harness/ui/scenarios",
-        "harness/ui/adapters",
-        "harness/ui/evidence",
+        "quality/harness/ui/scenarios",
+        "quality/harness/ui/adapters",
+        "quality/harness/ui/evidence",
         "crates/ui-test-host",
       ],
       note: "every scenario must have PASS evidence on every adapter it claims (declared `adapters`, absent = both) — the real Electron adapter (CDP-driven app) and the GPUI test host (real gpui window + input dispatch) — plus fault-injection runs that correctly FAIL; adapter-restricted scenarios are recorded as skipped evidence, never silent passes",
@@ -253,9 +253,9 @@ function gates(reg: Registry): Gate[] {
         "docs/design/ux/conformance-audit.md",
         "docs/design/conformance/verification.md",
         "docs/design/ux/rules.md",
-        "src/index.css",
-        "src/components/ui",
-        "src/components/plugins/surfaceLayout.tsx",
+        "web/src/index.css",
+        "web/src/components/ui",
+        "web/src/components/plugins/surfaceLayout.tsx",
       ],
       note: "design-system@1 contract + canonical sources present — Pen visual canonical for CPUI (pen-canonical.md + hoxay-shell.pen + 1303 manifest, ADR-0043) and the T3/Electron semantic + uncovered-state references (tokens, primitives, composition, audit, verification matrix); B6 capabilities must pin it (registry-validated); per-capability proof is cutover/equivalence evidence + Pen/T3-reference visual review, not this gate",
     },

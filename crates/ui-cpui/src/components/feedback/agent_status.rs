@@ -329,8 +329,8 @@ pub fn render_badge(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut
 
 /// `shared/agent-icons.json` `icon:"svg"` kinds → vendored monochrome
 /// marks (`agent_icons/`, copies of the canonical
-/// `src/components/agent/icons/` assets the Electron `SvgAssetIcon`
-/// renders). `rasterize_shell_mark` flattens each to the shell ink —
+/// `shared/agent-icons/` assets the Electron `SvgAssetIcon` renders).
+/// `rasterize_shell_mark` flattens each to the shell ink —
 /// the CPUI port of the canonical `currentColor` recolor.
 const SVG_MARKS: &[(&str, &[u8])] = &[
     ("agy", include_bytes!("agent_icons/assistants/agy.svg")),
