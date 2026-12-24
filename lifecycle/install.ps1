@@ -86,3 +86,7 @@ foreach ($dir in Get-ChildItem -Path $InstallDir -Directory -ErrorAction Silentl
     if ($keep -contains $dir.Name) { continue }
     Remove-Item $dir.FullName -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# Converge the pinned hoxay-plugins set (rebuildup/hoxay#1675) —
+# best-effort, never rolls back the install.
+Invoke-HoxayPluginConverge

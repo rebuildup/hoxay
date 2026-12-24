@@ -24,6 +24,10 @@ BUNDLE_ID="com.github.rebuildup.herdr-t3"
 CPUI_BUNDLE_ID="com.github.rebuildup.herdr-t3.cpui"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
+# Directory holding this lifecycle bundle — plugins/pluginSet.sh is a
+# sibling shipped inside the same bundled lifecycle dir.
+LIFECYCLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Release feed contract (mirrors crates/ui-cpui/src/state/update.rs and
 # scripts/release/manifest.ts). HOXAY_RELEASES_API /
 # HOXAY_RELEASE_DOWNLOAD_BASE exist for tests and mirrors.
@@ -307,6 +311,24 @@ isolated_install() {
   [[ "${HOXAY_LIFECYCLE_ISOLATED:-}" == "1" ]]
 }
 
+# Converge the pinned hoxay-plugins set after a successful activate
+# (rebuildup/hoxay#1675, ported from pc-setup#511): best-effort — a
+# plugin or remote-machine failure must never roll back a successful
+# app install, so every outcome but usage errors only logs. Skipped
+# under HOXAY_LIFECYCLE_ISOLATED so contract tests never touch the
+# user's real herdr plugin state (#1606); HOXAY_PLUGIN_SET overrides
+# the script path for tests and external adapters.
+converge_plugins() {
+  isolated_install && return 0
+  local plugin_set="${HOXAY_PLUGIN_SET:-$LIFECYCLE_DIR/plugins/pluginSet.sh}"
+  if [[ -x "$plugin_set" ]]; then
+    "$plugin_set" --all \
+      || log "WARN: plugin converge incomplete — run $plugin_set --all"
+  else
+    log "WARN: pluginSet.sh missing — plugins not converged"
+  fi
+}
+
 # True when pid $1's argv[0] is exactly the executable path $2 (or that
 # path plus arguments). `pgrep -f`/`pkill -f` treat the pattern as a
 # regex over the whole argument list, so a process that merely mentions
@@ -541,6 +563,7 @@ activate_hoxay_app() { # $1 = name, $2 = payload .app, $3 = commit, $4 = flavor
       || die "failed to write $STATE_DIR/previous"
   fi
   prune_hoxay_releases "$STATE_DIR"
+  converge_plugins
 }
 
 prune_hoxay_releases() { # $1 = state dir — keep current + previous only
