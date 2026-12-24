@@ -89,12 +89,20 @@ foreach ($line in (Get-Content $PendingFile)) {
 if (-not $pendingName -or -not $pendingFlavor) { Stop-HoxayError "pending marker is malformed: $PendingFile" }
 if (-not $pendingCommit) { $pendingCommit = "unknown" }
 
+# Artifact flavors must carry a real commit identity end-to-end: a
+# missing/unknown pending commit would otherwise skip both checks
+# below and reach the swap. Electron is the legacy exemption — it has
+# no `--version` commit contract (rebuildup/hoxay#1703; update.sh parity).
+if ($pendingFlavor -ne "electron" -and $pendingCommit -eq "unknown") {
+    Stop-HoxayError "pending marker has no commit identity for $pendingFlavor release $pendingName"
+}
+
 # The staged release must still be at the commit the stage recorded —
 # a tampered pending marker or a replaced payload invalidates the
 # pending update (rebuildup/pc-setup#584, rebuildup/hoxay#1682).
 $stagedCommitFile = Join-Path $StateDir "releases\$pendingName\commit"
 $stagedCommit = if (Test-Path $stagedCommitFile) { (Get-Content $stagedCommitFile -Raw).Trim() } else { "" }
-if ($pendingCommit -ne "unknown" -and $stagedCommit -ne $pendingCommit) {
+if (($pendingFlavor -ne "electron" -or $pendingCommit -ne "unknown") -and $stagedCommit -ne $pendingCommit) {
     Stop-HoxayError "pending commit mismatch: marker recorded $pendingCommit but releases\$pendingName\commit holds '${stagedCommit:-none}'"
 }
 
@@ -106,7 +114,7 @@ if (-not $exe) { Stop-HoxayError "pending release $pendingName has no executable
 # bytes (rebuildup/pc-setup#584 audit). cpui artifact exes answer
 # `<exe> --version` with a JSON commit; flavors without that contract
 # are verified by exe-path identity only.
-if ($pendingFlavor -ne "electron" -and $pendingCommit -ne "unknown") {
+if ($pendingFlavor -ne "electron") {
     $exeCommit = Get-HoxayExeCommit -ExePath $exe
     if (-not $exeCommit) { Stop-HoxayError "cannot read commit identity from staged exe $exe" }
     if ($exeCommit -ne $pendingCommit) {

@@ -102,12 +102,20 @@ if [[ "$apply" == "1" ]]; then
   # agreement alone does not prove the artifact bytes
   # (rebuildup/pc-setup#584 audit; update.ps1 has carried this preflight
   # since rebuildup/hoxay#1682 — macOS parity for #1681 re-audit).
+  # Artifact flavors must carry a real commit identity end-to-end: a
+  # missing/unknown pending commit would otherwise skip both checks
+  # below and reach activate. Electron is the legacy exemption — it has
+  # no `--version` commit contract (rebuildup/hoxay#1703).
+  if [[ "$pending_flavor" != "electron" && "$pending_commit" == "unknown" ]]; then
+    die "pending marker has no commit identity for $pending_flavor release $pending_name"
+  fi
   staged_commit=""
   [[ -f "$release_dir/commit" ]] && staged_commit="$(head -n1 "$release_dir/commit")"
-  if [[ "$pending_commit" != "unknown" && "$staged_commit" != "$pending_commit" ]]; then
+  if [[ "$pending_flavor" != "electron" || "$pending_commit" != "unknown" ]] \
+      && [[ "$staged_commit" != "$pending_commit" ]]; then
     die "pending commit mismatch: marker recorded $pending_commit but releases/$pending_name/commit holds '${staged_commit:-none}'"
   fi
-  if [[ "$pending_flavor" != "electron" && "$pending_commit" != "unknown" ]]; then
+  if [[ "$pending_flavor" != "electron" ]]; then
     staged_exe="$(app_executable_path "$app")"
     exe_commit="$(exe_reported_commit "$staged_exe")"
     [[ -n "$exe_commit" ]] \

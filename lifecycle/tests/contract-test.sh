@@ -333,6 +333,20 @@ pass "managed install migrated to artifact release (previous=v0.10.3)"
   || fail "rollback did not keep the artifact release as previous"
 pass "rollback restored the pc-setup-managed payload across the boundary"
 
+# The fetch guard must not block re-staging a selected source-checkout
+# release: it carries no artifact/ payload and no commit record, so
+# there is no unverifiable artifact for `rm -rf` to destroy — the
+# migration path stays intact (rebuildup/hoxay#1703 re-audit).
+make_release v0.10.3 0.10.3 fixturecommit00103
+"$HERE/update.sh" v0.10.3 >/dev/null
+[[ -f "$HOXAY_STATE_DIR/releases/v0.10.3/commit" ]] \
+  || fail "source-checkout re-stage did not record a commit"
+[[ -d "$legacy_src" ]] \
+  || fail "source-checkout re-stage destroyed the checkout payload"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v0.10.3" ]] \
+  || fail "source-checkout re-stage moved the current pointer"
+pass "selected source-checkout release can still be re-staged"
+
 # --- process identity contract (pc-setup#570/#573/#574 port) --------------
 #
 # managed_exe_pids is the only pid set lifecycle code may signal or
@@ -698,6 +712,52 @@ grep -qF "staged exe reports commit" "$WORK/apply-preflight2.log" \
   || fail "preflight refusal replaced the installed app"
 pass "apply refuses staged exe commit mismatch before any mutation"
 
+# --- preflight: artifact pending without commit identity ------------------
+# flavor=cpui pendings must carry a real commit: `unknown` or a missing
+# commit line used to skip BOTH identity checks and reach activate
+# (rebuildup/hoxay#1703 re-audit). Electron keeps the legacy exemption.
+# releases/v9.9.8 is still staged from the previous section with a
+# payload that would apply cleanly — the only defect is the marker.
+rm -f "$HOXAY_STATE_DIR/apply-result"
+cat > "$HOXAY_STATE_DIR/pending" <<'EOF'
+name=v9.9.8
+commit=unknown
+flavor=cpui
+EOF
+set +e
+"$HERE/update.sh" --apply >"$WORK/apply-unknown.log" 2>&1
+pu_rc=$?
+set -e
+[[ $pu_rc -ne 0 ]] || fail "cpui pending with commit=unknown apply exited 0"
+grep -qF "no commit identity" "$WORK/apply-unknown.log" \
+  || fail "unknown-commit pending rejected for the wrong reason: $(cat "$WORK/apply-unknown.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "unknown-commit refusal moved the current pointer"
+[[ "$(cat "$HOXAY_STATE_DIR/pending")" == *"commit=unknown"* ]] \
+  || fail "unknown-commit refusal consumed the pending marker"
+[[ "$(app_version "$installed_app")" == "9.9.3" ]] \
+  || fail "unknown-commit refusal replaced the installed app"
+
+cat > "$HOXAY_STATE_DIR/pending" <<'EOF'
+name=v9.9.8
+flavor=cpui
+EOF
+set +e
+"$HERE/update.sh" --apply >"$WORK/apply-nocommit.log" 2>&1
+pnc_rc=$?
+set -e
+[[ $pnc_rc -ne 0 ]] || fail "cpui pending with missing commit apply exited 0"
+grep -qF "no commit identity" "$WORK/apply-nocommit.log" \
+  || fail "missing-commit pending rejected for the wrong reason: $(cat "$WORK/apply-nocommit.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "missing-commit refusal moved the current pointer"
+[[ ! -e "$HOXAY_STATE_DIR/apply-result" ]] \
+  || { rm -f "$HOXAY_STATE_DIR/apply-result"; fail "missing-commit refusal wrote apply-result"; }
+pass "apply refuses artifact pending without commit identity before any mutation"
+
+# Restore a valid pending marker for the sections that follow.
+"$HERE/update.sh" v9.9.8 >/dev/null
+
 # --- fetch guard: selected tag with a divergent manifest commit -----------
 # current=v9.9.3 is selected; its fetched payload recorded
 # fixturecommit0003. A manifest now claiming fixturecommit9999 must NOT
@@ -721,6 +781,33 @@ grep -qF "refusing to replace selected release" "$WORK/restage-mismatch.log" \
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
   || fail "refused re-stage moved the current pointer"
 pass "selected-tag divergent manifest commit is refused non-destructively"
+
+# --- fetch guard: selected artifact without a commit record ---------------
+# current=v9.9.3 is selected and its artifact/ payload exists, but the
+# commit record is gone — identity cannot be confirmed, so the re-stage
+# must be refused BEFORE `rm -rf "$dest/artifact"` rather than falling
+# through the `-f commit` guard (rebuildup/hoxay#1703 re-audit). The
+# manifest below even agrees with the originally recorded commit: a
+# missing record is unverifiable regardless.
+rm "$HOXAY_STATE_DIR/releases/v9.9.3/commit"
+guard_sentinel="$HOXAY_STATE_DIR/releases/v9.9.3/artifact/GUARD-SENTINEL"
+printf 'keep\n' > "$guard_sentinel"
+make_release v9.9.3 9.9.3 fixturecommit0003
+set +e
+"$HERE/update.sh" v9.9.3 >"$WORK/restage-nocommit.log" 2>&1
+rnc_rc=$?
+set -e
+[[ $rnc_rc -ne 0 ]] || fail "selected artifact without commit record re-stage exited 0"
+grep -qF "refusing to replace selected release" "$WORK/restage-nocommit.log" \
+  || fail "missing-record selected re-stage rejected for the wrong reason: $(cat "$WORK/restage-nocommit.log")"
+[[ -f "$guard_sentinel" ]] \
+  || fail "missing-record refusal destroyed the selected payload"
+[[ ! -e "$HOXAY_STATE_DIR/releases/v9.9.3/commit" ]] \
+  || fail "missing-record refusal wrote a commit record"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "missing-record refusal moved the current pointer"
+printf 'fixturecommit0003\n' > "$HOXAY_STATE_DIR/releases/v9.9.3/commit"
+pass "selected artifact without commit record is refused non-destructively"
 
 # Unselected stale dirs may still be replaced: v9.9.6 was fetched but
 # never selected — its recorded commit disagrees with a rewritten

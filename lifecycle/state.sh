@@ -812,10 +812,17 @@ fetch_release_artifact() { # $1 = tag, $2 = state dir
   # currently selected release, replacing dest/artifact would destroy
   # the payload the install may be running — refuse instead of deleting
   # (same-current-ref non-destructive contract, rebuildup/hoxay#1681
-  # re-audit). Unselected stale dirs may still be replaced.
-  if [[ -f "$dest/commit" && "$(cat "$dest/commit")" != "$commit" ]] \
-      && release_is_selected "$state" "$tag"; then
-    die "refusing to replace selected release $tag: recorded commit $(cat "$dest/commit") != manifest $commit"
+  # re-audit). The same refusal applies when a selected artifact's
+  # identity cannot be confirmed at all — a missing commit record must
+  # not let the fetch fall through to `rm -rf` (rebuildup/hoxay#1703).
+  # Source-checkout layouts carry no artifact/ dir, so their migration
+  # path is unaffected; unselected stale dirs may still be replaced.
+  if release_is_selected "$state" "$tag" && [[ -d "$dest/artifact" ]]; then
+    local recorded=""
+    [[ -f "$dest/commit" ]] && recorded="$(head -n1 "$dest/commit")"
+    if [[ "$recorded" != "$commit" ]]; then
+      die "refusing to replace selected release $tag: recorded commit '${recorded:-none}' != manifest $commit"
+    fi
   fi
 
   sha="$(manifest_asset_sha "$manifest" "$asset")"
