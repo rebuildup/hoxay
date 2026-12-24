@@ -235,3 +235,7 @@ if ($wasRunning) {
 }
 Write-ApplyResult ok "applied and verified"
 Write-HoxayLog "applied $pendingName; roll back with: rollback.ps1"
+
+# Converge the pinned hoxay-plugins set (rebuildup/hoxay#1675) —
+# best-effort, never rolls back the apply.
+Invoke-HoxayPluginConverge

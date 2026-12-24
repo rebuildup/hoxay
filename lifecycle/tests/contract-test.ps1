@@ -42,6 +42,12 @@ if ($IsWindows) {
     if ($pwshCmd) { $script:PwshExe = $pwshCmd.Source }
 }
 
+# Contract isolation: lifecycle subprocesses must never converge the
+# user's real herdr plugin set (rebuildup/hoxay#1606). Dedicated
+# converge checks below unset this and point HOXAY_PLUGIN_SET at a
+# stub instead.
+$env:HOXAY_LIFECYCLE_ISOLATED = "1"
+
 $script:Failures = 0
 function pass($msg) { Write-Host "[contract-test] ok: $msg" }
 function fail($msg) { Write-Host "[contract-test] FAIL: $msg" -ForegroundColor Red; $script:Failures++ }
@@ -467,6 +473,51 @@ if ($script:FixtureHasVersion -or $IsWindows) {
 } else {
     Write-Host "[contract-test] skip: apply E2E (no fixture executable)" -ForegroundColor Yellow
 }
+
+# --- 9. plugin converge contract (rebuildup/hoxay#1675) ----------------------
+# Mirrors the POSIX converge_plugins checks: isolated runs skip, apply
+# runs the set best-effort, failures never propagate, a missing script
+# is a warning. HOXAY_PLUGIN_SET points at a stub so the real
+# pluginSet.ps1 — and the user's real herdr plugin state — is never
+# touched.
+$pluginStub = Join-Path $work "plugin-set-stub.ps1"
+$pluginLog = Join-Path $work "plugin-set.log"
+@'
+param()
+Add-Content -Path $env:HOXAY_STUB_LOG "$($MyInvocation.MyCommand.Name) args=$args"
+if ($env:HOXAY_STUB_RC) { exit [int]$env:HOXAY_STUB_RC }
+exit 0
+'@ | Set-Content $pluginStub
+
+$env:HOXAY_PLUGIN_SET = $pluginStub
+$env:HOXAY_STUB_LOG = $pluginLog
+
+# Isolated run must not invoke the plugin set at all.
+Invoke-HoxayPluginConverge
+check (-not (Test-Path $pluginLog)) "isolated converge skips pluginSet.ps1"
+
+# Non-isolated run invokes the stub.
+Remove-Item Env:HOXAY_LIFECYCLE_ISOLATED -ErrorAction SilentlyContinue
+Invoke-HoxayPluginConverge
+check ((Test-Path $pluginLog) -and ((Get-Content $pluginLog -Raw) -match "plugin-set-stub")) "converge runs pluginSet.ps1"
+
+# Plugin failure is best-effort: the stub runs, exits 1, and converge
+# still returns without throwing (reaching the check is the assertion —
+# a propagated failure would hit the suite trap).
+Remove-Item $pluginLog -Force -ErrorAction SilentlyContinue
+$env:HOXAY_STUB_RC = "1"
+Invoke-HoxayPluginConverge
+check ((Test-Path $pluginLog) -and ($script:Failures -eq 0)) "plugin converge failure is best-effort"
+$env:HOXAY_STUB_RC = $null
+
+# Missing plugin set is a warning, not a failure.
+$env:HOXAY_PLUGIN_SET = (Join-Path $work "no-such-plugin-set.ps1")
+Invoke-HoxayPluginConverge
+check ($true) "missing pluginSet.ps1 tolerated"
+
+Remove-Item Env:HOXAY_PLUGIN_SET -ErrorAction SilentlyContinue
+Remove-Item Env:HOXAY_STUB_LOG -ErrorAction SilentlyContinue
+$env:HOXAY_LIFECYCLE_ISOLATED = "1"
 
 Stop-FixtureProcs
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue

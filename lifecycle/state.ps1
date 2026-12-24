@@ -23,6 +23,10 @@ $script:HoxayReleaseDlBase = if ($env:HOXAY_RELEASE_DOWNLOAD_BASE) { $env:HOXAY_
 $script:HoxayReleaseManifest = "hoxay-release-manifest.json"
 $script:HoxayWindowsAsset = "hoxay-windows-x64.zip"
 
+# Directory holding this lifecycle bundle — plugins/pluginSet.ps1 is a
+# sibling shipped inside the same bundled lifecycle dir.
+$script:HoxayLifecycleDir = Split-Path -Parent $PSCommandPath
+
 # "hoxay.exe" covers pwsh-on-Unix process names (the contract test runs
 # the same lifecycle code there); Windows ProcessName never carries the
 # extension, so the bare names remain the production set
@@ -484,4 +488,35 @@ function Save-HoxayReleaseCommit {
     $dir = Join-Path $StateDir "releases\$Tag"
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     Set-Content -Path (Join-Path $dir "commit") -Value $script:HoxayReleaseCommit
+}
+
+# Converge the pinned hoxay-plugins set after a successful activate
+# (rebuildup/hoxay#1675, ported from pc-setup#511): best-effort — a
+# plugin failure must never roll back a successful app install, so every
+# outcome but a missing interpreter only logs. pluginSet.ps1 is
+# local-only; remote SSH machines are converged by pluginSet.sh --all
+# on the POSIX lifecycle. Skipped under HOXAY_LIFECYCLE_ISOLATED so
+# contract tests never touch the user's real herdr plugin state
+# (#1606); HOXAY_PLUGIN_SET overrides the script for tests and
+# external adapters.
+function Invoke-HoxayPluginConverge {
+    if ($env:HOXAY_LIFECYCLE_ISOLATED -eq "1") { return }
+    $pluginSet = if ($env:HOXAY_PLUGIN_SET) { $env:HOXAY_PLUGIN_SET } else { Join-Path $script:HoxayLifecycleDir "plugins\pluginSet.ps1" }
+    if (-not (Test-Path -LiteralPath $pluginSet)) {
+        Write-HoxayLog "WARN: pluginSet.ps1 missing — plugins not converged"
+        return
+    }
+    # Run in a child process: pluginSet.ps1 exits nonzero on failure and
+    # `exit` inside a dot-sourced/&-invoked script would kill the
+    # lifecycle mid-apply. Prefer pwsh (the interpreter the GUI
+    # lifecycle uses); fall back to Windows PowerShell.
+    $psExe = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
+    if (-not $psExe) { $psExe = (Get-Command powershell -ErrorAction SilentlyContinue).Source }
+    if (-not $psExe) { $psExe = (Get-Process -Id $PID).Path }
+    try {
+        & $psExe -NoProfile -ExecutionPolicy Bypass -File $pluginSet
+        if ($LASTEXITCODE -ne 0) { Write-HoxayLog "WARN: plugin converge incomplete (exit $LASTEXITCODE)" }
+    } catch {
+        Write-HoxayLog "WARN: plugin converge failed: $($_.Exception.Message)"
+    }
 }
