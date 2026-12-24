@@ -75,6 +75,33 @@ jobs:
         run: bun scripts/build/native.ts --ui cpui --release
       - name: Package release asset
         run: bun scripts/release/package.ts --platform ${{ matrix.platform }}
+      - name: Resolve release identity
+        id: rel
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            rel_tag="$DISPATCH_TAG"
+          else
+            rel_tag="$TAG"
+          fi
+          rel_version="${rel_tag#v}"
+          echo "tag=$rel_tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "product_version=${rel_version%%-*}" >> "$GITHUB_OUTPUT"
+      - name: Verify artifact identity
+        env:
+          REL_PRODUCT_VERSION: ${{ steps.rel.outputs.product_version }}
+          REL_COMMIT: ${{ steps.rel.outputs.commit }}
+        run: >
+          bun scripts/release/verify.ts
+          --platform ${{ matrix.platform }}
+          --dist release-dist.noindex
+          --version "$REL_PRODUCT_VERSION"
+          --commit "$REL_COMMIT"
       - uses: actions/upload-artifact@v4
         with:
           name: hoxay-${{ matrix.platform }}
@@ -110,6 +137,35 @@ jobs:
       - name: Package release asset
         shell: bash
         run: bun scripts/release/package.ts --platform windows-x64
+      - name: Resolve release identity
+        id: rel
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            rel_tag="$DISPATCH_TAG"
+          else
+            rel_tag="$TAG"
+          fi
+          rel_version="${rel_tag#v}"
+          echo "tag=$rel_tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "product_version=${rel_version%%-*}" >> "$GITHUB_OUTPUT"
+      - name: Verify artifact identity
+        shell: bash
+        env:
+          REL_PRODUCT_VERSION: ${{ steps.rel.outputs.product_version }}
+          REL_COMMIT: ${{ steps.rel.outputs.commit }}
+        run: >
+          bun scripts/release/verify.ts
+          --platform windows-x64
+          --dist release-dist.noindex
+          --version "$REL_PRODUCT_VERSION"
+          --commit "$REL_COMMIT"
       - uses: actions/upload-artifact@v4
         with:
           name: hoxay-windows-x64
@@ -165,6 +221,15 @@ jobs:
           --tag "$REL_TAG"
           --commit "$REL_COMMIT"
           --flavor cpui
+      - name: Verify release manifest and assets
+        env:
+          REL_TAG: ${{ steps.rel.outputs.tag }}
+          REL_COMMIT: ${{ steps.rel.outputs.commit }}
+        run: >
+          bun scripts/release/verify.ts
+          --dir release-assets
+          --tag "$REL_TAG"
+          --commit "$REL_COMMIT"
       - name: Publish GitHub Release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
