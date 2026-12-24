@@ -308,4 +308,21 @@ describe("verifyReleaseDir", () => {
     expect(failures.some((f) => f.includes("asset set mismatch"))).toBe(true);
     expect(failures.some((f) => f.includes("missing asset file"))).toBe(true);
   });
+
+  test("fails when an asset is not a readable zip (the #1686 tar-mislabel class)", () => {
+    const { dir } = fixtureReleaseDir({});
+    // A POSIX tar mislabeled .zip makes `unzip -p` throw — the publish
+    // gate must turn that into a failure, not skip the embedded check.
+    const failures = verifyReleaseDir({
+      dir,
+      tag: "v0.10.4-rc.3",
+      commit: COMMIT,
+      readEntry: () => {
+        throw new Error("cannot find zipfile directory");
+      },
+    });
+    expect(
+      failures.filter((f) => f.includes("cannot read")).length,
+    ).toBeGreaterThan(0);
+  });
 });
