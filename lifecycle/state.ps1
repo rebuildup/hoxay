@@ -328,6 +328,13 @@ function Set-HoxayShortcut {
     param([Parameter(Mandatory = $true)][string]$ExePath)
     if (-not $IsWindows) { return }
     if (-not (Test-Path -LiteralPath $ExePath)) { throw "shortcut target missing: $ExePath" }
+    # Isolated APPDATA overrides (contract tests, managed migrations)
+    # may not carry the shell folder tree; CreateShortcut.Save throws
+    # when the parent is missing.
+    $shortcutDir = Split-Path -Parent $script:HoxayShortcutPath
+    if (-not (Test-Path -LiteralPath $shortcutDir)) {
+        New-Item -ItemType Directory -Force -Path $shortcutDir | Out-Null
+    }
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($script:HoxayShortcutPath)
     $shortcut.TargetPath = $ExePath
