@@ -629,6 +629,94 @@ wire_app="$WORK/build/v9.9.3/hoxay.app"
   || fail "wiring-test activate did not flip current"
 pass "activate_hoxay_app converges plugins after a successful apply"
 
+# --- Launch Services / bundle-id scoping under dir overrides (#1691) ---
+# The whole suite runs with HOXAY_STATE_DIR/HOXAY_APPS_DIR overrides, so
+# custom_lifecycle_dirs() is true here. Global lsregister sweeps and
+# bundle-id quits assume the canonical single-install machine; under an
+# override they must not run or they can unregister/quit a foreign
+# managed install. LSREGISTER and osascript are stubbed to record calls.
+
+ls_log="$WORK/lsregister-calls.log"
+lsregister_rec="$WORK/lsregister-rec"
+cat > "$lsregister_rec" <<'EOF'
+#!/usr/bin/env bash
+echo "lsregister $*" >> "$LSREGISTER_LOG"
+exit 0
+EOF
+chmod +x "$lsregister_rec"
+
+osa_log="$WORK/osascript-calls.log"
+osa_stub_dir="$WORK/osa-stub"
+mkdir -p "$osa_stub_dir"
+cat > "$osa_stub_dir/osascript" <<'EOF'
+#!/usr/bin/env bash
+echo "osascript $*" >> "$OSA_LOG"
+exit 0
+EOF
+chmod +x "$osa_stub_dir/osascript"
+
+wire_app2="$WORK/build/v9.9.3/hoxay.app"
+[[ -d "$wire_app2" ]] || fail "fixture app missing for #1691 test"
+
+# register_active_app under dir overrides: no global -dump sweep and no
+# -f registration — only the APPS_DIR-scoped handling may touch LS.
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  export LSREGISTER="$lsregister_rec" LSREGISTER_LOG="$ls_log"
+  STATE_DIR="$WORK/sweep-state" APPS_DIR="$WORK/sweep-apps"
+  CURRENT_FILE="$STATE_DIR/current" APP_FILE="$STATE_DIR/current_app"
+  INSTALLED_FILE="$STATE_DIR/installed"
+  mkdir -p "$STATE_DIR" "$APPS_DIR"
+  register_active_app "$wire_app2"
+)
+[[ ! -s "$ls_log" ]] \
+  || fail "register_active_app ran global LS operations under dir overrides: $(cat "$ls_log")"
+pass "dir overrides skip the global Launch Services sweep"
+
+# quit_running_app under dir overrides never uses the bundle-id tell —
+# only path-scoped signals. managed_exe_pids is stubbed to report a pid
+# twice (entry check + first grace poll) then nothing, so the function
+# returns without signalling anything.
+mpc="$WORK/managed-pids-count"
+: > "$mpc"
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  export OSA_LOG="$osa_log" PATH="$osa_stub_dir:$PATH"
+  managed_exe_pids() {
+    local n
+    n="$(cat "$mpc")"
+    echo $((n + 1)) > "$mpc"
+    [[ "$n" -lt 2 ]] && printf '424242\n'
+    return 0
+  }
+  quit_running_app "$wire_app2"
+)
+[[ ! -s "$osa_log" ]] \
+  || fail "quit_running_app used bundle-id quit under dir overrides: $(cat "$osa_log")"
+pass "dir overrides skip the bundle-id quit tell"
+
+# Control: the same quit path WITHOUT dir overrides does use the
+# bundle-id tell (canonical single-install contract preserved). The
+# osascript stub records the call; managed_exe_pids is stubbed the same
+# way so no real process is ever signalled.
+: > "$mpc"; rm -f "$osa_log"
+(
+  unset HOXAY_LIFECYCLE_ISOLATED HOXAY_STATE_DIR HOXAY_APPS_DIR \
+    HERDR_T3_STATE_DIR HERDR_T3_APPS_DIR
+  export OSA_LOG="$osa_log" PATH="$osa_stub_dir:$PATH"
+  managed_exe_pids() {
+    local n
+    n="$(cat "$mpc")"
+    echo $((n + 1)) > "$mpc"
+    [[ "$n" -lt 2 ]] && printf '424242\n'
+    return 0
+  }
+  quit_running_app "$wire_app2"
+)
+[[ -s "$osa_log" ]] && grep -q "tell application id" "$osa_log" \
+  || fail "canonical quit path did not use the bundle-id tell"
+pass "canonical install keeps the bundle-id quit tell"
+
 cleanup_fixtures
 
 echo "[contract-test] all checks passed"
