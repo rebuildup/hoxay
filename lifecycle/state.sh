@@ -471,22 +471,32 @@ managed_exe_pids() { # $1 = executable path
   return 0
 }
 
-# Print the commit the installed managed app reports (`<exe> --version`
-# JSON `commit` field — the cpui binary does; other backends print
-# nothing and the caller decides whether that is acceptable). Probing
-# the exe path of the installed app ties the identity to the managed
-# install, not to whatever binary happens to be on PATH
-# (rebuildup/pc-setup#570 audit). $1 = state dir.
+# Print the commit an executable reports (`<exe> --version` JSON
+# `commit` field — the cpui binary does; other backends print nothing
+# and the caller decides whether that is acceptable). Prints nothing
+# for a missing/non-executable path or an exe that does not answer.
+exe_reported_commit() { # $1 = executable path
+  local exe="$1" out version_out
+  [[ -n "$exe" && -x "$exe" ]] || return 0
+  out=""
+  if version_out="$("$exe" --version 2>/dev/null)"; then
+    out="$(printf '%s' "$version_out" | head -c 4096)"
+  fi
+  printf '%s' "$out" | sed -n 's/.*"commit"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1
+}
+
+# Print the commit the installed managed app reports — same probe as
+# exe_reported_commit but tied to the managed install's current_app
+# marker AND gated on a live process actually running that exe, so a
+# dead relaunch cannot pass vacuously. $1 = state dir.
 #
 # Honest limit: `--version` is executed on the on-disk binary, so it is
 # a launch-adapter substitute for the running process's own identity —
 # it proves the installed artifact reports the expected commit while a
 # verified-live pid exists on that exe path, not that a specific pid's
-# in-memory build matches (rebuildup/pc-setup#570 re-audit). Prints
-# nothing when no process is actually running the exe, so a dead
-# relaunch cannot pass vacuously.
+# in-memory build matches (rebuildup/pc-setup#570 re-audit).
 managed_running_commit() {
-  local app exe out version_out
+  local app exe
   app=""
   if [[ -f "$1/current_app" ]]; then
     app="$(head -n1 "$1/current_app")"
@@ -495,11 +505,24 @@ managed_running_commit() {
   exe="$(app_executable_path "$app")"
   [[ -n "$exe" && -x "$exe" ]] || return 0
   [[ -n "$(managed_exe_pids "$exe")" ]] || return 0
-  out=""
-  if version_out="$("$exe" --version 2>/dev/null)"; then
-    out="$(printf '%s' "$version_out" | head -c 4096)"
+  exe_reported_commit "$exe"
+}
+
+# True when release name $2 is referenced by the state dir's
+# current/previous pointers or the pending marker — i.e. replacing its
+# payload could destroy a selection the lifecycle must preserve.
+release_is_selected() { # $1 = state dir, $2 = release name
+  local state="$1" name="$2" f v
+  for f in current previous; do
+    if [[ -f "$state/$f" && "$(head -n1 "$state/$f")" == "$name" ]]; then
+      return 0
+    fi
+  done
+  if [[ -f "$state/pending" ]]; then
+    v="$(sed -n 's/^name=//p' "$state/pending" | head -n1)"
+    [[ "$v" == "$name" ]] && return 0
   fi
-  printf '%s' "$out" | sed -n 's/.*"commit"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1
+  return 1
 }
 
 running_managed_apps() {
@@ -782,6 +805,17 @@ fetch_release_artifact() { # $1 = tag, $2 = state dir
     rm -rf "$work"
     RELEASE_COMMIT="$commit"
     return 0
+  fi
+
+  # A recorded commit that disagrees with the manifest means the fetched
+  # payload is not what this tag now resolves to. When the tag is the
+  # currently selected release, replacing dest/artifact would destroy
+  # the payload the install may be running — refuse instead of deleting
+  # (same-current-ref non-destructive contract, rebuildup/hoxay#1681
+  # re-audit). Unselected stale dirs may still be replaced.
+  if [[ -f "$dest/commit" && "$(cat "$dest/commit")" != "$commit" ]] \
+      && release_is_selected "$state" "$tag"; then
+    die "refusing to replace selected release $tag: recorded commit $(cat "$dest/commit") != manifest $commit"
   fi
 
   sha="$(manifest_asset_sha "$manifest" "$asset")"

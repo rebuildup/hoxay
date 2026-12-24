@@ -96,6 +96,26 @@ if [[ "$apply" == "1" ]]; then
   app="$(release_app_of "$STATE_DIR" "$pending_name")"
   [[ -n "$app" ]] || die "pending release $pending_name has no app payload"
 
+  # Preflight identity — before any quit, swap or marker write. The
+  # staged release dir must still hold the commit the stage recorded,
+  # and the staged executable itself must report that commit: marker
+  # agreement alone does not prove the artifact bytes
+  # (rebuildup/pc-setup#584 audit; update.ps1 has carried this preflight
+  # since rebuildup/hoxay#1682 — macOS parity for #1681 re-audit).
+  staged_commit=""
+  [[ -f "$release_dir/commit" ]] && staged_commit="$(head -n1 "$release_dir/commit")"
+  if [[ "$pending_commit" != "unknown" && "$staged_commit" != "$pending_commit" ]]; then
+    die "pending commit mismatch: marker recorded $pending_commit but releases/$pending_name/commit holds '${staged_commit:-none}'"
+  fi
+  if [[ "$pending_flavor" != "electron" && "$pending_commit" != "unknown" ]]; then
+    staged_exe="$(app_executable_path "$app")"
+    exe_commit="$(exe_reported_commit "$staged_exe")"
+    [[ -n "$exe_commit" ]] \
+      || die "cannot read commit identity from staged exe $staged_exe"
+    [[ "$exe_commit" == "$pending_commit" ]] \
+      || die "staged exe reports commit $exe_commit, expected $pending_commit ($staged_exe)"
+  fi
+
   apply_result="$STATE_DIR/apply-result"
   write_apply_result() { # $1 = ok|failed, $2 = detail
     {

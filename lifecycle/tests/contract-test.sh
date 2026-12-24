@@ -580,9 +580,12 @@ new_pids="$(managed_exe_pids "$installed_app/Contents/MacOS/hoxay")"
 for p in $new_pids; do fixture_pids+=("$p"); done
 pass "apply with running app: quit verified, relaunched, apply-result=ok"
 
-# apply-result failure leg: stage a release whose payload exe lost its
-# executable bit — stage_app dies inside the apply subshell, the marker
-# records failed, and the pointers stay on v9.9.3.
+# apply-result failure leg: a payload exe that lost its executable bit
+# is a preflight refusal — the staged exe cannot report its commit, so
+# update.sh dies BEFORE quit/swap/marker writes. No apply-result is
+# recorded (nothing was attempted), the pending marker survives for a
+# fixed re-apply, and every pointer stays on v9.9.3
+# (rebuildup/hoxay#1681 re-audit; update.ps1 parity).
 make_release v9.9.6 9.9.6 fixturecommit0006
 "$HERE/update.sh" v9.9.6 >/dev/null
 chmod -x "$HOXAY_STATE_DIR/releases/v9.9.6/artifact/hoxay.app/Contents/MacOS/hoxay"
@@ -590,12 +593,45 @@ set +e
 PATH="$stub_bin:$PATH" "$HERE/update.sh" --apply >"$WORK/apply-fail.log" 2>&1
 fail_rc=$?
 set -e
-[[ $fail_rc -ne 0 ]] || fail "apply with missing payload exited 0"
+[[ $fail_rc -ne 0 ]] || fail "apply with unreadable staged exe exited 0"
+grep -qF "cannot read commit identity" "$WORK/apply-fail.log" \
+  || fail "unreadable staged exe rejected for the wrong reason: $(cat "$WORK/apply-fail.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "preflight refusal moved the current pointer"
+[[ -f "$HOXAY_STATE_DIR/pending" ]] \
+  || fail "preflight refusal consumed the pending marker"
+[[ "$(cat "$HOXAY_STATE_DIR/apply-result")" == *"status=ok"* ]] \
+  || fail "preflight refusal overwrote the previous apply-result"
+[[ "$(app_version "$installed_app")" == "9.9.3" ]] \
+  || fail "preflight refusal replaced the installed app"
+pass "unreadable staged exe is refused before any mutation"
+
+# Mid-apply failure still records apply-result=failed: the staged exe
+# passes every preflight identity probe, but the bundle swap fails
+# inside activate (the mv stub rejects staging renames). Pointers stay
+# on v9.9.3 and the marker honestly reports failed — distinguishable
+# from a preflight refusal.
+make_release v9.9.9 9.9.9 fixturecommit0009
+"$HERE/update.sh" v9.9.9 >/dev/null
+set +e
+PATH="$mvbin:$PATH" "$HERE/update.sh" --apply >"$WORK/apply-fail2.log" 2>&1
+fail2_rc=$?
+set -e
+[[ $fail2_rc -ne 0 ]] || fail "apply with failing bundle swap exited 0"
 [[ "$(cat "$HOXAY_STATE_DIR/apply-result")" == *"status=failed"* ]] \
-  || fail "apply-result did not record failure"
+  || fail "mid-apply failure did not record apply-result=failed"
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
   || fail "failed apply moved the current pointer"
-pass "apply failure is explicit: apply-result=failed, pointers preserved"
+# The failed swap parked the previous bundle next to the apps dir —
+# restore it so later legs see the v9.9.3 install again (the park is
+# the documented recovery path, exercised above).
+restore="$(compgen -G "$HOXAY_APPS_DIR/hoxay.app.replaced-*" | head -1)"
+if [[ -n "$restore" ]]; then
+  mv "$restore" "$HOXAY_APPS_DIR/hoxay.app"
+fi
+[[ "$(app_version "$installed_app")" == "9.9.3" ]] \
+  || fail "restored install is not the v9.9.3 payload"
+pass "mid-apply failure is explicit: apply-result=failed, pointers preserved"
 
 # --- same-tag re-stage is non-destructive ----------------------------------
 
@@ -607,6 +643,93 @@ printf '%s\n' "$restage_out" | grep -q "already fetched" \
 [[ -f "$sentinel" ]] \
   || fail "re-staging the fetched release destroyed the existing payload"
 pass "same-tag re-stage keeps the existing artifact payload"
+
+# --- preflight: pending commit vs releases/<name>/commit mismatch ---------
+# A tampered pending marker or replaced payload must be refused BEFORE
+# quit/swap/marker writes — old app, pointers and the pending marker
+# itself all preserved (rebuildup/hoxay#1681 re-audit; update.ps1
+# parity since rebuildup/hoxay#1682).
+make_release v9.9.7 9.9.7 fixturecommit0007
+"$HERE/update.sh" v9.9.7 >/dev/null
+printf 'tamperedcommit\n' > "$HOXAY_STATE_DIR/releases/v9.9.7/commit"
+set +e
+"$HERE/update.sh" --apply >"$WORK/apply-preflight1.log" 2>&1
+pf1_rc=$?
+set -e
+[[ $pf1_rc -ne 0 ]] || fail "pending/release commit mismatch apply exited 0"
+grep -qF "pending commit mismatch" "$WORK/apply-preflight1.log" \
+  || fail "commit-marker mismatch rejected for the wrong reason: $(cat "$WORK/apply-preflight1.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "preflight refusal moved the current pointer"
+[[ -f "$HOXAY_STATE_DIR/pending" ]] \
+  || fail "preflight refusal consumed the pending marker"
+[[ "$(app_version "$installed_app")" == "9.9.3" ]] \
+  || fail "preflight refusal replaced the installed app"
+pass "apply refuses pending/release commit mismatch before any mutation"
+
+# --- preflight: staged exe reports a different commit ---------------------
+# pending and releases/<name>/commit agree, but the payload exe itself
+# reports another commit — marker agreement alone cannot prove the
+# artifact bytes.
+make_release v9.9.8 9.9.8 fixturecommit0008
+"$HERE/update.sh" v9.9.8 >/dev/null
+cat > "$HOXAY_STATE_DIR/releases/v9.9.8/artifact/hoxay.app/Contents/MacOS/hoxay" <<'EOF'
+#!/bin/sh
+if [ "$1" = "--version" ]; then
+  echo '{"product":"hoxay","version":"9.9.8","commit":"evilcommit0000"}'
+else
+  sleep 300 &
+  wait
+fi
+EOF
+chmod +x "$HOXAY_STATE_DIR/releases/v9.9.8/artifact/hoxay.app/Contents/MacOS/hoxay"
+set +e
+"$HERE/update.sh" --apply >"$WORK/apply-preflight2.log" 2>&1
+pf2_rc=$?
+set -e
+[[ $pf2_rc -ne 0 ]] || fail "staged exe commit mismatch apply exited 0"
+grep -qF "staged exe reports commit" "$WORK/apply-preflight2.log" \
+  || fail "exe commit mismatch rejected for the wrong reason: $(cat "$WORK/apply-preflight2.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "preflight refusal moved the current pointer"
+[[ -f "$HOXAY_STATE_DIR/pending" ]] \
+  || fail "preflight refusal consumed the pending marker"
+[[ "$(app_version "$installed_app")" == "9.9.3" ]] \
+  || fail "preflight refusal replaced the installed app"
+pass "apply refuses staged exe commit mismatch before any mutation"
+
+# --- fetch guard: selected tag with a divergent manifest commit -----------
+# current=v9.9.3 is selected; its fetched payload recorded
+# fixturecommit0003. A manifest now claiming fixturecommit9999 must NOT
+# trigger an rm -rf of the live payload — the re-stage is refused and
+# the artifact stays byte-identical (same-current-ref non-destructive
+# contract, rebuildup/hoxay#1681 re-audit).
+make_release v9.9.3 9.9.3 fixturecommit9999
+sel_sentinel="$HOXAY_STATE_DIR/releases/v9.9.3/artifact/SEL-SENTINEL"
+printf 'keep\n' > "$sel_sentinel"
+set +e
+"$HERE/update.sh" v9.9.3 >"$WORK/restage-mismatch.log" 2>&1
+rs_rc=$?
+set -e
+[[ $rs_rc -ne 0 ]] || fail "selected-tag commit mismatch re-stage exited 0"
+grep -qF "refusing to replace selected release" "$WORK/restage-mismatch.log" \
+  || fail "selected-tag mismatch rejected for the wrong reason: $(cat "$WORK/restage-mismatch.log")"
+[[ -f "$sel_sentinel" ]] \
+  || fail "refused re-stage destroyed the selected payload"
+[[ "$(cat "$HOXAY_STATE_DIR/releases/v9.9.3/commit")" == "fixturecommit0003" ]] \
+  || fail "refused re-stage rewrote the recorded commit"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "refused re-stage moved the current pointer"
+pass "selected-tag divergent manifest commit is refused non-destructively"
+
+# Unselected stale dirs may still be replaced: v9.9.6 was fetched but
+# never selected — its recorded commit disagrees with a rewritten
+# manifest, and the payload is replaced rather than refused.
+make_release v9.9.6 9.9.6 fixturecommit9996
+"$HERE/update.sh" v9.9.6 >/dev/null
+[[ "$(cat "$HOXAY_STATE_DIR/releases/v9.9.6/commit")" == "fixturecommit9996" ]] \
+  || fail "unselected divergent re-stage was refused or kept the old commit"
+pass "unselected release dir may be replaced on commit divergence"
 
 # --- plugin converge hook (rebuildup/hoxay#1675) --------------------------
 # HOXAY_PLUGIN_SET points converge_plugins at a stub so the real
