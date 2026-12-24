@@ -134,14 +134,22 @@ function main() {
     }
     const normalized = join(OUT, "hoxay-windows-x64");
     normalizeWindowsDir(src, normalized);
-    // bsdtar (tar.exe) writes real zip archives on Windows and macOS.
-    // The archive name must stay relative: bsdtar parses the drive-letter
-    // colon in `-f D:\...` as a remote host ("Cannot connect to D:
-    // resolve failed", rebuildup/hoxay#1676), and --force-local is a
-    // GNU-tar option macOS bsdtar does not support.
-    execFileSync("tar", ["-a", "-cf", asset, "hoxay-windows-x64"], {
-      cwd: OUT,
-    });
+    // `tar -a` is not portable: macOS bsdtar maps the .zip suffix to its
+    // zip writer, but the tar resolved on windows-latest (Git Bash)
+    // treats .zip as no compression and emits a POSIX tar — v0.10.4-rc.3
+    // shipped exactly that (rebuildup/hoxay#1686). Compress-Archive is
+    // the deterministic real-zip producer on Windows; entries stay
+    // `hoxay-windows-x64/...` so consumers are unchanged.
+    execFileSync(
+      "powershell",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `Compress-Archive -LiteralPath '${normalized}' -DestinationPath '${zipPath}' -Force`,
+      ],
+      { stdio: "inherit" },
+    );
   }
 
   const digest = sha256File(zipPath);
