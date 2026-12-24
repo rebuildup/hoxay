@@ -32,6 +32,7 @@ use crate::HerdrError;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -427,13 +428,26 @@ pub struct SshExecResult {
     pub stdout: String,
     pub stderr: String,
     pub timed_out: bool,
+    /// The caller's cancel flag fired while the ssh client ran — the
+    /// local process was killed; the remote command still dies at its
+    /// own `timeout_ms` bound (issue #1102: no remote kill channel).
+    pub cancelled: bool,
 }
 
 /// Injectable remote-command runner: `(endpoint, remote argv tail,
-/// timeout, stdin payload)`. Production spawns `ssh`; tests fake it —
-/// no real SSH ever runs in tests.
-pub type SshExec =
-    Arc<dyn Fn(&SshEndpoint, &[String], Duration, Option<&str>) -> SshExecResult + Send + Sync>;
+/// timeout, stdin payload, cancel flag)`. Production spawns `ssh`;
+/// tests fake it — no real SSH ever runs in tests.
+pub type SshExec = Arc<
+    dyn Fn(
+            &SshEndpoint,
+            &[String],
+            Duration,
+            Option<&str>,
+            Option<Arc<AtomicBool>>,
+        ) -> SshExecResult
+        + Send
+        + Sync,
+>;
 
 /// Append `chunk` keeping the most recent `cap` *bytes* on a char
 /// boundary — `appendOutputCapped` in plugins.ts (which freezes once the
@@ -476,6 +490,7 @@ fn run_ssh(
     remote_args: &[String],
     timeout: Duration,
     stdin: Option<&str>,
+    cancel: Option<Arc<AtomicBool>>,
 ) -> SshExecResult {
     let mut args = transport.ssh_args(endpoint);
     args.extend(remote_args.iter().cloned());
@@ -493,6 +508,7 @@ fn run_ssh(
                 stdout: String::new(),
                 stderr: format!("failed to run {}: {e}", transport.program),
                 timed_out: false,
+                cancelled: false,
             }
         }
     };
@@ -548,10 +564,24 @@ fn run_ssh(
 
     let deadline = std::time::Instant::now() + timeout;
     let mut timed_out = false;
+    let mut cancelled = false;
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) => {
+                if cancel
+                    .as_ref()
+                    .map(|c| c.load(Ordering::SeqCst))
+                    .unwrap_or(false)
+                {
+                    // Cooperative cancel (#1102): killing the local ssh
+                    // client ends this exec promptly; the remote side
+                    // still dies at its own bounded-command deadline.
+                    cancelled = true;
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break None;
+                }
                 if std::time::Instant::now() >= deadline {
                     timed_out = true;
                     let _ = child.kill();
@@ -582,6 +612,7 @@ fn run_ssh(
         stdout: stdout_text,
         stderr: stderr_text,
         timed_out,
+        cancelled,
     }
 }
 
@@ -600,6 +631,7 @@ pub fn ssh_exec_endpoint(
         &[command.to_string()],
         timeout,
         stdin,
+        None,
     )
 }
 
@@ -643,8 +675,8 @@ impl SshTransport {
     /// The production [`SshExec`] runner for this transport.
     pub fn exec(&self) -> SshExec {
         let transport = self.clone();
-        Arc::new(move |endpoint, remote_args, timeout, stdin| {
-            run_ssh(&transport, endpoint, remote_args, timeout, stdin)
+        Arc::new(move |endpoint, remote_args, timeout, stdin, cancel| {
+            run_ssh(&transport, endpoint, remote_args, timeout, stdin, cancel)
         })
     }
 
@@ -1138,6 +1170,7 @@ impl EndpointResolver {
                 &[windows_bun_candidate_command()],
                 Duration::from_secs(SSH_CONNECT_TIMEOUT_S) + Duration::from_secs(15),
                 None,
+                None,
             );
             if result.code == Some(0) {
                 result
@@ -1192,6 +1225,7 @@ impl EndpointResolver {
             &[windows_api_check_command(path, session)],
             Duration::from_secs(SSH_CONNECT_TIMEOUT_S) + Duration::from_secs(15),
             None,
+            None,
         );
         result.code == Some(0)
     }
@@ -1204,6 +1238,7 @@ impl EndpointResolver {
             &probe_endpoint(target),
             &[windows_platform_probe_command()],
             Duration::from_secs(SSH_CONNECT_TIMEOUT_S) + Duration::from_secs(15),
+            None,
             None,
         );
         if probe.code != Some(0) {
@@ -1225,6 +1260,7 @@ impl EndpointResolver {
             &probe_endpoint(target),
             &[windows_binary_candidate_command()],
             Duration::from_secs(SSH_CONNECT_TIMEOUT_S) + Duration::from_secs(20),
+            None,
             None,
         );
         if candidates.code != Some(0) {
@@ -1253,6 +1289,7 @@ impl EndpointResolver {
             &["sh".to_string(), "-s".to_string()],
             probe_timeout(),
             Some(PROBE_SCRIPT),
+            None,
         );
         if result.code != Some(0) {
             return None;
@@ -1280,6 +1317,7 @@ impl EndpointResolver {
             &["sh".to_string(), "-s".to_string()],
             probe_timeout(),
             Some(BUN_PROBE_SCRIPT),
+            None,
         );
         if result.code != Some(0) {
             return None;
@@ -1514,8 +1552,9 @@ impl PluginHost for SshPluginHost {
             &[command],
             Duration::from_millis(options.timeout_ms),
             options.stdin.as_deref(),
+            options.cancel.clone(),
         );
-        let error = if result.code.is_none() && !result.timed_out {
+        let error = if result.code.is_none() && !result.timed_out && !result.cancelled {
             let text = result.stderr.trim();
             if text.is_empty() {
                 None
@@ -1530,10 +1569,10 @@ impl PluginHost for SshPluginHost {
             stdout: result.stdout,
             stderr: result.stderr,
             timed_out: result.timed_out,
-            // Remote transports have no abort channel yet (#1102): the
-            // exec stays bounded by `timeout_ms`; the service-level
-            // cancel still ends the *request* at the next checkpoint.
-            cancelled: false,
+            // The local ssh client is killed on cancel; the remote
+            // command still dies at its own `timeout_ms` bound — there
+            // is no remote kill channel (#1102).
+            cancelled: result.cancelled,
             error,
         }
     }
@@ -1917,7 +1956,7 @@ mod tests {
 
     fn ok_exec(path: &str) -> SshExec {
         let path = path.to_string();
-        Arc::new(move |_ep, _args, _t, stdin| {
+        Arc::new(move |_ep, _args, _t, stdin, _c| {
             // Distinguish the bun probe by its script payload.
             if stdin.is_some_and(|s| s.contains("bun")) {
                 return SshExecResult {
@@ -1925,6 +1964,7 @@ mod tests {
                     stdout: String::new(),
                     stderr: String::new(),
                     timed_out: false,
+                    cancelled: false,
                 };
             }
             SshExecResult {
@@ -1932,6 +1972,7 @@ mod tests {
                 stdout: format!("{path}\n"),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
             }
         })
     }
@@ -1967,7 +2008,7 @@ mod tests {
     fn resolve_herdr_windows_metadata_verified_then_used() {
         let calls = Arc::new(Mutex::new(0usize));
         let calls2 = calls.clone();
-        let exec: SshExec = Arc::new(move |_ep, args, _t, _s| {
+        let exec: SshExec = Arc::new(move |_ep, args, _t, _s, _c| {
             *calls2.lock().unwrap() += 1;
             // The --check command is a powershell -EncodedCommand argv
             // element; the literal text lives inside the base64 payload.
@@ -1980,6 +2021,7 @@ mod tests {
                 stdout: String::new(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
             }
         });
         let resolver = resolver_with(exec);
@@ -1994,11 +2036,12 @@ mod tests {
 
     #[test]
     fn resolve_herdr_windows_metadata_stale_is_incompatible_error() {
-        let exec: SshExec = Arc::new(|_ep, _args, _t, _s| SshExecResult {
+        let exec: SshExec = Arc::new(|_ep, _args, _t, _s, _c| SshExecResult {
             code: Some(1),
             stdout: String::new(),
             stderr: String::new(),
             timed_out: false,
+            cancelled: false,
         });
         let resolver = resolver_with(exec);
         let meta = MachineMetadata {
@@ -2013,7 +2056,7 @@ mod tests {
     fn resolve_herdr_windows_discovery_fallback() {
         // POSIX probe fails; platform probe reports AMD64; candidate
         // list yields one marker path; api check passes.
-        let exec: SshExec = Arc::new(|ep, args, _t, stdin| {
+        let exec: SshExec = Arc::new(|ep, args, _t, stdin, _c| {
             let script = stdin.unwrap_or("");
             if script == PROBE_SCRIPT {
                 return SshExecResult {
@@ -2021,6 +2064,7 @@ mod tests {
                     stdout: String::new(),
                     stderr: String::new(),
                     timed_out: false,
+                    cancelled: false,
                 };
             }
             let cmd = args.first().cloned().unwrap_or_default();
@@ -2031,6 +2075,7 @@ mod tests {
                     stdout: "herdr-windows:AMD64\n".into(),
                     stderr: String::new(),
                     timed_out: false,
+                    cancelled: false,
                 };
             }
             if decoded.contains("Emit-HerdrPath") {
@@ -2040,6 +2085,7 @@ mod tests {
                     stdout: format!("{WINDOWS_REMOTE_PATH_MARKER}{path}\n"),
                     stderr: String::new(),
                     timed_out: false,
+                    cancelled: false,
                 };
             }
             if decoded.contains("remote-api-bridge --check") {
@@ -2048,6 +2094,7 @@ mod tests {
                     stdout: "herdr-api-bridge-v1\n".into(),
                     stderr: String::new(),
                     timed_out: false,
+                    cancelled: false,
                 };
             }
             let _ = ep;
@@ -2056,6 +2103,7 @@ mod tests {
                 stdout: String::new(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
             }
         });
         let resolver = resolver_with(exec);
@@ -2065,11 +2113,12 @@ mod tests {
 
     #[test]
     fn resolve_herdr_everything_fails_is_not_found() {
-        let exec: SshExec = Arc::new(|_ep, _args, _t, _s| SshExecResult {
+        let exec: SshExec = Arc::new(|_ep, _args, _t, _s, _c| SshExecResult {
             code: Some(255),
             stdout: String::new(),
             stderr: "ssh: connect failed".into(),
             timed_out: false,
+            cancelled: false,
         });
         let resolver = resolver_with(exec);
         let err = resolver.resolve_herdr(&saved(), None).unwrap_err();
@@ -2078,13 +2127,14 @@ mod tests {
 
     #[test]
     fn resolve_bun_posix_probe() {
-        let exec: SshExec = Arc::new(|_ep, _args, _t, stdin| {
+        let exec: SshExec = Arc::new(|_ep, _args, _t, stdin, _c| {
             let is_bun = stdin.is_some_and(|s| s.contains("bun"));
             SshExecResult {
                 code: Some(if is_bun { 0 } else { 1 }),
                 stdout: if is_bun { "/srv/u/.bun/bin/bun\n".into() } else { String::new() },
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
             }
         });
         let resolver = resolver_with(exec);
@@ -2109,11 +2159,12 @@ mod tests {
 
     #[test]
     fn plugin_host_herdr_argv_and_session() {
-        let exec: SshExec = Arc::new(|_ep, _a, _t, _s| SshExecResult {
+        let exec: SshExec = Arc::new(|_ep, _a, _t, _s, _c| SshExecResult {
             code: Some(0),
             stdout: String::new(),
             stderr: String::new(),
             timed_out: false,
+            cancelled: false,
         });
         let mut ep = posix();
         ep.remote_herdr = "/opt/herdr".into();
@@ -2121,11 +2172,12 @@ mod tests {
         assert_eq!(host.plugin_session(), Some("work"));
         assert_eq!(host.herdr_argv(), vec!["/opt/herdr", "--session", "work"]);
         let host_default = SshPluginHost::new(posix(), "default", {
-            let e: SshExec = Arc::new(|_ep, _a, _t, _s| SshExecResult {
+            let e: SshExec = Arc::new(|_ep, _a, _t, _s, _c| SshExecResult {
                 code: Some(0),
                 stdout: String::new(),
                 stderr: String::new(),
                 timed_out: false,
+                cancelled: false,
             });
             e
         });
