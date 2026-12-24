@@ -36,15 +36,18 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $LogDir | Out-Null
 $tag = Resolve-HoxayTag -Tag $Ref
 $name = $tag -replace '[/\\:]', '_'
 Write-HoxayLog "fetching $tag"
-$null = Install-HoxayReleaseArtifact -Tag $tag -InstallDir $InstallDir
+$null = Install-HoxayReleaseArtifact -Tag $tag -InstallDir $InstallDir -StateDir $StateDir
 $commit = $script:HoxayReleaseCommit
 Save-HoxayReleaseCommit -StateDir $StateDir -Tag $name
 $exe = Join-Path $InstallDir "$name\hoxay.exe"
 if (-not (Test-Path -LiteralPath $exe)) { Stop-HoxayError "no hoxay.exe under $exe" }
 
 # Switching the selected release while a managed app is running is the
-# user's explicit choice only (rebuildup/hoxay#1606).
-$managedRunning = @(Get-HoxayManagedProcesses)
+# user's explicit choice only (rebuildup/hoxay#1606). Only processes
+# whose executable lives under the managed roots count — a same-named
+# dev build or another install's fixture is not this install
+# (rebuildup/pc-setup#584, rebuildup/hoxay#1682).
+$managedRunning = @(Get-HoxayProcessesInManagedRoots -StateDir $StateDir -InstallDir $InstallDir)
 if ($managedRunning.Count -gt 0 -and -not (Test-HoxayRestartConsent $AllowRestart)) {
     Stop-HoxayError "hoxay is running; refusing to switch the installed release without consent. Stage with update.ps1 and apply with update.ps1 -Apply, or pass -AllowRestart."
 }
