@@ -96,7 +96,7 @@ EOF
   cat > "$app/Contents/MacOS/hoxay" <<EOF
 #!/bin/sh
 if [ "\$1" = "--version" ]; then
-  echo "hoxay-fixture $ver"
+  echo "{\"product\":\"hoxay\",\"version\":\"$ver\",\"commit\":\"$commit\"}"
 else
   sleep 300 &
   wait
@@ -130,7 +130,8 @@ EOF
 }
 
 app_version() { # $1 = installed app path — exits fast via --version
-  "$1/Contents/MacOS/hoxay" --version 2>/dev/null | head -1
+  "$1/Contents/MacOS/hoxay" --version 2>/dev/null | head -1 \
+    | sed -n 's/.*"version":"\([^"]*\)".*/\1/p'
 }
 
 # --- unit-level contract ----------------------------------------------
@@ -166,7 +167,7 @@ pass "release tag resolution (latest + explicit)"
 [[ ! -e "$HOXAY_STATE_DIR/pending" ]] || fail "unexpected pending marker after install"
 installed_app="$HOXAY_APPS_DIR/hoxay.app"
 [[ -d "$installed_app" ]] || fail "hoxay.app not staged into apps dir"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.1" ]] \
+[[ "$(app_version "$installed_app")" == "9.9.1" ]] \
   || fail "installed app is not the v9.9.1 payload"
 [[ "$(bundle_id_of "$installed_app")" == "$CPUI_BUNDLE_ID" ]] \
   || fail "bundle id not preserved"
@@ -181,7 +182,7 @@ pass "install v9.9.1 (markers + staged app + payload identity)"
   || fail "pending marker missing staged commit"
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.1" ]] \
   || fail "stage-only update moved the current pointer"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.1" ]] \
+[[ "$(app_version "$installed_app")" == "9.9.1" ]] \
   || fail "stage-only update replaced the installed app"
 pass "update.sh stage-only (pending marker, app untouched)"
 
@@ -191,7 +192,7 @@ pass "update.sh stage-only (pending marker, app untouched)"
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.2" ]] || fail "apply did not move current"
 [[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v9.9.1" ]] || fail "apply did not record previous"
 [[ ! -e "$HOXAY_STATE_DIR/pending" ]] || fail "pending marker survived apply"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.2" ]] \
+[[ "$(app_version "$installed_app")" == "9.9.2" ]] \
   || fail "applied app is not the v9.9.2 payload"
 pass "update.sh --apply (swap + previous pointer)"
 
@@ -199,7 +200,7 @@ pass "update.sh --apply (swap + previous pointer)"
 
 "$HERE/rollback.sh" --allow-restart
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.1" ]] || fail "rollback did not restore current"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.1" ]] \
+[[ "$(app_version "$installed_app")" == "9.9.1" ]] \
   || fail "rolled-back app is not the v9.9.1 payload"
 [[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v9.9.2" ]] \
   || fail "rollback did not keep v9.9.2 as the new previous"
@@ -243,11 +244,11 @@ expect_fail "prerelease tag refused" \
 
 # --- consent: running managed app ----------------------------------------
 
-# Start the installed fixture app so pgrep sees a "running" managed app.
-"$installed_app/Contents/MacOS/hoxay" >/dev/null 2>&1 &
+# Start a fake "running" managed app: argv[0] is the installed exe
+# path (exec -a), which is what managed_exe_pids verifies — the same
+# identity a real hoxay process presents.
+bash -c "exec -a '$installed_app/Contents/MacOS/hoxay' /bin/sleep 300" &
 fixture_pid=$!
-sleep 1
-fixture_child="$(pgrep -P "$fixture_pid" 2>/dev/null | head -1)"
 pgrep -f "$installed_app/Contents/MacOS/hoxay" >/dev/null \
   || fail "fixture app did not stay running for the consent check"
 
@@ -265,7 +266,6 @@ expect_fail "rollback refuses to replace a running app without consent" \
 pass "install --allow-restart performs the consented replace"
 
 stop_pid "$fixture_pid"
-stop_pid "$fixture_child"
 
 # --- migration: pc-setup-managed install -> artifact lifecycle -----------
 #
@@ -291,7 +291,7 @@ EOF
 cat > "$legacy_src/Contents/MacOS/hoxay-cpui" <<'EOF'
 #!/bin/sh
 if [ "$1" = "--version" ]; then
-  echo "hoxay-fixture 0.10.3-legacy"
+  echo '{"product":"hoxay","version":"0.10.3","commit":"legacycommit0000"}'
 else
   sleep 300 &
   wait
@@ -318,17 +318,228 @@ make_release v9.9.5 9.9.5 fixturecommit0005
   || fail "apply did not migrate the managed install to the artifact release"
 [[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v0.10.3" ]] \
   || fail "apply did not record the legacy release as previous"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 9.9.5" ]] \
+[[ "$(app_version "$installed_app")" == "9.9.5" ]] \
   || fail "migrated app is not the artifact payload"
 pass "managed install migrated to artifact release (previous=v0.10.3)"
 
 "$HERE/rollback.sh" --allow-restart
 [[ "$(cat "$HOXAY_STATE_DIR/current")" == "v0.10.3" ]] \
   || fail "rollback did not restore the legacy release"
-[[ "$(app_version "$installed_app")" == "hoxay-fixture 0.10.3-legacy" ]] \
+[[ "$(app_version "$installed_app")" == "0.10.3" ]] \
   || fail "rolled-back app is not the legacy payload"
 [[ "$(cat "$HOXAY_STATE_DIR/previous")" == "v9.9.5" ]] \
   || fail "rollback did not keep the artifact release as previous"
 pass "rollback restored the pc-setup-managed payload across the boundary"
+
+# --- process identity contract (pc-setup#570/#573/#574 port) --------------
+#
+# managed_exe_pids is the only pid set lifecycle code may signal or
+# count as "running": pgrep candidates verified by exact argv[0]
+# identity, plus the ancestor walk pgrep cannot see. Fixtures fake
+# argv[0] with `exec -a` — real processes, real ps/pgrep.
+
+spawn_exe_pid() { # $1 = exe path -> sleeper pid whose argv[0] is $1
+  bash -c "exec -a '$1' /bin/sleep 300" &
+  SPAWNED_PID=$!
+}
+SPAWNED_PID=""
+fixture_pids=()
+cleanup_fixtures() {
+  local p
+  for p in ${fixture_pids[@]+"${fixture_pids[@]}"}; do
+    if ! kill "$p" 2>/dev/null; then
+      printf 'warn: fixture pid %s already exited\n' "$p" >&2
+    fi
+  done
+  fixture_pids=()
+}
+trap 'cleanup_fixtures; rm -rf "$WORK"' EXIT
+
+id_apps="$WORK/id-apps"
+mkdir -p "$id_apps/hoxay.app/Contents/MacOS"
+id_exe="$id_apps/hoxay.app/Contents/MacOS/hoxay"
+printf '#!/bin/sh\nexit 0\n' > "$id_exe"
+chmod +x "$id_exe"
+cat > "$id_apps/hoxay.app/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleExecutable</key><string>hoxay</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+EOF
+
+# pid_runs_exe: exact argv[0] match passes; a process merely mentioning
+# the exe path does not.
+spawn_exe_pid "$id_exe"; fixture_pids+=("$SPAWNED_PID")
+pid_runs_exe "$SPAWNED_PID" "$id_exe" \
+  || fail "pid_runs_exe rejected an exact argv[0] match"
+bash -c "exec -a 'vim $id_exe' /bin/sleep 300" &
+mention_pid=$!; fixture_pids+=("$mention_pid")
+pgrep -f "$id_exe" | grep -qx "$mention_pid" \
+  || fail "setup: pgrep -f did not match the mention-only process"
+pid_runs_exe "$mention_pid" "$id_exe" \
+  && fail "pid_runs_exe accepted a mention-only process"
+pass "pid_runs_exe verifies argv[0] identity, rejects path mentions"
+
+# ancestor_pid_of_exe: the app that spawned the lifecycle is invisible
+# to pgrep but must be found via the ps parent walk (GUI apply path).
+cat > "$WORK/ancestor-child.sh" <<EOF
+#!/usr/bin/env bash
+. "$HERE/state.sh"
+APPS_DIR="$id_apps"
+echo "APPS:[\$(running_managed_apps)]"
+echo "PID:[\$(ancestor_pid_of_exe "$id_exe")]"
+EOF
+chmod +x "$WORK/ancestor-child.sh"
+anc_out="$WORK/ancestor.out"
+# The wrapper needs a second command so bash cannot exec-optimize the
+# script invocation away — the exec-a'd process must stay alive as the
+# script's ancestor for the parent walk to find it.
+bash -c "exec -a '$id_exe' bash -c 'bash \"$WORK/ancestor-child.sh\"; echo wrapper-done'" \
+  >"$anc_out" 2>&1 &
+anc_pid=$!
+wait "$anc_pid"
+anc_apps_out="$(sed -n 's/^APPS:\[\(.*\)\]$/\1/p' "$anc_out")"
+anc_pid_out="$(sed -n 's/^PID:\[\(.*\)\]$/\1/p' "$anc_out")"
+[[ "$anc_apps_out" == "$id_apps/hoxay.app" && "$anc_pid_out" == "$anc_pid" ]] \
+  || fail "ancestor detection failed (apps='$anc_apps_out' pid='$anc_pid_out' want pid=$anc_pid)"
+pass "ancestor app instance detected without pgrep visibility"
+
+# Non-matching ancestor must not be reported.
+bash -c "exec -a /usr/bin/true bash -c 'bash \"$WORK/ancestor-child.sh\"; echo wrapper-done'" \
+  >"$WORK/ancestor-neg.out" 2>&1
+# The still-running fixture sleeper above is a *sibling*, not an
+# ancestor — running_managed_apps may list it; only the ancestor pid
+# output must be empty.
+[[ "$(sed -n 's/^PID:\[\(.*\)\]$/\1/p' "$WORK/ancestor-neg.out")" == "" ]] \
+  || fail "non-matching ancestor was reported"
+pass "non-matching ancestor not reported"
+
+for p in "$SPAWNED_PID" "$mention_pid"; do
+  if ! kill "$p" 2>/dev/null; then
+    printf 'warn: fixture pid %s already exited\n' "$p" >&2
+  fi
+done
+fixture_pids=()
+
+# --- stage_app double failure preserves the previous bundle (pc-setup#581)
+
+mvbin="$WORK/mvbin"; mkdir -p "$mvbin"
+cat > "$mvbin/mv" <<'EOF'
+#!/usr/bin/env bash
+# Fail the staged->dst rename AND the backup->dst restore; the park
+# step (dst -> .replaced-*) must still succeed.
+case "$1" in
+  *.staging-*|*.replaced-*) exit 1 ;;
+esac
+exec /bin/mv "$@"
+EOF
+chmod +x "$mvbin/mv"
+
+swap_src="$WORK/swap-src.app" swap_dst="$WORK/apps-swap/hoxay.app"
+mkdir -p "$WORK/apps-swap"
+cp -R "$id_apps/hoxay.app" "$swap_src"
+cp -R "$id_apps/hoxay.app" "$swap_dst"
+printf 'previous-bundle\n' > "$swap_dst/Contents/MacOS/ORIGINAL"
+cat > "$WORK/stage-child.sh" <<EOF
+#!/usr/bin/env bash
+. "$HERE/state.sh"
+APPS_DIR="$WORK/apps-swap"
+STATE_DIR="$WORK/state"
+stage_app "$swap_src" "$swap_dst"
+EOF
+set +e
+PATH="$mvbin:$PATH" bash "$WORK/stage-child.sh" >"$WORK/stage-swap.log" 2>&1
+swap_rc=$?
+set -e
+[[ $swap_rc -ne 0 ]] || fail "stage_app double failure exited 0"
+[[ ! -e "$swap_dst" ]] || fail "stage_app left a dst after double failure"
+compgen -G "$swap_dst.replaced-*" >/dev/null \
+  || fail "stage_app did not preserve the previous bundle"
+grep -qF "recover with: mv" "$WORK/stage-swap.log" \
+  || fail "stage_app double failure did not report the recovery path"
+pass "stage_app swap+restore failure preserves bundle and reports recovery"
+
+# --- apply-result marker + running-app apply E2E --------------------------
+#
+# update.sh --apply with the managed app running must: quit it via the
+# verified pid set, swap, relaunch through launch.sh's HOXAY_EXPECT_
+# RESTART check (stubbed `open` spawns a new argv[0]-verified sleeper),
+# prove a NEW pid appeared and the running exe reports the pending
+# commit — then write apply-result=ok. Any broken leg writes
+# apply-result=failed and exits non-zero.
+
+stub_bin="$WORK/stub-bin"; mkdir -p "$stub_bin"
+cat > "$stub_bin/open" <<'EOF'
+#!/usr/bin/env bash
+# Stub for LaunchServices `open`: spawn a sleeper whose argv[0] is the
+# app's executable path, like a real relaunch would. The target is the
+# LAST argument — launch.sh may pass --env pairs before it.
+app="${@: -1}"
+plist="$app/Contents/Info.plist"
+exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist" 2>/dev/null)"
+[[ -n "$exe" ]] || exit 1
+bash -c "exec -a '$app/Contents/MacOS/$exe' /bin/sleep 300" &
+exit 0
+EOF
+chmod +x "$stub_bin/open"
+
+# Fresh isolated install of v9.9.2, then stage v9.9.3 and apply while a
+# fake "running" instance (argv[0] = installed exe path) exists.
+make_release v9.9.3 9.9.3 fixturecommit0003
+"$HERE/install.sh" v9.9.2 --allow-restart >/dev/null
+"$HERE/update.sh" v9.9.3 >/dev/null
+
+spawn_exe_pid "$installed_app/Contents/MacOS/hoxay"
+apply_pid=$SPAWNED_PID; fixture_pids+=("$apply_pid")
+sleep 0.5
+
+set +e
+PATH="$stub_bin:$PATH" "$HERE/update.sh" --apply >"$WORK/apply-running.log" 2>&1
+apply_rc=$?
+set -e
+[[ $apply_rc -eq 0 ]] || fail "apply with running app failed: $(cat "$WORK/apply-running.log")"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "apply did not move current to v9.9.3"
+[[ "$(cat "$HOXAY_STATE_DIR/apply-result")" == *"status=ok"* ]] \
+  || fail "apply-result marker missing or not ok"
+# The pre-apply sleeper must be dead; a NEW sleeper on the same exe
+# path must exist (spawned by the open stub).
+kill -0 "$apply_pid" 2>/dev/null && fail "pre-apply process survived quit"
+new_pids="$(managed_exe_pids "$installed_app/Contents/MacOS/hoxay")"
+[[ -n "$new_pids" ]] || fail "no managed pid after relaunch"
+for p in $new_pids; do fixture_pids+=("$p"); done
+pass "apply with running app: quit verified, relaunched, apply-result=ok"
+
+# apply-result failure leg: stage a release whose payload exe lost its
+# executable bit — stage_app dies inside the apply subshell, the marker
+# records failed, and the pointers stay on v9.9.3.
+make_release v9.9.6 9.9.6 fixturecommit0006
+"$HERE/update.sh" v9.9.6 >/dev/null
+chmod -x "$HOXAY_STATE_DIR/releases/v9.9.6/artifact/hoxay.app/Contents/MacOS/hoxay"
+set +e
+PATH="$stub_bin:$PATH" "$HERE/update.sh" --apply >"$WORK/apply-fail.log" 2>&1
+fail_rc=$?
+set -e
+[[ $fail_rc -ne 0 ]] || fail "apply with missing payload exited 0"
+[[ "$(cat "$HOXAY_STATE_DIR/apply-result")" == *"status=failed"* ]] \
+  || fail "apply-result did not record failure"
+[[ "$(cat "$HOXAY_STATE_DIR/current")" == "v9.9.3" ]] \
+  || fail "failed apply moved the current pointer"
+pass "apply failure is explicit: apply-result=failed, pointers preserved"
+
+# --- same-tag re-stage is non-destructive ----------------------------------
+
+sentinel="$HOXAY_STATE_DIR/releases/v9.9.3/artifact/SENTINEL"
+printf 'keep\n' > "$sentinel"
+restage_out="$("$HERE/update.sh" v9.9.3 2>&1)"
+printf '%s\n' "$restage_out" | grep -q "already fetched" \
+  || fail "same-tag re-stage re-downloaded instead of keeping the payload"
+[[ -f "$sentinel" ]] \
+  || fail "re-staging the fetched release destroyed the existing payload"
+pass "same-tag re-stage keeps the existing artifact payload"
+
+cleanup_fixtures
 
 echo "[contract-test] all checks passed"
