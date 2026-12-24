@@ -42,8 +42,17 @@ function stage-release {
     param([string]$TagArg = "")
     $tag = Resolve-HoxayTag -Tag $TagArg
     $name = $tag -replace '[/\\:]', '_'
+    # Staging the currently selected release is refused, not re-staged:
+    # its payload is the bytes the installed app runs from
+    # (rebuildup/pc-setup#589, rebuildup/hoxay#1682).
+    if (Test-Path $CurrentFile) {
+        $currentName = (Get-Content $CurrentFile -Raw).Trim()
+        if ($currentName -eq $name) {
+            Stop-HoxayError "staging $name would rewrite the currently selected release; it is already installed"
+        }
+    }
     Write-HoxayLog "fetching $tag"
-    $null = Install-HoxayReleaseArtifact -Tag $tag -InstallDir $InstallDir
+    $null = Install-HoxayReleaseArtifact -Tag $tag -InstallDir $InstallDir -StateDir $StateDir
     Save-HoxayReleaseCommit -StateDir $StateDir -Tag $name
     $exe = Join-Path $InstallDir "$name\hoxay.exe"
     if (-not (Test-Path -LiteralPath $exe)) { Stop-HoxayError "no hoxay.exe under $exe" }
@@ -80,15 +89,56 @@ foreach ($line in (Get-Content $PendingFile)) {
 if (-not $pendingName -or -not $pendingFlavor) { Stop-HoxayError "pending marker is malformed: $PendingFile" }
 if (-not $pendingCommit) { $pendingCommit = "unknown" }
 
+# The staged release must still be at the commit the stage recorded —
+# a tampered pending marker or a replaced payload invalidates the
+# pending update (rebuildup/pc-setup#584, rebuildup/hoxay#1682).
+$stagedCommitFile = Join-Path $StateDir "releases\$pendingName\commit"
+$stagedCommit = if (Test-Path $stagedCommitFile) { (Get-Content $stagedCommitFile -Raw).Trim() } else { "" }
+if ($pendingCommit -ne "unknown" -and $stagedCommit -ne $pendingCommit) {
+    Stop-HoxayError "pending commit mismatch: marker recorded $pendingCommit but releases\$pendingName\commit holds '${stagedCommit:-none}'"
+}
+
 $exe = Get-HoxayReleaseExecutable -StateDir $StateDir -InstallDir $InstallDir -Name $pendingName
 if (-not $exe) { Stop-HoxayError "pending release $pendingName has no executable" }
 
-# Remember whether the user had the app open: -Apply restarts it only
-# in that case ("update & restart", never a surprise launch).
-$wasRunning = @(Get-HoxayManagedProcesses).Count -gt 0
+# The staged executable itself must report the commit the stage
+# recorded — HEAD/marker agreement alone does not prove the artifact
+# bytes (rebuildup/pc-setup#584 audit). cpui artifact exes answer
+# `<exe> --version` with a JSON commit; flavors without that contract
+# are verified by exe-path identity only.
+if ($pendingFlavor -ne "electron" -and $pendingCommit -ne "unknown") {
+    $exeCommit = Get-HoxayExeCommit -ExePath $exe
+    if (-not $exeCommit) { Stop-HoxayError "cannot read commit identity from staged exe $exe" }
+    if ($exeCommit -ne $pendingCommit) {
+        Stop-HoxayError "staged exe reports commit $exeCommit, expected $pendingCommit ($exe)"
+    }
+}
 
-# -Apply is the explicit consent to stop and replace the running app.
-Stop-HoxayProcesses -Processes @(Get-HoxayManagedProcesses)
+# Remember whether the user had THIS managed install's app open: -Apply
+# restarts it only in that case ("update & restart", never a surprise
+# launch). The approved set is correlated to the CURRENT selected
+# release — the app actually being replaced — never every managed-
+# named process: dev builds and other installs are not consent targets
+# and are never counted or signalled (rebuildup/pc-setup#584 audit,
+# rebuildup/hoxay#1682).
+$currentName = if (Test-Path $CurrentFile) { (Get-Content $CurrentFile -Raw).Trim() } else { "" }
+$approved = @()
+if ($currentName) {
+    $sep = [IO.Path]::DirectorySeparatorChar
+    $currentRoots = @(
+        ((Join-Path $InstallDir $currentName).TrimEnd('\', '/') + $sep),
+        ((Join-Path $StateDir "releases\$currentName").TrimEnd('\', '/') + $sep)
+    )
+    $approved = @(Get-HoxayProcessesInManagedRoots -StateDir $StateDir -InstallDir $InstallDir | Where-Object {
+        $procExe = Get-HoxayProcessPath $_
+        if (-not $procExe) { return $false }
+        foreach ($root in $currentRoots) {
+            if ($procExe.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+        return $false
+    })
+}
+$wasRunning = $approved.Count -gt 0
 
 $prevCurrent = if (Test-Path $CurrentFile) { (Get-Content $CurrentFile -Raw).Trim() } else { $null }
 $prevApp = if (Test-Path $AppFile) { (Get-Content $AppFile -Raw).Trim() } else { $null }
@@ -124,11 +174,64 @@ foreach ($dir in Get-ChildItem -Path $InstallDir -Directory -ErrorAction Silentl
     Remove-Item $dir.FullName -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# apply-result marker — the on-disk record of how the consented swap
+# ended, mirroring lifecycle/update.sh (rebuildup/hoxay#1681/#1682).
+$applyResultFile = Join-Path $StateDir "apply-result"
+function Write-ApplyResult($status, $detail) {
+    $lines = @(
+        "status=$status",
+        "name=$pendingName",
+        "commit=$pendingCommit",
+        "at=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))",
+        "detail=$detail"
+    )
+    Set-Content -Path $applyResultFile -Value ($lines -join "`n") -NoNewline
+}
+
 if ($wasRunning) {
+    # Stop only the approved set — processes correlated to the release
+    # being replaced. Stop-HoxayProcesses re-verifies the
+    # (pid, exe-path, start-time) identity before every signal and
+    # returns survivors; any survivor is an explicit apply failure —
+    # pointers were already switched, so the message says so
+    # (rebuildup/pc-setup#584 re-audit, rebuildup/hoxay#1682).
+    $left = @(Stop-HoxayProcesses -Processes $approved)
+    if ($left.Count -gt 0) {
+        Write-ApplyResult failed "managed hoxay processes still running (pids: $($left.Id -join ', '))"
+        Stop-HoxayError "apply incomplete: managed hoxay processes still running (pids: $($left.Id -join ', ')); pointers were switched — stop them and relaunch manually"
+    }
+    # Snapshot the pids already on the selected exe BEFORE the relaunch:
+    # restart proof requires a pid absent from this set — a recycled or
+    # pre-existing pid is not evidence this apply restarted the app
+    # (rebuildup/pc-setup#584 re-audit).
+    $preLaunchPids = @{}
+    Get-HoxayProcess -ExePath $exe | ForEach-Object { $preLaunchPids[$_.Id] = $true }
     try {
         Start-Process -FilePath $exe
     } catch {
-        Write-Warning "relaunch failed; start hoxay manually"
+        Write-ApplyResult failed "relaunch failed: $($_.Exception.Message)"
+        Stop-HoxayError "apply incomplete: relaunch failed; start hoxay manually"
+    }
+    $relaunched = $false
+    for ($i = 0; $i -lt 20; $i++) {
+        $fresh = @(Get-HoxayProcess -ExePath $exe | Where-Object { -not $preLaunchPids.ContainsKey($_.Id) })
+        if ($fresh.Count -gt 0) { $relaunched = $true; break }
+        Start-Sleep -Milliseconds 500
+    }
+    if (-not $relaunched) {
+        Write-ApplyResult failed "no new managed hoxay process on $exe"
+        Stop-HoxayError "apply incomplete: no NEW managed hoxay process is running the selected executable $exe"
+    }
+    # Restart identity: a live new pid on the selected exe is necessary
+    # but not sufficient — the exe itself must still report the pending
+    # commit (rebuildup/pc-setup#584 audit).
+    if ($pendingCommit -ne "unknown") {
+        $runCommit = Get-HoxayExeCommit -ExePath $exe
+        if ($runCommit -ne $pendingCommit) {
+            Write-ApplyResult failed "running exe reports commit '$runCommit', expected $pendingCommit"
+            Stop-HoxayError "apply incomplete: running exe reports commit '$runCommit', expected $pendingCommit"
+        }
     }
 }
+Write-ApplyResult ok "applied and verified"
 Write-HoxayLog "applied $pendingName; roll back with: rollback.ps1"

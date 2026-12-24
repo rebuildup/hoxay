@@ -23,7 +23,11 @@ $script:HoxayReleaseDlBase = if ($env:HOXAY_RELEASE_DOWNLOAD_BASE) { $env:HOXAY_
 $script:HoxayReleaseManifest = "hoxay-release-manifest.json"
 $script:HoxayWindowsAsset = "hoxay-windows-x64.zip"
 
-$script:HoxayManagedProcessNames = @("hoxay", "herdr-t3", "hoxay-cpui")
+# "hoxay.exe" covers pwsh-on-Unix process names (the contract test runs
+# the same lifecycle code there); Windows ProcessName never carries the
+# extension, so the bare names remain the production set
+# (rebuildup/hoxay#1682).
+$script:HoxayManagedProcessNames = @("hoxay", "hoxay.exe", "herdr-t3", "hoxay-cpui")
 
 function Write-HoxayLog($msg) { Write-Host "[hoxay] $msg" }
 function Stop-HoxayError($msg) { Write-Host "[hoxay] ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -143,8 +147,17 @@ function Get-HoxayProcess {
     $path = Convert-Path -LiteralPath $ExePath -ErrorAction SilentlyContinue
     if (-not $path) { return }
     $name = [IO.Path]::GetFileNameWithoutExtension($path)
-    Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object {
-        [string]::Equals($_.Path, $path, [StringComparison]::OrdinalIgnoreCase)
+    # pwsh-on-Unix reports ProcessName with the extension intact
+    # ("hoxay.exe"); Windows never does. Query both spellings — the
+    # Path comparison remains the identity check
+    # (rebuildup/hoxay#1682).
+    $candidates = @(
+        Get-Process -Name $name -ErrorAction SilentlyContinue
+        Get-Process -Name "$name.exe" -ErrorAction SilentlyContinue
+    )
+    $candidates | Where-Object {
+        $procPath = Get-HoxayProcessPath $_
+        $procPath -and [string]::Equals($procPath, $path, [StringComparison]::OrdinalIgnoreCase)
     }
 }
 
@@ -152,29 +165,144 @@ function Get-HoxayManagedProcesses {
     return @(Get-Process -Name $script:HoxayManagedProcessNames -ErrorAction SilentlyContinue)
 }
 
+# Print the managed hoxay processes whose executable lives under the
+# managed roots: the artifact install dir AND the state dir's releases/
+# (pc-setup checkouts reachable through the managed -> artifact
+# migration boundary). A same-named process outside those roots — a dev
+# build, another HOXAY_STATE_DIR/HOXAY_INSTALL_DIR fixture — is a
+# different install and must never be signalled by lifecycle operations
+# (rebuildup/pc-setup#584, ported for rebuildup/hoxay#1682).
+function Get-HoxayProcessesInManagedRoots {
+    param(
+        [Parameter(Mandatory = $true)][string]$StateDir,
+        [Parameter(Mandatory = $true)][string]$InstallDir
+    )
+    $sep = [IO.Path]::DirectorySeparatorChar
+    $alt = [IO.Path]::AltDirectorySeparatorChar
+    $roots = @(
+        ($InstallDir.TrimEnd($sep, $alt) + $sep),
+        ((Join-Path $StateDir "releases").TrimEnd($sep, $alt) + $sep)
+    )
+    return @(Get-HoxayManagedProcesses | Where-Object {
+        $exe = Get-HoxayProcessPath $_
+        if (-not $exe) { return $false }
+        foreach ($root in $roots) {
+            if ($exe.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+        return $false
+    })
+}
+
+# Print the executable path of a process (empty when unreadable).
+function Get-HoxayProcessPath {
+    param($Process)
+    try { return $Process.Path } catch { return $null }
+}
+
+# Print the process creation identity — executable path plus start
+# time — or nothing when either cannot be read. PID+path alone cannot
+# distinguish a recycled PID running the same executable; the start
+# time separates generations (rebuildup/pc-setup#584 re-audit).
+function Get-HoxayProcessIdentity {
+    param($Process)
+    $path = Get-HoxayProcessPath $Process
+    if (-not $path) { return $null }
+    $started = $null
+    try { $started = $Process.StartTime } catch { return $null }
+    if (-not $started) { return $null }
+    return [pscustomobject]@{ Path = $path; StartedTicks = $started.Ticks }
+}
+
+# Print the commit a managed exe reports via `<exe> --version` (JSON
+# "commit" field); nothing when the exe does not report one or cannot
+# be launched. This probes the on-disk binary — a launch-adapter
+# substitute for the running process's own build identity — so callers
+# must also require a live verified pid on that exe path
+# (rebuildup/pc-setup#584 audit; mirrors managed_running_commit in the
+# POSIX lifecycle).
+function Get-HoxayExeCommit {
+    param([Parameter(Mandatory = $true)][string]$ExePath)
+    if (-not (Test-Path -LiteralPath $ExePath -PathType Leaf)) { return $null }
+    $out = ""
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { $out = (& $ExePath --version 2>$null | Out-String) } finally { $ErrorActionPreference = $prevEap }
+    if ($LASTEXITCODE -ne 0 -or -not $out) { return $null }
+    if ($out -match '"commit"\s*:\s*"([0-9a-fA-F]{40})"') { return $Matches[1].ToLower() }
+    return $null
+}
+
 # Stop the given hoxay processes: graceful close first, force after the
 # grace window. Callers decide WHICH processes may be stopped — the
 # staged-update contract (rebuildup/hoxay#1606) never kills the user's
 # running app without explicit consent.
+#
+# Identity is the (pid, exe-path, start-time) triple captured by the
+# caller. Every signal re-resolves the pid AND re-verifies the full
+# identity immediately before acting: a recycled PID — even one running
+# the same executable — is a different generation and is never
+# signalled. Each check is tri-state: 'alive' (identity confirmed),
+# 'replaced'/'exited' (the original is gone), or 'unknown' (a process
+# exists at the pid but its identity cannot be confirmed). 'unknown' is
+# always a survivor — an unreadable identity is never treated as a
+# successful stop (rebuildup/pc-setup#584 re-audit). Returns the
+# survivor processes; an empty result is the only successful stop.
 function Stop-HoxayProcesses {
     param([array]$Processes)
-    if (-not $Processes -or $Processes.Count -eq 0) { return }
-    foreach ($p in $Processes) {
+    $expected = @{}
+    foreach ($p in @($Processes)) {
+        $id = Get-HoxayProcessIdentity $p
+        if ($id) { $expected[$p.Id] = $id }
+    }
+    $verify = {
+        param($proc)
+        $live = @(Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) | Select-Object -First 1
+        if (-not $live) { return @{ State = "exited" } }
+        $liveId = Get-HoxayProcessIdentity $live
+        $exp = $expected[$proc.Id]
+        if (-not $liveId -or -not $exp) { return @{ State = "unknown"; Process = $live } }
+        if ($liveId.Path -ne $exp.Path -or $liveId.StartedTicks -ne $exp.StartedTicks) {
+            return @{ State = "replaced" }
+        }
+        return @{ State = "alive"; Process = $live }
+    }
+    $targets = @()
+    $survivors = @()
+    foreach ($p in @($Processes)) {
+        $s = & $verify $p
+        if ($s.State -eq "alive") { $targets += $s.Process }
+        elseif ($s.State -eq "unknown") { $survivors += $p }
+    }
+    if ($targets.Count -eq 0) { return $survivors }
+    foreach ($p in $targets) {
         Write-HoxayLog "stopping running $($p.ProcessName) (pid $($p.Id))"
-        try { $p.CloseMainWindow() | Out-Null } catch { }
+        $s = & $verify $p
+        if ($s.State -eq "alive") { try { $s.Process.CloseMainWindow() | Out-Null } catch { } }
     }
-    for ($i = 0; $i -lt 25; $i++) {
-        $alive = @($Processes | Where-Object { Get-Process -Id $_.Id -ErrorAction SilentlyContinue })
-        if ($alive.Count -eq 0) { return }
-        Start-Sleep -Milliseconds 200
+    $pending = @($targets)
+    for ($i = 0; $i -lt 25 -and $pending.Count -gt 0; $i++) {
+        $next = @()
+        foreach ($p in $pending) {
+            $s = & $verify $p
+            if ($s.State -eq "alive") { $next += $p }
+            elseif ($s.State -eq "unknown") { $survivors += $p }
+        }
+        $pending = @($next)
+        if ($pending.Count -gt 0) { Start-Sleep -Milliseconds 200 }
     }
-    foreach ($p in $Processes) {
-        if (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) {
+    foreach ($p in $pending) {
+        $s = & $verify $p
+        if ($s.State -eq "alive") {
             Write-HoxayLog "force stopping $($p.ProcessName) (pid $($p.Id))"
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Stop-Process -Id $s.Process.Id -Force -ErrorAction SilentlyContinue
         }
     }
     Start-Sleep -Seconds 1
+    foreach ($p in $pending) {
+        $s = & $verify $p
+        if ($s.State -eq "alive" -or $s.State -eq "unknown") { $survivors += $p }
+    }
+    return $survivors
 }
 
 # --- Staged, user-applied updates (rebuildup/hoxay#1606) ---------------
@@ -188,13 +316,25 @@ function Test-HoxayRestartConsent {
 }
 
 # --- Start Menu shortcut (same contract as pc-setup's shortcut.ps1) ---
+# The Start Menu is a Windows shell concept; under pwsh on macOS (the
+# lifecycle contract test host) there is no WScript.Shell COM object
+# and no APPDATA, so every entry point degrades to a no-op instead of
+# failing the apply (rebuildup/hoxay#1682).
 
-$script:HoxayShortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\hoxay.lnk"
-$script:LegacyHoxayShortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\herdr-t3.lnk"
+$script:HoxayShortcutPath = if ($IsWindows) { Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\hoxay.lnk" } else { $null }
+$script:LegacyHoxayShortcutPath = if ($IsWindows) { Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\herdr-t3.lnk" } else { $null }
 
 function Set-HoxayShortcut {
     param([Parameter(Mandatory = $true)][string]$ExePath)
+    if (-not $IsWindows) { return }
     if (-not (Test-Path -LiteralPath $ExePath)) { throw "shortcut target missing: $ExePath" }
+    # Isolated APPDATA overrides (contract tests, managed migrations)
+    # may not carry the shell folder tree; CreateShortcut.Save throws
+    # when the parent is missing.
+    $shortcutDir = Split-Path -Parent $script:HoxayShortcutPath
+    if (-not (Test-Path -LiteralPath $shortcutDir)) {
+        New-Item -ItemType Directory -Force -Path $shortcutDir | Out-Null
+    }
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($script:HoxayShortcutPath)
     $shortcut.TargetPath = $ExePath
@@ -206,6 +346,7 @@ function Set-HoxayShortcut {
 }
 
 function Get-HoxayShortcutTarget {
+    if (-not $IsWindows) { return $null }
     if (-not (Test-Path -LiteralPath $script:HoxayShortcutPath)) { return $null }
     $shell = New-Object -ComObject WScript.Shell
     return $shell.CreateShortcut($script:HoxayShortcutPath).TargetPath
@@ -213,6 +354,7 @@ function Get-HoxayShortcutTarget {
 
 function Remove-LegacyHoxayShortcut {
     param([Parameter(Mandatory = $true)][string]$ExePath)
+    if (-not $IsWindows) { return }
     if (-not (Test-Path -LiteralPath $script:LegacyHoxayShortcutPath)) { return }
     $shell = New-Object -ComObject WScript.Shell
     $legacyTarget = $shell.CreateShortcut($script:LegacyHoxayShortcutPath).TargetPath
@@ -246,10 +388,18 @@ function Resolve-HoxayTag {
 # Download + verify + extract the windows artifact for $Tag into
 # <InstallDir>\<Tag>. Returns the extracted payload dir. Sets
 # $script:HoxayReleaseCommit for the caller.
+#
+# Non-destructive on an existing payload (rebuildup/pc-setup#589,
+# rebuildup/hoxay#1682): when <InstallDir>\<Tag> already holds the
+# verified payload recorded at the same commit, it is kept as-is —
+# re-staging the currently selected release must not delete the bytes
+# the running app executes. A dest without a matching commit record is
+# refused rather than silently removed.
 function Install-HoxayReleaseArtifact {
     param(
         [Parameter(Mandatory = $true)][string]$Tag,
-        [Parameter(Mandatory = $true)][string]$InstallDir
+        [Parameter(Mandatory = $true)][string]$InstallDir,
+        [Parameter(Mandatory = $true)][string]$StateDir
     )
     $asset = $script:HoxayWindowsAsset
     $work = Join-Path ([IO.Path]::GetTempPath()) ("hoxay-release-" + [guid]::NewGuid().ToString("N"))
@@ -264,6 +414,18 @@ function Install-HoxayReleaseArtifact {
         $entry = @($manifest.assets | Where-Object { $_.file -eq $asset }) | Select-Object -First 1
         if (-not $entry) { Stop-HoxayError "release $Tag ships no artifact for this platform ($asset)" }
 
+        $dest = Join-Path $InstallDir $Tag
+        if (Test-Path -LiteralPath $dest) {
+            $commitFile = Join-Path $StateDir "releases\$Tag\commit"
+            $recorded = if (Test-Path -LiteralPath $commitFile) { (Get-Content $commitFile -Raw).Trim() } else { "" }
+            $destExe = Join-Path $dest "hoxay.exe"
+            if ($recorded -eq $script:HoxayReleaseCommit -and (Test-Path -LiteralPath $destExe -PathType Leaf)) {
+                Write-HoxayLog "release $Tag already fetched at $($script:HoxayReleaseCommit); keeping existing payload"
+                return $dest
+            }
+            Stop-HoxayError "release payload already exists at $dest without a matching commit record (recorded: '${recorded:-none}', manifest: $($script:HoxayReleaseCommit)); remove it manually to reinstall $Tag"
+        }
+
         $zip = Join-Path $work $asset
         Invoke-WebRequest -Uri "$($script:HoxayReleaseDlBase)/$Tag/$asset" `
             -OutFile $zip -UseBasicParsing
@@ -275,8 +437,25 @@ function Install-HoxayReleaseArtifact {
         $staging = Join-Path $InstallDir ("." + $Tag + ".staging-" + $PID)
         if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $staging | Out-Null
-        & tar.exe -xf $zip -C $staging
-        if ($LASTEXITCODE -ne 0) { Stop-HoxayError "extract failed: $asset" }
+        # bsdtar ships as tar.exe on Windows and tar elsewhere (the
+        # lifecycle contract test runs the same code under pwsh on
+        # macOS/Linux — rebuildup/hoxay#1682). GNU tar cannot read zip
+        # archives, so a failed tar extract falls back to pwsh's own
+        # Expand-Archive — the published asset is a real zip since
+        # rebuildup/hoxay#1686.
+        $tarCmd = Get-Command tar.exe -ErrorAction SilentlyContinue
+        if (-not $tarCmd) { $tarCmd = Get-Command tar -ErrorAction SilentlyContinue }
+        if (-not $tarCmd) { Stop-HoxayError "tar not found; cannot extract $asset" }
+        & $tarCmd.Source -xf $zip -C $staging
+        if ($LASTEXITCODE -ne 0) {
+            Remove-Item $staging -Recurse -Force
+            New-Item -ItemType Directory -Force -Path $staging | Out-Null
+            try {
+                Expand-Archive -LiteralPath $zip -DestinationPath $staging -Force
+            } catch {
+                Stop-HoxayError "extract failed: $asset ($($_.Exception.Message))"
+            }
+        }
 
         # The zip carries a single top-level hoxay-windows-x64/ dir;
         # the release dir IS the payload (hoxay.exe + DLLs).
@@ -285,8 +464,6 @@ function Install-HoxayReleaseArtifact {
             $nested = Get-ChildItem $staging -Directory | Select-Object -First 1
             if ($nested) { $payload = $nested.FullName }
         }
-        $dest = Join-Path $InstallDir $Tag
-        if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
         Move-Item -LiteralPath $payload -Destination $dest
         Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
         return $dest

@@ -23,7 +23,9 @@
 # exits 0 with a skip notice elsewhere so ci.sh can call it anywhere.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
+# This suite lives in lifecycle/tests/; the scripts under test are its
+# parent directory.
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "[contract-test] skip: hoxay POSIX lifecycle is macOS-only"
