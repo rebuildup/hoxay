@@ -94,13 +94,13 @@ bun test scripts/scope/check-cpui.test.ts
 printf 'Lifecycle contract test (rebuildup/hoxay#1666)...\n'
 # macOS-only: the POSIX lifecycle needs ditto/PlistBuddy/lsregister.
 # The script self-skips on other platforms so Linux CI stays green.
-bash lifecycle/contract-test.sh
+bash lifecycle/tests/contract-test.sh
 
 printf 'Windows lifecycle contract test (rebuildup/hoxay#1682)...\n'
 # pwsh-only: runs wherever PowerShell 7 exists (macOS dev hosts, the
 # Windows CI leg, uuu). Skipped silently when pwsh is absent.
 if command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -File lifecycle/contract-test.ps1
+  pwsh -NoProfile -File lifecycle/tests/contract-test.ps1
 else
   printf 'pwsh not found; skipping Windows lifecycle contract test\n'
 fi

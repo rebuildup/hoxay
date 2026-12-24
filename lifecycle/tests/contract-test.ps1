@@ -23,10 +23,12 @@
 # Windows. Nothing outside the fixture roots is ever signalled — the
 # suite refuses to run if a fixture process's path escapes $work.
 #
-# Usage: pwsh lifecycle/contract-test.ps1
+# Usage: pwsh lifecycle/tests/contract-test.ps1
 
 $ErrorActionPreference = "Stop"
-$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# This suite lives in lifecycle/tests/; the scripts under test are its
+# parent directory.
+$Here = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 . (Join-Path $Here "state.ps1")
 
 $script:Failures = 0
