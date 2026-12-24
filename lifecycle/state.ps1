@@ -432,12 +432,23 @@ function Install-HoxayReleaseArtifact {
         New-Item -ItemType Directory -Force -Path $staging | Out-Null
         # bsdtar ships as tar.exe on Windows and tar elsewhere (the
         # lifecycle contract test runs the same code under pwsh on
-        # macOS — rebuildup/hoxay#1682).
+        # macOS/Linux — rebuildup/hoxay#1682). GNU tar cannot read zip
+        # archives, so a failed tar extract falls back to pwsh's own
+        # Expand-Archive — the published asset is a real zip since
+        # rebuildup/hoxay#1686.
         $tarCmd = Get-Command tar.exe -ErrorAction SilentlyContinue
         if (-not $tarCmd) { $tarCmd = Get-Command tar -ErrorAction SilentlyContinue }
         if (-not $tarCmd) { Stop-HoxayError "tar not found; cannot extract $asset" }
         & $tarCmd.Source -xf $zip -C $staging
-        if ($LASTEXITCODE -ne 0) { Stop-HoxayError "extract failed: $asset" }
+        if ($LASTEXITCODE -ne 0) {
+            Remove-Item $staging -Recurse -Force
+            New-Item -ItemType Directory -Force -Path $staging | Out-Null
+            try {
+                Expand-Archive -LiteralPath $zip -DestinationPath $staging -Force
+            } catch {
+                Stop-HoxayError "extract failed: $asset ($($_.Exception.Message))"
+            }
+        }
 
         # The zip carries a single top-level hoxay-windows-x64/ dir;
         # the release dir IS the payload (hoxay.exe + DLLs).
