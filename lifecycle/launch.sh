@@ -111,7 +111,7 @@ if [[ "$verify_restart" == "1" && -n "$exe_path" ]]; then
       # not proof of ownership (rebuildup/pc-setup#570 re-audit).
       # shellcheck disable=SC2086 # pid list is intentionally word-split
       for pid in $stale; do
-        if pid_runs_exe "$pid" "$exe_path"; then
+        if pid_is_exe "$pid" "$exe_path"; then
           if ! kill "$pid" 2>/dev/null; then
             log "could not signal stale pid $pid; it may have already exited"
           fi

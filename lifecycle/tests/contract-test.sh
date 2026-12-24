@@ -437,6 +437,59 @@ for p in "$SPAWNED_PID" "$mention_pid"; do
 done
 fixture_pids=()
 
+# procpath_exe_pids fallback: a process launched via a RELATIVE exe
+# path has argv[0] that never equals the absolute managed path —
+# pgrep -f cannot see it and pid_runs_exe rejects it — yet the
+# kernel-resolved executable path still points at the managed binary,
+# so it must be owned (rebuildup/hoxay#1692). A compiled fixture is
+# required: script exes' proc path resolves to the interpreter, and
+# copied system binaries are killed by the OS.
+if command -v cc >/dev/null 2>&1; then
+  rel_apps="$WORK/rel-apps"
+  rel_dir="$rel_apps/hoxay.app/Contents/MacOS"
+  mkdir -p "$rel_dir"
+  printf '#include <unistd.h>\nint main(void){sleep(300);return 0;}\n' \
+    > "$WORK/sleeper.c"
+  cc -O2 -o "$rel_dir/hoxay" "$WORK/sleeper.c"
+  chmod +x "$rel_dir/hoxay"
+  rel_exe="$rel_dir/hoxay"
+  cat > "$rel_apps/hoxay.app/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleExecutable</key><string>hoxay</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+EOF
+  ( cd "$rel_dir" && exec ./hoxay ) &
+  rel_pid=$!
+  fixture_pids+=("$rel_pid")
+  for _ in $(seq 1 50); do
+    procpath_exe_pids "$rel_exe" | grep -qx "$rel_pid" && break
+    sleep 0.1
+  done
+  procpath_exe_pids "$rel_exe" | grep -qx "$rel_pid" \
+    || fail "procpath_exe_pids missed a relative-path launch"
+  managed_exe_pids "$rel_exe" | grep -qx "$rel_pid" \
+    || fail "managed_exe_pids missed a relative-path launch"
+  pid_runs_exe "$rel_pid" "$rel_exe" \
+    && fail "pid_runs_exe matched a relative argv[0]; the blind spot this test proves is gone"
+  pass "proc-path fallback detects relative-path launches invisible to argv[0]"
+
+  # The proc-path-matched pid must also be signalable:
+  # quit_running_app's pre-signal re-verification accepts proc-path
+  # identity, otherwise the process is detected but never terminated.
+  quit_running_app "$rel_apps/hoxay.app"
+  if kill -0 "$rel_pid" 2>/dev/null; then
+    kill -9 "$rel_pid" 2>/dev/null
+    fail "quit_running_app left a proc-path-matched relative-path process running"
+  fi
+  fixture_pids=()
+  pass "quit_running_app terminates proc-path-matched processes"
+else
+  echo "[contract-test] note: cc unavailable; proc-path fallback checks skipped"
+fi
+
 # --- stage_app double failure preserves the previous bundle (pc-setup#581)
 
 mvbin="$WORK/mvbin"; mkdir -p "$mvbin"
