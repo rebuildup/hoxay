@@ -451,6 +451,18 @@ if ($script:FixtureHasVersion) {
     Write-Host "[contract-test] skip: staged exe commit check (no --version-capable fixture)" -ForegroundColor Yellow
 }
 
+# artifact pending without commit identity: flavor=cpui pendings must
+# carry a real commit — `unknown` or a missing commit line used to skip
+# both identity checks and reach the swap (rebuildup/hoxay#1703 re-audit).
+foreach ($badPending in @("name=$pendName`ncommit=unknown`nflavor=cpui`n", "name=$pendName`nflavor=cpui`n")) {
+    Set-Content (Join-Path $applyState "pending") $badPending -NoNewline
+    Set-Content (Join-Path $applyState "releases\$pendName\commit") $script:FixtureCommitA
+    $r = Invoke-UpdateApply -StateDirArg $applyState -InstallDirArg $applyInstall -ExtraArgs @("-Apply")
+    check ($r.Code -ne 0 -and $r.Out -match "no commit identity") "apply refuses cpui pending without commit identity"
+    check (-not (Test-Path (Join-Path $applyState "current"))) "commit-identity refusal left pointers untouched"
+    check (-not (Test-Path (Join-Path $applyState "apply-result"))) "commit-identity refusal wrote no apply-result"
+}
+
 # --- 7. stage refusal over the selected release ------------------------------
 Set-Content (Join-Path $applyState "current") $pendName
 $r = Invoke-UpdateApply -StateDirArg $applyState -InstallDirArg $applyInstall -ExtraArgs @("-Ref", $pendName)
@@ -465,10 +477,14 @@ if ($script:FixtureHasVersion -or $IsWindows) {
     $oldExe = New-FixtureExe -Dir (Join-Path $e2eInstall "v9.9.8")
     # With a --version-capable fixture the full commit contract runs on
     # Windows too; the pwsh fallback keeps commit=unknown so the
-    # process/restart contract alone is exercised.
-    $e2eCommit = if ($script:FixtureHasVersion) { $script:FixtureCommitB } else { "unknown" }
+    # process/restart contract alone is exercised — under the electron
+    # legacy exemption, since cpui pendings without a commit identity
+    # are refused before the swap (rebuildup/hoxay#1703).
+    $e2eHasCommit = [bool]$script:FixtureHasVersion
+    $e2eCommit = if ($e2eHasCommit) { $script:FixtureCommitB } else { "unknown" }
+    $e2eFlavor = if ($e2eHasCommit) { "cpui" } else { "electron" }
     $newExe = New-FixtureExe -Dir (Join-Path $e2eInstall "v9.9.9") -Commit $e2eCommit
-    Set-Content (Join-Path $e2eState "pending") "name=v9.9.9`ncommit=$e2eCommit`nflavor=cpui`n" -NoNewline
+    Set-Content (Join-Path $e2eState "pending") "name=v9.9.9`ncommit=$e2eCommit`nflavor=$e2eFlavor`n" -NoNewline
     New-Item -ItemType Directory -Force -Path (Join-Path $e2eState "releases\v9.9.9") | Out-Null
     Set-Content (Join-Path $e2eState "releases\v9.9.9\commit") $e2eCommit
     Set-Content (Join-Path $e2eState "current") "v9.9.8"
