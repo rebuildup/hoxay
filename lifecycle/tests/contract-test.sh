@@ -343,6 +343,17 @@ pass "rollback restored the pc-setup-managed payload across the boundary"
 spawn_exe_pid() { # $1 = exe path -> sleeper pid whose argv[0] is $1
   bash -c "exec -a '$1' /bin/sleep 300" &
   SPAWNED_PID=$!
+  # exec -a takes a beat: until it lands, ps still shows the bash -c
+  # wrapper line. Wait (bounded) for the real argv[0] identity.
+  local _ cmd
+  for _ in $(seq 1 50); do
+    cmd="$(ps -o command= -p "$SPAWNED_PID" 2>/dev/null | head -n1)"
+    if [[ "$cmd" == "$1" || "$cmd" == "$1 "* ]]; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  return 1
 }
 SPAWNED_PID=""
 fixture_pids=()
@@ -373,7 +384,8 @@ EOF
 
 # pid_runs_exe: exact argv[0] match passes; a process merely mentioning
 # the exe path does not.
-spawn_exe_pid "$id_exe"; fixture_pids+=("$SPAWNED_PID")
+spawn_exe_pid "$id_exe" || fail "setup: exe-identity fixture never reached argv[0]"
+fixture_pids+=("$SPAWNED_PID")
 pid_runs_exe "$SPAWNED_PID" "$id_exe" \
   || fail "pid_runs_exe rejected an exact argv[0] match"
 bash -c "exec -a 'vim $id_exe' /bin/sleep 300" &
@@ -493,7 +505,8 @@ make_release v9.9.3 9.9.3 fixturecommit0003
 "$HERE/install.sh" v9.9.2 --allow-restart >/dev/null
 "$HERE/update.sh" v9.9.3 >/dev/null
 
-spawn_exe_pid "$installed_app/Contents/MacOS/hoxay"
+spawn_exe_pid "$installed_app/Contents/MacOS/hoxay" \
+  || fail "setup: apply-fixture exe never reached argv[0]"
 apply_pid=$SPAWNED_PID; fixture_pids+=("$apply_pid")
 sleep 0.5
 
@@ -541,6 +554,80 @@ printf '%s\n' "$restage_out" | grep -q "already fetched" \
 [[ -f "$sentinel" ]] \
   || fail "re-staging the fetched release destroyed the existing payload"
 pass "same-tag re-stage keeps the existing artifact payload"
+
+# --- plugin converge hook (rebuildup/hoxay#1675) --------------------------
+# HOXAY_PLUGIN_SET points converge_plugins at a stub so the real
+# pluginSet.sh — and the user's real herdr plugin state — is never
+# touched. HOXAY_LIFECYCLE_ISOLATED=1 (set for the whole suite) must
+# suppress convergence entirely (#1606).
+
+plugin_stub="$WORK/plugin-set-stub.sh"
+plugin_log="$WORK/plugin-set.log"
+cat > "$plugin_stub" <<EOF
+#!/usr/bin/env bash
+echo "stub \$*" >> "$plugin_log"
+exit "\${STUB_RC:-0}"
+EOF
+chmod +x "$plugin_stub"
+
+# Isolated runs never converge, even with a stub configured.
+(
+  HOXAY_PLUGIN_SET="$plugin_stub" converge_plugins
+)
+[[ ! -f "$plugin_log" ]] \
+  || fail "isolated converge_plugins ran the plugin set script"
+pass "isolated install skips plugin convergence"
+
+# Non-isolated converge invokes the stub with --all.
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  HOXAY_PLUGIN_SET="$plugin_stub" converge_plugins
+)
+[[ -f "$plugin_log" ]] && grep -q -- "--all" "$plugin_log" \
+  || fail "converge_plugins did not run the plugin set with --all"
+pass "activate-path converge runs pluginSet --all"
+
+# Plugin failure is best-effort: converge_plugins still succeeds.
+rm -f "$plugin_log"
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  HOXAY_PLUGIN_SET="$plugin_stub" STUB_RC=1 converge_plugins
+) || fail "converge_plugins propagated a plugin failure"
+pass "plugin converge failure does not fail the lifecycle"
+
+# A missing plugin set script warns but does not fail.
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  HOXAY_PLUGIN_SET="$WORK/no-such-plugin-set.sh" converge_plugins
+) || fail "missing pluginSet.sh failed the lifecycle"
+pass "missing pluginSet.sh is a warning, not a failure"
+
+# Wiring proof: activate_hoxay_app itself triggers convergence. LS
+# registration is stubbed so nothing touches the real Launch Services
+# database; the state/apps dirs are throwaway.
+lsregister_stub="$WORK/lsregister-stub"
+cat > "$lsregister_stub" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$lsregister_stub"
+rm -f "$plugin_log"
+wire_app="$WORK/build/v9.9.3/hoxay.app"
+[[ -d "$wire_app" ]] || fail "fixture app missing for converge wiring test"
+(
+  unset HOXAY_LIFECYCLE_ISOLATED
+  export HOXAY_PLUGIN_SET="$plugin_stub" LSREGISTER="$lsregister_stub"
+  STATE_DIR="$WORK/wire-state" APPS_DIR="$WORK/wire-apps"
+  CURRENT_FILE="$STATE_DIR/current" APP_FILE="$STATE_DIR/current_app"
+  INSTALLED_FILE="$STATE_DIR/installed"
+  mkdir -p "$STATE_DIR" "$APPS_DIR"
+  activate_hoxay_app "v9.9.3-wire" "$wire_app" "deadbeef" "cpui"
+)
+[[ -f "$plugin_log" ]] && grep -q -- "--all" "$plugin_log" \
+  || fail "activate_hoxay_app did not converge plugins"
+[[ "$(cat "$WORK/wire-state/current")" == "v9.9.3-wire" ]] \
+  || fail "wiring-test activate did not flip current"
+pass "activate_hoxay_app converges plugins after a successful apply"
 
 cleanup_fixtures
 
