@@ -269,7 +269,7 @@ quit_running_app() { # $1 = .app path
   # of ownership.
   local pid
   for pid in $(managed_exe_pids "$exe_path"); do
-    if pid_runs_exe "$pid" "$exe_path"; then
+    if pid_is_exe "$pid" "$exe_path"; then
       if ! kill "$pid" 2>/dev/null; then
         log "could not signal pid $pid; it may have already exited"
       fi
@@ -344,6 +344,23 @@ pid_runs_exe() { # $1 = pid, $2 = executable path
   [[ "$cmdline" == "$2" || "$cmdline" == "$2 "* ]]
 }
 
+# Signal-grade executable identity: exact argv[0] match OR the
+# kernel-resolved executable path. pid_runs_exe alone cannot see
+# relative-path launches (`./hoxay`, PATH-resolved, `exec -a` wrappers)
+# whose argv[0] never equals the absolute managed path — managed_exe_pids
+# finds them via procpath_exe_pids, so the pre-signal re-verification
+# must accept the same identity or the process is detected but never
+# signalled (rebuildup/hoxay#1692).
+pid_is_exe() { # $1 = pid, $2 = executable path
+  pid_runs_exe "$1" "$2" && return 0
+  local p phys
+  [[ "$1" =~ ^[0-9]+$ ]] || return 1
+  p="$(proc_exe_path "$1")"
+  [[ -n "$p" ]] || return 1
+  phys="$(physical_path "$2")" || return 1
+  [[ "$p" == "$phys" ]]
+}
+
 # Print the pid of the nearest ancestor process whose command path
 # equals $1, or nothing. `update.sh --apply` always runs as a descendant
 # of the app it is asked to replace, and macOS pgrep/pkill cannot see
@@ -369,24 +386,65 @@ ancestor_pid_of_exe() { # $1 = executable path
   return 1
 }
 
+# Kernel-resolved executable path for $1 — the proc_pidpath(3)
+# equivalent via lsof's txt entries (the executable is the first one).
+# Unlike argv[0] (`ps command=`) or `ps comm` — a <=16-char truncation
+# of the *invoked* path where "./hoxay" stays relative — this is the
+# real vnode path and is immune to relative launches, PATH resolution
+# and `exec -a` argv[0] masking (rebuildup/hoxay#1692).
+proc_exe_path() { # $1 = pid -> resolved executable path or nothing
+  lsof -a -p "$1" -d txt -Fn 2>/dev/null | sed -n 's|^n||p' | head -n1
+}
+
+# Symlink-resolved physical form of an existing path, matching what
+# proc_pidpath/lsof report (e.g. /var -> /private/var on macOS).
+physical_path() { # $1 = path
+  local d
+  d="$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)" || return 1
+  printf '%s/%s\n' "$d" "$(basename "$1")"
+}
+
+# Pids whose kernel-resolved executable path is $1. `ps comm` supplies a
+# cheap pre-filter only: absolute-path invocations leave a path prefix
+# of comm, relative/PATH/argv[0]-masked ones reduce to the basename —
+# the filter is deliberately loose because proc_exe_path is
+# authoritative; false positives only cost one lsof call.
+procpath_exe_pids() { # $1 = executable path
+  local exe_phys comm c cb base _pid
+  exe_phys="$(physical_path "$1")" || return 0
+  base="$(basename "$exe_phys")"
+  ps -axo pid=,comm= 2>/dev/null | while read -r _pid comm; do
+    comm="${comm%"${comm##*[![:space:]]}"}"
+    c="${comm#./}"
+    cb="${c##*/}"
+    if [[ "$exe_phys" == "$comm"* || "$cb" == "$base" || "$base" == "$cb"* || "$cb" == "$base"* ]]; then
+      [[ "$(proc_exe_path "$_pid")" == "$exe_phys" ]] && printf '%s\n' "$_pid"
+    fi
+  done
+}
+
 # Print every pid actually executing the managed exe path $1 — pgrep
 # candidates verified by exact argv[0] identity, plus the ancestor walk
-# (pgrep cannot see ancestors). This is the only pid set lifecycle code
+# (pgrep cannot see ancestors) and the proc-path fallback for
+# argv[0]-invisible launches. This is the only pid set lifecycle code
 # may signal or count as "the app is running".
 managed_exe_pids() { # $1 = executable path
-  local pid anc pgrep_out
-  # pgrep exits 1 on no match — an empty candidate set, not a failure.
-  if pgrep_out="$(pgrep -f "$1" 2>/dev/null)"; then
-    # shellcheck disable=SC2086 # pid list is intentionally word-split
-    for pid in $pgrep_out; do
-      if pid_runs_exe "$pid" "$1"; then
-        printf '%s\n' "$pid"
-      fi
-    done
-  fi
-  if anc="$(ancestor_pid_of_exe "$1")"; then
-    [[ -n "$anc" ]] && printf '%s\n' "$anc"
-  fi
+  {
+    local pid anc pgrep_out
+    # pgrep exits 1 on no match — an empty candidate set, not a failure.
+    if pgrep_out="$(pgrep -f "$1" 2>/dev/null)"; then
+      # shellcheck disable=SC2086 # pid list is intentionally word-split
+      for pid in $pgrep_out; do
+        if pid_runs_exe "$pid" "$1"; then
+          printf '%s\n' "$pid"
+        fi
+      done
+    fi
+    if anc="$(ancestor_pid_of_exe "$1")"; then
+      [[ -n "$anc" ]] && printf '%s\n' "$anc"
+    fi
+    procpath_exe_pids "$1"
+  } | sort -un
   # Always succeed: callers capture this in $( ) under `set -e`, where a
   # nonzero status would abort the whole lifecycle script.
   return 0
