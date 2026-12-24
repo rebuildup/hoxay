@@ -72,6 +72,8 @@ pub mod motion_a11y;
 pub mod mount;
 #[path = "infra/observe.rs"]
 pub mod observe;
+#[path = "infra/stall_watch.rs"]
+pub(crate) mod stall_watch;
 #[path = "theme/palette.rs"]
 pub mod palette;
 #[path = "state/pane_duplicate.rs"]
