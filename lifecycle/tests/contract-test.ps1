@@ -84,11 +84,14 @@ trap {
 
 # --- fixture executable ---------------------------------------------------
 # A real binary that sleeps forever and answers `--version` with a JSON
-# commit on Unix; on Windows a copy of pwsh (process-name + path
-# identity only — commit probes are skipped there).
+# commit: compiled from C on Unix, from C or Rust on Windows when a
+# toolchain exists; a copy of pwsh is the last resort there (process-
+# name + path identity only — commit probes are skipped).
 $script:FixtureCommitA = "a" * 40
 $script:FixtureCommitB = "b" * 40
 $script:FixtureHasVersion = $false
+$script:FixtureTool = $null
+$script:FixtureToolPath = $null
 $fixtureSrc = $null
 
 $fixtureC = @'
@@ -105,18 +108,54 @@ int main(int c, char **v) {
 }
 '@
 
+$fixtureCWin = @'
+#include <windows.h>
+#include <string.h>
+#include <stdio.h>
+int main(int c, char **v) {
+    if (c > 1 && !strcmp(v[1], "--version")) {
+        printf("{\"product\":\"hoxay\",\"commit\":\"COMMIT_PLACEHOLDER\"}\n");
+        return 0;
+    }
+    for (;;) Sleep(3600000);
+    return 0;
+}
+'@
+
+$fixtureRs = @'
+use std::time::Duration;
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    if a.len() > 1 && a[1] == "--version" {
+        println!("{{\"product\":\"hoxay\",\"commit\":\"COMMIT_PLACEHOLDER\"}}");
+        return;
+    }
+    loop { std::thread::sleep(Duration::from_secs(3600)); }
+}
+'@
+
 function New-FixtureExe {
     param([Parameter(Mandatory = $true)][string]$Dir, [string]$Commit = "")
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     $exe = Join-Path $Dir "hoxay.exe"
-    if ($Commit -and $script:FixtureHasVersion -and -not $IsWindows) {
+    if ($Commit -and $script:FixtureHasVersion) {
         $tag = [guid]::NewGuid().ToString("N")
-        $csrc = Join-Path $work "fixture-$tag.c"
-        $cbin = Join-Path $work "fixture-$tag"
-        ($fixtureC -replace 'COMMIT_PLACEHOLDER', $Commit) | Set-Content $csrc
-        & cc -O2 -o $cbin $csrc 2>$null
-        if ($LASTEXITCODE -ne 0) { throw "fixture compile failed for commit $Commit" }
-        Move-Item -LiteralPath $cbin -Destination $exe -Force
+        if ($script:FixtureTool -eq "rustc") {
+            $rsrc = Join-Path $work "fixture-$tag.rs"
+            $rbin = Join-Path $work "fixture-$tag.exe"
+            ($fixtureRs -replace 'COMMIT_PLACEHOLDER', $Commit) | Set-Content $rsrc
+            & $script:FixtureToolPath -O -o $rbin $rsrc 2>$null
+            if ($LASTEXITCODE -ne 0) { throw "fixture compile failed for commit $Commit" }
+            Move-Item -LiteralPath $rbin -Destination $exe -Force
+        } else {
+            $csrc = Join-Path $work "fixture-$tag.c"
+            $cbin = Join-Path $work "fixture-$tag"
+            $src = if ($IsWindows) { $fixtureCWin } else { $fixtureC }
+            ($src -replace 'COMMIT_PLACEHOLDER', $Commit) | Set-Content $csrc
+            & $script:FixtureToolPath -O2 -o $cbin $csrc 2>$null
+            if ($LASTEXITCODE -ne 0) { throw "fixture compile failed for commit $Commit" }
+            Move-Item -LiteralPath $cbin -Destination $exe -Force
+        }
     } else {
         Copy-Item -LiteralPath $fixtureSrc -Destination $exe -Force
     }
@@ -136,17 +175,16 @@ if (-not $IsWindows) {
             & chmod "+x" $cbin
             $fixtureSrc = $cbin
             $script:FixtureHasVersion = $true
+            $script:FixtureTool = "cc"
+            $script:FixtureToolPath = (Get-Command cc).Source
         }
     }
 } else {
     # A pwsh copy is not a viable fixture under an MSIX/Store install —
     # the binary cannot execute outside its package context (0xc0070005).
-    # Prefer a compiled sleeper when a toolchain exists; rustc covers
-    # dev machines, a C compiler is tried first for parity with Unix.
-    $fixtureC2 = @'
-#include <windows.h>
-int main(void) { for (;;) Sleep(3600000); return 0; }
-'@
+    # Prefer a compiled --version-capable binary when a toolchain exists
+    # so the exe commit probes run on Windows too; a C compiler is tried
+    # first for parity with Unix, rustc covers dev machines.
     $bootDir = Join-Path $work "fixture-build"
     New-Item -ItemType Directory -Force -Path $bootDir | Out-Null
     $cc = Get-Command cc,gcc,clang,clang-cl -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -161,29 +199,34 @@ int main(void) { for (;;) Sleep(3600000); return 0; }
     if ($cc) {
         $csrc = Join-Path $work "fixture-win.c"
         $cbin = Join-Path $bootDir "hoxay.exe"
-        $fixtureC2 | Set-Content $csrc
+        ($fixtureCWin -replace 'COMMIT_PLACEHOLDER', $script:FixtureCommitA) | Set-Content $csrc
         & $cc.Source -O2 -o $cbin $csrc 2>$null
-        if ($LASTEXITCODE -eq 0 -and (Test-Path $cbin)) { $fixtureSrc = $cbin }
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $cbin)) {
+            $fixtureSrc = $cbin
+            $script:FixtureTool = "cc"
+            $script:FixtureToolPath = $cc.Source
+        }
     }
     foreach ($candidate in $rustcCandidates) {
         if ($fixtureSrc) { break }
         $rs = Join-Path $work "fixture-win.rs"
         $rbin = Join-Path $bootDir "hoxay.exe"
-        @'
-use std::time::Duration;
-fn main() { loop { std::thread::sleep(Duration::from_secs(3600)); } }
-'@ | Set-Content $rs
+        ($fixtureRs -replace 'COMMIT_PLACEHOLDER', $script:FixtureCommitA) | Set-Content $rs
         & $candidate -O -o $rbin $rs 2>$null
-        if ($LASTEXITCODE -eq 0 -and (Test-Path $rbin)) { $fixtureSrc = $rbin }
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $rbin)) {
+            $fixtureSrc = $rbin
+            $script:FixtureTool = "rustc"
+            $script:FixtureToolPath = $candidate
+        }
     }
     if (-not $fixtureSrc) {
         $fixtureSrc = Join-Path $PSHOME "pwsh.exe"
         if (-not (Test-Path $fixtureSrc)) { $fixtureSrc = Join-Path $PSHOME "pwsh" }
     }
     if (Test-Path $fixtureSrc) {
-        # Fixture binaries sleep via args on pwsh, natively otherwise;
-        # commit probes stay skipped on Windows either way.
-        $script:FixtureHasVersion = $false
+        # The pwsh-copy fallback cannot answer --version; only a
+        # compiled fixture enables the commit probes.
+        $script:FixtureHasVersion = ($null -ne $script:FixtureTool)
     }
 }
 
@@ -231,7 +274,7 @@ if ($script:FixtureHasVersion) {
     check ((Get-HoxayExeCommit -ExePath $exeB) -eq $script:FixtureCommitB) "Get-HoxayExeCommit distinguishes commits"
     check ($null -eq (Get-HoxayExeCommit -ExePath (Join-Path $work "missing.exe"))) "Get-HoxayExeCommit returns null for missing exe"
 } else {
-    Write-Host "[contract-test] skip: exe --version probe (no cc fixture)" -ForegroundColor Yellow
+    Write-Host "[contract-test] skip: exe --version probe (no --version-capable fixture)" -ForegroundColor Yellow
 }
 
 # --- 3. managed-roots process scoping ---------------------------------------
@@ -405,7 +448,7 @@ if ($script:FixtureHasVersion) {
     check ($r.Code -ne 0 -and $r.Out -match "staged exe reports commit") "apply refuses staged exe commit mismatch"
     check (-not (Test-Path (Join-Path $applyState "current"))) "exe commit mismatch left pointers untouched"
 } else {
-    Write-Host "[contract-test] skip: staged exe commit check (no cc fixture)" -ForegroundColor Yellow
+    Write-Host "[contract-test] skip: staged exe commit check (no --version-capable fixture)" -ForegroundColor Yellow
 }
 
 # --- 7. stage refusal over the selected release ------------------------------
@@ -420,13 +463,14 @@ if ($script:FixtureHasVersion -or $IsWindows) {
     New-Item -ItemType Directory -Force -Path $e2eState, $e2eInstall | Out-Null
 
     $oldExe = New-FixtureExe -Dir (Join-Path $e2eInstall "v9.9.8")
-    $newExe = New-FixtureExe -Dir (Join-Path $e2eInstall "v9.9.9")
-    # pendingCommit=unknown skips exe-commit probes (the Windows pwsh
-    # fixture cannot answer --version); the process/restart contract is
-    # still fully exercised.
-    Set-Content (Join-Path $e2eState "pending") "name=v9.9.9`ncommit=unknown`nflavor=cpui`n" -NoNewline
+    # With a --version-capable fixture the full commit contract runs on
+    # Windows too; the pwsh fallback keeps commit=unknown so the
+    # process/restart contract alone is exercised.
+    $e2eCommit = if ($script:FixtureHasVersion) { $script:FixtureCommitB } else { "unknown" }
+    $newExe = New-FixtureExe -Dir (Join-Path $e2eInstall "v9.9.9") -Commit $e2eCommit
+    Set-Content (Join-Path $e2eState "pending") "name=v9.9.9`ncommit=$e2eCommit`nflavor=cpui`n" -NoNewline
     New-Item -ItemType Directory -Force -Path (Join-Path $e2eState "releases\v9.9.9") | Out-Null
-    Set-Content (Join-Path $e2eState "releases\v9.9.9\commit") "unknown"
+    Set-Content (Join-Path $e2eState "releases\v9.9.9\commit") $e2eCommit
     Set-Content (Join-Path $e2eState "current") "v9.9.8"
     Set-Content (Join-Path $e2eState "current_app") $oldExe
     Set-Content (Join-Path $e2eState "flavor") "cpui"
