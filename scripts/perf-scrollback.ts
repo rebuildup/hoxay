@@ -32,16 +32,16 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "./guard/verify";
-import { herdrRpc } from "../server/herdr/client.ts";
+} from "./guard/verify.ts";
+import { herdrRpc } from "../web/server/herdr/client.ts";
 import {
   openTerminalLink,
   clientSocketPath,
   type ServerEvent,
   type TerminalLink,
-} from "../server/client/link.ts";
-import { socketConnector } from "../server/socket.ts";
-import { socketAddress } from "../server/herdr/client.ts";
+} from "../web/server/client/link.ts";
+import { socketConnector } from "../web/server/socket.ts";
+import { socketAddress } from "../web/server/herdr/client.ts";
 
 const REPO_ROOT = join(import.meta.dir, "..");
 
@@ -362,7 +362,7 @@ async function main(): Promise<number> {
 
     const out =
       positional[1] ??
-      flag("--out", join(REPO_ROOT, "perf-reports", `scrollback-${gitSha().slice(0, 8)}.json`));
+      flag("--out", join(REPO_ROOT, "quality", "perf-reports", `scrollback-${gitSha().slice(0, 8)}.json`));
     const report = {
       format: "herdr-t3/scrollback-delivery",
       version: 1,

@@ -289,6 +289,127 @@ fn shift_drag_selects_and_reports_text() {
     assert_eq!(text, "l5\nl6\nl7");
 }
 
+// ---- attach `MouseCapture` arbitration (issue #1635) ----------------------
+//
+// The TerminalAnsi attach stream carries no mode state, so the pane's
+// mouse capture arrives as a host push (`set_mouse_capture`, fed from the
+// `terminal_mouse_capture` bridge frame). `session.modes()` stays `none`
+// on this path — these tests pin the §5.2/§5.4 selection-vs-report
+// boundary on the flag alone, mirroring the engine-mode tests above.
+
+fn mouse_report_actions(effects: &[SurfaceEffect]) -> Vec<&'static str> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::MouseReport { action, .. } => Some(*action),
+            _ => None,
+        })
+        .collect()
+}
+
+fn selection_commits(effects: &[SurfaceEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, SurfaceEffect::SelectionCommit { .. }))
+        .count()
+}
+
+#[test]
+fn attach_capture_on_owns_drag_and_never_selects() {
+    // `MouseCapture{enabled:true}` — the TUI owns the gesture: press,
+    // motion and release go out as structured reports and no local
+    // selection or commit is created (herdr TUI parity).
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(true));
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert_eq!(mouse_report_actions(&down.effects), ["press"]);
+    assert!(!down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert_eq!(mouse_report_actions(&up.effects), ["motion", "release"]);
+    assert_eq!(selection_commits(&up.effects), 0);
+    assert!(c.selection_range().is_none());
+}
+
+#[test]
+fn attach_capture_off_keeps_drag_local_and_silent() {
+    // `MouseCapture{enabled:false}` — the pane is not reporting: the drag
+    // is a pure local selection. No structured report may leak to the
+    // pane (the server would drop it, but the contract keeps the client
+    // quiet too).
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(false));
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert!(mouse_report_actions(&down.effects).is_empty());
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).is_empty());
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert!(mouse_report_actions(&up.effects).is_empty());
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
+#[test]
+fn attach_capture_unknown_overlaps_until_the_push_arrives() {
+    // §5.4: before the first `MouseCapture` frame (old herdr, non-attach
+    // host) the surface forwards every event AND keeps the local
+    // selection — the server drops reports the pane did not ask for.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    // no engine mouse modes, no set_mouse_capture — capture unknown
+    measure(&mut c);
+
+    let down = c.pointer_down(&pointer(0, 2.0, 25.0, 2000.0), rect());
+    assert_eq!(mouse_report_actions(&down.effects), ["press"]);
+    assert!(down
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::RenderSetSelection { .. })));
+
+    c.pointer_move(&pointer(0, 10.0, 65.0, 2050.0), rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).contains(&"motion"));
+    let up = c.pointer_up(&pointer(0, 10.0, 65.0, 2100.0), rect());
+    assert!(mouse_report_actions(&up.effects).contains(&"release"));
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
+#[test]
+fn attach_shift_drag_selects_despite_capture_on() {
+    // Shift+drag is the explicit host-selection override: it wins over
+    // `MouseCapture{enabled:true}` (xterm/Ghostty baseline) and emits no
+    // mouse reports at all.
+    let mut c = core(false, true, true);
+    c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
+    let _ = c.set_mouse_capture(Some(true));
+    measure(&mut c);
+
+    let mut p = pointer(0, 2.0, 25.0, 2000.0);
+    p.shift_key = true;
+    let down = c.pointer_down(&p, rect());
+    assert!(mouse_report_actions(&down.effects).is_empty());
+    p.client_x = 10.0;
+    p.client_y = 65.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    let tick = c.tick();
+    assert!(mouse_report_actions(&tick.effects).is_empty());
+    p.at = 2100.0;
+    let up = c.pointer_up(&p, rect());
+    assert!(mouse_report_actions(&up.effects).is_empty());
+    assert_eq!(selection_commits(&up.effects), 1);
+}
+
 #[test]
 fn reverse_drag_keeps_the_gesture_anchor() {
     // issue #427: dragging upward must keep the pointer-down cell as the
@@ -671,10 +792,13 @@ fn edge_auto_scroll_stops_on_reentry_and_release_with_clock() {
 }
 
 #[test]
-fn edge_auto_scroll_still_requests_relative_scroll_when_host_reports() {
-    // issue #1603: `scroll_request` is the contract even when the host
-    // reports its viewport — the host maps it onto `pane.scroll`
-    // itself, and the differential harness pins that effect shape.
+fn edge_auto_scroll_requests_absolute_viewport_when_host_reports() {
+    // issue #1636: once the host reports its viewport, edge auto-scroll
+    // must request an absolute `pane.scroll` target — the same
+    // `scroll_viewport_request` the keyboard scroll chords emit. A
+    // relative `scroll_request` would fall back to a local engine
+    // scroll that desyncs engine `viewport_top` from the projected
+    // `viewport_top - shift`, painting selection on unrelated rows.
     let mut c = core(false, false, false);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -682,13 +806,52 @@ fn edge_auto_scroll_still_requests_relative_scroll_when_host_reports() {
     c.pointer_down(&pointer(0, 10.0, 25.0, 1000.0), rect());
     c.pointer_move(&pointer(0, 10.0, 119.0, 1050.0), rect());
 
-    assert_eq!(scroll_requests(&c.tick_at(1100.0)), vec![("down", 1)]);
-    // ~one frame later the rate accumulator emits the next line
-    assert_eq!(scroll_requests(&c.tick_at(1116.7)), vec![("down", 1)]);
+    // offset 4, one line toward the bottom -> target 3; the host has not
+    // reported the move yet, so the next tick repeats the same target
+    let tick = c.tick_at(1100.0);
+    let reqs: Vec<i64> = tick
+        .effects
+        .iter()
+        .filter_map(|e| match e {
+            SurfaceEffect::ScrollViewportRequest { rows } => Some(*rows),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reqs, vec![3]);
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
 
-    // direction flip keeps the same relative contract
+    let tick = c.tick_at(1116.7);
+    assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 3 })));
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
+
+    // direction flip: one line up from offset 4 -> target 5
     c.pointer_move(&pointer(0, 10.0, 5.0, 1250.0), rect());
-    assert_eq!(scroll_requests(&c.tick_at(1300.0)), vec![("up", 1)]);
+    let tick = c.tick_at(1300.0);
+    assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 5 })));
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
+
+    // the target clamps at the reported max offset
+    c.host_scroll_changed(host_scroll(10, 10, 6));
+    let tick = c.tick_at(1350.0);
+    assert!(!tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { .. })));
 }
 
 #[test]
@@ -996,6 +1159,136 @@ fn composition_commit_sends_utf8_and_hides_view() {
     )));
 }
 
+/// Latest `ImeAnchor` rect and `ImeView` origins in an effect list —
+/// the geometry the host latches for the candidate window and the
+/// preedit mirror (issue #1644).
+fn ime_geometry(effects: &[SurfaceEffect]) -> (Option<terminal_surface::RectJson>, Vec<(f64, f64)>) {
+    let mut anchor = None;
+    let mut views = Vec::new();
+    for e in effects {
+        match e {
+            SurfaceEffect::ImeAnchor { rect } => anchor = rect.clone(),
+            SurfaceEffect::ImeView { left, top, .. } => views.push((*left, *top)),
+            _ => {}
+        }
+    }
+    (anchor, views)
+}
+
+#[test]
+fn composition_geometry_stays_quiet_while_caret_is_still() {
+    // issue #1644: the per-tick refresh re-derives the anchor but must
+    // not re-emit while the caret cell and metrics are unchanged.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.tick();
+    c.composition_start();
+    for _ in 0..3 {
+        let t = c.tick();
+        assert!(
+            !t.effects.iter().any(|e| matches!(
+                e,
+                SurfaceEffect::ImeAnchor { .. }
+                    | SurfaceEffect::ImeView { .. }
+                    | SurfaceEffect::ImeViewHide
+            )),
+            "unchanged composition geometry must not re-emit: {:?}",
+            t.effects
+        );
+    }
+}
+
+#[test]
+fn composition_anchor_follows_caret_motion_while_composing() {
+    // issue #1644: output moving the caret mid-composition re-anchors
+    // the candidate window and preedit mirror. `cursor_state` reads
+    // the last rendered frame, so allow a couple of ticks for the
+    // moved cursor to reach the refresh.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.write(b"first\r\nsecond");
+    // Render once so `cursor_state` reports the real caret cell —
+    // the scene's collect/frame effects do this in production.
+    c.with_engine(|s| {
+        let _ = s.frame(false, |_, _| {});
+    });
+    c.tick();
+    let start = c.composition_start();
+    let (start_anchor, start_views) = ime_geometry(&start.effects);
+    assert!(start_anchor.is_some(), "composition_start emits an anchor");
+    assert!(!start_views.is_empty(), "composition_start emits a view");
+    // Move the caret down one row, then advance the engine's render
+    // state the way the scene's `RenderCollect`/`RenderFrame` effects
+    // do (`cursor_state` reads the last rendered frame).
+    c.write(b"\r\nthird");
+    c.with_engine(|s| {
+        let _ = s.frame(false, |_, _| {});
+    });
+    let moved = c.tick();
+    let (anchor, views) = ime_geometry(&moved.effects);
+    let anchor = anchor.expect("caret motion re-emits ImeAnchor");
+    assert_ne!(
+        Some(anchor),
+        start_anchor,
+        "anchor rect must move with the caret"
+    );
+    assert!(
+        views.iter().any(|(left, top)| {
+            start_views
+                .iter()
+                .all(|(sl, st)| (*left, *top) != (*sl, *st))
+        }),
+        "ImeView origin must move with the caret"
+    );
+    // and the composition still ends cleanly afterwards
+    let end = c.composition_end("x");
+    assert!(end
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ImeViewHide)));
+}
+
+#[test]
+fn composition_anchor_follows_cell_metrics_on_resize() {
+    // issue #1644: a font-size/metrics change mid-composition changes
+    // cell_w/cell_h — the latched rect must be re-derived even when the
+    // caret cell itself does not move.
+    let mut c = core(false, false, false);
+    measure(&mut c);
+    c.tick();
+    let start = c.composition_start();
+    let (start_anchor, _) = ime_geometry(&start.effects);
+    assert!(start_anchor.is_some());
+    // double the cell metrics (font-size chord equivalent)
+    c.measure(MeasureInput {
+        host_width: 400.0,
+        host_height: 240.0,
+        advance: 20.0,
+        probe_line_height: 40.0,
+        dpr: 1.0,
+    });
+    let mut anchor = None;
+    let mut views = Vec::new();
+    for _ in 0..4 {
+        let t = c.tick();
+        let (a, v) = ime_geometry(&t.effects);
+        if a.is_some() {
+            anchor = a;
+        }
+        views.extend(v);
+        if anchor.is_some() {
+            break;
+        }
+    }
+    let anchor = anchor.expect("metrics change re-emits ImeAnchor");
+    assert_ne!(
+        Some(anchor),
+        start_anchor,
+        "anchor rect must reflect the new cell metrics"
+    );
+    assert!(!views.is_empty(), "ImeView re-emits with new metrics");
+}
+
 #[test]
 fn disposed_core_is_inert() {
     let mut c = core(false, false, false);
@@ -1015,18 +1308,24 @@ fn commit_settles_after_release_during_scroll_flush() {
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
-    // drag onto the bottom edge so tick() emits scroll_request
+    // drag onto the top edge so tick() emits an absolute
+    // scroll_viewport_request (issue #1636: with a host viewport the
+    // edge auto-scroll never falls back to a relative scroll_request)
     c.pointer_down(&pointer(0, 2.0, 105.0, 2000.0), rect());
-    c.pointer_move(&pointer(0, 10.0, 105.0, 2050.0), rect());
+    c.pointer_move(&pointer(0, 10.0, 5.0, 2050.0), rect());
     let tick = c.tick();
     assert!(tick
+        .effects
+        .iter()
+        .any(|e| matches!(e, SurfaceEffect::ScrollViewportRequest { rows: 1 })));
+    assert!(!tick
         .effects
         .iter()
         .any(|e| matches!(e, SurfaceEffect::ScrollRequest { .. })));
     let stale = c.get_selection_text();
 
     // release mid-flush: no synchronous commit
-    let up = c.pointer_up(&pointer(0, 10.0, 105.0, 2100.0), rect());
+    let up = c.pointer_up(&pointer(0, 10.0, 5.0, 2100.0), rect());
     assert!(!up
         .effects
         .iter()
@@ -2004,4 +2303,37 @@ fn keyboard_protocol_sets_kitty_flags_and_modify_other_keys() {
             .unwrap();
         assert_eq!(bytes, b"\x1b[105;5u");
     });
+}
+
+#[test]
+fn select_while_host_scrolled_with_empty_engine_scrollback() {
+    // issue #1652: herdr's attach stream delivers viewport snapshots, so
+    // the engine keeps `scrollback = 0` / `viewport_top = 0` while the
+    // host viewport sits `offset_from_bottom` rows up. Pointer→cell
+    // mapping must treat the displayed rows as engine rows 0.. — the old
+    // `viewport_top - shift` projection went negative and every row
+    // clamped to kept-row 0, collapsing drag selections.
+    let mut c = core(false, false, false);
+    // Fill the 6-row grid exactly — nothing scrolls off, so the engine
+    // holds no scrollback, matching the attach-snapshot stream.
+    c.write(b"r0\r\nr1\r\nr2\r\nr3\r\nr4\r\nr5");
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(40, 74, 6));
+
+    // Drag from row 1 (client_y 30) to row 4 (client_y 90).
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_y = 90.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+
+    let range = c.selection_range().expect("drag selection");
+    assert_eq!(range.start.y, 1);
+    assert_eq!(range.end.y, 4);
+    let text = c.get_selection_text();
+    let text = text.value.as_str().expect("selection text");
+    assert!(text.contains("r1"), "selection text: {text:?}");
+    assert!(text.contains("r3"), "selection text: {text:?}");
 }

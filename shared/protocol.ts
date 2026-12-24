@@ -649,6 +649,20 @@ export type ServerFrame =
       modifyOtherKeysLevel: number;
       machine: string;
     }
+  /**
+   * herdr `ServerMessage::Clipboard` for the attached pane (issue #1101):
+   * OSC 52 clipboard bytes the pane's program wrote, base64 like
+   * `terminal_data`. Upstream herdr currently forwards it only to
+   * foreground ClientShell clients (herdrdev/herdr#6381), so attach
+   * clients see this only once that lands.
+   */
+  | { type: "terminal_clipboard"; paneId: string; data: string; machine: string }
+  /**
+   * herdr `ServerMessage::TerminalBell` for the attached pane (issue
+   * #1101): `count` BEL characters parsed from one PTY read. Same
+   * upstream delivery caveat as `terminal_clipboard`.
+   */
+  | { type: "terminal_bell"; paneId: string; count: number; machine: string }
   | { type: "terminal_closed"; paneId: string; reason?: string; machine: string }
   /**
    * C3 (issue #597, herdr `TerminalHistoryPage`): answer to a

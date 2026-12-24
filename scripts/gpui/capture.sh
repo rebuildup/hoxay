@@ -70,7 +70,7 @@ cleanup() {
   local rc=0
   if [[ -n "$APP_PID" ]]; then kill "$APP_PID" 2>/dev/null || printf 'warn: could not stop app pid %s\n' "$APP_PID" >&2; fi
   if [[ -s "$PIDS_FILE" ]]; then
-    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+    if ! bun quality/harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
       printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
       rc=1
     fi
@@ -96,7 +96,7 @@ fail() {
 
 LEASE_ARGS=()
 [[ -n "${UI_LEASE_FILE:-}" ]] && LEASE_ARGS=(--lease-file "$UI_LEASE_FILE")
-bun harness/ui/watchdog-cli.ts \
+bun quality/harness/ui/watchdog-cli.ts \
   --budget-ms "${UI_BUDGET_RUN:-600000}" \
   --pids-file "$PIDS_FILE" \
   --diag-dir "$DIAG_DIR" \

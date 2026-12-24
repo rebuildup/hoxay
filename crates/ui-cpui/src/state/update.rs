@@ -1,15 +1,25 @@
-//! In-app update surface for the pc-setup managed install
-//! (rebuildup/hoxay#1606).
+//! In-app update surface (rebuildup/hoxay#1606, standalone contract
+//! rebuildup/hoxay#1664/#1667).
 //!
-//! The GUI completes the user-driven update flow the lifecycle scripts
-//! define: `check` resolves the newest stable `v*` tag and the
+//! The GUI completes the user-driven update flow the lifecycle
+//! scripts define: `check` resolves the newest stable release through
+//! the GitHub Releases feed (no git required — issue #1667), reads the
 //! `$STATE_DIR` markers (`current`/`previous`/`installed`/`pending`),
-//! `stage` runs `update.sh <tag>` (stage-only — never touches the
-//! running app), `apply` runs `update.sh --apply` and `rollback` runs
-//! `rollback.sh --allow-restart`, each only on an explicit user click.
-//! Nothing here ever kills or overwrites the running app on its own.
+//! `stage` runs the lifecycle `update` script (stage-only — never
+//! touches the running app), `apply` runs it with the apply flag and
+//! `rollback` runs the rollback script, each only on an explicit user
+//! click. Nothing here ever kills or overwrites the running app on its
+//! own.
 //!
-//! All blocking work (network `git ls-remote`, multi-minute builds)
+//! Update checks run for every *installed* hoxay — the managed install
+//! (state markers present) and standalone installs (the app running
+//! from a product install location) alike. Only development builds
+//! (cargo run, native-dist output) stay silent. Stage/apply/rollback
+//! additionally require a resolvable lifecycle directory; until the
+//! hoxay-owned lifecycle lands (#1666) that is the pc-setup deploy
+//! checkout, which keeps working as the external-management adapter.
+//!
+//! All blocking work (HTTPS feed fetches, multi-minute builds)
 //! runs on one worker thread; the UI reads [`UpdateStore::snapshot`]
 //! per frame and sends commands through [`UpdateStore::request_*`].
 //! Tag checks are TTL-gated — success rechecks hourly, failures back
@@ -22,8 +32,10 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// `git ls-remote` budget — a dead remote must not pin the worker.
-const LS_REMOTE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Per-request budget for feed fetches — a dead remote must not pin
+/// the worker. The check runs up to two sequential fetches (release
+/// JSON, then manifest), so the worst case is ~2× this.
+const FEED_TIMEOUT_SECS: u64 = 30;
 /// Recheck cadence after a successful tag fetch.
 const CHECK_TTL_OK: Duration = Duration::from_secs(60 * 60);
 /// Backoff after a failed tag fetch — long enough that an offline
@@ -33,7 +45,13 @@ const CHECK_TTL_ERR: Duration = Duration::from_secs(6 * 60 * 60);
 /// script runs.
 const TICK: Duration = Duration::from_secs(1);
 
-const DEFAULT_REPO_URL: &str = "https://github.com/rebuildup/hoxay.git";
+/// GitHub "latest release" endpoint — already excludes drafts and
+/// prereleases, which is exactly the stable-feed contract.
+const DEFAULT_FEED_URL: &str =
+    "https://api.github.com/repos/rebuildup/hoxay/releases/latest";
+/// Manifest asset published by the release workflow (#1665) — carries
+/// the full commit SHA and per-platform asset checksums.
+const MANIFEST_ASSET: &str = "hoxay-release-manifest.json";
 
 /* ------------------------------ pure model ---------------------------- */
 
@@ -64,6 +82,35 @@ pub struct InstallStatus {
     pub installed_commit: String,
     pub pending: Option<PendingUpdate>,
     pub managed_app: String,
+}
+
+/// How this running build is installed — decides whether update
+/// checks run at all (issue #1667). `Managed` is the lifecycle-owned
+/// install (state markers present, pc-setup or hoxay-owned); 
+/// `Standalone` is a product install with no markers yet (e.g. a
+/// manually placed `hoxay.app` — checks and notification still work,
+/// stage/apply need a lifecycle); `Dev` is a development build
+/// (cargo run, native-dist output) that stays silent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InstallKind {
+    Managed,
+    #[default]
+    Standalone,
+    Dev,
+}
+
+/// Whether the latest release carries a downloadable artifact for
+/// this platform (manifest-reported; `Unknown` for releases that
+/// predate the manifest contract).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AssetAvailability {
+    /// No manifest on the release — asset presence unverified.
+    #[default]
+    Unknown,
+    /// Manifest lists the platform asset.
+    Available,
+    /// Manifest exists but has no asset for this platform.
+    Unsupported,
 }
 
 /// Tag-check outcome surfaced to the UI.
@@ -119,10 +166,8 @@ impl ActionKind {
 /// so the UI never holds the lock across a frame.
 #[derive(Debug, Clone, Default)]
 pub struct UpdateSnapshot {
-    /// pc-setup deploy checkout + state dir both resolved — the
-    /// managed-install contract is present. Dev/unmanaged builds show
-    /// the section as informational only.
-    pub managed: bool,
+    /// How this build is installed — `Dev` builds never check.
+    pub install: InstallKind,
     pub state_dir: String,
     /// Build version from `identity` (`HOXAY_VERSION`).
     pub current_version: String,
@@ -138,8 +183,11 @@ pub struct UpdateSnapshot {
     pub log_tail: String,
     /// A staged update is waiting for `apply`.
     pub update_ready: bool,
-    /// A newer stable tag exists than the installed commit.
+    /// A newer stable release exists than the installed commit.
     pub update_available: bool,
+    /// Whether the latest release ships an artifact this platform
+    /// can stage.
+    pub asset: AssetAvailability,
 }
 
 impl UpdateSnapshot {
@@ -149,44 +197,6 @@ impl UpdateSnapshot {
     pub fn badge(&self) -> bool {
         self.update_ready || self.update_available
     }
-}
-
-/// Parse `git ls-remote --tags` output into stable `vX.Y.Z` tags.
-/// Annotated tags carry a `^{}` peeled line; the peeled commit wins.
-pub fn parse_ls_remote_tags(output: &str) -> Vec<TagRef> {
-    let mut peeled: HashMap<String, String> = HashMap::new();
-    let mut tags: Vec<TagRef> = Vec::new();
-    for line in output.lines() {
-        let mut parts = line.split('\t');
-        let (Some(sha), Some(reference)) = (parts.next(), parts.next()) else {
-            continue;
-        };
-        if sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
-            continue;
-        }
-        let Some(name) = reference.strip_prefix("refs/tags/") else {
-            continue;
-        };
-        if let Some(base) = name.strip_suffix("^{}") {
-            peeled.insert(base.to_string(), sha.to_string());
-            continue;
-        }
-        if !is_stable_tag(name) {
-            continue;
-        }
-        tags.push(TagRef {
-            name: name.to_string(),
-            commit: sha.to_string(),
-        });
-    }
-    // A peeled line can arrive after its tag line; resolve commits in
-    // a second pass (hoxay.ts parity).
-    for tag in &mut tags {
-        if let Some(commit) = peeled.get(&tag.name) {
-            tag.commit = commit.clone();
-        }
-    }
-    tags
 }
 
 fn is_stable_tag(name: &str) -> bool {
@@ -201,13 +211,6 @@ fn is_stable_tag(name: &str) -> bool {
                 .iter()
                 .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
     )
-}
-
-/// Highest stable semver tag.
-pub fn latest_stable_tag(tags: &[TagRef]) -> Option<TagRef> {
-    tags.iter()
-        .max_by(|a, b| compare_versions(&a.name, &b.name).cmp(&0))
-        .cloned()
 }
 
 /// Compare `vX.Y.Z` (or bare `X.Y.Z`); -1/0/1 like `hoxay.ts`.
@@ -229,6 +232,163 @@ pub fn compare_versions(a: &str, b: &str) -> i8 {
         }
     }
     0
+}
+
+/* --------------------------- release feed ----------------------------- */
+
+/// The release-feed URL the check fetches — `HOXAY_UPDATE_FEED_URL`
+/// wins (contract tests, mirrors, RC feeds); a github.com
+/// `HOXAY_REPO_URL` derives its API endpoint; otherwise the canonical
+/// repository feed.
+pub fn feed_url() -> String {
+    if let Some(url) = env_var("HOXAY_UPDATE_FEED_URL") {
+        return url;
+    }
+    if let Some(repo) = env_var("HOXAY_REPO_URL") {
+        if let Some(slug) = github_repo_slug(&repo) {
+            return format!("https://api.github.com/repos/{slug}/releases/latest");
+        }
+    }
+    DEFAULT_FEED_URL.to_string()
+}
+
+/// `https://github.com/owner/repo(.git)` (or ssh form) → `owner/repo`.
+fn github_repo_slug(repo: &str) -> Option<String> {
+    let path = repo
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .rsplit('/')
+        .take(2)
+        .collect::<Vec<_>>();
+    if path.len() == 2
+        && !path[0].is_empty()
+        && !path[1].is_empty()
+        && (repo.contains("github.com"))
+    {
+        Some(format!("{}/{}", path[1], path[0]))
+    } else {
+        None
+    }
+}
+
+/// Zip asset name this platform consumes, per the #1665 manifest
+/// contract. `None` on platforms the release workflow does not ship.
+pub fn platform_asset_name() -> Option<&'static str> {
+    if cfg!(target_os = "macos") {
+        Some(if cfg!(target_arch = "aarch64") {
+            "hoxay-macos-arm64.zip"
+        } else {
+            "hoxay-macos-x64.zip"
+        })
+    } else if cfg!(windows) {
+        Some("hoxay-windows-x64.zip")
+    } else {
+        None
+    }
+}
+
+/// Parsed `releases/latest` response — only the fields the check
+/// needs; unknown fields are ignored so feed additions never break us.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeedRelease {
+    /// `tag_name`, e.g. `v0.10.4`.
+    pub tag: String,
+    /// `browser_download_url` of the manifest asset, when present.
+    pub manifest_url: Option<String>,
+}
+
+/// Parse the GitHub latest-release JSON. Returns `Err` on malformed
+/// JSON, a missing/non-stable tag, or a draft/prerelease body (the
+/// endpoint should never return those, but a mirror feed might).
+pub fn parse_latest_release(json: &str) -> Result<FeedRelease, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("release JSON: {e}"))?;
+    if v.get("draft").and_then(|d| d.as_bool()) == Some(true)
+        || v.get("prerelease").and_then(|d| d.as_bool()) == Some(true)
+    {
+        return Err("release is a draft or prerelease".into());
+    }
+    let tag = v
+        .get("tag_name")
+        .and_then(|t| t.as_str())
+        .ok_or("release JSON has no tag_name")?;
+    if !is_stable_tag(tag) {
+        return Err(format!("latest release tag {tag} is not a stable vX.Y.Z"));
+    }
+    let manifest_url = v
+        .get("assets")
+        .and_then(|a| a.as_array())
+        .and_then(|assets| {
+            assets.iter().find_map(|a| {
+                (a.get("name").and_then(|n| n.as_str()) == Some(MANIFEST_ASSET))
+                    .then(|| a.get("browser_download_url").and_then(|u| u.as_str()))
+                    .flatten()
+                    .map(str::to_string)
+            })
+        });
+    Ok(FeedRelease {
+        tag: tag.to_string(),
+        manifest_url,
+    })
+}
+
+/// What the release manifest says about this platform.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestInfo {
+    /// Full commit SHA recorded at publish time (may be empty when the
+    /// manifest predates the field).
+    pub commit: String,
+    /// Asset file name for this platform, when listed.
+    pub asset: Option<String>,
+}
+
+/// Parse `hoxay-release-manifest.json` (schema 1, #1665). Only the
+/// fields the updater needs are read; a missing platform asset is
+/// reported as `asset: None`, not an error — that is the honest
+/// "no build for this platform" state.
+pub fn parse_release_manifest(
+    json: &str,
+    platform_asset: Option<&str>,
+) -> Result<ManifestInfo, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("manifest JSON: {e}"))?;
+    let commit = v
+        .get("commit")
+        .and_then(|c| c.as_str())
+        .unwrap_or("")
+        .to_string();
+    let asset = match platform_asset {
+        Some(want) => v
+            .get("assets")
+            .and_then(|a| a.as_array())
+            .and_then(|assets| {
+                assets.iter().find_map(|a| {
+                    (a.get("file").and_then(|f| f.as_str()) == Some(want))
+                        .then(|| a.get("file").and_then(|f| f.as_str()))
+                        .flatten()
+                        .map(str::to_string)
+                })
+            }),
+        None => None,
+    };
+    Ok(ManifestInfo { commit, asset })
+}
+
+/// `update_available` decision — commit-aware when the manifest
+/// supplied one (a re-tagged same-version release still counts),
+/// strictly-greater version compare when it did not (releases that
+/// predate the manifest must not flag the same tag as an update).
+pub fn compute_update_available(
+    latest: &TagRef,
+    installed_commit: &str,
+    current_version: &str,
+) -> bool {
+    if latest.commit.is_empty() {
+        return compare_versions(&latest.name, current_version) > 0;
+    }
+    !installed_commit.is_empty()
+        && latest.commit != installed_commit
+        && compare_versions(&latest.name, current_version) >= 0
 }
 
 /// Parse the `$STATE_DIR/pending` key=value marker.
@@ -283,7 +443,9 @@ pub fn state_dir() -> PathBuf {
 
 /// pc-setup deploy checkout that owns `hoxay/lifecycle` —
 /// `PC_SETUP_DEPLOY_DIR`, else the platform deploy location
-/// (`hoxay.ts resolvePcSetupDir` parity).
+/// (`hoxay.ts resolvePcSetupDir` parity). This is the optional
+/// external adapter path; the hoxay-owned lifecycle bundled in the
+/// app is preferred (issue #1666).
 pub fn resolve_pc_setup_dir() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Some(dir) = env_var("PC_SETUP_DEPLOY_DIR") {
@@ -308,10 +470,78 @@ pub fn resolve_pc_setup_dir() -> Option<PathBuf> {
     candidates
         .into_iter()
         .find(|dir| dir.join("hoxay").join("lifecycle").join(script).is_file())
+        .map(|dir| dir.join("hoxay").join("lifecycle"))
 }
 
-fn repo_url() -> String {
-    env_var("HOXAY_REPO_URL").unwrap_or_else(|| DEFAULT_REPO_URL.to_string())
+/// True when `dir` directly contains the platform lifecycle entry
+/// script (the bundled layout and the pc-setup `hoxay/lifecycle`
+/// layout are both flat).
+fn has_lifecycle_entry(dir: &Path) -> bool {
+    let script = if cfg!(windows) { "update.ps1" } else { "update.sh" };
+    dir.join(script).is_file()
+}
+
+/// Lifecycle copy bundled inside this app: `Contents/Resources/
+/// hoxay-lifecycle` on macOS, `./lifecycle` beside the exe on
+/// Windows (scripts/build/native.ts stages it before signing).
+fn bundled_lifecycle_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = if cfg!(windows) {
+        exe.parent()?.join("lifecycle")
+    } else {
+        // …/hoxay.app/Contents/MacOS/hoxay -> …/Contents/Resources/hoxay-lifecycle
+        exe.parent()?.parent()?.join("Resources").join("hoxay-lifecycle")
+    };
+    has_lifecycle_entry(&dir).then_some(dir)
+}
+
+/// Directory containing the lifecycle entry scripts. Resolution
+/// order (issue #1666): `HOXAY_LIFECYCLE_DIR` override, the copy
+/// bundled inside this app (artifact-based, no toolchain), then the
+/// pc-setup deploy checkout as an optional external adapter so
+/// existing managed installs keep working until they migrate.
+pub fn resolve_lifecycle_dir() -> Option<PathBuf> {
+    if let Some(dir) = env_var("HOXAY_LIFECYCLE_DIR") {
+        let dir = PathBuf::from(dir);
+        if has_lifecycle_entry(&dir) {
+            return Some(dir);
+        }
+    }
+    if let Some(dir) = bundled_lifecycle_dir() {
+        return Some(dir);
+    }
+    resolve_pc_setup_dir()
+}
+
+/// True when the running executable lives in a product install
+/// location rather than a dev tree: any `.app` under an
+/// `Applications` directory on macOS, or the hoxay install dir on
+/// Windows (`%LOCALAPPDATA%\Programs\hoxay`, `%ProgramFiles%\hoxay`).
+/// Injectable for tests.
+fn is_product_install_location(exe: &Path) -> bool {
+    let s = exe.to_string_lossy().replace('\\', "/");
+    if cfg!(target_os = "macos") {
+        return s.contains("/Applications/") && s.contains(".app/Contents/MacOS/");
+    }
+    if cfg!(windows) {
+        let lower = s.to_lowercase();
+        return lower.contains("/programs/hoxay/") || lower.contains("/program files/hoxay/");
+    }
+    false
+}
+
+/// Classify this running build (issue #1667): lifecycle markers make
+/// it `Managed`; a product install location makes it `Standalone`
+/// (checks/notifications work, stage needs a lifecycle); anything
+/// else is `Dev` and stays silent.
+pub fn detect_install_kind(state_dir: &Path, exe: &Path) -> InstallKind {
+    if state_dir.join("installed").is_file() || state_dir.join("current").is_file() {
+        return InstallKind::Managed;
+    }
+    if is_product_install_location(exe) {
+        return InstallKind::Standalone;
+    }
+    InstallKind::Dev
 }
 
 /// Read the state-dir marker files — cheap, called on the worker
@@ -412,16 +642,30 @@ struct ChildProc {
     started: Instant,
 }
 
+/// Which leg of the release check a `check_child` belongs to — the
+/// check is two sequential fetches: the latest-release JSON, then the
+/// manifest asset it points at (when present).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CheckPhase {
+    /// Fetch `releases/latest` JSON.
+    Release,
+    /// Fetch the manifest asset URL discovered in phase one.
+    Manifest,
+}
+
 struct Shared {
     /// Static context resolved once at start.
-    managed: bool,
+    install: InstallKind,
     state_dir: PathBuf,
-    deploy_dir: Option<PathBuf>,
+    lifecycle_dir: Option<PathBuf>,
     current_version: String,
     /// File-derived markers, refreshed on the worker tick.
     status: InstallStatus,
     latest: Option<TagRef>,
+    /// Manifest-reported platform asset availability for `latest`.
+    asset: AssetAvailability,
     check: CheckState,
+    check_phase: CheckPhase,
     last_check_finished: Option<Instant>,
     last_check_unix: Option<u64>,
     last_check_ok: bool,
@@ -438,13 +682,15 @@ struct Shared {
 impl Shared {
     fn empty() -> Self {
         Shared {
-            managed: false,
+            install: InstallKind::Dev,
             state_dir: PathBuf::new(),
-            deploy_dir: None,
+            lifecycle_dir: None,
             current_version: String::new(),
             status: InstallStatus::default(),
             latest: None,
+            asset: AssetAvailability::Unknown,
             check: CheckState::Idle,
+            check_phase: CheckPhase::Release,
             last_check_finished: None,
             last_check_unix: None,
             last_check_ok: false,
@@ -467,8 +713,9 @@ impl UpdateStore {
     /// Production store — resolves paths, spawns the worker.
     pub fn start() -> Self {
         let state_dir = state_dir();
-        let deploy_dir = resolve_pc_setup_dir();
-        let managed = deploy_dir.is_some() && state_dir.join("current").is_file();
+        let lifecycle_dir = resolve_lifecycle_dir();
+        let exe = std::env::current_exe().unwrap_or_default();
+        let install = detect_install_kind(&state_dir, &exe);
         let version = crate::identity::current()
             .get("version")
             .and_then(|v| v.as_str())
@@ -476,11 +723,11 @@ impl UpdateStore {
             .to_string();
         let (tx, rx) = channel::<UpdateCommand>();
         let shared = Arc::new(Mutex::new(Shared {
-            managed,
+            install,
             state_dir: state_dir.clone(),
-            deploy_dir,
+            lifecycle_dir,
             current_version: version,
-            status: if managed {
+            status: if install != InstallKind::Dev {
                 read_status(&state_dir)
             } else {
                 InstallStatus::default()
@@ -509,7 +756,7 @@ impl UpdateStore {
         let Some(tx) = &self.tx else { return };
         let due = {
             let st = self.shared.lock().unwrap();
-            st.managed
+            st.install != InstallKind::Dev
                 && st.check_child.is_none()
                 && st.action.is_none()
                 && st
@@ -562,18 +809,11 @@ impl UpdateStore {
     pub fn snapshot(&self) -> UpdateSnapshot {
         let st = self.shared.lock().unwrap();
         let update_ready = st.status.pending.is_some();
-        // `hoxay.ts check` parity is the commit compare, but a build
-        // ahead of the newest tag (release-branch dogfooding before
-        // the tag exists) must not flag a downgrade as "update
-        // available" — require the tag's version to be at least the
-        // running version too.
         let update_available = st.latest.as_ref().is_some_and(|l| {
-            !st.status.installed_commit.is_empty()
-                && l.commit != st.status.installed_commit
-                && compare_versions(&l.name, &st.current_version) >= 0
+            compute_update_available(l, &st.status.installed_commit, &st.current_version)
         });
         UpdateSnapshot {
-            managed: st.managed,
+            install: st.install,
             state_dir: st.state_dir.to_string_lossy().into_owned(),
             current_version: st.current_version.clone(),
             status: st.status.clone(),
@@ -588,6 +828,7 @@ impl UpdateStore {
             log_tail: st.log_tail.clone(),
             update_ready,
             update_available,
+            asset: st.asset,
         }
     }
 }
@@ -622,11 +863,13 @@ fn worker_loop(rx: Receiver<UpdateCommand>, shared: Arc<Mutex<Shared>>) {
 
 fn poll_children(shared: &Arc<Mutex<Shared>>) {
     let mut st = shared.lock().unwrap();
-    // Tag check child — output is the ls-remote listing, not a log.
+    // Feed check child — output is the fetched JSON, not a log. The
+    // release leg can chain into the manifest leg before the check
+    // counts as finished.
     let check_done = if let Some(cp) = st.check_child.as_mut() {
         match cp.child.try_wait() {
             Ok(Some(status)) => Some(status.success()),
-            Ok(None) if cp.started.elapsed() > LS_REMOTE_TIMEOUT => {
+            Ok(None) if cp.started.elapsed() > Duration::from_secs(FEED_TIMEOUT_SECS) => {
                 let _ = cp.child.kill();
                 Some(false)
             }
@@ -637,23 +880,76 @@ fn poll_children(shared: &Arc<Mutex<Shared>>) {
         None
     };
     if let Some(ok) = check_done {
+        let phase = st.check_phase;
         let cp = st.check_child.take().unwrap();
         let output = std::fs::read_to_string(&cp.out).unwrap_or_default();
         let _ = std::fs::remove_file(&cp.out);
-        st.check = if ok {
-            match latest_stable_tag(&parse_ls_remote_tags(&output)) {
-                Some(tag) => {
-                    st.latest = Some(tag);
-                    CheckState::Ok
+        match phase {
+            CheckPhase::Release => {
+                if !ok {
+                    st.check = CheckState::Error("could not fetch release feed".into());
+                    st.finish_check();
+                } else {
+                    match parse_latest_release(&output) {
+                        Ok(feed) => {
+                            st.latest = Some(TagRef {
+                                name: feed.tag.clone(),
+                                commit: String::new(),
+                            });
+                            st.asset = AssetAvailability::Unknown;
+                            match feed.manifest_url {
+                                Some(url) => {
+                                    st.check_phase = CheckPhase::Manifest;
+                                    match spawn_feed_fetch(&st.state_dir, &url) {
+                                        Some(next) => st.check_child = Some(next),
+                                        None => {
+                                            // curl missing — keep the
+                                            // release result; the
+                                            // manifest leg is best-effort.
+                                            st.check = CheckState::Ok;
+                                            st.finish_check();
+                                        }
+                                    }
+                                }
+                                None => {
+                                    st.check = CheckState::Ok;
+                                    st.finish_check();
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            st.check = CheckState::Error(e);
+                            st.finish_check();
+                        }
+                    }
                 }
-                None => CheckState::Error("no stable v* tag found".into()),
             }
-        } else {
-            CheckState::Error("could not resolve remote tags".into())
-        };
-        st.last_check_finished = Some(Instant::now());
-        st.last_check_unix = Some(unix_now());
-        st.last_check_ok = ok && matches!(st.check, CheckState::Ok);
+            CheckPhase::Manifest => {
+                // The manifest leg is best-effort: a fetch/parse
+                // failure leaves AssetAvailability::Unknown rather
+                // than failing an otherwise good check.
+                if ok {
+                    if let Ok(info) =
+                        parse_release_manifest(&output, platform_asset_name())
+                    {
+                        if let Some(latest) = st.latest.as_mut() {
+                            latest.commit = info.commit;
+                        }
+                        st.asset = if platform_asset_name().is_some() {
+                            if info.asset.is_some() {
+                                AssetAvailability::Available
+                            } else {
+                                AssetAvailability::Unsupported
+                            }
+                        } else {
+                            AssetAvailability::Unsupported
+                        };
+                    }
+                }
+                st.check = CheckState::Ok;
+                st.finish_check();
+            }
+        }
     }
     // Lifecycle child — progress is the appended log.
     let action_done = if let Some(cp) = st.action_child.as_mut() {
@@ -686,18 +982,33 @@ fn poll_children(shared: &Arc<Mutex<Shared>>) {
     }
 }
 
+impl Shared {
+    /// Mark a check attempt finished — stamps the TTL clock and
+    /// records whether it succeeded for backoff selection.
+    fn finish_check(&mut self) {
+        self.last_check_finished = Some(Instant::now());
+        self.last_check_unix = Some(unix_now());
+        self.last_check_ok = matches!(self.check, CheckState::Ok);
+        self.check_phase = CheckPhase::Release;
+    }
+}
+
 /// Re-read the state-dir markers — the worker tick keeps the UI's
-/// `pending`/`current` fresh while a stage runs.
+/// `pending`/`current` fresh while a stage runs. Managed installs
+/// always carry markers; a standalone install gains them the moment
+/// the bundled lifecycle stages its first update, so refresh for
+/// every non-dev install kind (issue #1666 — otherwise a standalone
+/// `pending` marker would be invisible and Apply could never fire).
 fn refresh_files(shared: &Arc<Mutex<Shared>>) {
     let mut st = shared.lock().unwrap();
-    if st.managed {
+    if st.install != InstallKind::Dev {
         st.status = read_status(&st.state_dir.clone());
     }
 }
 
 fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
     let mut st = shared.lock().unwrap();
-    if !st.managed {
+    if st.install == InstallKind::Dev {
         return;
     }
     match cmd {
@@ -713,8 +1024,9 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if !force && st.last_check_finished.is_some_and(|t| t.elapsed() < ttl) {
                 return;
             }
-            let Some(cp) = spawn_check(&st.state_dir) else {
-                st.check = CheckState::Error("git unavailable".into());
+            st.check_phase = CheckPhase::Release;
+            let Some(cp) = spawn_feed_fetch(&st.state_dir, &feed_url()) else {
+                st.check = CheckState::Error("curl unavailable".into());
                 st.last_check_finished = Some(Instant::now());
                 st.last_check_unix = Some(unix_now());
                 st.last_check_ok = false;
@@ -727,13 +1039,13 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() {
                 return;
             }
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
+                st.check = CheckState::Error("update lifecycle not found".into());
+                return;
+            };
             let op = LifecycleOp::Stage(st.latest.as_ref().map(|t| t.name.clone()));
-            let Some(cp) = spawn_lifecycle(
-                &st.state_dir,
-                st.deploy_dir.as_ref().unwrap(),
-                &op,
-            ) else {
-                st.check = CheckState::Error("pc-setup lifecycle not found".into());
+            let Some(cp) = spawn_lifecycle(&st.state_dir, &lifecycle_dir, &op) else {
+                st.check = CheckState::Error("update lifecycle not found".into());
                 return;
             };
             st.last_log = Some(cp.out.clone());
@@ -745,11 +1057,12 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() || st.status.pending.is_none() {
                 return;
             }
-            let Some(cp) = spawn_lifecycle(
-                &st.state_dir,
-                st.deploy_dir.as_ref().unwrap(),
-                &LifecycleOp::Apply,
-            ) else {
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
+                return;
+            };
+            let Some(cp) =
+                spawn_lifecycle(&st.state_dir, &lifecycle_dir, &LifecycleOp::Apply)
+            else {
                 return;
             };
             st.last_log = Some(cp.out.clone());
@@ -761,11 +1074,12 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
             if st.action_child.is_some() || st.status.previous.is_empty() {
                 return;
             }
-            let Some(cp) = spawn_lifecycle(
-                &st.state_dir,
-                st.deploy_dir.as_ref().unwrap(),
-                &LifecycleOp::Rollback,
-            ) else {
+            let Some(lifecycle_dir) = st.lifecycle_dir.clone() else {
+                return;
+            };
+            let Some(cp) =
+                spawn_lifecycle(&st.state_dir, &lifecycle_dir, &LifecycleOp::Rollback)
+            else {
                 return;
             };
             st.last_log = Some(cp.out.clone());
@@ -776,10 +1090,12 @@ fn handle_command(shared: &Arc<Mutex<Shared>>, cmd: UpdateCommand) {
     }
 }
 
-/// `git ls-remote --tags <repo> refs/tags/v*` — output captured to a
-/// file so `try_wait` polling stays simple and the 30 s budget can
-/// kill a wedged remote.
-fn spawn_check(state_dir: &Path) -> Option<ChildProc> {
+/// `curl -fsSL <url>` — output captured to a file so `try_wait`
+/// polling stays simple and the per-request budget can kill a wedged
+/// fetch. curl ships with macOS and Windows 10+; a missing binary is
+/// reported as an honest check error, never a silent skip (issue
+/// #1667 — git is not a user-facing dependency).
+fn spawn_feed_fetch(state_dir: &Path, url: &str) -> Option<ChildProc> {
     let out = state_dir
         .join("logs")
         .join(format!("ui-check-{}.out", unix_now()));
@@ -787,8 +1103,17 @@ fn spawn_check(state_dir: &Path) -> Option<ChildProc> {
         let _ = std::fs::create_dir_all(parent);
     }
     let file = std::fs::File::create(&out).ok()?;
-    let child = Command::new("git")
-        .args(["ls-remote", "--tags", &repo_url(), "refs/tags/v*"])
+    let child = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--max-time",
+            &FEED_TIMEOUT_SECS.to_string(),
+            "-H",
+            "Accept: application/vnd.github+json",
+            "-H",
+            "User-Agent: hoxay",
+            url,
+        ])
         .stdout(Stdio::from(file))
         .stderr(Stdio::null())
         .spawn()
@@ -808,12 +1133,11 @@ fn spawn_check(state_dir: &Path) -> Option<ChildProc> {
 /// would probe for a `.sh` that is never shipped (issue #1614).
 fn spawn_lifecycle(
     state_dir: &Path,
-    deploy_dir: &Path,
+    lifecycle_dir: &Path,
     op: &LifecycleOp,
 ) -> Option<ChildProc> {
-    let lifecycle = deploy_dir.join("hoxay").join("lifecycle");
     let (script_name, args) = lifecycle_invocation(op, cfg!(windows));
-    let path = lifecycle.join(script_name);
+    let path = lifecycle_dir.join(script_name);
     if !path.is_file() {
         return None;
     }
@@ -875,30 +1199,127 @@ fn tail(text: &str) -> String {
 mod tests {
     use super::*;
 
-    const LS_REMOTE: &str = "\
-aaaa000000000000000000000000000000000001\trefs/tags/v0.9.0
-bbbb000000000000000000000000000000000002\trefs/tags/v0.9.0^{}
-cccc000000000000000000000000000000000003\trefs/tags/v0.10.0
-dddd000000000000000000000000000000000004\trefs/tags/v0.10.0-rc.1
-eeee000000000000000000000000000000000005\trefs/tags/v0.10.0-rc.1^{}
-ffff000000000000000000000000000000000006\trefs/tags/v1.0.0
-1111111111111111111111111111111111111111\trefs/tags/v1.0.0^{}
-2222222222222222222222222222222222222222\trefs/heads/main
-";
+    const RELEASE_JSON: &str = r#"{
+        "tag_name": "v0.10.4",
+        "draft": false,
+        "prerelease": false,
+        "assets": [
+            {"name": "hoxay-macos-arm64.zip", "browser_download_url": "https://example.invalid/a.zip"},
+            {"name": "hoxay-release-manifest.json", "browser_download_url": "https://example.invalid/manifest.json"}
+        ]
+    }"#;
+
+    const MANIFEST_JSON: &str = r#"{
+        "schema": 1,
+        "product": "hoxay",
+        "flavor": "cpui",
+        "version": "0.10.4",
+        "tag": "v0.10.4",
+        "commit": "bbbb000000000000000000000000000000000002",
+        "published_at": "2026-12-24T00:00:00.000Z",
+        "assets": [
+            {"file": "hoxay-macos-arm64.zip", "os": "macos", "arch": "arm64", "sha256": "c", "bytes": 1}
+        ]
+    }"#;
 
     #[test]
-    fn parse_tags_keeps_stable_and_prefers_peeled() {
-        let tags = parse_ls_remote_tags(LS_REMOTE);
-        let names: Vec<&str> = tags.iter().map(|t| t.name.as_str()).collect();
-        assert_eq!(names, ["v0.9.0", "v0.10.0", "v1.0.0"]);
-        assert_eq!(tags[0].commit, "bbbb000000000000000000000000000000000002");
-        assert_eq!(tags[2].commit, "1111111111111111111111111111111111111111");
+    fn parse_latest_release_extracts_tag_and_manifest() {
+        let feed = parse_latest_release(RELEASE_JSON).unwrap();
+        assert_eq!(feed.tag, "v0.10.4");
+        assert_eq!(
+            feed.manifest_url.as_deref(),
+            Some("https://example.invalid/manifest.json")
+        );
     }
 
     #[test]
-    fn latest_tag_ignores_prereleases() {
-        let latest = latest_stable_tag(&parse_ls_remote_tags(LS_REMOTE)).unwrap();
-        assert_eq!(latest.name, "v1.0.0");
+    fn parse_latest_release_rejects_non_stable_and_prerelease() {
+        assert!(parse_latest_release(r#"{"tag_name":"v0.10.4-rc.1"}"#).is_err());
+        assert!(parse_latest_release(r#"{"tag_name":"main"}"#).is_err());
+        assert!(parse_latest_release(r#"{"tag_name":"v0.10.4","prerelease":true}"#).is_err());
+        assert!(parse_latest_release("not json").is_err());
+        assert!(parse_latest_release(r#"{"tag_name":"v0.10.4"}"#).is_ok());
+    }
+
+    #[test]
+    fn parse_release_manifest_reports_platform_asset() {
+        let info = parse_release_manifest(MANIFEST_JSON, Some("hoxay-macos-arm64.zip")).unwrap();
+        assert_eq!(info.commit, "bbbb000000000000000000000000000000000002");
+        assert_eq!(info.asset.as_deref(), Some("hoxay-macos-arm64.zip"));
+        // A platform the release does not ship is Unsupported, not an error.
+        let missing = parse_release_manifest(MANIFEST_JSON, Some("hoxay-windows-x64.zip")).unwrap();
+        assert_eq!(missing.asset, None);
+        assert!(parse_release_manifest("not json", None).is_err());
+    }
+
+    #[test]
+    fn github_repo_slug_extracts_owner_repo() {
+        assert_eq!(
+            github_repo_slug("https://github.com/rebuildup/hoxay.git"),
+            Some("rebuildup/hoxay".to_string())
+        );
+        assert_eq!(
+            github_repo_slug("https://github.com/rebuildup/hoxay"),
+            Some("rebuildup/hoxay".to_string())
+        );
+        assert_eq!(github_repo_slug("https://example.com/x/y"), None);
+        assert_eq!(github_repo_slug("not a url"), None);
+    }
+
+    #[test]
+    fn detect_install_kind_prefers_markers_then_install_location() {
+        let dir = std::env::temp_dir().join(format!(
+            "hoxay-install-kind-{}-{}",
+            std::process::id(),
+            unix_now()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let dev_exe = Path::new("/repo/target/debug/hoxay-cpui");
+        // No markers, dev location -> Dev.
+        assert_eq!(detect_install_kind(&dir, dev_exe), InstallKind::Dev);
+        // Product location without markers -> Standalone (macOS leg;
+        // the path check is cfg-gated so this only asserts on macOS).
+        if cfg!(target_os = "macos") {
+            let app_exe = Path::new("/Applications/hoxay.app/Contents/MacOS/hoxay");
+            assert_eq!(detect_install_kind(&dir, app_exe), InstallKind::Standalone);
+        }
+        // Markers present -> Managed regardless of exe location.
+        std::fs::write(dir.join("current"), "v0.10.3\n").unwrap();
+        assert_eq!(detect_install_kind(&dir, dev_exe), InstallKind::Managed);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn update_available_compares_commit_when_known() {
+        let latest = TagRef {
+            name: "v0.10.4".into(),
+            commit: "bbb".into(),
+        };
+        // Same version, different commit -> update (re-tagged release).
+        assert!(compute_update_available(&latest, "aaa", "0.10.4"));
+        // Same commit -> no update.
+        assert!(!compute_update_available(&latest, "bbb", "0.10.4"));
+        // Older running version -> update.
+        assert!(compute_update_available(&latest, "aaa", "0.10.3"));
+        // Newer running version -> no downgrade flag.
+        assert!(!compute_update_available(&latest, "aaa", "0.10.5"));
+    }
+
+    #[test]
+    fn update_available_without_commit_needs_strictly_newer_version() {
+        // Releases predating the manifest carry no commit — the same
+        // tag must not flag itself as an update.
+        let latest = TagRef {
+            name: "v0.10.3".into(),
+            commit: String::new(),
+        };
+        assert!(!compute_update_available(&latest, "aaa", "0.10.3"));
+        assert!(compute_update_available(&latest, "aaa", "0.10.2"));
+        let newer = TagRef {
+            name: "v0.10.4".into(),
+            commit: String::new(),
+        };
+        assert!(compute_update_available(&newer, "aaa", "0.10.3"));
     }
 
     #[test]
@@ -955,7 +1376,7 @@ ffff000000000000000000000000000000000006\trefs/tags/v1.0.0
         let store = UpdateStore::detached();
         {
             let mut st = store.shared.lock().unwrap();
-            st.managed = true;
+            st.install = InstallKind::Managed;
             st.status.installed_commit = "aaa".into();
             st.latest = Some(TagRef {
                 name: "v0.10.1".into(),
@@ -978,7 +1399,7 @@ ffff000000000000000000000000000000000006\trefs/tags/v1.0.0
         let store = UpdateStore::detached();
         {
             let mut st = store.shared.lock().unwrap();
-            st.managed = true;
+            st.install = InstallKind::Managed;
             st.current_version = "0.10.0".into();
             st.status.installed_commit = "aaa".into();
             st.latest = Some(TagRef {
@@ -1039,7 +1460,7 @@ ffff000000000000000000000000000000000006\trefs/tags/v1.0.0
         store.request_rollback();
         store.sync();
         let snap = store.snapshot();
-        assert!(!snap.managed);
+        assert_eq!(snap.install, InstallKind::Dev);
         assert!(!snap.badge());
         assert!(matches!(snap.check, CheckState::Idle));
     }

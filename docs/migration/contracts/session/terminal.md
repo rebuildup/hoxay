@@ -38,7 +38,7 @@ this contract binds behavior, not implementation.
 ## Scrollback delivery (issue #570, measured)
 
 What the attach stream delivers today (herdr client protocol v22,
-`server/client/link.ts`, evidence `perf-reports/scrollback-*.json` via
+`web/server/client/link.ts`, evidence `quality/perf-reports/scrollback-*.json` via
 `scripts/perf-scrollback.ts` on an isolated session):
 
 - `AttachTerminal` replays **no scrollback**: the first `Terminal` frame
@@ -106,8 +106,8 @@ not a full-history copy.
 
 ## Evidence today
 
-`shared/ghostty/engine.test.ts`, `src/lib/ghostty/session.test.ts`,
-`inputPolicy.test.ts`, `keys.test.ts`, `server/client/link.test.ts`
+`shared/ghostty/engine.test.ts`, `web/src/lib/ghostty/session.test.ts`,
+`inputPolicy.test.ts`, `keys.test.ts`, `web/server/client/link.test.ts`
 (frame codec), `scripts/verify/terminal-input.ts` (live attach path),
 `scripts/bench/perf-terminal.ts` (#213 baseline),
 `scripts/perf-scrollback.ts` (#570 attach/scroll byte evidence),

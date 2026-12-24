@@ -9,7 +9,7 @@ import {
   parsePendingFile,
   resolvePcSetupDir,
   stateDir,
-} from "./hoxay";
+} from "./hoxay.ts";
 
 const LS_REMOTE = [
   "aaaa000000000000000000000000000000000001\trefs/tags/v0.9.0",

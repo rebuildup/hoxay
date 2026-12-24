@@ -10,7 +10,7 @@
  * persist on failure.
  */
 import { execFileSync } from "node:child_process";
-import { collectTree, listProcesses, type ProcInfo } from "../../harness/ui/lib/watchdog.ts";
+import { collectTree, listProcesses, type ProcInfo } from "../../quality/harness/ui/lib/watchdog.ts";
 
 export interface HttpReadyResult {
   ok: boolean;

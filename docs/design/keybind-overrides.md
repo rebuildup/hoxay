@@ -14,14 +14,14 @@ herdr/Ghostty の keybind カスタマイズ面に相当する、ユーザー定
 - `crates/keybinds` — Rust レグ(herdr-ui / ui-cpui / terminal-view)が使う
   registry resolver。`match_keybind` / `action_matches` / `help_rows` /
   `action_hint` を提供。
-- `src/lib/keybinds.ts` — Electron レグの同等 resolver。
+- `web/src/lib/keybinds.ts` — Electron レグの同等 resolver。
 - profile config dir — 全レグが同一の解決規則を持つ:
   `HERDR_T3_CONFIG_DIR` → macOS `~/Library/Application Support/herdr-t3` /
   Windows `%APPDATA%` → `%LOCALAPPDATA%` → `~/AppData/Roaming` 相当 /
   その他 `$XDG_CONFIG_HOME` → `~/.config`、いずれも `herdr-t3` 配下。
   Rust レグは `keybinds::config_dir` 単一実装に集約し(persist /
   ui-cpui startup / local_storage は委譲)、Electron は
-  `desktop/configDir.ts` が同じ規則をミラーする。userData(`hoxay`)
+  `web/desktop/configDir.ts` が同じ規則をミラーする。userData(`hoxay`)
   はこの解決には使わない。
 
 ## 2. 確定した fact
@@ -34,7 +34,7 @@ herdr/Ghostty の keybind カスタマイズ面に相当する、ユーザー定
   effective set が変われば表示も自動追従する。override を別正本に
   すると #1287 が解消した「広告と dispatch の乖離」が再発する —
   override は registry の**入力**でなければならない。
-- Electron は renderer がファイルを直接読めないが、`desktop/main.ts`
+- Electron は renderer がファイルを直接読めないが、`web/desktop/main.ts`
   が fs + `ipcMain.handle` を持ち、既に `herdr-t3:ghostty` で
   「main が config を読み renderer へ解決済み値を渡す」前例がある。
 - Rust 両レグは config dir を native に読める
@@ -129,9 +129,9 @@ schema の部分集合を再利用し、新しい DSL は導入しない:
   `<config_dir>/keybinds.json` を merge した effective set を返し、
   既存 `match_keybind`/`help_rows` は effective set を受け取る形に
   拡張(デフォルト引数で既定 set を維持し、fixture/test の互換を保つ)。
-- **Electron**: `desktop/main.ts` が起動時に同ファイルを読み、
+- **Electron**: `web/desktop/main.ts` が起動時に同ファイルを読み、
   `herdr-t3:keybinds` IPC で生 JSON を renderer へ渡す
-  (`herdr-t3:ghostty` と同型)。`src/lib/keybinds.ts` が同じ merge
+  (`herdr-t3:ghostty` と同型)。`web/src/lib/keybinds.ts` が同じ merge
   関数(TS 側に小さな純粋実装を置き、Rust の merge と differential
   test で一致を固定)を適用する。
 - help overlay / palette hint / `legs` 広告は全て effective set 由来

@@ -689,6 +689,18 @@ pub fn start_session(
                     "machine": machine,
                 })
             }
+            OutboundFrame::TerminalClipboard { pane_id, data } => json!({
+                "type": "terminal_clipboard",
+                "paneId": pane_id,
+                "data": data,
+                "machine": machine,
+            }),
+            OutboundFrame::TerminalBell { pane_id, count } => json!({
+                "type": "terminal_bell",
+                "paneId": pane_id,
+                "count": count,
+                "machine": machine,
+            }),
             OutboundFrame::TerminalMouseCapture { pane_id, enabled } => json!({
                 "type": "terminal_mouse_capture",
                 "paneId": pane_id,

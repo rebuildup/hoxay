@@ -25,10 +25,10 @@ focus 表現は ring ではなく **Ghostty 本家の `unfocused-split-opacity`
 
 ## 2. モーション
 
-- duration/easing はトークン化する (`src/index.css` に semantic token、
+- duration/easing はトークン化する (`web/src/index.css` に semantic token、
   T3 の `--duration-*`/`--ease-*` 相当を参照)。
 - `prefers-reduced-motion` では位置・色の即時切替に縮退させる
-  (`src/lib/animate/visibleAnimation.ts` / `useMediaQuery` 基盤を拡張)。
+  (`web/src/lib/animate/visibleAnimation.ts` / `useMediaQuery` 基盤を拡張)。
 - D&D: drag 中は ghost/preview + insert indicator (herdr TUI の `│`
   相当を hoxay の視覚言語で)。完了時は移動先への短い highlight。
 - tab/pane の出現・消滅: レイアウトシフトを抑える最小限の fade/slide。
@@ -37,7 +37,7 @@ focus 表現は ring ではなく **Ghostty 本家の `unfocused-split-opacity`
   blocked 到達時のみ attention を示す控えめな pulse を許可
   (reduced-motion では静止)。
 - agent 行の identity/status glyph (issue #419,
-  `src/components/agent/identityIcon.tsx`): ブランドアイコンは常時
+  `web/src/components/agent/identityIcon.tsx`): ブランドアイコンは常時
   静止し、`agent_status` は外周リングだけが担う。working の回転弧は
   `visible-animate-spin` + `observeVisibleAnimation` の共有可視性
   制御に従い、非表示・画面外・document hidden・reduced-motion で停止
@@ -101,7 +101,7 @@ focus 表現は ring ではなく **Ghostty 本家の `unfocused-split-opacity`
 - **モーション適用対象** (Issue #154): sidebar/panel の開閉、一覧項目の
   追加・移動・消失 (workspace/agent 行のセクション間移動を含む)、
   menu/popover/tooltip の出現消失、hover による詳細表示。duration/
-  easing は `src/index.css` の `--motion-*` token を使い、T3 の
+  easing は `web/src/index.css` の `--motion-*` token を使い、T3 の
   `--ease-drawer`/`--animate-*` 相当へ対応付ける。`prefers-reduced-motion`
   では即時切替 (現行の collapse 方式を upstream の
   `(prefers-reduced-motion: reduce), (forced-colors: active)` 条件と
@@ -112,7 +112,7 @@ focus 表現は ring ではなく **Ghostty 本家の `unfocused-split-opacity`
   pane が要求した入力を GUI 都合で握り潰さない。
 - **入力フォーカスの handoff** (Issue #435): workspace/tab 選択・
   ダイアログ/palette 閉鎖など GUI 側のフォーカス要求は、固定時間の
-  retry ではなく状態駆動の coordinator (`src/lib/client/handoff.ts`)
+  retry ではなく状態駆動の coordinator (`web/src/lib/client/handoff.ts`)
   が処理する。最新の要求だけを pending として保持し、bridge snapshot
   が要求先 workspace/tab の focused pane を証明し、かつ対象 pane の
   `.ghostty-input` が mount 済みの時点でのみ DOM focus を移す。

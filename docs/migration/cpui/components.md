@@ -10,56 +10,56 @@ recording, not parity** — parity is judged by the evaluator.
 Reproduce: `cargo run --release -p ui-cpui --bin ui-story-runner` from
 the repo root renders every manifest × case × theme headlessly
 (`Offscreen` + `Context`, cpui `=0.1.2`) and writes
-`harness/story/evidence/cpui/<story>__<case>__<theme>.{json,png}` in
+`quality/harness/story/evidence/cpui/<story>__<case>__<theme>.{json,png}` in
 the same `herdr-t3/story-evidence` v1 schema as the Web runner
-(`harness/story/run-web.ts`, `adapter: "web"` vs `"cpui"`).
+(`quality/harness/story/run-web.ts`, `adapter: "web"` vs `"cpui"`).
 
 ## Component map
 
 | `src/` source | Manifest id | CPUI impl | Notes |
 |---|---|---|---|
-| `src/components/ui/actions/button.tsx` | `ui.button` | `crates/ui-cpui/src/components/actions/button.rs` | variants `default/secondary/outline/ghost/destructive`; sizes `xs/sm/default/lg/xl`; disabled state; `role=button` + label from children text |
-| `src/components/ui/feedback/alert.tsx` | `ui.alert` | `crates/ui-cpui/src/components/feedback/alert.rs` | variants `default/error/info/success/warning`; `role=alert`; title/description/action slots |
-| `src/components/ui/feedback/spinner.tsx` | `ui.spinner` | `crates/ui-cpui/src/components/feedback/spinner.rs` | sizes `xs/sm/md/lg`; tones `current/muted`; `role=status`, `aria-label="Loading"`; rotation approximated by elapsed-time arc, not a CSS keyframe |
-| `src/components/plugins/surfaceLayout.tsx` | `surface.loading-rows` | `crates/ui-cpui/src/components/layout/surface.rs` | `SurfaceLoadingRows`/`SurfaceSkeletonRows`/`SurfaceGroup`/`SurfaceRow`; `role=status` + `aria-label` parity; skeleton pulse gated on `theme.motion` |
-| `src/components/ui/feedback/badge.tsx` | `ui.badge` | `crates/ui-cpui/src/components/feedback/badge.rs` | variants `default/secondary/destructive/outline/error/info/success/warning` (+`label`, see diffs); sizes `sm/default/lg/control` at `sm:` breakpoints; `StatusBadge` maps `status`→variant |
-| `src/components/ui/fields/kbd.tsx` | `ui.kbd` | `crates/ui-cpui/src/components/fields/kbd.rs` | `Kbd` variants `default/outline`; `KbdGroup` gap row |
-| `src/components/ui/layout/separator.tsx` | `ui.separator` | `crates/ui-cpui/src/components/layout/separator.rs` | `orientation` horizontal/vertical; ARIA `separator` via `Role::Splitter` carrier + `role_name` mapping |
-| `src/components/ui/feedback/skeleton.tsx` | `ui.skeleton` | `crates/ui-cpui/src/components/feedback/skeleton.rs` | shapes `block/card/pill`; sized via `props.style.width/height` (manifest cannot express `className`); pulse matches `surface.rs` |
-| `src/components/ui/fields/input.tsx` | `ui.input` | `crates/ui-cpui/src/components/fields/input.rs` | mounts cpui `ui.text_input` for real editing/IME/selection/clipboard (#952); T3's four size rungs map onto the widget's three `control_height_*` theme slots via a per-instance theme clone; editing state lives in `MountCx.inputs` (React-state stand-in); `render_as` keeps the static `role` surrogate for `AutocompleteInput` (combobox role not expressible) |
-| `src/components/ui/overlays/dialog.tsx` | `ui.dialog` | `crates/ui-cpui/src/components/overlays/dialog.rs` | `Dialog`/`Popup`/`Header`/`Footer`/`Title`/`Description`/`Panel`/`Action`/`Close`; `role=dialog` + `role=heading`; backdrop + centered panel via `ui.overlay(Place::Fill)`; `dialog-glass` approximates to `--background` @ 80% alpha composite (the dominant term over the dimmed backdrop — opaque `--popover` read ~#111 where Web composites to ~black); `backdrop-filter` blur/saturate unported |
-| `src/components/ui/overlays/popover.tsx` | `ui.popover` | `crates/ui-cpui/src/components/overlays/popover.rs` | `PopoverPopup` width `sm/md/lg/auto`, padding `default/compact/none`; `role=dialog` labelled by `PopoverTitle`; unanchored portal parks at window origin |
-| `src/components/ui/overlays/tooltip.tsx` | `ui.tooltip` | `crates/ui-cpui/src/components/overlays/tooltip.rs` | `TooltipPopup` variants `default/glass/code`; `px-2 py-1 text-xs`; no ARIA role on either leg (axes stay UNVERIFIED); popups park at origin like the Web portal fallback |
-| `src/components/ui/overlays/sheet.tsx` | `ui.sheet` | `crates/ui-cpui/src/components/overlays/sheet.rs` | `side` variants; `variant="inset"` floating panel; `role=dialog` labelled by sheet/dialog title; hairline borders approximated with 1px divs (no per-side border API) |
-| `src/components/ui/overlays/menu.tsx` + `context-menu.tsx` | `ui.menu`, `ui.context-menu` | `crates/ui-cpui/src/components/overlays/menu.rs` | items/shortcut/detail/group-label/separator/checkbox/radio/sub-trigger; `role=menu/menuitem/menuitemcheckbox/menuitemradio/group`; checkbox indicator is a hand-drawn svg on Web → counted in the `svg` asset bucket (`MountCx.assets_svg`), lucide-equivalent glyphs stay in `icon` |
-| `src/components/ui/fields/select.tsx` | `ui.select` | `crates/ui-cpui/src/components/fields/select.rs` | `role=combobox` trigger (auto width) + hidden `role=textbox` surrogate + `role=listbox`/`option` content; `selected` is a manifest prop — Web derives it from root `value`, the static CPUI mount cannot |
-| `src/components/ui/fields/autocomplete.tsx` | `ui.autocomplete` | `crates/ui-cpui/src/components/fields/autocomplete.rs` | input delegates to the `input` port with `role=combobox`; popup width approximates `--anchor-width` with `MountCx.content_width` (viewport − root padding); Base UI internal "Dismiss" focus buttons emitted as 1×1 surrogates |
-| `src/components/ui/overlays/command.tsx` | `ui.command` | `crates/ui-cpui/src/components/overlays/command.rs` | `CommandDialog` centered panel via `Place::Fill`; `CommandInput`/`List`/`Group`/`Item` reuse menu item metrics; `role=dialog/listbox/group/option` |
-| `src/components/ui/actions/switch.tsx` | `ui.switch` | `crates/ui-cpui/src/components/actions/switch.rs` | track/thumb metrics at sm: breakpoint; `role=switch`; Base UI hidden checkbox emitted as a 1×1 `textbox` surrogate parked at the window origin |
-| `src/components/ui/actions/toggle.tsx` + `toggle-group.tsx` | `ui.toggle`, `ui.toggle-group` | `crates/ui-cpui/src/components/actions/toggle.rs` | cva variants × sizes at sm: metrics; `ToggleGroup` supplies variant/size via `MountCx.toggle_group` (React-context stand-in) and emits `role=group` labelled by concatenated item text |
-| `src/components/ui/actions/show_more_button.tsx` | `ui.show-more` | `crates/ui-cpui/src/components/actions/show_more.rs` | disclosure row sized to the `text-sm` 20px line box, chevron glyph, `aria-expanded`; sidebar color tokens approximated by `muted_foreground` |
-| `src/components/ui/actions/refresh-icon.tsx` | `ui.refresh-icon` | `crates/ui-cpui/src/components/actions/refresh_icon.rs` | sizes; spin animation approximated like `spinner.rs` |
-| `src/components/ui/layout/collapsible_section_header.tsx` | `ui.collapsible-header` | `crates/ui-cpui/src/components/layout/collapsible.rs` | tones; hairline rule via 1px div |
-| `src/components/ui/feedback/empty.tsx` | `ui.empty` | `crates/ui-cpui/src/components/feedback/empty.rs` | `Empty`/`Header`/`Media`/`Title`/`Description`/`Content`; size metrics (padding, title/description font+line box) via `MountCx.empty_size`; icon-variant backplates need a transform CPUI lacks — only the front tile renders (recorded diff) |
-| `src/components/ui/layout/scroll-area.tsx` | `ui.scroll-area` | `crates/ui-cpui/src/components/layout/scroll_area.rs` | `ScrollArea` clipped viewport + `ScrollBar`; scroll/hover chrome is interaction-gated (`opacity-0` at rest) so the static render is the content column — recorded diff |
-| `src/components/ui/layout/middle-truncate.tsx` | `ui.middle-truncate` | `crates/ui-cpui/src/components/feedback/middle_truncate.rs` | `splitForMiddleTruncate` ported to Rust (code-point safe, word-snap, segment tail); overflow ellipsis/clip needs DOM Range measurement — unported, recorded diff |
-| `src/components/ui/layout/sidebar.tsx` + `sidebarState.ts` | `ui.sidebar` | `crates/ui-cpui/src/components/nav/sidebar.rs` | static-layout subset: `SidebarProvider`/`Sidebar`/`Header`/`Footer`/`Content`/`Group`/`Menu`/`MenuItem`/`MenuButton`/`MenuSub`/`MenuSubItem`/`MenuSubButton`/`Inset`/`Input`; open state via `MountCx.sidebar_open`; sidebar color tokens added to `tokens.rs` (not `tokens_json` — Web `TOKEN_VARS` doesn't collect them); `SidebarRail`/`SidebarTrigger`/mobile `Sheet` path/`surface-grain`/localStorage unported — recorded diffs |
-| `src/components/ui/feedback/toast.tsx` + `toast.logic.ts` | `ui.toast` | `crates/ui-cpui/src/components/feedback/toast.rs` | `toast.logic.ts` ported verbatim (layout, action visibility, collapsed-content rule); fixture-seeded cards via `overlay(Place::At)`; `role=dialog`/`heading`/`button` parity; corner dismiss orb with click→`MountCx.ending_toasts`; collapsed deck approximates `translateY+scale` (origin-top/bottom) by per-metric scaling — no CPUI transform; see diffs |
-| `src/components/WorkspaceBreadcrumb.tsx` | `components.breadcrumb` | `crates/ui-cpui/src/components/nav/breadcrumb.rs` | `nav`/`ol`/`li`/separator roles; `ol` label = concatenated textContent; `current` color via `MountCx.breadcrumb_current`; `MiddleTruncate` prop value read via `content_of`; `text-box:trim` + `py-1.5` approximated by fixed 2.5px pad |
-| `src/components/agent/identityIcon.tsx` | `components.agent-identity-icon` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | status ring grammar (working arc / blocked ring+"!" / done check / idle / dashed "?"); brand families resolve via `shared/agent-icons.json` but every mark renders as a Sparkle approximation (no SVG renderer); `SvgAssetIcon` counted as img+svg like Web; svg-family marks carry `role=img` |
-| `src/components/agent/statusBadge.tsx` | `components.agent-status-badge` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | `text-2xs` inline-flex status label led by the sm identity icon |
-| `src/components/agent/providerIcon.tsx` | `components.agent-provider-icon` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | `AgentProviderIcon` brand mark only (same approximation/asset buckets); `agentIconSpec`/`T3BrandIcon` artwork unported |
-| `src/components/ThemeModeTiles.tsx` | `components.theme-tiles` | `crates/ui-cpui/src/components/layout/theme_tiles.rs` | `role=group` + 3 `role=button` tiles with aria labels; wireframe painted in one canvas from the same `PREVIEW_COLORS` fractions; active ring → 2px primary border; `aria-pressed` unmodeled |
-| `src/components/plugins/surfaceLayout.tsx` (rest) | `components.surface-layout` | `crates/ui-cpui/src/components/layout/surface.rs` | `SurfacePanelHeader`/`Section`/`DetailsSection`/`GroupHeader`/`Group`/`Row`/`LoadingRow`/`Note`/`Empty`/`MutationFeedback`; h2/h3 → `role=heading` (details-section label = title+count like Web textContent); `divided` → 1px hairline rows (no Separator nodes — Web borders emit none); action slots are ReactNode props the manifest cannot express — unmodeled |
-| `src/components/dialogs/RenameDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | static prop-driven render over the `ui/dialog`+`input`+`button` ports; RPC submit/focus unported |
-| `src/components/dialogs/MachineDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | `state.mode` add/rename/remove variants; input `aria-label`s wired through `Input`'s acc-name prop |
-| `src/components/dialogs/PaneDetailsDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | field rows from `pane` prop; bridge-fetched sections render the no-bridge fallback strings the Web leg shows ("process info unavailable: bridge not connected", "no explanation available") |
-| `src/components/dialogs/PaneMessageDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | agent vs plain copy variants; Web `Textarea` mapped to the `Input` port (`rows`/resize recorded diff) |
-| `src/components/dialogs/PaneDuplicateDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | static custom-range section (Switch + 2 pattern Inputs with aria-labels); candidate rows/preview need fetched scrollback — Web no-bridge notes mirrored |
-| `src/components/pane/contextCardStyles.ts` | — | — | **not ported**: class-constant module only (no component); the context card itself lives in surface tickets (#939) |
+| `web/src/components/ui/actions/button.tsx` | `ui.button` | `crates/ui-cpui/src/components/actions/button.rs` | variants `default/secondary/outline/ghost/destructive`; sizes `xs/sm/default/lg/xl`; disabled state; `role=button` + label from children text |
+| `web/src/components/ui/feedback/alert.tsx` | `ui.alert` | `crates/ui-cpui/src/components/feedback/alert.rs` | variants `default/error/info/success/warning`; `role=alert`; title/description/action slots |
+| `web/src/components/ui/feedback/spinner.tsx` | `ui.spinner` | `crates/ui-cpui/src/components/feedback/spinner.rs` | sizes `xs/sm/md/lg`; tones `current/muted`; `role=status`, `aria-label="Loading"`; rotation approximated by elapsed-time arc, not a CSS keyframe |
+| `web/src/components/plugins/surfaceLayout.tsx` | `surface.loading-rows` | `crates/ui-cpui/src/components/layout/surface.rs` | `SurfaceLoadingRows`/`SurfaceSkeletonRows`/`SurfaceGroup`/`SurfaceRow`; `role=status` + `aria-label` parity; skeleton pulse gated on `theme.motion` |
+| `web/src/components/ui/feedback/badge.tsx` | `ui.badge` | `crates/ui-cpui/src/components/feedback/badge.rs` | variants `default/secondary/destructive/outline/error/info/success/warning` (+`label`, see diffs); sizes `sm/default/lg/control` at `sm:` breakpoints; `StatusBadge` maps `status`→variant |
+| `web/src/components/ui/fields/kbd.tsx` | `ui.kbd` | `crates/ui-cpui/src/components/fields/kbd.rs` | `Kbd` variants `default/outline`; `KbdGroup` gap row |
+| `web/src/components/ui/layout/separator.tsx` | `ui.separator` | `crates/ui-cpui/src/components/layout/separator.rs` | `orientation` horizontal/vertical; ARIA `separator` via `Role::Splitter` carrier + `role_name` mapping |
+| `web/src/components/ui/feedback/skeleton.tsx` | `ui.skeleton` | `crates/ui-cpui/src/components/feedback/skeleton.rs` | shapes `block/card/pill`; sized via `props.style.width/height` (manifest cannot express `className`); pulse matches `surface.rs` |
+| `web/src/components/ui/fields/input.tsx` | `ui.input` | `crates/ui-cpui/src/components/fields/input.rs` | mounts cpui `ui.text_input` for real editing/IME/selection/clipboard (#952); T3's four size rungs map onto the widget's three `control_height_*` theme slots via a per-instance theme clone; editing state lives in `MountCx.inputs` (React-state stand-in); `render_as` keeps the static `role` surrogate for `AutocompleteInput` (combobox role not expressible) |
+| `web/src/components/ui/overlays/dialog.tsx` | `ui.dialog` | `crates/ui-cpui/src/components/overlays/dialog.rs` | `Dialog`/`Popup`/`Header`/`Footer`/`Title`/`Description`/`Panel`/`Action`/`Close`; `role=dialog` + `role=heading`; backdrop + centered panel via `ui.overlay(Place::Fill)`; `dialog-glass` approximates to `--background` @ 80% alpha composite (the dominant term over the dimmed backdrop — opaque `--popover` read ~#111 where Web composites to ~black); `backdrop-filter` blur/saturate unported |
+| `web/src/components/ui/overlays/popover.tsx` | `ui.popover` | `crates/ui-cpui/src/components/overlays/popover.rs` | `PopoverPopup` width `sm/md/lg/auto`, padding `default/compact/none`; `role=dialog` labelled by `PopoverTitle`; unanchored portal parks at window origin |
+| `web/src/components/ui/overlays/tooltip.tsx` | `ui.tooltip` | `crates/ui-cpui/src/components/overlays/tooltip.rs` | `TooltipPopup` variants `default/glass/code`; `px-2 py-1 text-xs`; no ARIA role on either leg (axes stay UNVERIFIED); popups park at origin like the Web portal fallback |
+| `web/src/components/ui/overlays/sheet.tsx` | `ui.sheet` | `crates/ui-cpui/src/components/overlays/sheet.rs` | `side` variants; `variant="inset"` floating panel; `role=dialog` labelled by sheet/dialog title; hairline borders approximated with 1px divs (no per-side border API) |
+| `web/src/components/ui/overlays/menu.tsx` + `context-menu.tsx` | `ui.menu`, `ui.context-menu` | `crates/ui-cpui/src/components/overlays/menu.rs` | items/shortcut/detail/group-label/separator/checkbox/radio/sub-trigger; `role=menu/menuitem/menuitemcheckbox/menuitemradio/group`; checkbox indicator is a hand-drawn svg on Web → counted in the `svg` asset bucket (`MountCx.assets_svg`), lucide-equivalent glyphs stay in `icon` |
+| `web/src/components/ui/fields/select.tsx` | `ui.select` | `crates/ui-cpui/src/components/fields/select.rs` | `role=combobox` trigger (auto width) + hidden `role=textbox` surrogate + `role=listbox`/`option` content; `selected` is a manifest prop — Web derives it from root `value`, the static CPUI mount cannot |
+| `web/src/components/ui/fields/autocomplete.tsx` | `ui.autocomplete` | `crates/ui-cpui/src/components/fields/autocomplete.rs` | input delegates to the `input` port with `role=combobox`; popup width approximates `--anchor-width` with `MountCx.content_width` (viewport − root padding); Base UI internal "Dismiss" focus buttons emitted as 1×1 surrogates |
+| `web/src/components/ui/overlays/command.tsx` | `ui.command` | `crates/ui-cpui/src/components/overlays/command.rs` | `CommandDialog` centered panel via `Place::Fill`; `CommandInput`/`List`/`Group`/`Item` reuse menu item metrics; `role=dialog/listbox/group/option` |
+| `web/src/components/ui/actions/switch.tsx` | `ui.switch` | `crates/ui-cpui/src/components/actions/switch.rs` | track/thumb metrics at sm: breakpoint; `role=switch`; Base UI hidden checkbox emitted as a 1×1 `textbox` surrogate parked at the window origin |
+| `web/src/components/ui/actions/toggle.tsx` + `toggle-group.tsx` | `ui.toggle`, `ui.toggle-group` | `crates/ui-cpui/src/components/actions/toggle.rs` | cva variants × sizes at sm: metrics; `ToggleGroup` supplies variant/size via `MountCx.toggle_group` (React-context stand-in) and emits `role=group` labelled by concatenated item text |
+| `web/src/components/ui/actions/show_more_button.tsx` | `ui.show-more` | `crates/ui-cpui/src/components/actions/show_more.rs` | disclosure row sized to the `text-sm` 20px line box, chevron glyph, `aria-expanded`; sidebar color tokens approximated by `muted_foreground` |
+| `web/src/components/ui/actions/refresh-icon.tsx` | `ui.refresh-icon` | `crates/ui-cpui/src/components/actions/refresh_icon.rs` | sizes; spin animation approximated like `spinner.rs` |
+| `web/src/components/ui/layout/collapsible_section_header.tsx` | `ui.collapsible-header` | `crates/ui-cpui/src/components/layout/collapsible.rs` | tones; hairline rule via 1px div |
+| `web/src/components/ui/feedback/empty.tsx` | `ui.empty` | `crates/ui-cpui/src/components/feedback/empty.rs` | `Empty`/`Header`/`Media`/`Title`/`Description`/`Content`; size metrics (padding, title/description font+line box) via `MountCx.empty_size`; icon-variant backplates need a transform CPUI lacks — only the front tile renders (recorded diff) |
+| `web/src/components/ui/layout/scroll-area.tsx` | `ui.scroll-area` | `crates/ui-cpui/src/components/layout/scroll_area.rs` | `ScrollArea` clipped viewport + `ScrollBar`; scroll/hover chrome is interaction-gated (`opacity-0` at rest) so the static render is the content column — recorded diff |
+| `web/src/components/ui/layout/middle-truncate.tsx` | `ui.middle-truncate` | `crates/ui-cpui/src/components/feedback/middle_truncate.rs` | `splitForMiddleTruncate` ported to Rust (code-point safe, word-snap, segment tail); overflow ellipsis/clip needs DOM Range measurement — unported, recorded diff |
+| `web/src/components/ui/layout/sidebar.tsx` + `sidebarState.ts` | `ui.sidebar` | `crates/ui-cpui/src/components/nav/sidebar.rs` | static-layout subset: `SidebarProvider`/`Sidebar`/`Header`/`Footer`/`Content`/`Group`/`Menu`/`MenuItem`/`MenuButton`/`MenuSub`/`MenuSubItem`/`MenuSubButton`/`Inset`/`Input`; open state via `MountCx.sidebar_open`; sidebar color tokens added to `tokens.rs` (not `tokens_json` — Web `TOKEN_VARS` doesn't collect them); `SidebarRail`/`SidebarTrigger`/mobile `Sheet` path/`surface-grain`/localStorage unported — recorded diffs |
+| `web/src/components/ui/feedback/toast.tsx` + `toast.logic.ts` | `ui.toast` | `crates/ui-cpui/src/components/feedback/toast.rs` | `toast.logic.ts` ported verbatim (layout, action visibility, collapsed-content rule); fixture-seeded cards via `overlay(Place::At)`; `role=dialog`/`heading`/`button` parity; corner dismiss orb with click→`MountCx.ending_toasts`; collapsed deck approximates `translateY+scale` (origin-top/bottom) by per-metric scaling — no CPUI transform; see diffs |
+| `web/src/components/WorkspaceBreadcrumb.tsx` | `components.breadcrumb` | `crates/ui-cpui/src/components/nav/breadcrumb.rs` | `nav`/`ol`/`li`/separator roles; `ol` label = concatenated textContent; `current` color via `MountCx.breadcrumb_current`; `MiddleTruncate` prop value read via `content_of`; `text-box:trim` + `py-1.5` approximated by fixed 2.5px pad |
+| `web/src/components/agent/identityIcon.tsx` | `components.agent-identity-icon` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | status ring grammar (working arc / blocked ring+"!" / done check / idle / dashed "?"); brand families resolve via `shared/agent-icons.json` but every mark renders as a Sparkle approximation (no SVG renderer); `SvgAssetIcon` counted as img+svg like Web; svg-family marks carry `role=img` |
+| `web/src/components/agent/statusBadge.tsx` | `components.agent-status-badge` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | `text-2xs` inline-flex status label led by the sm identity icon |
+| `web/src/components/agent/providerIcon.tsx` | `components.agent-provider-icon` | `crates/ui-cpui/src/components/feedback/agent_status.rs` | `AgentProviderIcon` brand mark only (same approximation/asset buckets); `agentIconSpec`/`T3BrandIcon` artwork unported |
+| `web/src/components/ThemeModeTiles.tsx` | `components.theme-tiles` | `crates/ui-cpui/src/components/layout/theme_tiles.rs` | `role=group` + 3 `role=button` tiles with aria labels; wireframe painted in one canvas from the same `PREVIEW_COLORS` fractions; active ring → 2px primary border; `aria-pressed` unmodeled |
+| `web/src/components/plugins/surfaceLayout.tsx` (rest) | `components.surface-layout` | `crates/ui-cpui/src/components/layout/surface.rs` | `SurfacePanelHeader`/`Section`/`DetailsSection`/`GroupHeader`/`Group`/`Row`/`LoadingRow`/`Note`/`Empty`/`MutationFeedback`; h2/h3 → `role=heading` (details-section label = title+count like Web textContent); `divided` → 1px hairline rows (no Separator nodes — Web borders emit none); action slots are ReactNode props the manifest cannot express — unmodeled |
+| `web/src/components/dialogs/RenameDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | static prop-driven render over the `ui/dialog`+`input`+`button` ports; RPC submit/focus unported |
+| `web/src/components/dialogs/MachineDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | `state.mode` add/rename/remove variants; input `aria-label`s wired through `Input`'s acc-name prop |
+| `web/src/components/dialogs/PaneDetailsDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | field rows from `pane` prop; bridge-fetched sections render the no-bridge fallback strings the Web leg shows ("process info unavailable: bridge not connected", "no explanation available") |
+| `web/src/components/dialogs/PaneMessageDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | agent vs plain copy variants; Web `Textarea` mapped to the `Input` port (`rows`/resize recorded diff) |
+| `web/src/components/dialogs/PaneDuplicateDialog.tsx` | `components.product-dialogs` | `crates/ui-cpui/src/components/overlays/dialogs.rs` | static custom-range section (Switch + 2 pattern Inputs with aria-labels); candidate rows/preview need fetched scrollback — Web no-bridge notes mirrored |
+| `web/src/components/pane/contextCardStyles.ts` | — | — | **not ported**: class-constant module only (no component); the context card itself lives in surface tickets (#939) |
 
 Shared infrastructure: `crates/ui-cpui/src/{tokens,mount,observe,story_app,components/overlay}.rs`
-— `tokens.rs` ports the `src/index.css` token set (light/dark), `mount.rs`
+— `tokens.rs` ports the `web/src/index.css` token set (light/dark), `mount.rs`
 renders manifest nodes to CPUI elements, `observe.rs` reads the AccessKit
 tree into the same observed-state shape the Web runner produces,
 `story_app.rs` hosts the App/frame loop.
@@ -115,7 +115,7 @@ tree into the same observed-state shape the Web runner produces,
   heading→card gap `gap-1.5`, settings-modal combobox metrics,
   alert label size, textgen input wrapper) to keep geometry clean.
 - **Button border + weight** (#936): `buttonVariants`
-  (`src/components/ui/actions/button.tsx`) puts `border font-medium` on the
+  (`web/src/components/ui/actions/button.tsx`) puts `border font-medium` on the
   base class, so EVERY variant carries a 1px border —
   `border-transparent` for secondary/ghost/link still occupies layout
   in the border-box — and labels render at weight 500. The ports now
@@ -162,7 +162,7 @@ tree into the same observed-state shape the Web runner produces,
   (cpui: `Role::Splitter` carrier mapped in `role_name`); it was added
   to `SEMANTIC_ROLES` in `evaluate-story-axes.py`.
 - **Badge `label` variant**: references `--label`, which is undefined
-  in `src/index.css` — the Web `color-mix` is invalid and the badge
+  in `web/src/index.css` — the Web `color-mix` is invalid and the badge
   renders unstyled; the port mirrors that (no fill, foreground text).
 - **Badge font weight / Kbd outline border**: `font-medium` is a
   Text-element property in cpui and does not inherit into mixed
@@ -335,7 +335,7 @@ FAILs under the fault on both legs as required.
   interaction (pane focus/select, drag-reorder, resize, zoom, context
   menus) is #940 application scope.
 - **MachinesSurface** (#939 `machines.surface`):
-  `src/components/plugins/services/MachinesSurface.tsx` splits the container
+  `web/src/components/plugins/services/MachinesSurface.tsx` splits the container
   (`MachinesSurface`, store + `plugin_call` probe/refresh dispatch)
   from a pure `MachinesSurfaceView`; `MachinesSurfaceFixture` mounts
   the real view with prop-driven `MachinesMachineState` +
@@ -387,7 +387,7 @@ FAILs under the fault on both legs as required.
   label width (#936 font cascade); flat case PASSes all 8 axes
   including interaction.
 - **Shortcuts** (#939 `ui.shortcuts`): `crates/ui-cpui/src/chrome/shortcuts.rs`
-  ports `src/lib/prefs/shortcuts.ts` (`isMacPlatform`/`isEditableTarget`/
+  ports `web/src/lib/prefs/shortcuts.ts` (`isMacPlatform`/`isEditableTarget`/
   `modKey`/`matchShortcut`) plus every Electron chord — palette
   `(meta||ctrl)+k` (`App.tsx`), sidebar `meta+b` capture
   (`AppShell.tsx`), pane-focus platform arrows with the editable/dialog
@@ -440,7 +440,7 @@ FAILs under the fault on both legs as required.
   correlation and refresh scheduling are bypassed. CPUI
   `components/usage_surface.rs` synthesizes the fixture's element
   tree and delegates to the shared surface/alert/select/input/button/
-  badge primitives; `src/usage.rs` ports the `src/shell/plugins/platform/usage.ts`
+  badge primitives; `src/usage.rs` ports the `web/src/shell/plugins/platform/usage.ts`
   document projections, argv builders, capability gating and
   per-machine status machine (mirroring `herdr-ui/src/usage.rs`).
   Notable parity fixes this slice: `SurfaceRow` chrome (`px-4 py-2.5`)
@@ -464,7 +464,7 @@ FAILs under the fault on both legs as required.
   against the 2.0ms budget.
   Live fetch/refresh/filter dispatch is #940 application scope.
 - **McpSurface** (#939 `mcp.surface`):
-  `src/components/plugins/services/McpSurface.tsx` splits the container (`McpSurface`,
+  `web/src/components/plugins/services/McpSurface.tsx` splits the container (`McpSurface`,
   `useMcpState` store + `refreshMcp` dispatch) from a pure
   `McpSurfaceView`; `McpSurfaceFixture` mounts the real view with
   prop-driven `McpMachineState` + `refreshing` (`commands` normalizes
@@ -490,7 +490,7 @@ FAILs under the fault on both legs as required.
   scope. `surface.mcp`: 6 cases × 2 themes, all axes PASS except
   geometry/pixel on the two content cases.
 - **AutomationsSurface** (#939 `automations.surface`):
-  `src/components/plugins/agents/AutomationsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/AutomationsSurface.tsx` splits the container
   (`AutomationsSurface`, `useAutomationsState` store + capability
   probe + expansion/run-history caches + mutation dispatch) from a
   pure `AutomationsSurfaceView`; `AutomationsSurfaceFixture` mounts
@@ -536,7 +536,7 @@ FAILs under the fault on both legs as required.
   reflow budget — marginal noise, same class as the usage.surface
   residuals).
 - **ConversationsSurface** (#939 `conversations.surface`):
-  `src/components/plugins/agents/ConversationsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/ConversationsSurface.tsx` splits the container
   (`ConversationsSurface`, `useConversationsState` store +
   `REQUIRED_COMMANDS`/`CONVERSATIONS_MUTATION_COMMANDS` capability
   probes + lazy history/show/search orchestration with
@@ -583,7 +583,7 @@ FAILs under the fault on both legs as required.
   vs the 3.0ms budget — same noise class as the automations.surface
   residuals).
 - **HandoffsSurface** (#939 `handoffs.surface`):
-  `src/components/plugins/agents/HandoffsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/HandoffsSurface.tsx` splits the container
   (`HandoffsSurface`, `useHandoffsState` store + detail/resume lazy
   fetch + mutation dispatch) from a pure `HandoffsSurfaceView`;
   `HandoffsSurfaceFixture` mounts the real view with prop-driven
@@ -747,7 +747,7 @@ FAILs under the fault on both legs as required.
   and no translation reduces the diff.
 
 - **ArtifactsSurface** (#939 `artifacts.surface`):
-  `src/components/plugins/agents/ArtifactsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/ArtifactsSurface.tsx` splits the container
   (`ArtifactsSurface`, `useArtifactsState` store + capability probe +
   registry/search/verify lazy fetch sections + register/gc/mutation
   dialog dispatch) from a pure `ArtifactsSurfaceView`;
@@ -813,7 +813,7 @@ FAILs under the fault on both legs as required.
   notice toasts) is #940 application scope.
   `surface.artifacts`: 27 cases × 2 themes.
 - **ControlsSurface** (#939 `controls.surface`):
-  `src/components/plugins/agents/ControlsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/ControlsSurface.tsx` splits the container
   (`ControlsSurface`, `useControlsState` store + capability probe +
   selected-agent state + command/interrupt/wait/start dialog dispatch)
   from a pure `ControlsSurfaceView`; `ControlsSurfaceFixture` mounts
@@ -878,7 +878,7 @@ FAILs under the fault on both legs as required.
   application scope.
   `surface.controls`: 22 cases × 2 themes.
 - **TextGenSurface** (#939 `textgen.surface`):
-  `src/components/plugins/services/TextGenSurface.tsx` splits the container
+  `web/src/components/plugins/services/TextGenSurface.tsx` splits the container
   (`TextGenSurface`, `useTextgenState` store + capability probe +
   refresh flag) from a pure `TextGenSurfaceView` taking
   `status`/`capability`/`capabilityError`/`refreshing` plus
@@ -934,7 +934,7 @@ FAILs under the fault on both legs as required.
   submissions, store refresh, `RightPanel` mount) is #940
   application scope. `surface.textgen`: 25 cases × 2 themes.
 - **SecretsSurface** (#939 `secrets.surface`):
-  `src/components/plugins/services/SecretsSurface.tsx` splits the container
+  `web/src/components/plugins/services/SecretsSurface.tsx` splits the container
   (`SecretsSurface`, `useSecretsState` store + `refreshSecrets`
   dispatch) from a pure `SecretsSurfaceView` taking
   `status`/`capabilityError`/`capability`/`refreshing`/`selected`
@@ -993,7 +993,7 @@ FAILs under the fault on both legs as required.
   store refresh, `RightPanel` mount) is #940 application scope.
   `surface.secrets`: 9 cases × 2 themes.
 - **ProjectScriptsSurface** (#939 `projects.scripts`):
-  `src/components/plugins/code/ProjectScriptsSurface.tsx` splits the container
+  `web/src/components/plugins/code/ProjectScriptsSurface.tsx` splits the container
   (`ProjectScriptsSurface` — capability probe, projects/scripts/
   runs/logs fetches, `scripts run`/`scripts stop` mutations,
   selection/repo/shell state) from a pure
@@ -1043,7 +1043,7 @@ FAILs under the fault on both legs as required.
   is #940 application scope. `surfaces.project-scripts`: 12 cases ×
   2 themes.
 - **CheckpointsSurface** (#939 `checkpoints.surface`):
-  `src/components/plugins/agents/CheckpointsSurface.tsx` splits the container
+  `web/src/components/plugins/agents/CheckpointsSurface.tsx` splits the container
   (`CheckpointsSurface`, which binds `REAL_CHECKPOINTS_IO` — the
   real `checkpoints.ts` fetches/mutations — to the view; all state
   lives in the view's `useState` slots) from a pure
@@ -1113,7 +1113,7 @@ FAILs under the fault on both legs as required.
   `matched: 1` captures.
 - **SessionsSurface** (#939 `sessions.surface`; plugin contract
   `herdr-plugins.session/v1`, issues #981 reads + #990 mutations):
-  `src/components/plugins/services/SessionsSurface.tsx` splits the container
+  `web/src/components/plugins/services/SessionsSurface.tsx` splits the container
   (`SessionsSurface` — store subscription, refresh dispatch, expand
   toggle) from a pure `SessionsSurfaceView`; `SessionsSurfaceFixture`
   mounts the real view with prop-driven `machine`/`state`/
@@ -1165,7 +1165,7 @@ FAILs under the fault on both legs as required.
   dispatch, store subscription, snapshot plumbing, `RightPanel`
   mount) is #940 application scope.
 - **GitSurface** (#939 `git.surface`):
-  `src/shell/plugins/code/git.ts` ports to `crates/ui-cpui/src/plugins/code/git.rs` — the
+  `web/src/shell/plugins/code/git.ts` ports to `crates/ui-cpui/src/plugins/code/git.rs` — the
   `herdr-plugins.git/v1` document parsers (`status`/`files`/`log`/
   `compare`/`capability`/`mutation` with the contract field optional
   and `pane_id` required, camelCase PR projection parsing for
@@ -1237,7 +1237,7 @@ FAILs under the fault on both legs as required.
   dispatch and restore-defaults side effects are #940 application
   scope.
 - **ProjectsSurface** (#939 `projects.registry`):
-  `src/components/plugins/code/ProjectsSurface.tsx` splits the container
+  `web/src/components/plugins/code/ProjectsSurface.tsx` splits the container
   (`ProjectsSurface` — capability probe, projects
   list/show/repos/settings/discover fetches, update/flag/repos/
   settings/register mutations, archived-filter + selection state)
@@ -1299,8 +1299,8 @@ FAILs under the fault on both legs as required.
   `PaneMessageDialogFixture`, `PaneCopyDialogFixture`,
   `ThemeModeTilesFixture`); the CPUI registry maps each fixture name
   to the same `ComponentDef` so both legs render identical trees.
-- **Web runner isolation fixes** (`src/story-runner_main.tsx`,
-  `harness/story/`): the root is cached on `window` so a vite
+- **Web runner isolation fixes** (`web/src/story-runner_main.tsx`,
+  `quality/harness/story/`): the root is cached on `window` so a vite
   re-evaluation cannot double-mount `#root` (was doubling every
   observed node count and inflating the web perf metric); every
   navigation clears `localStorage`/`sessionStorage` via a CDP

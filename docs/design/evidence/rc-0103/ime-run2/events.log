@@ -1,0 +1,3 @@
+cpui: ime allowed=false
+cpui: ime allowed=true
+cpui: ime reset

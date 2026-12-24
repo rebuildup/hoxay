@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
-const STORIES_DIR = join(ROOT, "harness/story/stories");
+const STORIES_DIR = join(ROOT, "quality/harness/story/stories");
 
 const LEVELS = new Set(["primitive", "component", "surface", "application"]);
 const LAYOUTS = new Set(["row", "column"]);
@@ -18,7 +18,7 @@ const ALIGN = new Set(["start", "center", "end", "baseline"]);
 const SPACING = new Set(["none", "xs", "sm", "md", "lg", "xl"]);
 const ACTIONS = new Set(["click", "hover", "type", "key", "scroll"]);
 const THEMES = new Set(["light", "dark"]);
-// Same fixture names as harness/ui scenarios (scripts/electron/ui.sh
+// Same fixture names as quality/harness/ui scenarios (scripts/electron/ui.sh
 // seeds them); named fixtures are application-level only in v1.
 const FIXTURES = new Set([
   "empty",
@@ -95,7 +95,7 @@ function checkComponentRef(ref: string | undefined, where: string) {
     fail(`${where}: component export name missing in "${ref}"`);
     return;
   }
-  const abs = join(ROOT, path);
+  const abs = join(ROOT, "web", path);
   if (!path.startsWith("src/") || !existsSync(abs)) {
     fail(`${where}: component path does not exist under src/: ${path}`);
     return;

@@ -11,7 +11,8 @@ use herdr_bridge::attach::{
     OutboundFrame, SnapshotDetail, SLOT_QUEUE_MAX_OPS,
 };
 use herdr_bridge::client_link::{
-    LinkEvent, LinkHandlers, MouseAction, ScrollDirection, TerminalLink,
+    decode_server_message, LinkEvent, LinkHandlers, MouseAction, ScrollDirection, ServerEvent,
+    TerminalLink,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -463,6 +464,15 @@ fn link_events_forward_data_mouse_capture_and_shutdown() {
             sgr_pixels: false,
         },
     );
+    // herdr `ServerMessage::Clipboard`/`TerminalBell` (issue #1101):
+    // out-of-band frames forward verbatim once upstream delivers them.
+    h.factory.emit(
+        0,
+        LinkEvent::Clipboard {
+            data: "dGVzdA==".to_string(),
+        },
+    );
+    h.factory.emit(0, LinkEvent::Bell { count: 3 });
     {
         let frames = h.frames.lock().unwrap();
         assert!(frames.iter().any(|f| matches!(
@@ -475,6 +485,16 @@ fn link_events_forward_data_mouse_capture_and_shutdown() {
             OutboundFrame::TerminalMouseCapture { pane_id, enabled }
                 if pane_id == "p1" && *enabled
         )));
+        assert!(frames.iter().any(|f| matches!(
+            f,
+            OutboundFrame::TerminalClipboard { pane_id, data }
+                if pane_id == "p1" && data == "dGVzdA=="
+        )));
+        assert!(frames.iter().any(|f| matches!(
+            f,
+            OutboundFrame::TerminalBell { pane_id, count }
+                if pane_id == "p1" && *count == 3
+        )));
     }
 
     // Server-initiated shutdown drops the slot and closes the link.
@@ -486,6 +506,34 @@ fn link_events_forward_data_mouse_capture_and_shutdown() {
     assert!(link.is_closed());
     input(&h.mgr, "p1", "GONE");
     assert_eq!(link.ops().len(), 0);
+}
+
+/// Issue #1101: the wire decode for `ServerMessage::Clipboard` (variant
+/// 5, `data: String` base64) and `ServerMessage::TerminalBell` (variant
+/// 9, `count: u16`) — mirrors `server/client/link.test.ts`. Compiled
+/// here because `tests/client/link.rs` is not a cargo test target.
+#[test]
+fn decode_server_message_clipboard_and_bell() {
+    // Clipboard { data: "dGVzdA==" } — variant tag 5, len-prefixed str.
+    let mut clipboard = vec![5, 8];
+    clipboard.extend_from_slice(b"dGVzdA==");
+    assert_eq!(
+        decode_server_message(&clipboard).unwrap(),
+        ServerEvent::Clipboard {
+            data: "dGVzdA==".to_string()
+        }
+    );
+
+    // TerminalBell { count }: small counts are a single inline varint;
+    // 300 takes the u16 tag form (251 …).
+    assert_eq!(
+        decode_server_message(&[9, 3]).unwrap(),
+        ServerEvent::Bell { count: 3 }
+    );
+    assert_eq!(
+        decode_server_message(&[9, 251, 0x2c, 0x01]).unwrap(),
+        ServerEvent::Bell { count: 300 }
+    );
 }
 
 #[test]

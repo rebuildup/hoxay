@@ -8,10 +8,10 @@ headings, sections, rows, actions or pseudo-panels. This document is the
 requires before L1b can be re-established.
 
 正本 (canonical): the Electron product sources —
-`src/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
+`web/src/AppShell.tsx`, `SidebarChrome.tsx`, `WorkspaceSidebar.tsx`,
 `WorkspaceRow.tsx`, `AgentRow.tsx`, `agents.ts`, `WorkspaceHeader.tsx`,
 `TabStrip.tsx`, `WorkspaceCanvas.tsx`, `canvasState.ts`, `view.ts`,
-`rightPanelStore.ts`, `RightPanel.tsx`, `src/components/ui/layout/sidebar.tsx`,
+`rightPanelStore.ts`, `RightPanel.tsx`, `web/src/components/ui/layout/sidebar.tsx`,
 `docs/design/ux/app-shell.md`, `docs/design/ux/info-architecture.md`.
 
 **Authority note (ADR-0043, #1309):** this inventory remains the
@@ -203,7 +203,7 @@ not a reference.
 
 - 2026-12-04 (night) — §2.6 chrome-token finding resolved + matrix re-run:
   - `0dc2c04c` scoped the dark `sidebar*` tokens to the canonical
-    `[data-app-sidebar]` block (`src/index.css:441-463`): true-black
+    `[data-app-sidebar]` block (`web/src/index.css:441-463`): true-black
     surface, scoped foreground/muted/control + 8%/11% contrast-fg row
     mixes — previously the global `--card` (#111) stack, which floated
     the sidebar lighter than the Electron leg. Surfaces outside the

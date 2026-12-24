@@ -339,11 +339,10 @@ impl ProductApp {
                         };
                         if let Some(id) = view.tabs.get(next).copied().and_then(opt_tab_id) {
                             if id != cur {
-                                let _ = bridge.rpc(
-                                    &machine,
-                                    "tab.focus",
-                                    json!({ "tab_id": id }),
-                                );
+                                // Issue #1637: `focus_tab` records the
+                                // local intent — the strip repaints
+                                // next frame, not after the snapshot.
+                                bridge.focus_tab(&machine, id);
                             }
                         }
                     }
@@ -356,12 +355,12 @@ impl ProductApp {
                     .and_then(|i| view.tabs.get(i).copied())
                     .and_then(opt_tab_id)
                 {
-                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                    bridge.focus_tab(&machine, id);
                 }
             }
             "tab.last" => {
                 if let Some(id) = view.tabs.last().copied().and_then(opt_tab_id) {
-                    let _ = bridge.rpc(&machine, "tab.focus", json!({ "tab_id": id }));
+                    bridge.focus_tab(&machine, id);
                 }
             }
             "pane.split_right" | "pane.split_down" => {
@@ -409,11 +408,7 @@ impl ProductApp {
                         .and_then(opt_pane_id)
                     {
                         if id != cur {
-                            let _ = bridge.rpc(
-                                &machine,
-                                "pane.focus",
-                                json!({ "pane_id": id }),
-                            );
+                            bridge.focus_pane(&machine, id);
                         }
                     }
                 }

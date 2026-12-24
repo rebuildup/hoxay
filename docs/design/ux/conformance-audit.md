@@ -38,14 +38,14 @@ Each layer had a specific hole:
 | --- | --- |
 | `categories.correctness: "off"` | Every React correctness rule (purity, refs, set-state-in-effect, exhaustive deps, hooks) was silently disabled. T3 runs these as errors on `apps/web/src`. |
 | `shadcn/no-arbitrary-values: "error"` **without** T3's `allow` list | T3 allows `layout`/`transition` categories plus named literals. herdr flagged even token-var geometry, which forced… |
-| …the `src/shell/**` + 2-file blanket exemption (issue #83, ADR-0008) | All app-shell code — `RightPanel`, `WorkspaceHeader`, `WorkspaceSidebar`, `PaneContextCard`, `SettingsModal` — escaped `no-arbitrary-values` entirely, hiding real violations (`text-[13px]`, `text-[9px]`, `text-[11px]`). |
+| …the `web/src/shell**` + 2-file blanket exemption (issue #83, ADR-0008) | All app-shell code — `RightPanel`, `WorkspaceHeader`, `WorkspaceSidebar`, `PaneContextCard`, `SettingsModal` — escaped `no-arbitrary-values` entirely, hiding real violations (`text-[13px]`, `text-[9px]`, `text-[11px]`). |
 | `-[var(--token)]` bracket syntax instead of T3's `-(--token)` shorthand | T3 writes `px-(--sidebar-row-content-inset)`; the shadcn rule accepts the shorthand as a token reference. herdr's bracket form reads as an arbitrary value, which is what made the exemption seem necessary. |
 | No `t3code/*` plugin rules ported | `no-raw-resize-observer` (observeResize exists but was unenforced), `no-unreasoned-state-sync`, `no-outset-state-indicators`, `require-centered-scroll-gutter` etc. were absent. |
 | No React Compiler / coverage test | T3 requires every file under `apps/web/src` to compile and bans manual memoization. herdr does not run the compiler; this is a documented non-goal for now (see §5). |
 | No i18n enforcement | T3's `no-untranslated-copy` is N/A — hoxay ships English-only UI. |
 | Lint scope is JSX-only | Class-string modules (`*.ts` style files) are not scanned. T3 uses this deliberately (`threadDetailsPanelStyles.ts`); herdr's `paneContextCardStyles.ts` now follows the same pattern. |
 
-Net effect: lint verified *token hygiene on `src/components/**` only*,
+Net effect: lint verified *token hygiene on `web/src/components**` only*,
 while the surfaces themselves — bespoke section trees, flattened type
 hierarchy, ad-hoc empty/loading states — were never measured against
 composition, density, or typography rules because no lint can express
@@ -63,13 +63,13 @@ in §3 and gated by the RC visual evaluation (issue #413).
   deferred until the surface rewrites clear the current violations —
   T3 promotes the same rules to error on `apps/web/src`.
 - `shadcn/no-arbitrary-values` now carries T3's `allow` list verbatim
-  (`layout`, `transition`, and the named literals). The `src/shell/**`
+  (`layout`, `transition`, and the named literals). The `web/src/shell**`
   exemption is **removed**; token-var geometry is written in T3's
   `-(--token)` shorthand, which the rule accepts.
 - New ported rule `herdr-t3/no-raw-resize-observer` (verbatim port of
   `t3code/no-raw-resize-observer`): raw `new ResizeObserver` is an error
-  outside `src/lib/ghostty/**` (framework-free engine) and
-  `src/lib/desktop/resize.ts` itself.
+  outside `web/src/lib/ghostty/**` (framework-free engine) and
+  `web/src/lib/desktop/resize.ts` itself.
 - Trivial `eslint(no-unused-vars)` violations fixed; the remaining
   warnings are the honest backlog for #409–#411.
 
@@ -78,7 +78,7 @@ in §3 and gated by the RC visual evaluation (issue #413).
 - `t3code/no-unreasoned-state-sync` — reports *every* effect hook and
   its message assumes T3's atom/effect-fn architecture. herdr's data
   flow (bridge snapshots + `useSyncExternalStore`) differs; porting the
-  message and scoping is a separate decision. `src/components/ui/
+  message and scoping is a separate decision. `web/src/components/ui/
   middle-truncate.tsx` already carries a suppression comment citing the
   upstream rule name.
 - `t3code/no-manual-memo`, `no-hookless-use-function`,
@@ -155,7 +155,7 @@ Cross-cutting findings:
   `toast.logic.ts`, minus thread scoping/i18n/anchored variant).
   Port on demand from the pinned upstream, verbatim.
 - **Surface composition** (#410, consolidated post-#411):
-  `src/components/plugins/surfaceLayout.tsx` is the single shared
+  `web/src/components/plugins/surfaceLayout.tsx` is the single shared
   composition module — it carries both the panel-density analog of
   T3's `settingsLayout.tsx` (`SurfaceSection`/`SurfacePanelHeader`/
   `SurfaceGroup`/`SurfaceRow`/`SurfaceLoadingRow`/`SurfaceSkeletonRows`)
@@ -175,7 +175,7 @@ Cross-cutting findings:
 Each surface rewrite must demonstrate, against the pinned T3
 counterpart screen:
 
-1. Primitives only: controls from `src/components/ui/`; no restyled raw
+1. Primitives only: controls from `web/src/components/ui/`; no restyled raw
    controls; class strings for repeated treatments live in a `.ts`
    styles module (T3's `threadDetailsPanelStyles.ts` pattern) or a
    shared component variant — not copy-pasted per surface.

@@ -17,8 +17,8 @@ ROOT = os.environ.get(
     "HOXAY_STORY_ROOT",
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
 )
-STORIES = os.path.join(ROOT, "harness/story/stories")
-EVID = os.path.join(ROOT, "harness/story/evidence")
+STORIES = os.path.join(ROOT, "quality/harness/story/stories")
+EVID = os.path.join(ROOT, "quality/harness/story/evidence")
 
 CLICK_ROLES = ["button", "combobox", "switch", "link", "menuitem", "option", "tab", "checkbox"]
 

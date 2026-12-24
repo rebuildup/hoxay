@@ -46,7 +46,7 @@ cleanup() {
       || printf 'warn: could not stop watchdog pid %s\n' "$WATCHDOG_PID" >&2
   fi
   if [[ -s "$PIDS_FILE" ]]; then
-    if ! bun harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
+    if ! bun quality/harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
       printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
       rc=1
     fi
@@ -64,7 +64,7 @@ cleanup() {
 }
 trap 'rc=$?; if ! cleanup && [[ $rc -eq 0 ]]; then rc=1; fi; exit $rc' EXIT
 
-bun harness/ui/watchdog-cli.ts \
+bun quality/harness/ui/watchdog-cli.ts \
   --budget-ms "${UI_BUDGET_RUN:-900000}" \
   --pids-file "$PIDS_FILE" \
   --diag-dir "$DIAG_DIR" \

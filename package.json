@@ -1,7 +1,7 @@
 {
   "name": "hoxay",
   "private": true,
-  "version": "0.10.2",
+  "version": "0.10.4",
   "type": "module",
   "description": "Hoxay — agent development environment GUI client for herdr (macOS/Windows)",
   "license": "MIT",
@@ -9,12 +9,15 @@
     "type": "git",
     "url": "git+https://github.com/rebuildup/hoxay.git"
   },
+  "workspaces": [
+    "web"
+  ],
   "scripts": {
-    "dev": "bun --bun vite",
-    "build": "bun --bun vite build",
-    "server": "bun run server/index.ts",
+    "dev": "cd web && bun run dev",
+    "build": "cd web && bun run build",
+    "server": "cd web && bun run server",
     "start": "bun run build && bun run server",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "cd web && bun run typecheck",
     "test": "bun test",
     "check": "bun run typecheck && bun run test",
     "desktop:build": "bun run scripts/build/desktop.ts",
@@ -25,38 +28,19 @@
     "native:build": "bun run scripts/build/native.ts",
     "native:pack": "bun run scripts/build/native.ts --release",
     "update": "bun run scripts/update/hoxay.ts",
-    "lint:ui": "oxlint src && bun scripts/ui/lint.ts && bun scripts/ui/lint.ts --self-test",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
-  },
-  "dependencies": {
-    "@base-ui/react": "^1.9.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.564.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "tailwind-merge": "^3.4.0"
+    "lint:ui": "oxlint web/src && bun scripts/ui/lint.ts && bun scripts/ui/lint.ts --self-test",
+    "storybook": "cd web && bun run storybook",
+    "build-storybook": "cd web && bun run build-storybook"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.93.0",
     "@shadcn/lint": "0.1.5",
-    "@storybook/react-vite": "^10.6.9",
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/bun": "^1.4.2",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
-    "oxlint": "1.93.0",
-    "storybook": "^10.6.9",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.4"
+    "oxlint": "1.93.0"
   },
   "packageManager": "bun@1.4.4",
-  "main": "desktop/main.cjs",
+  "main": "web/desktop/main.cjs",
   "knip": {
     "ignore": [
       "vendor/lint-plugins/**"
@@ -69,19 +53,21 @@
       "output": "release.noindex"
     },
     "files": [
-      "dist/**/*",
-      "desktop/**/*",
-      "shared/protocol-codec.wasm",
+      "web/dist/**/*",
+      "web/desktop/**/*",
+      "web/shared/protocol-codec.wasm",
       "package.json",
       "!**/*.map"
     ],
     "mac": {
       "target": "dir",
       "category": "public.app-category.developer-tools",
-      "identity": null
+      "identity": null,
+      "icon": "docs/brand/icons/icon.icns"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "docs/brand/icons/icon.ico"
     },
     "nsis": {
       "oneClick": true,

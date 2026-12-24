@@ -577,6 +577,17 @@ fn range_empty(r: ScreenRange) -> bool {
     r.start.x == r.end.x && r.start.y == r.end.y
 }
 
+/// Engine kept-row y of the first displayed row: `viewport_top` pulled up
+/// by the host scroll shift, clamped at 0. A host offset can exceed the
+/// engine's kept scrollback — herdr's attach stream delivers viewport
+/// snapshots rather than scrollback-building bytes, so `scrollback`
+/// stays 0 while `viewport_top` is already 0 — and the displayed rows
+/// are then engine rows 0.., never a negative kept-row index (issue
+/// #1652).
+fn projected_viewport_top(viewport_top: u64, shift: i64) -> i64 {
+    (viewport_top as i64 - shift).max(0)
+}
+
 fn ordered(a: ScreenPoint, b: ScreenPoint) -> ScreenRange {
     if a.y < b.y || (a.y == b.y && a.x <= b.x) {
         ScreenRange { start: a, end: b }
@@ -833,6 +844,13 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     drag: Option<Drag>,
     composition: CompositionTracker,
     ime_anchor: Option<ScreenPoint>,
+    /// Last `ImeAnchor`/`ImeView` geometry emitted while composing —
+    /// the per-tick refresh (issue #1644) re-derives the caret cell
+    /// after scroll/resize/cursor motion and only re-emits on change.
+    /// `ime_view_sent == None` means the last view effect was
+    /// `ImeViewHide` (or none was ever emitted).
+    ime_anchor_sent: Option<RectJson>,
+    ime_view_sent: Option<(f64, f64, String, String)>,
     last_cursor: Option<ScreenPoint>,
     hover_point: Option<HoverPoint>,
     last_hover_sent: Option<ScreenPoint>,
@@ -918,6 +936,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             drag: None,
             composition: CompositionTracker::new(),
             ime_anchor: None,
+            ime_anchor_sent: None,
+            ime_view_sent: None,
             last_cursor: None,
             hover_point: None,
             last_hover_sent: None,
@@ -1020,7 +1040,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         mouse_report_cell(
             point.x as f64,
             point.y as f64,
-            (top as i64 - self.host_shift()) as f64,
+            projected_viewport_top(top, self.host_shift()) as f64,
             m.cols as f64,
             m.rows as f64,
         )
@@ -1036,7 +1056,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let top = self
             .try_session(effects, |s| s.history())
             .map(|h| h.viewport_top)?;
-        Some(top as i64 - self.host_shift())
+        Some(projected_viewport_top(top, self.host_shift()))
     }
 
     fn send_structured_mouse(
@@ -1963,7 +1983,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             .map(|h| h.viewport_top)?;
         Some(ScreenPoint {
             x: col as u16,
-            y: ((top as i64 - self.host_shift()) + row).max(0) as u32,
+            y: (projected_viewport_top(top, self.host_shift()) + row) as u32,
         })
     }
 
@@ -2204,6 +2224,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 });
             }
         }
+        // IME geometry refresh (issue #1644): while a composition is
+        // active the caret cell can move after `composition_start`
+        // latched the anchor — host scroll, resize/reflow, cursor
+        // motion — so re-derive and re-emit on change every tick.
+        self.refresh_composition_geometry(&mut effects);
         self.flush_hover_motion(&mut effects);
         self.flush_drag_motion(&mut effects);
         self.flush_pending_wheel(&mut effects);
@@ -2298,14 +2323,40 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 whole
             };
             if whole > 0 {
-                // `scroll_request` stays the contract in both timed and
-                // untimed modes — the host maps it onto `pane.scroll`
-                // whether the viewport is host- or engine-owned, and the
-                // differential harness pins that shape (issue #1603).
-                effects.push(SurfaceEffect::ScrollRequest {
-                    direction: edge.direction,
-                    lines: whole,
-                });
+                // Host-driven viewport (attach/observe): ask for an
+                // absolute `pane.scroll` target through
+                // `scroll_viewport_request` — the same effect the
+                // keyboard scroll chords emit. A relative `scroll_request`
+                // here would fall back to a local engine scroll that
+                // desyncs the engine viewport from the host's
+                // authoritative offset: the `viewport_top - shift`
+                // projection then lands selection/highlights on unrelated
+                // rows while `textOf` still reads the anchor coordinates
+                // (issue #1636). Without a host viewport the relative
+                // request stays the contract — the host maps it onto
+                // `pane.scroll` or the local kept history (issue #1603).
+                if self.host_scroll.is_some() {
+                    // NB: push directly — `request_scroll_viewport` would
+                    // schedule a second frame; the edge branch schedules
+                    // once below.
+                    if let Some(max) = self.max_offset(effects) {
+                        let cur = self.current_offset();
+                        let delta = if edge.direction == "up" {
+                            i64::from(whole)
+                        } else {
+                            -i64::from(whole)
+                        };
+                        let target = (cur + delta).clamp(0, max);
+                        if target != cur {
+                            effects.push(SurfaceEffect::ScrollViewportRequest { rows: target });
+                        }
+                    }
+                } else {
+                    effects.push(SurfaceEffect::ScrollRequest {
+                        direction: edge.direction,
+                        lines: whole,
+                    });
+                }
                 if let Some(d) = self.drag.as_mut() {
                     d.scrolled = true;
                 }
@@ -2508,42 +2559,114 @@ impl<P: SessionProvider> SurfaceCore<P> {
         void_result(effects)
     }
 
-    fn position_ime_anchor(&self, effects: &mut Vec<SurfaceEffect>) {
+    /// The caret cell's surface-local rect — the `CustomOptions::
+    /// ime_caret` payload on the CPUI leg (issue #1644 re-derives it
+    /// every tick while composing).
+    fn ime_anchor_rect(&self) -> Option<RectJson> {
         let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
-            return;
+            return None;
         };
-        effects.push(SurfaceEffect::ImeAnchor {
-            rect: Some(RectJson {
-                left: a.x as f64 * m.cell_w,
-                top: a.y as f64 * m.cell_h,
-                width: m.cell_w * 16.0,
-                height: m.cell_h * 2.0,
-            }),
-        });
+        Some(RectJson {
+            left: a.x as f64 * m.cell_w,
+            top: a.y as f64 * m.cell_h,
+            width: m.cell_w * 16.0,
+            height: m.cell_h * 2.0,
+        })
+    }
+
+    /// `(left, top, font, color)` the composition overlay should use —
+    /// `None` maps to `ImeViewHide` (issue #1644).
+    fn ime_view_spec(&self) -> Option<(f64, f64, String, String)> {
+        let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
+            return None;
+        };
+        Some((
+            a.x as f64 * m.cell_w,
+            a.y as f64 * m.cell_h,
+            format!("{}px {}", self.font_size, self.font_family),
+            self.colors.foreground.clone(),
+        ))
+    }
+
+    fn position_ime_anchor(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        self.ime_anchor_sent = self.ime_anchor_rect();
+        if let Some(rect) = self.ime_anchor_sent.clone() {
+            effects.push(SurfaceEffect::ImeAnchor { rect: Some(rect) });
+        }
+    }
+
+    /// Re-derive the composition anchor and overlay geometry — runs
+    /// every tick while a composition is active (issue #1644).
+    /// `composition_start` latches the caret cell once, but host-driven
+    /// scroll (`pane.scroll_changed`), resize/reflow, cursor motion and
+    /// font/color changes all move the caret afterwards; without this
+    /// the OS candidate window and the preedit mirror stay at the
+    /// stale origin until the composition ends. Emits `ImeAnchor` /
+    /// `ImeView` / `ImeViewHide` only when the derived geometry
+    /// actually changed, so idle composing frames stay quiet.
+    fn refresh_composition_geometry(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if !self.composition.active() {
+            return;
+        }
+        self.ime_anchor = self.anchor_for_composition(effects);
+        let rect = self.ime_anchor_rect();
+        if rect != self.ime_anchor_sent {
+            self.ime_anchor_sent = rect.clone();
+            // `None` is reported too — the host must drop a stale
+            // anchor rather than keep the pre-move caret rect.
+            effects.push(SurfaceEffect::ImeAnchor { rect });
+        }
+        let view = self.ime_view_spec();
+        if view != self.ime_view_sent {
+            self.ime_view_sent = view.clone();
+            match view {
+                Some((left, top, font, color)) => {
+                    // The marked text itself is the host's view-side
+                    // mirror of the platform preedit — the core always
+                    // sends the empty start payload (same as
+                    // `composition_start`).
+                    effects.push(SurfaceEffect::ImeView {
+                        text: String::new(),
+                        left,
+                        top,
+                        font,
+                        color,
+                    });
+                }
+                None => effects.push(SurfaceEffect::ImeViewHide),
+            }
+        }
     }
 
     fn reset_ime_anchor(&self, effects: &mut Vec<SurfaceEffect>) {
         effects.push(SurfaceEffect::ImeAnchor { rect: None });
     }
 
-    fn position_composition_view(&self, text: &str, effects: &mut Vec<SurfaceEffect>) {
-        let (Some(m), Some(a)) = (self.metrics, self.ime_anchor) else {
-            effects.push(SurfaceEffect::ImeViewHide);
-            return;
-        };
-        effects.push(SurfaceEffect::ImeView {
-            text: text.to_string(),
-            left: a.x as f64 * m.cell_w,
-            top: a.y as f64 * m.cell_h,
-            font: format!("{}px {}", self.font_size, self.font_family),
-            color: self.colors.foreground.clone(),
-        });
+    fn position_composition_view(&mut self, text: &str, effects: &mut Vec<SurfaceEffect>) {
+        match self.ime_view_spec() {
+            Some((left, top, font, color)) => {
+                self.ime_view_sent = Some((left, top, font.clone(), color.clone()));
+                effects.push(SurfaceEffect::ImeView {
+                    text: text.to_string(),
+                    left,
+                    top,
+                    font,
+                    color,
+                });
+            }
+            None => {
+                self.ime_view_sent = None;
+                effects.push(SurfaceEffect::ImeViewHide);
+            }
+        }
     }
 
     fn end_composition_view(&mut self, effects: &mut Vec<SurfaceEffect>) {
         effects.push(SurfaceEffect::ImeViewHide);
         self.reset_ime_anchor(effects);
         self.ime_anchor = None;
+        self.ime_anchor_sent = None;
+        self.ime_view_sent = None;
     }
 
     // ---- hover / drag motion ---------------------------------------------------------------
@@ -2594,7 +2717,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             pending.point.x as f64,
             pending.point.y as f64,
             match self.provider.with_session(|s| s.history()) {
-                Ok(h) => (h.viewport_top as i64 - self.host_shift()) as f64,
+                Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()) as f64,
                 Err(_) => return,
             },
             self.metrics.unwrap().cols as f64,
@@ -3387,7 +3510,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return;
         };
         let top = match self.provider.with_session(|s| s.history()) {
-            Ok(h) => h.viewport_top as i64 - self.host_shift(),
+            Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()),
             Err(_) => return,
         };
         let Some((col, row)) = mouse_report_cell(

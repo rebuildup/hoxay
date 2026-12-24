@@ -63,6 +63,13 @@ pub enum OutboundFrame {
         detail: Option<SnapshotDetail>,
     },
     TerminalData { pane_id: String, data: Vec<u8> },
+    /// herdr `ServerMessage::Clipboard` — OSC 52 clipboard bytes the
+    /// pane's program wrote (issue #1101). `data` stays the wire's
+    /// base64 string, forwarded verbatim like the TS leg.
+    TerminalClipboard { pane_id: String, data: String },
+    /// herdr `ServerMessage::TerminalBell` — BELs parsed from one PTY
+    /// read (issue #1101).
+    TerminalBell { pane_id: String, count: u16 },
     TerminalMouseCapture { pane_id: String, enabled: bool },
     /// `DirectTerminalKeyboardProtocol` — pane keyboard encoding state.
     TerminalKeyboardProtocol {
@@ -996,6 +1003,24 @@ fn dispatch_open(inner: &Arc<Mutex<Inner>>, pending: PendingOpen) {
                         OutboundFrame::TerminalData {
                             pane_id: pane_id.clone(),
                             data: bytes,
+                        },
+                    );
+                }
+                LinkEvent::Clipboard { data } => {
+                    send_frame(
+                        &guard,
+                        OutboundFrame::TerminalClipboard {
+                            pane_id: pane_id.clone(),
+                            data,
+                        },
+                    );
+                }
+                LinkEvent::Bell { count } => {
+                    send_frame(
+                        &guard,
+                        OutboundFrame::TerminalBell {
+                            pane_id: pane_id.clone(),
+                            count,
                         },
                     );
                 }

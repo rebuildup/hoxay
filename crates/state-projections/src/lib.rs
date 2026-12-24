@@ -43,6 +43,12 @@ pub mod report_copy;
 #[path = "scrollbar.rs"]
 pub mod scrollbar;
 
+/// Local focus-intent overlay (issue #1637) — pure merge/ack
+/// predicates the `ui-cpui` bridge host applies over remote
+/// snapshots; framework-independent like the rest of this crate.
+#[path = "focus_intent.rs"]
+pub mod focus_intent;
+
 /* --------------------------- JS semantics helpers ---------------------- */
 
 /// JS template `${v}` for an optional string id: `None` -> "undefined".

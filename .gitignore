@@ -9,9 +9,9 @@ dist/
 .mise/*
 !.mise/locks/
 .DS_Store
-desktop/main.cjs
+web/desktop/main.cjs
 release.noindex/
-release/
+/release/
 
 # Evidence: raw captures stay local; only optimized WebP + manifest are committed.
 docs/design/evidence/**/*.png
@@ -21,9 +21,9 @@ native/
 vendor/**/target/
 native-dist.noindex/
 native-dist/
-harness/story/evidence/**/*.png
+release-dist.noindex/
+quality/harness/story/evidence/**/*.png
 
-spikes/**/target/
 .guard-cache/
 
 # Python bytecode caches (audit test runs)

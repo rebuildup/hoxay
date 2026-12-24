@@ -17,7 +17,7 @@ complement each other and neither substitutes for the other.
 ## Files
 
 ```
-harness/story/
+quality/harness/story/
   stories/<group>/<name>.json   versioned story manifests
 scripts/story/check-manifest.ts  validator (CI)
 docs/migration/story/contract.md this document
@@ -32,7 +32,7 @@ docs/migration/story/contract.md this document
   "id": "ui.button",
   "title": "UI/Button",
   "level": "primitive",
-  "component": "src/components/ui/actions/button.tsx#Button",
+  "component": "web/src/components/ui/actions/button.tsx#Button",
   "fixture": "none",
   "theme": ["dark", "light"],
   "viewport": { "width": 1440, "height": 900, "scale": 2 },
@@ -69,7 +69,7 @@ docs/migration/story/contract.md this document
   re-implementation (no double implementation, program #908).
 - `fixture`: `"none"` for isolated component stories, or a named fixture
   from the runner fixture registry (same seeding mechanism as
-  `harness/ui` fixtures: isolated herdr session / persisted-state
+  `quality/harness/ui` fixtures: isolated herdr session / persisted-state
   fixtures). Named fixtures are only valid for `application`-level
   stories in v1.
 - `theme`: non-empty subset of `["light", "dark"]`; each listed theme is
@@ -89,7 +89,7 @@ A node is one of:
   — framework-neutral wrapper. `gap` uses the closed spacing vocabulary
   `none|xs|sm|md|lg|xl`; each adapter resolves it to its canonical token
   (this is the Token axis hook — the *name* is contract, the px value is
-  adapter-resolved from `src/index.css` tokens / CPUI theme).
+  adapter-resolved from `web/src/index.css` tokens / CPUI theme).
 - `{"component": "<path>#<export>", "props": {...}, "children": [...]}`
   — a real product component. `props` is a JSON object of the
   component's public props; `children` may be omitted.
@@ -129,7 +129,7 @@ adapter decides how to deliver them (CDP input vs injected `Input`).
 ## Running the Web leg (issue #912)
 
 ```bash
-bun harness/story/run-web.ts [--story ui.button] [--out DIR]
+bun quality/harness/story/run-web.ts [--story ui.button] [--out DIR]
     [--inject-fault drop-first-role-node]
 ```
 
@@ -137,7 +137,7 @@ The runner spawns `vite` (serves `story.html`, dev-only — it is not a
 build input) and headless Chrome over CDP, renders each case per
 declared theme/viewport, captures PNG + semantic state, delivers
 declared actions, evaluates `expect`/`then` blocks and writes
-`herdr-t3/story-evidence` v1 JSON under `harness/story/evidence/web/`.
+`herdr-t3/story-evidence` v1 JSON under `quality/harness/story/evidence/web/`.
 PNGs are regenerable artifacts and gitignored; committed JSON is the
 evidence. `--inject-fault drop-first-role-node` removes the first
 element matching the first declared role expectation — every affected
@@ -173,7 +173,7 @@ case must FAIL (self-proof, see `evidence/web-fault/`).
   compositions). Manifest entries are authored against the same real
   components; where a CSF counterpart exists the manifest `title`
   matches its Storybook title for traceability.
-- `harness/ui` scenarios remain the application-level semantic contract
+- `quality/harness/ui` scenarios remain the application-level semantic contract
   driven against running apps. Stories never duplicate them; a story
   may be referenced by a scenario's evidence but not vice versa.
 - `docs/migration/ledger/port.json` tracks per-surface port source SHAs;

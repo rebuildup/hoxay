@@ -31,7 +31,7 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "../guard/verify";
+} from "../guard/verify.ts";
 
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");
@@ -99,7 +99,7 @@ interface Spawned {
 const spawned: Spawned[] = [];
 
 function spawnBridge(socketPath: string): Spawned {
-  const proc = Bun.spawn([process.execPath, "run", "server/index.ts"], {
+  const proc = Bun.spawn([process.execPath, "run", "web/server/index.ts"], {
     cwd: REPO,
     env: {
       ...process.env,
@@ -118,7 +118,7 @@ function spawnVite(): Spawned {
   const proc = Bun.spawn(
     [process.execPath, "--bun", "vite", "--port", String(VITE_PORT), "--strictPort"],
     {
-      cwd: REPO,
+      cwd: join(REPO, "web"),
       env: { ...process.env, HERDR_T3_PORT: String(BRIDGE_PORT) },
       stdout: "inherit",
       stderr: "inherit",

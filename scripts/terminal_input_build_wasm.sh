@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Rebuilds src/lib/ghostty/terminal-input.wasm: crates/terminal-input as a
+# Rebuilds web/src/lib/ghostty/terminal-input.wasm: crates/terminal-input as a
 # wasm32 cdylib (ADR-0025, issue #319). The product path loads it through
-# src/lib/ghostty/input/runtime.ts; it is a data artifact like
+# web/src/lib/ghostty/input/runtime.ts; it is a data artifact like
 # shared/ghostty/libghostty-vt.wasm — no codesign/notarize impact.
 #
 #   rustup target add wasm32-unknown-unknown   # once
@@ -13,5 +13,5 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$repo"
 cargo build -p terminal-input --target wasm32-unknown-unknown --release
 cp target/wasm32-unknown-unknown/release/terminal_input.wasm \
-  src/lib/ghostty/terminal-input.wasm
-shasum -a 256 src/lib/ghostty/terminal-input.wasm
+  web/src/lib/ghostty/terminal-input.wasm
+shasum -a 256 web/src/lib/ghostty/terminal-input.wasm

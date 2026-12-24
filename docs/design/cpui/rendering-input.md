@@ -2,8 +2,8 @@
 
 Canonical contract for font resolution, IME, pointer capture, focus and
 clipboard on the CPUI product path, derived from the shipping web/Electron
-implementation (`src/index.css`, `src/components/pane/terminal.tsx`,
-`src/shell/*`). Layer gate: #1016 under #908. Depends on L1b
+implementation (`web/src/index.css`, `web/src/components/pane/terminal.tsx`,
+`web/src/shell*`). Layer gate: #1016 under #908. Depends on L1b
 (`docs/design/cpui/app-shell-layout.md`) and, for the font and IME
 mechanisms, on the vendored cpui line merged via #984.
 
@@ -18,7 +18,7 @@ resolved families for the product visual are the Pen values — a
 `visual-change` item owned by the L1c follow-up tickets.
 
 The web app resolves text through CSS custom properties
-(`src/index.css:79-83`):
+(`web/src/index.css:79-83`):
 
 - sans: `-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI",
   system-ui, sans-serif`
@@ -121,8 +121,15 @@ Contract for CPUI:
   engine's cell-grid anchor: `ImeAnchor` latches per mount and
   `mount_element` passes it as `CustomOptions::ime_caret` (PATCH.md
   seventeenth entry) in the content-box-relative `ImeTarget.caret`
-  space — one frame of lag, same as the paint-rect cache. `ImeView`/
-  `ImeViewHide` drive the marked-text overlay described above.
+  space — one frame of lag, same as the paint-rect cache. The anchor
+  and the `ImeView`/`ImeViewHide` overlay origin are **re-derived every
+  tick while a composition is active** (issue #1644): host-driven
+  scroll, resize/reflow, cursor motion and font/color changes move the
+  caret cell after `composition_start`, so the core re-emits the
+  geometry effects only when the derived values change — the candidate
+  window and preedit mirror track the live caret instead of the
+  composition-start latch. `ImeView`/`ImeViewHide` drive the
+  marked-text overlay described above.
 
 ## 3. Pointer capture
 

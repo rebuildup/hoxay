@@ -16,9 +16,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import { fixtureSnapshotSha256, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, type CaptureShell } from "./capture-observation";
-import { loadVerifiedReference } from "./pen-manifest";
-import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict";
+import { fixtureSnapshotSha256, ISOLATED_WINDOWS_CAPTURE_TOOL, observeCapture, PRESENTED_WINDOWS_CAPTURE_TOOL, type CaptureShell } from "./capture/observation.ts";
+import { loadVerifiedReference } from "./pen-manifest.ts";
+import { classifyVerdict, verifyExportCapture, type VerdictInput } from "./verdict.ts";
 
 function solidPng(width: number, height: number): Buffer {
   const chunk = (type: string, data: Buffer) => {
@@ -410,9 +410,9 @@ describe("classifyVerdict", () => {
 
   test("acceptedDivergence declaration requires issue, elements and valid axes", () => {
     for (const mutate of [
-      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.issue = ""; },
-      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.elements = []; },
-      (d: NonNullable<import("./verdict").AcceptedDivergence>) => { d.axes = []; },
+      (d: NonNullable<import("./verdict.ts").AcceptedDivergence>) => { d.issue = ""; },
+      (d: NonNullable<import("./verdict.ts").AcceptedDivergence>) => { d.elements = []; },
+      (d: NonNullable<import("./verdict.ts").AcceptedDivergence>) => { d.axes = []; },
     ]) {
       const i = divergenceInput();
       mutate(i.regions.find((r) => r.name === "tab-strip")!.acceptedDivergence!);
@@ -595,6 +595,21 @@ describe("verifyExportCapture", () => {
       tool: ISOLATED_WINDOWS_CAPTURE_TOOL,
       present: true,
     })).verdict).toBe("blocked-not-present");
+  });
+
+  test("the presented Windows producer qualifies like the macOS one", async () => {
+    const i = boundInput();
+    i.candidate.tool = PRESENTED_WINDOWS_CAPTURE_TOOL;
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...observed,
+      tool: PRESENTED_WINDOWS_CAPTURE_TOOL,
+    })).verdict).toBe("accept");
+    // An unregistered producer string still cannot qualify.
+    i.candidate.tool = "scripts/visual/capture/windows.ps1.bak";
+    expect((await verifyExportCapture(i, reference, capture, candidateSha, {
+      ...observed,
+      tool: "scripts/visual/capture/windows.ps1.bak",
+    } as never)).verdict).toBe("blocked-not-present");
   });
 
   test("requires a stable snapshot of the named herdr fixture from capture time", async () => {

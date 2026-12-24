@@ -8,7 +8,7 @@
  * attach → TerminalView) under a test context.
  *
  * The protocol is the one the UI conformance harness already uses
- * (`../../../../harness/ui/adapters/gpui.ts`), so the framing is shared:
+ * (`../../../../quality/harness/ui/adapters/gpui.ts`), so the framing is shared:
  *
  *   request   {"id":N,"cmd":"act"|"observe"|"setup"|"shutdown","action":…,
  *              "target":…,"params":{…},"assert":…}

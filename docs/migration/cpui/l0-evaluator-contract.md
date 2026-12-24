@@ -48,7 +48,7 @@ versioned story manifests consumable by both the Web runner and the CPUI
 Native Story Runner — never as framework-specific selectors.
 
 Evidence: `docs/migration/story/contract.md` (manifest v1),
-`harness/story/stories/**`, `scripts/story/check-manifest.ts` enforced
+`quality/harness/story/stories/**`, `scripts/story/check-manifest.ts` enforced
 in `scripts/ci.sh`.
 
 ### C3 — Dependency graph
@@ -70,7 +70,7 @@ collapsed into PASS. Mean image similarity alone never decides.
 Evidence: `scripts/story/evaluate-axes.py` (pairs legs by
 story/case/theme identity across flat and nested layouts, #1451),
 `docs/migration/story/evaluation.md`, committed aggregate
-`harness/story/evidence/eval/summary.json` (652-pair corpus; the
+`quality/harness/story/evidence/eval/summary.json` (652-pair corpus; the
 summary records the generation `git_sha` and repo-relative leg dirs,
 and per-axis totals are regenerable via the documented commands).
 Capture PNGs are gitignored, so the pixel axis reports UNVERIFIED
@@ -93,7 +93,7 @@ The evaluator must demonstrably detect the failure classes it exists
 to catch: dropped semantic nodes, dropped assets, geometry inflation,
 and dropped interactions — on BOTH legs — plus the Pen visual verdict
 rejecting obsolete/mismatched evidence. Measured fault-injection runs
-are committed under `harness/story/evidence/*-fault*/` and
+are committed under `quality/harness/story/evidence/*-fault*/` and
 `eval-*-fault-*-vs-*`/`eval-*-vs-*-fault-*` summaries; each records the
 expected axis FAIL.
 

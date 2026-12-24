@@ -1,7 +1,7 @@
 /**
  * Bridge/plugin data-plane load bench (issues #416/#425).
  *
- * Drives the real dev bridge (`../../server/index.ts`) over its actual client
+ * Drives the real dev bridge (`web/server/index.ts`) over its actual client
  * protocol — WebSocket frames + `/api/metrics` — against an isolated herdr
  * session, and records per-leg metric deltas so "before / after fix"
  * comparisons are measured, not guessed. Legs:
@@ -49,7 +49,7 @@ import {
   resolveVerifyTarget,
   sessionSocketPath,
   VerifyIsolationError,
-} from "../guard/verify";
+} from "../guard/verify.ts";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 
@@ -77,7 +77,7 @@ const LEG_SECONDS = Number(flag("--seconds", "12"));
 const PLUGIN_REFRESH_MS = Number(flag("--plugin-refresh-ms", "800"));
 const OUT =
   positional[1] ??
-  flag("--out", join(REPO_ROOT, "perf-reports", `bridge-load-${gitSha().slice(0, 8)}.json`));
+  flag("--out", join(REPO_ROOT, "quality", "perf-reports", `bridge-load-${gitSha().slice(0, 8)}.json`));
 
 function gitSha(): string {
   try {
@@ -674,7 +674,7 @@ async function main(): Promise<number> {
     tmpDirs.push(work);
     const bridgeLog = join(work, "bridge.log");
     procs.push(spawnLogged(
-      ["bun", "run", "../../server/index.ts"],
+      ["bun", "run", join(REPO_ROOT, "web", "server", "index.ts")],
       {
         PORT: String(BRIDGE_PORT),
         HERDR_T3_PORT: String(BRIDGE_PORT),

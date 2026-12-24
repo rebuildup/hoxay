@@ -21,24 +21,24 @@ Audit of `release-0-8-0` @ planning time. Three layers per ADR-0038.
 | GitHub repo | `rebuildup/herdr-t3` | maintainer-selected hoxay name (approval-gated, §5) |
 | `package.json` `build.productName` | `herdr-t3` | `hoxay` |
 | `package.json` `name` / `description` / `repository` | `herdr-t3` / herdr-t3 description / herdr-t3 URL | `hoxay` / hoxay description / new repo URL |
-| Window title (`desktop/main.ts`) | `herdr-t3` | `hoxay` |
+| Window title (`web/desktop/main.ts`) | `herdr-t3` | `hoxay` |
 | macOS `.app` / Windows shortcut & install dir display names | derive from `productName` | `hoxay` |
-| OS icons | already generated from hoxay master (`build/icon.*`, `docs/brand/icon-manifest.json`) | verify provenance at RC |
+| OS icons | already generated from hoxay master (`docs/brand/icons/icon.*`, `docs/brand/icon-manifest.json`) | verify provenance at RC |
 | README / AGENTS.md §1 / living docs voice | herdr-t3 | hoxay (history in ADRs/evidence unchanged) |
 
 ### Stable technical identifiers — preserve
 
 | Identifier | Where | Why preserved |
 | --- | --- | --- |
-| localStorage keys `herdr-t3:*` | `src/lib/prefs/settings.ts`, `AppShell.tsx`, `contextCardStore.ts`, `rightPanelStore.ts`, `agentOrganizeStore.ts`, `theme.ts`, `detailsCardItems.ts`, `uiObserve.ts`, `toast.tsx` | persisted user settings; renaming orphans state |
-| IPC channels `herdr-t3:*` | `desktop/main.ts`, `desktop/preload.cjs`, renderer callers | internal wire contract between main/preload/renderer |
-| Env vars `HERDR_T3_*` | `desktop/`, `server/`, `harness/` (~20 vars: PORT, DEV_URL, PROFILE, COMMIT, MEMORY_LIMIT_MB, PLUGIN_MAX_CONCURRENT, FIXTURE, …) | dev/test/ops contract; fixtures and CI depend on them |
-| oxlint namespace `herdr-t3/*` | `.oxlintrc.json`, `lint-plugin/index.ts` meta name | lint rule IDs referenced across `src/` suppressions |
-| plugin IDs `rebuildup.<name>` | `plugin_call` targets, `server/plugins/host.ts` | wire identifiers owned by hoxay-plugins ADR-0034 |
+| localStorage keys `herdr-t3:*` | `web/src/lib/prefs/settings.ts`, `AppShell.tsx`, `contextCardStore.ts`, `rightPanelStore.ts`, `agentOrganizeStore.ts`, `theme.ts`, `detailsCardItems.ts`, `uiObserve.ts`, `toast.tsx` | persisted user settings; renaming orphans state |
+| IPC channels `herdr-t3:*` | `web/desktop/main.ts`, `web/desktop/preload.cjs`, renderer callers | internal wire contract between main/preload/renderer |
+| Env vars `HERDR_T3_*` | `web/desktop/`, `web/server/`, `quality/harness/` (~20 vars: PORT, DEV_URL, PROFILE, COMMIT, MEMORY_LIMIT_MB, PLUGIN_MAX_CONCURRENT, FIXTURE, …) | dev/test/ops contract; fixtures and CI depend on them |
+| oxlint namespace `herdr-t3/*` | `.oxlintrc.json`, `quality/lint-plugin/index.ts` meta name | lint rule IDs referenced across `web/src/` suppressions |
+| plugin IDs `rebuildup.<name>` | `plugin_call` targets, `web/server/plugins/host.ts` | wire identifiers owned by hoxay-plugins ADR-0034 |
 | contract names `herdr-plugins.<name>/vN` | `docs/migration/contracts/`, pin provenance | plugin-emitted contract names; unchanged by repo rename |
-| machine state `…/state/herdr/client/*` | `server/machine/registry.ts` `stateDir()` | herdr-owned state path shared with the runtime |
-| SSH control dir `~/.cache/herdr-t3/ssh` (win: `%LOCALAPPDATA%\herdr-t3\ssh`) | `server/machine/ssh.ts` `controlDir()` | persisted ControlMaster socket dir; transient but renaming orphans live sockets for zero benefit |
-| diagnostics log `herdr-t3.log` | `desktop/diagnostics.ts` | file name inside userData; tooling-stable, cosmetic only |
+| machine state `…/state/herdr/client/*` | `web/server/machine/registry.ts` `stateDir()` | herdr-owned state path shared with the runtime |
+| SSH control dir `~/.cache/herdr-t3/ssh` (win: `%LOCALAPPDATA%\herdr-t3\ssh`) | `web/server/machine/ssh.ts` `controlDir()` | persisted ControlMaster socket dir; transient but renaming orphans live sockets for zero benefit |
+| diagnostics log `herdr-t3.log` | `web/desktop/diagnostics.ts` | file name inside userData; tooling-stable, cosmetic only |
 | Cargo crates `herdr-bridge`, `herdr-ui` | `crates/` | internal names reflecting herdr runtime coupling; revisit at native boundary |
 | `appId` `com.github.rebuildup.herdr-t3` | `package.json` `build` | preserves NSIS/macOS upgrade identity (§4) |
 

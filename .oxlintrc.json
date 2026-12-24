@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc", "typescript"],
-  "jsPlugins": ["./vendor/lint-plugins/shadcn/index.js", "./lint-plugin/index.ts"],
+  "jsPlugins": ["./vendor/lint-plugins/shadcn/index.js", "./quality/lint-plugin/index.ts"],
   "settings": {
     "shadcn": { "ui": "~/components/ui" }
   },
@@ -10,7 +10,7 @@
     "dist-electron",
     "node_modules",
     "release",
-    "lint-plugin/**",
+    "quality/lint-plugin/**",
     "vendor/**"
   ],
   "categories": {
@@ -54,7 +54,7 @@
   },
   "overrides": [
     {
-      "files": ["src/components/ui/**"],
+      "files": ["web/src/components/ui/**"],
       "rules": {
         "herdr-t3/no-raw-control": "off",
         "herdr-t3/no-raw-badge": "off",
@@ -66,15 +66,15 @@
       // AC-003: Badge call sites inside surface components — migration
       // debt cleared by the #534 burn-down; error keeps the typed
       // StatusBadge channel the only status path (docs/design/ux/anti-cases.md).
-      "files": ["src/components/**"],
-      "excludeFiles": ["src/components/ui/**", "src/**/*.test.{ts,tsx}"],
+      "files": ["web/src/components/**"],
+      "excludeFiles": ["web/src/components/ui/**", "web/src/**/*.test.{ts,tsx}"],
       "rules": {
         "herdr-t3/no-raw-badge": "error"
       }
     },
     {
-      "files": ["src/**/*.{ts,tsx}"],
-      "excludeFiles": ["src/components/ui/**", "src/**/*.test.{ts,tsx}"],
+      "files": ["web/src/**/*.{ts,tsx}"],
+      "excludeFiles": ["web/src/components/ui/**", "web/src/**/*.test.{ts,tsx}"],
       "rules": {
         "shadcn/no-restyle": ["error", { "allow": ["layout"] }],
         "shadcn/require-static-classes": "error",
@@ -109,9 +109,9 @@
       // observeResize is React-coupled (flushSync); the ghostty engine and
       // the helper itself are framework-free and keep raw observers.
       "files": [
-        "src/lib/ghostty/**",
-        "src/lib/desktop/resize.ts",
-        "src/**/*.test.{ts,tsx}"
+        "web/src/lib/ghostty/**",
+        "web/src/lib/desktop/resize.ts",
+        "web/src/**/*.test.{ts,tsx}"
       ],
       "rules": {
         "herdr-t3/no-raw-resize-observer": "off"
