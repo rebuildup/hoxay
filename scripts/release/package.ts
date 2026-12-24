@@ -137,17 +137,30 @@ function main() {
     // `tar -a` is not portable: macOS bsdtar maps the .zip suffix to its
     // zip writer, but the tar resolved on windows-latest (Git Bash)
     // treats .zip as no compression and emits a POSIX tar — v0.10.4-rc.3
-    // shipped exactly that (rebuildup/hoxay#1686). Compress-Archive is
-    // the deterministic real-zip producer on Windows; entries stay
-    // `hoxay-windows-x64/...` so consumers are unchanged.
+    // shipped exactly that (rebuildup/hoxay#1686). Compress-Archive
+    // writes backslash-separated entry names (`dir\file`) which are not
+    // APPNOTE zip paths — `unzip`/verify.ts could not read them
+    // (rebuildup/hoxay#1686 follow-up). System.IO.Compression writes
+    // canonical forward-slash entries with the hoxay-windows-x64/
+    // top-level dir preserved, matching the macOS zip layout.
+    const ps = [
+      "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+      `$src = '${normalized.replace(/'/g, "''")}'`,
+      `$dst = '${zipPath.replace(/'/g, "''")}'`,
+      "if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }",
+      "$zip = [System.IO.Compression.ZipFile]::Open($dst, 'Create')",
+      "try {",
+      "  $root = (Resolve-Path -LiteralPath $src).Path",
+      "  $prefix = Split-Path $root -Leaf",
+      "  Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object {",
+      "    $rel = $_.FullName.Substring($root.Length).TrimStart('\\','/') -replace '\\\\','/'",
+      "    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, \"$prefix/$rel\") | Out-Null",
+      "  }",
+      "} finally { $zip.Dispose() }",
+    ].join("; ");
     execFileSync(
       "powershell",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        `Compress-Archive -LiteralPath '${normalized}' -DestinationPath '${zipPath}' -Force`,
-      ],
+      ["-NoProfile", "-NonInteractive", "-Command", ps],
       { stdio: "inherit" },
     );
   }
