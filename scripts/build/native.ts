@@ -27,7 +27,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync, cpSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
 const PROFILE = process.argv.includes("--release") ? "--release" : "";
@@ -59,6 +59,12 @@ const ICON = join(ROOT, "docs", "brand", "icons", "icon.icns");
 // published artifacts without pc-setup or a source toolchain. The GUI
 // resolves them relative to its own executable (update.rs).
 const LIFECYCLE = join(ROOT, "lifecycle");
+// lifecycle/tests/ holds the contract suites — they run from the
+// repository, are not a runtime dependency, and must not ship inside
+// the signed bundle (rebuildup/hoxay#1699).
+const LIFECYCLE_TESTS = join(LIFECYCLE, "tests");
+const withoutLifecycleTests = (src: string) =>
+  src !== LIFECYCLE_TESTS && !src.startsWith(LIFECYCLE_TESTS + sep);
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
@@ -133,7 +139,7 @@ if (IS_WINDOWS) {
     `${pkg.version}\nwindows-x64\n${PROFILE ? "release" : "debug"}\nui=${UI}\n`,
   );
   if (existsSync(LIFECYCLE)) {
-    cpSync(LIFECYCLE, join(OUT, "lifecycle"), { recursive: true });
+    cpSync(LIFECYCLE, join(OUT, "lifecycle"), { recursive: true, filter: withoutLifecycleTests });
     for (const f of readdirSync(join(OUT, "lifecycle"))) {
       if (f.endsWith(".ps1")) continue;
       chmodSync(join(OUT, "lifecycle", f), 0o755);
@@ -165,7 +171,7 @@ if (existsSync(ICON)) {
 // before codesign so the scripts are covered by the signature.
 if (existsSync(LIFECYCLE)) {
   const dest = join(contents, "Resources", "hoxay-lifecycle");
-  cpSync(LIFECYCLE, dest, { recursive: true });
+  cpSync(LIFECYCLE, dest, { recursive: true, filter: withoutLifecycleTests });
   for (const f of readdirSync(dest)) {
     if (f.endsWith(".sh")) chmodSync(join(dest, f), 0o755);
   }
