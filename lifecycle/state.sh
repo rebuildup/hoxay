@@ -213,17 +213,25 @@ register_active_app() { # $1 = active .app path; uses caller's STATE_DIR/APPS_DI
     fi
   done
 
-  while IFS=$'\t' read -r rec _; do
-    [[ -n "$rec" ]] || continue
-    same_app_path "$rec" "$1" && continue
-    if [[ -x "$LSREGISTER" ]]; then
-      "$LSREGISTER" -u "$rec" >/dev/null 2>&1 || log "warn: lsregister -u failed for $rec"
-    fi
-    log "unregistered non-canonical launch candidate: $rec"
-  done < <(lsregister_managed_apps)
+  # The global Launch Services sweep assumes the canonical
+  # single-install machine. Under a state/apps-dir override it could
+  # unregister a different managed install that belongs to another
+  # state dir, so it is skipped entirely — the APPS_DIR-scoped loop
+  # above already covers the isolated apps dir
+  # (rebuildup/hoxay#1691).
+  if ! custom_lifecycle_dirs; then
+    while IFS=$'\t' read -r rec _; do
+      [[ -n "$rec" ]] || continue
+      same_app_path "$rec" "$1" && continue
+      if [[ -x "$LSREGISTER" ]]; then
+        "$LSREGISTER" -u "$rec" >/dev/null 2>&1 || log "warn: lsregister -u failed for $rec"
+      fi
+      log "unregistered non-canonical launch candidate: $rec"
+    done < <(lsregister_managed_apps)
 
-  if [[ -x "$LSREGISTER" ]]; then
-    "$LSREGISTER" -f "$1" >/dev/null 2>&1 || log "warn: lsregister -f failed for $1"
+    if [[ -x "$LSREGISTER" ]]; then
+      "$LSREGISTER" -f "$1" >/dev/null 2>&1 || log "warn: lsregister -f failed for $1"
+    fi
   fi
 }
 
@@ -246,8 +254,10 @@ quit_running_app() { # $1 = .app path
   # Graceful quit goes through Launch Services by bundle id — but only
   # for the canonical install. An isolated app shares its managed bundle
   # id with the user's real app, so a bundle-id tell could quit the wrong
-  # process; the path-scoped signal below is the isolated mechanism.
-  if ! isolated_install; then
+  # process; the path-scoped signal below is the isolated mechanism. The
+  # same applies under a state/apps-dir override even without
+  # HOXAY_LIFECYCLE_ISOLATED (rebuildup/hoxay#1691).
+  if ! isolated_install && ! custom_lifecycle_dirs; then
     local bid
     bid="$(bundle_id_of "$1")"
     if [[ -n "$bid" ]]; then
@@ -309,6 +319,17 @@ restart_consent_granted() { # $1 = script-local allow_restart flag
 # shared plugin state must stay untouched (rebuildup/hoxay#1606).
 isolated_install() {
   [[ "${HOXAY_LIFECYCLE_ISOLATED:-}" == "1" ]]
+}
+
+# True when the caller redirected the lifecycle state or apps dir away
+# from the canonical per-user locations (contract tests, isolated
+# verification, a second managed install). Operations that key on the
+# machine-wide single-install assumption — the global Launch Services
+# sweep, bundle-id-scoped quits — must not run under an override or
+# they can touch a different managed install (rebuildup/hoxay#1691).
+custom_lifecycle_dirs() {
+  [[ -n "${HOXAY_STATE_DIR:-}" || -n "${HOXAY_APPS_DIR:-}" \
+    || -n "${HERDR_T3_STATE_DIR:-}" || -n "${HERDR_T3_APPS_DIR:-}" ]]
 }
 
 # Converge the pinned hoxay-plugins set after a successful activate
