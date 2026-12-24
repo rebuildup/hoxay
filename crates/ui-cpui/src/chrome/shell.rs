@@ -667,6 +667,7 @@ impl ShellView {
         Self::build(
             PanelState::new(),
             crate::local_storage::LocalStorage::load(),
+            crate::update::UpdateStore::start(),
         )
     }
 
@@ -677,10 +678,15 @@ impl ShellView {
         Self::build(
             PanelState::with_storage(crate::local_storage::LocalStorage::in_memory()),
             crate::local_storage::LocalStorage::in_memory(),
+            crate::update::UpdateStore::detached(),
         )
     }
 
-    fn build(mut panel: PanelState, cards_storage: crate::local_storage::LocalStorage) -> Self {
+    fn build(
+        mut panel: PanelState,
+        cards_storage: crate::local_storage::LocalStorage,
+        update: crate::update::UpdateStore,
+    ) -> Self {
         let storage = panel.store.storage_mut();
         let sidebar_open = storage
             .get_json(SIDEBAR_OPEN_KEY)
@@ -714,7 +720,7 @@ impl ShellView {
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
             inbox: InboxView::new(),
             settings_view: crate::settings_view::SettingsView::new(),
-            update: crate::update::UpdateStore::start(),
+            update,
             update_badge_was: false,
             capture: CaptureFrame::from_env(),
         }
