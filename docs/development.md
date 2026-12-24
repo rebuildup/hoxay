@@ -60,6 +60,27 @@ per-release under `%LOCALAPPDATA%\Programs\hoxay\<tag>\` (Windows);
 `current`/`previous` pointers select the active release and rollback
 re-stages the previous artifact.
 
+### Release version policy (issue #1683)
+
+A release tag `vX.Y.Z[-prerelease]` maps to two versions:
+
+- `manifest.version` = the tag minus the leading `v`
+  (`v0.10.4-rc.3` → `0.10.4-rc.3`) — prerelease suffix lives only here
+  and in `manifest.tag`.
+- product version = `X.Y.Z` — embedded in `package.json`, the macOS
+  `Info.plist` (`CFBundleShortVersionString`), the Windows
+  `VERSION.txt` and the binary's `--version` identity. Prerelease RCs
+  therefore still report `0.10.4`, never `0.10.4-rc.3`.
+
+Before every release, bump `package.json` to the product version
+(`release-0-10-4` ships `0.10.4`). `scripts/release/verify.ts` then
+enforces the contract mechanically: each platform job checks the
+unpacked payload and the packaged binary's `--version` identity JSON
+against the tag-derived product version and commit, and the publish
+job re-verifies manifest tag/version/commit, the asset set, sha256/byte
+counts and the embedded version inside every zip — upload never runs
+on a mismatch. Contract tests: `scripts/release/verify.test.ts`.
+
 `desktop:pack`/source builds never run at install or update time on the
 artifact path. A failed update leaves the installed app and the previous
 release runnable.
