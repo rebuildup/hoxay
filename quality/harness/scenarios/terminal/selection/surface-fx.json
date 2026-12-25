@@ -507,7 +507,21 @@
       "expect": {
         "ok": true,
         "value": {
-          "effects": [],
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 4
+                },
+                "end": {
+                  "x": 1,
+                  "y": 4
+                }
+              }
+            }
+          ],
           "value": null
         }
       }

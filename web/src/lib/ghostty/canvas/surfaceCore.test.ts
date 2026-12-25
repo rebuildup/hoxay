@@ -278,8 +278,11 @@ describe("surface core: commit settle on release during scroll flush (issue #639
     expect(commits(up)).toEqual([]);
     expect(changes(up)).toEqual([]);
 
-    // the in-flight pane.scroll lands mid-settle: end keeps tracking, no commit yet
+    // the in-flight pane.scroll lands mid-settle: the matching viewport
+    // snapshot follows it on the attach stream (issue #1636), then the
+    // end keeps tracking — no commit yet
     core.hostScrollChanged({ offsetFromBottom: 1, maxOffsetFromBottom: 4, viewportRows: 6 });
+    core.write("");
     const mid = core.tick().effects;
     expect(commits(mid)).toEqual([]);
     expect(viewportRequests(mid)).toEqual([]);
@@ -890,6 +893,118 @@ describe("surface core: edge auto-scroll with a host viewport (issue #1636)", ()
     const fx = core.tick().effects;
     expect(scrollRequests(fx)).toHaveLength(1);
     expect(viewportRequests(fx)).toEqual([]);
+    session.dispose();
+  });
+});
+
+describe("surface core: selection survives host scroll on the snapshot stream (issue #1636)", () => {
+  /** attach-stream emulation: a `scrollbackLines: 0` engine holds only the
+   *  displayed viewport, and every host scroll is followed by a snapshot
+   *  write delivering the newly visible rows — the same contract the real
+   *  attach stream gives `textOf`/`rowContinues`. */
+  async function makeAttachCore() {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 0,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+    });
+    core.measure({
+      hostWidth: 200,
+      hostHeight: 120,
+      advance: 10,
+      probeLineHeight: 20,
+      dpr: 1,
+    });
+    return { core, session };
+  }
+
+  /** deliver a viewport snapshot: `lines` are the six displayed rows,
+   *  oldest first */
+  function snapshot(core: SurfaceCore, lines: string[]) {
+    core.write("\x1b[2J\x1b[H" + lines.join("\r\n"));
+  }
+
+  const L = (n: number) => `l${n}`;
+
+  it("copy returns the same text after the selected rows scroll out of the viewport", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // select l5..l7 (screen rows 1..3, full width)
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    const before = core.getSelectionText().value;
+    expect(before).toBe("l5\nl6\nl7");
+
+    // scroll to the top: l6/l7 leave the engine viewport entirely
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe(before);
+
+    // and back down — still the same text, never engine-row leftovers
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    expect(core.getSelectionText().value).toBe(before);
+    session.dispose();
+  });
+
+  it("the committed selection_change text survives the scroll flush", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    core.pointerDown(pointer(0, 85), RECT);
+    const { up } = drag(core, 0, 85, 19, 105, 2100);
+    expect(commits(up)).toEqual(["l8\nl9"]);
+
+    // a later scroll must not rewrite what the commit already captured
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l8\nl9");
+    session.dispose();
+  });
+
+  it("select_all covers the displayed logical rows and follows scrolls", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    const all = core.selectAll().effects;
+    expect(changes(all)).toEqual(["l4\nl5\nl6\nl7\nl8\nl9"]);
+
+    core.hostScrollChanged({ offsetFromBottom: 2, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [2, 3, 4, 5, 6, 7].map(L));
+    expect(core.getSelectionText().value).toBe("l4\nl5\nl6\nl7\nl8\nl9");
+    session.dispose();
+  });
+
+  it("a drag released before the scroll still tracks content, not stale rows", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // drag from l5 to the bottom edge and tick once so the edge
+    // auto-scroll request arms the post-release settle (issue #639)
+    core.pointerDown(pointer(0, 25), RECT);
+    core.pointerMove(pointer(19, 105), RECT);
+    core.tick();
+    core.pointerUp({ ...pointer(19, 105), at: 2100 }, RECT);
+    core.hostScrollChanged({ offsetFromBottom: 1, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [3, 4, 5, 6, 7, 8].map(L));
+    let committed: string[] = [];
+    for (let i = 0; i < 20 && committed.length === 0; i++) {
+      committed = commits(core.tick().effects);
+    }
+    expect(committed).toHaveLength(1);
+    // pointer sits on the last viewport row: after the scroll that row
+    // shows l8, so the selection ends at l8 — never at stale engine rows
+    expect(committed[0]).toBe("l5\nl6\nl7\nl8");
     session.dispose();
   });
 });

@@ -455,19 +455,52 @@ export class SurfaceCore {
   private readonly scrollback = new CopyModeHost();
   /**
    * The host's authoritative viewport offset (herdr `pane.scroll_changed`,
-   * issue #436): `shift` is how many rows the displayed viewport sits above
-   * the engine's bottom-anchored `viewportTop`. Stored coordinates stay in
-   * engine history rows; only the renderer's projection subtracts the
-   * shift, so selection text and highlight track the same characters.
+   * issue #436/#1636): selection and highlight coordinates are stored in
+   * *logical* kept-row space — `logicalViewportTop() + viewport row` —
+   * where the logical space indexes the host's retained scrollback plus
+   * screen (`max + viewportRows` rows). Logical rows are invariant under
+   * scroll and append; only a shrinking `max` (history prune) or a
+   * `viewportRows` change (reflow) invalidates them. `shift` is the value
+   * handed to the renderer (`render_set_viewport_shift`): the scene
+   * projects `history().viewportTop - shift`, which must equal the
+   * logical top row `max - offset` while the engine's own `viewportTop`
+   * stays 0 on the viewport-snapshot attach stream.
    */
   private hostScroll: {
     offset: number;
     max: number;
     viewportRows: number;
     shift: number;
-    /** scrollback growth observed while the host viewport was scrolled */
-    appends: number;
   } | null = null;
+  /**
+   * The `hostScroll` metrics confirmed by the newest frame written to
+   * the engine (issue #1636). `pane.scroll_changed` can land before the
+   * viewport snapshot that matches it, so engine row resolution —
+   * `textOf`, `rowContinues`, pointer cells — must use these frame
+   * metrics, never the freshly reported ones: during the gap the engine
+   * still shows the previous viewport and reported metrics would name
+   * the wrong rows. Updated on every `write()` while armed.
+   */
+  private hostScrollFrame: {
+    offset: number;
+    max: number;
+    viewportRows: number;
+  } | null = null;
+  /**
+   * Selected logical rows' slice text (issue #1636): the attach stream
+   * delivers viewport snapshots, so engine rows are rewritten on every
+   * host scroll and `textOf` cannot reach rows outside the viewport.
+   * While a selection covers a row that is still displayed, its covered
+   * slice text and wrap flag are captured here; copy/`selection_change`
+   * then assembles the canonical `textOf`-equivalent string from the
+   * cache plus live reads. Entries are re-validated on every
+   * `hostScrollChanged` so a frame processed under stale scroll metrics
+   * cannot leave wrong text behind.
+   */
+  private readonly selectionCache = new Map<
+    number,
+    Map<string, { text: string; continues: boolean | null }>
+  >();
   private highlightRanges: ScreenRange[] = [];
   /** Ghostty `self.search != null` analogue (issue #1414): a non-empty
    *  `search()` arms it, `search("")`/`end_search` clears it — gates
@@ -563,26 +596,81 @@ export class SurfaceCore {
   }
 
   /** screen point -> pane-grid attach cell (viewport coords + clamps) */
-  private attachCell(point: ScreenPoint): { column: number; row: number } | null {
+  private attachCell(
+    point: ScreenPoint,
+    effects: SurfaceEffect[],
+  ): { column: number; row: number } | null {
     if (!this.metrics) return null;
-    const cell = mouseReportCell(
-      point,
-      this.session.history().viewportTop - this.hostShift(),
-      this.metrics.cols,
-      this.metrics.rows,
-    );
+    const top = this.frameViewportTop(effects);
+    if (top === undefined) return null;
+    const cell = mouseReportCell(point, top, this.metrics.cols, this.metrics.rows);
     return cell ? { column: cell.col, row: cell.row } : null;
   }
 
-  /** rows the host viewport sits above the engine's bottom-anchored view */
-  private hostShift(): number {
-    return this.hostScroll?.shift ?? 0;
+  /** logical kept-row y of the first displayed row — the coordinate
+   *  space selection/highlights live in (issue #1636): the host's
+   *  *reported* `max - offset` while a host viewport is known, else the
+   *  engine's own `viewportTop` (local kept history). Reported metrics
+   *  are authoritative for coordinates — logical rows are invariant
+   *  under scroll — but they can run one frame ahead of the engine
+   *  content; see `frameViewportTop`. */
+  private effectiveViewportTop(effects: SurfaceEffect[]): number | undefined {
+    if (this.hostScroll) {
+      return Math.max(0, this.hostScroll.max - this.hostScroll.offset);
+    }
+    const top = this.trySession(effects, () => this.session.history().viewportTop);
+    return top;
   }
 
-  /** engine history y of the first displayed row */
-  private effectiveViewportTop(effects: SurfaceEffect[]): number | undefined {
-    const top = this.trySession(effects, () => this.session.history().viewportTop);
-    return top === undefined ? undefined : top - this.hostShift();
+  /** logical kept-row y of the first row the *engine currently
+   *  displays* — reported metrics confirmed by the newest written
+   *  frame. Pointer cells, mouse reports and engine row resolution use
+   *  this so they name the content actually on screen even while a
+   *  `pane.scroll_changed` is still waiting for its snapshot (issue
+   *  #1636). */
+  private frameViewportTop(effects: SurfaceEffect[]): number | undefined {
+    if (this.hostScrollFrame) {
+      return Math.max(0, this.hostScrollFrame.max - this.hostScrollFrame.offset);
+    }
+    return this.effectiveViewportTop(effects);
+  }
+
+  /** the scroll metrics that match the engine's current content:
+   *  frame-confirmed host metrics when armed, else null */
+  private frameScroll(): {
+    offset: number;
+    max: number;
+    viewportRows: number;
+  } | null {
+    return this.hostScroll ? this.hostScrollFrame : null;
+  }
+
+  /** engine kept-row y for a logical row — identity without a host
+   *  viewport (logical == engine kept rows); on the snapshot attach
+   *  stream only rows inside the frame-confirmed viewport resolve, the
+   *  rest live solely in host scrollback. The engine index is kept-row
+   *  space: `history().viewportTop + viewport row`, which is the row
+   *  itself on a scrollback-less snapshot engine and the scrollback
+   *  offset on a local-history one. */
+  private engineRowForLogical(y: number, effects: SurfaceEffect[]): number | null {
+    const hs = this.frameScroll();
+    if (!hs) return y;
+    const rel = y - (hs.max - hs.offset);
+    if (rel < 0 || rel >= hs.viewportRows) return null;
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined) return null;
+    const engineY = history.viewportTop + rel;
+    return engineY >= 0 && engineY < history.total ? engineY : null;
+  }
+
+  /** logical kept-row y for an engine kept-row y (inverse of
+   *  `engineRowForLogical`; identity without a host viewport) */
+  private logicalRowForEngine(y: number, effects: SurfaceEffect[]): number {
+    const hs = this.frameScroll();
+    if (!hs) return y;
+    const history = this.trySession(effects, () => this.session.history());
+    if (history === undefined) return hs.max - hs.offset + y;
+    return hs.max - hs.offset + (y - history.viewportTop);
   }
 
   private sendStructuredMouse(
@@ -592,7 +680,7 @@ export class SurfaceCore {
     modifiers: number,
     effects: SurfaceEffect[],
   ): void {
-    const cell = this.attachCell(point);
+    const cell = this.attachCell(point, effects);
     if (!cell) return;
     if (this.callbacks.onMouse) {
       effects.push({
@@ -652,6 +740,21 @@ export class SurfaceCore {
       this.fail(error, effects);
       return ok(effects, undefined);
     }
+    // the frame just written is the newest content the engine holds —
+    // confirm the reported scroll metrics against it, then heal cached
+    // selection text for rows still displayed (live screen rows change
+    // every frame) and fill gaps for rows that scrolled into view
+    // (issue #1636)
+    const hs = this.hostScroll;
+    if (hs) {
+      this.hostScrollFrame = {
+        offset: hs.offset,
+        max: hs.max,
+        viewportRows: hs.viewportRows,
+      };
+      this.revalidateSelectionCache(effects);
+      if (this.selection) this.cacheSelectionRows(this.selection, effects);
+    }
     this.schedule(effects);
     return ok(effects, undefined);
   }
@@ -659,8 +762,8 @@ export class SurfaceCore {
   getSelectionText(): CoreResult<string> {
     const effects: SurfaceEffect[] = [];
     if (!this.selection) return ok(effects, "");
-    const text = this.trySession(effects, () => this.session.textOf(this.selection!));
-    return ok(effects, text ?? "");
+    const text = this.selectionText(this.selection, effects);
+    return ok(effects, text);
   }
 
   clearSelection(): CoreResult {
@@ -933,39 +1036,61 @@ export class SurfaceCore {
     return ok(effects, true);
   }
 
-  /** rows-above-bottom offset that puts history row `y` inside the
+  /** rows-above-bottom offset that puts logical row `y` inside the
    *  viewport: top-align when above, bottom-align when below, `null`
    *  when already visible */
   private scrollTargetForPoint(y: number, effects: SurfaceEffect[]): number | null {
     const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
     const rows = this.viewportRows();
+    const max = this.maxOffset(effects);
+    if (max === undefined) return null;
+    if (this.hostScroll) {
+      // logical space: viewport covers [max - offset, max - offset + rows);
+      // solving for the offset that top/bottom-aligns `y` gives
+      // offset = max - vlt' with vlt' = y or y - rows + 1
+      const target =
+        y < top ? max - y : y > top + rows - 1 ? max - (y - rows + 1) : null;
+      return target === null ? null : Math.min(Math.max(0, target), max);
+    }
     const history = this.trySession(effects, () => this.session.history());
     if (history === undefined) return null;
     const scrollback = history.scrollback;
-    const max = this.maxOffset(effects);
-    if (max === undefined) return null;
     const target =
       y < top ? scrollback - y : y > top + rows - 1 ? scrollback - (y - rows + 1) : null;
     return target === null ? null : Math.min(Math.max(0, target), max);
   }
 
   /** Ghostty `select_all` (`screens.active.selectAll`): the whole kept
-   *  history — scrollback plus the live screen. */
+   *  history — scrollback plus the live screen. On the snapshot attach
+   *  stream the engine only holds the viewport, so the selectable range
+   *  is the displayed logical rows (host scrollback text is unreachable
+   *  — issue #1636). */
   selectAll(): CoreResult {
     const effects: SurfaceEffect[] = [];
     const m = this.metrics;
     if (!m) return ok(effects, undefined);
-    const history = this.trySession(effects, () => this.session.history());
-    if (history === undefined || history.total === 0) return ok(effects, undefined);
-    const range: ScreenRange = {
-      start: { x: 0, y: 0 },
-      end: { x: m.cols - 1, y: Math.min(history.total - 1, 0xffffffff) },
-    };
+    let range: ScreenRange;
+    if (this.hostScroll) {
+      const top = this.frameViewportTop(effects);
+      const vr = this.frameScroll()?.viewportRows ?? this.hostScroll.viewportRows;
+      if (top === undefined) return ok(effects, undefined);
+      range = {
+        start: { x: 0, y: top },
+        end: { x: m.cols - 1, y: top + vr - 1 },
+      };
+    } else {
+      const history = this.trySession(effects, () => this.session.history());
+      if (history === undefined || history.total === 0) return ok(effects, undefined);
+      range = {
+        start: { x: 0, y: 0 },
+        end: { x: m.cols - 1, y: Math.min(history.total - 1, 0xffffffff) },
+      };
+    }
     this.selection = range;
     this.selectionHead = range.end;
     effects.push({ type: "render_set_selection", range });
-    const text = this.trySession(effects, () => this.session.textOf(range)) ?? "";
+    const text = this.selectionText(range, effects);
     effects.push({ type: "selection_change", text: text || null });
     this.schedule(effects);
     return ok(effects, undefined);
@@ -986,7 +1111,7 @@ export class SurfaceCore {
     if (loc === "selection") {
       const sel = this.selection;
       if (!sel) return;
-      const text = this.trySession(effects, () => this.session.textOf(sel));
+      const text = this.selectionText(sel, effects);
       if (text) effects.push({ type: "write_file", text });
       return;
     }
@@ -1018,11 +1143,24 @@ export class SurfaceCore {
     const m = this.metrics;
     if (!range || !m) return ok(effects, false);
     const cols = m.cols;
-    const history = this.trySession(effects, () => this.session.history());
-    if (history === undefined) return ok(effects, false);
-    const total = Math.max(1, history.total);
-    const scrollback = history.scrollback;
-    const maxY = Math.min(total - 1, 0xffffffff);
+    // logical kept-row space: without a host viewport it is the engine's
+    // kept rows; with one it is `max + viewportRows` rows whose screen
+    // page starts at logical `max` (issue #1636)
+    let total: number;
+    let scrollback: number;
+    let maxY: number;
+    if (this.hostScroll) {
+      const hs = this.hostScroll;
+      total = Math.max(1, hs.max + hs.viewportRows);
+      scrollback = hs.max;
+      maxY = total - 1;
+    } else {
+      const history = this.trySession(effects, () => this.session.history());
+      if (history === undefined) return ok(effects, false);
+      total = Math.max(1, history.total);
+      scrollback = history.scrollback;
+      maxY = Math.min(total - 1, 0xffffffff);
+    }
 
     const head = this.selectionHead ?? range.end;
     const anchor =
@@ -1100,7 +1238,7 @@ export class SurfaceCore {
     this.selectionHead = next;
     const empty = rangeEmpty(newRange);
     effects.push({ type: "render_set_selection", range: empty ? null : newRange });
-    const text = this.trySession(effects, () => this.session.textOf(newRange)) ?? "";
+    const text = this.selectionText(newRange, effects);
     effects.push({ type: "selection_change", text: text || null });
     // ghostty scrolls the endpoint into view after every adjust
     const target = this.scrollTargetForPoint(next.y, effects);
@@ -1109,12 +1247,17 @@ export class SurfaceCore {
     return ok(effects, true);
   }
 
-  /** whether history row `y` contains any text — the scan primitive
-   *  behind `down`'s blank-row skip and `end`'s last-text search */
+  /** whether logical row `y` contains any text — the scan primitive
+   *  behind `down`'s blank-row skip and `end`'s last-text search. On
+   *  the snapshot attach stream rows outside the viewport cannot be
+   *  read, so they count as text (the scan stops rather than skipping
+   *  content it cannot see, issue #1636). */
   private rowHasText(y: number, cols: number, effects: SurfaceEffect[]): boolean {
+    const engineY = this.engineRowForLogical(y, effects);
+    if (engineY === null) return true;
     const range: ScreenRange = {
-      start: { x: 0, y },
-      end: { x: cols - 1, y },
+      start: { x: 0, y: engineY },
+      end: { x: cols - 1, y: engineY },
     };
     const text = this.trySession(effects, () => this.session.textOf(range));
     return text !== undefined && text.trim() !== "";
@@ -1140,14 +1283,14 @@ export class SurfaceCore {
 
   /**
    * The host's authoritative scroll offset moved (herdr
-   * `pane.scroll_changed`, issue #436): `shift` is how far the displayed
-   * viewport sits above the engine's bottom-anchored `viewportTop`.
-   * Selection and highlights stay in engine history coordinates — the
-   * scene projects them against `viewportTop - shift` — so the highlight
-   * keeps tracking the same characters instead of a fixed screen row.
-   * Appends while pinned at an offset grow `max` without moving the
-   * displayed content, which is why the shift is `offset - appends`, not
-   * the raw offset.
+   * `pane.scroll_changed`, issues #436/#1636). Selection, highlights and
+   * pointer cells live in logical kept-row space — invariant under scroll
+   * and append — so the only work here is re-projecting the renderer
+   * (`shift = offset - max`, making `viewportTop - shift` equal the
+   * logical top `max - offset`) and re-validating cached selection text
+   * against the freshest metrics. A `viewportRows` change (reflow) or a
+   * shrinking `max` (history prune) breaks row identity, so selection
+   * and highlights are dropped explicitly.
    */
   hostScrollChanged(info: {
     offsetFromBottom: number;
@@ -1158,16 +1301,50 @@ export class SurfaceCore {
     // every host scroll report is viewport activity for the commit settle
     // (issue #639) — even a no-op one means the scroll pipeline is live
     this.viewportVersion += 1;
+    const shift = info.offsetFromBottom - info.maxOffsetFromBottom;
     const prev = this.hostScroll;
+    const next = {
+      offset: info.offsetFromBottom,
+      max: info.maxOffsetFromBottom,
+      viewportRows: info.viewportRows,
+      shift,
+    };
     if (!prev) {
-      const shift = Math.max(0, info.offsetFromBottom);
-      this.hostScroll = {
-        offset: info.offsetFromBottom,
-        max: info.maxOffsetFromBottom,
-        viewportRows: info.viewportRows,
-        shift,
-        appends: 0,
+      this.hostScroll = next;
+      // the engine already displays this viewport (the attach stream
+      // seeded it), so reported and frame metrics agree at arm time
+      this.hostScrollFrame = {
+        offset: next.offset,
+        max: next.max,
+        viewportRows: next.viewportRows,
       };
+      // Coordinates captured before the host viewport was known are
+      // engine kept rows; lift them into logical space so they keep
+      // naming the same content: logical = frameTop + (keptY -
+      // viewportTop), i.e. a snapshot engine (viewportTop 0) lifts by
+      // `max - offset` while a local-history engine accounts for its
+      // own scrollback offset.
+      const vt =
+        this.trySession(effects, () => this.session.history().viewportTop) ?? 0;
+      const lift = next.max - next.offset - vt;
+      if (lift !== 0) {
+        const up = (p: ScreenPoint): ScreenPoint => ({ x: p.x, y: p.y + lift });
+        if (this.selection) {
+          this.selection = {
+            start: up(this.selection.start),
+            end: up(this.selection.end),
+          };
+          if (this.selectionHead) this.selectionHead = up(this.selectionHead);
+          effects.push({ type: "render_set_selection", range: this.selection });
+        }
+        if (this.highlightRanges.length > 0) {
+          this.highlightRanges = this.highlightRanges.map((r) => ({
+            start: up(r.start),
+            end: up(r.end),
+          }));
+          effects.push({ type: "render_set_highlights", ranges: this.highlightRanges });
+        }
+      }
       if (shift !== 0) {
         effects.push({ type: "render_set_viewport_shift", shift });
         this.schedule(effects);
@@ -1182,42 +1359,21 @@ export class SurfaceCore {
       info.viewportRows !== prev.viewportRows ||
       info.maxOffsetFromBottom < prev.max
     ) {
-      this.hostScroll = {
-        offset: info.offsetFromBottom,
-        max: info.maxOffsetFromBottom,
-        viewportRows: info.viewportRows,
-        shift: Math.max(0, info.offsetFromBottom),
-        appends: 0,
-      };
+      this.hostScroll = next;
       this.invalidateSelection(effects);
-      effects.push({
-        type: "render_set_viewport_shift",
-        shift: this.hostScroll.shift,
-      });
+      effects.push({ type: "render_set_viewport_shift", shift });
       this.schedule(effects);
       return ok(effects, undefined);
     }
-    let appends = prev.appends;
-    if (info.offsetFromBottom === 0 || prev.offset === 0) {
-      appends = 0;
-    } else {
-      appends += Math.max(0, info.maxOffsetFromBottom - prev.max);
-    }
-    const shift =
-      info.offsetFromBottom === 0
-        ? 0
-        : Math.max(0, info.offsetFromBottom - appends);
-    this.hostScroll = {
-      offset: info.offsetFromBottom,
-      max: info.maxOffsetFromBottom,
-      viewportRows: info.viewportRows,
-      shift,
-      appends,
-    };
+    this.hostScroll = next;
     if (shift !== prev.shift) {
       effects.push({ type: "render_set_viewport_shift", shift });
       this.schedule(effects);
     }
+    this.revalidateSelectionCache(effects);
+    // rows of the selection that scrolled into view since the last
+    // capture become readable now — fill any cache gaps (issue #1636)
+    if (this.selection) this.cacheSelectionRows(this.selection, effects);
     return ok(effects, undefined);
   }
 
@@ -1225,6 +1381,7 @@ export class SurfaceCore {
    *  trustworthy (resize/reflow/prune, issue #436) */
   private invalidateSelection(effects: SurfaceEffect[]): void {
     this.drag = null;
+    this.selectionCache.clear();
     if (this.selection) {
       this.selection = null;
       this.selectionHead = null;
@@ -1239,6 +1396,150 @@ export class SurfaceCore {
     // response must stop rather than paint whatever rows moved into its
     // place (issue #441)
     effects.push({ type: "render_selection_fx", kind: "cancel" });
+  }
+
+  // ---- logical-row selection text cache (issue #1636) -------------------
+  //
+  // On the viewport-snapshot attach stream the engine holds no scrollback:
+  // every host scroll rewrites its rows, so `textOf` only resolves rows
+  // inside the current viewport. Selection coordinates are logical kept
+  // rows; this cache preserves each covered row's slice text — captured
+  // while the row is displayed — so copy/`selection_change` keep returning
+  // the selected text after the rows scroll away. Assembly replicates the
+  // engine formatter exactly: per-row `textOf` slices joined by "\n"
+  // except wrap continuations, trailing empty rows dropped (verified
+  // against `textOf` in surfaceCore tests).
+
+  /** the x-slice a logical row contributes to `range` — the same
+   *  coverage rule the scene's `eachCell` paints (ordered ranges:
+   *  first row starts at `start.x`, last ends at `end.x`) */
+  private rowSlice(
+    range: ScreenRange,
+    y: number,
+  ): { from: number; to: number } | null {
+    const m = this.metrics;
+    if (!m) return null;
+    const lo = Math.min(range.start.y, range.end.y);
+    const hi = Math.max(range.start.y, range.end.y);
+    if (y < lo || y > hi) return null;
+    const top = range.start.y <= range.end.y ? range.start : range.end;
+    const bottom = range.start.y <= range.end.y ? range.end : range.start;
+    return {
+      from: y === lo ? top.x : 0,
+      to: y === hi ? bottom.x : m.cols - 1,
+    };
+  }
+
+  /** capture the covered slice text + wrap flag for every resolvable
+   *  row of `range`; rows outside the viewport keep whatever was
+   *  captured earlier (or stay uncached until they are displayed) */
+  private cacheSelectionRows(range: ScreenRange, effects: SurfaceEffect[]): void {
+    const hs = this.frameScroll();
+    const m = this.metrics;
+    if (!hs || !m) return;
+    const top = hs.max - hs.offset;
+    // only rows inside the frame-confirmed viewport are readable — clamp
+    // the scan so large selections stay O(viewport), not O(selection)
+    const y0 = Math.max(
+      Math.min(range.start.y, range.end.y),
+      top,
+    );
+    const y1 = Math.min(
+      Math.max(range.start.y, range.end.y),
+      top + hs.viewportRows - 1,
+    );
+    for (let y = y0; y <= y1; y++) {
+      const slice = this.rowSlice(range, y);
+      if (!slice) continue;
+      const key = `${slice.from},${slice.to}`;
+      let rows = this.selectionCache.get(y);
+      if (rows?.has(key)) continue;
+      const engineY = this.engineRowForLogical(y, effects);
+      if (engineY === null) continue;
+      const er: ScreenRange = {
+        start: { x: slice.from, y: engineY },
+        end: { x: slice.to, y: engineY },
+      };
+      const text = this.trySession(effects, () => this.session.textOf(er));
+      const continues = this.trySession(effects, () =>
+        this.session.rowContinues(engineY),
+      );
+      if (text === undefined) return; // dead engine: fail() already recorded
+      if (!rows) {
+        rows = new Map();
+        this.selectionCache.set(y, rows);
+      }
+      rows.set(key, { text, continues: continues ?? null });
+    }
+  }
+
+  /** recompute cached slice text for rows still inside the viewport —
+   *  heals entries written while scroll metrics and frame content were
+   *  briefly inconsistent (the `pane.scroll_changed`/snapshot ordering
+   *  race, issue #1636). Rows that left the viewport keep their last
+   *  captured text: scrollback lines are immutable once written. */
+  private revalidateSelectionCache(effects: SurfaceEffect[]): void {
+    const hs = this.frameScroll();
+    if (!hs || this.selectionCache.size === 0) return;
+    const top = hs.max - hs.offset;
+    for (const [y, slices] of this.selectionCache) {
+      const rel = y - top;
+      if (rel < 0 || rel >= hs.viewportRows) continue;
+      const engineY = this.engineRowForLogical(y, effects);
+      if (engineY === null) continue;
+      for (const [key, entry] of slices) {
+        const comma = key.indexOf(",");
+        const from = Number(key.slice(0, comma));
+        const to = Number(key.slice(comma + 1));
+        const er: ScreenRange = {
+          start: { x: from, y: engineY },
+          end: { x: to, y: engineY },
+        };
+        const text = this.trySession(effects, () => this.session.textOf(er));
+        const continues = this.trySession(effects, () =>
+          this.session.rowContinues(engineY),
+        );
+        if (text === undefined) return;
+        entry.text = text;
+        entry.continues = continues ?? null;
+      }
+    }
+  }
+
+  /** the canonical text of `range`: live `textOf` on local kept
+   *  history, cache-assembled on the snapshot attach stream. Returns
+   *  `""` when a covered row has no verified text (never displayed) —
+   *  callers treat it like an empty selection rather than emit wrong
+   *  bytes. */
+  private selectionText(range: ScreenRange, effects: SurfaceEffect[]): string {
+    if (!this.hostScroll) {
+      return this.trySession(effects, () => this.session.textOf(range)) ?? "";
+    }
+    const m = this.metrics;
+    if (!m) return "";
+    this.cacheSelectionRows(range, effects);
+    const parts: { text: string; continues: boolean }[] = [];
+    const y0 = Math.min(range.start.y, range.end.y);
+    const y1 = Math.max(range.start.y, range.end.y);
+    for (let y = y0; y <= y1; y++) {
+      const slice = this.rowSlice(range, y);
+      if (!slice) continue;
+      const key = `${slice.from},${slice.to}`;
+      const entry = this.selectionCache.get(y)?.get(key);
+      if (!entry) return "";
+      parts.push({ text: entry.text, continues: entry.continues === true });
+    }
+    // trailing rows with no text are dropped by the engine formatter;
+    // wrap continuations join without a separator
+    while (parts.length > 0 && parts[parts.length - 1]!.text === "") {
+      parts.pop();
+    }
+    let out = "";
+    for (let k = 0; k < parts.length; k++) {
+      if (k > 0 && !parts[k]!.continues) out += "\n";
+      out += parts[k]!.text;
+    }
+    return out;
   }
 
   /** the measured cell grid, or null before the first render metrics arrive */
@@ -1276,11 +1577,13 @@ export class SurfaceCore {
     const m = this.metrics;
     if (!m || col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
     const effects: SurfaceEffect[] = [];
-    const top = this.effectiveViewportTop(effects);
+    const top = this.frameViewportTop(effects);
     if (top === undefined) return null;
+    const engineY = this.engineRowForLogical(top + row, effects);
+    if (engineY === null) return null;
     return (
       this.trySession(effects, () =>
-        this.session.hyperlinkUriAt({ x: col, y: Math.max(0, top + row) }),
+        this.session.hyperlinkUriAt({ x: col, y: engineY }),
       ) ?? null
     );
   }
@@ -1297,18 +1600,25 @@ export class SurfaceCore {
     const col = Math.floor((clientX - rect.left) / m.cellW);
     const row = Math.floor((clientY - rect.top) / m.cellH);
     if (col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
-    const top = this.effectiveViewportTop(effects);
+    const top = this.frameViewportTop(effects);
     if (top === undefined) return null;
     return { x: col, y: Math.max(0, top + row) };
   }
 
-  /** find matches of `needle`; an empty needle clears them */
+  /** find matches of `needle`; an empty needle clears them. Match
+   *  ranges come back in logical kept-row space like selections
+   *  (issue #1636) — the engine only searches the displayed viewport on
+   *  the snapshot attach stream. */
   search(needle: string): CoreResult<ScreenRange[]> {
     const effects: SurfaceEffect[] = [];
     // Ghostty `Surface.search` (Surface.zig:5095): empty text stops the
     // search — the `self.search != null` gate for navigate/end chords
     this.searchActive = needle.length > 0;
-    const matches = this.trySession(effects, () => this.session.search(needle)) ?? [];
+    const found = this.trySession(effects, () => this.session.search(needle)) ?? [];
+    const matches = found.map((r) => ({
+      start: { x: r.start.x, y: this.logicalRowForEngine(r.start.y, effects) },
+      end: { x: r.end.x, y: this.logicalRowForEngine(r.end.y, effects) },
+    }));
     this.highlightRanges = matches;
     if (!this.dead) {
       effects.push({ type: "render_set_highlights", ranges: matches });
@@ -1323,16 +1633,23 @@ export class SurfaceCore {
     // a pending commit belongs to the drag's selection — land it before a
     // programmatic match selection replaces the range (issue #639)
     if (this.drag?.settle) this.finishCommitSettle(effects);
-    const match = this.trySession(effects, () => this.session.searchStep(toward));
-    if (match === undefined && this.dead) return ok(effects, null);
+    const found = this.trySession(effects, () => this.session.searchStep(toward));
+    if (found === undefined && this.dead) return ok(effects, null);
+    const match = found
+      ? {
+          start: { x: found.start.x, y: this.logicalRowForEngine(found.start.y, effects) },
+          end: { x: found.end.x, y: this.logicalRowForEngine(found.end.y, effects) },
+        }
+      : null;
     if (match) {
       this.selection = match;
       this.selectionHead = match.end;
+      this.cacheSelectionRows(match, effects);
       effects.push({ type: "render_set_selection", range: match });
     }
     effects.push({ type: "render_invalidate" });
     this.schedule(effects);
-    return ok(effects, match ?? null);
+    return ok(effects, match);
   }
 
   /** the theme changed: engine colours and renderer defaults follow */
@@ -1530,6 +1847,9 @@ export class SurfaceCore {
         this.selection.end.y === range.end.y;
       this.selection = range;
       this.selectionHead = end;
+      // rows passing through the viewport mid-drag are only readable
+      // now — capture their slice text before they scroll away
+      this.cacheSelectionRows(range, effects);
       const empty = rangeEmpty(range);
       if (!same) {
         effects.push({ type: "render_set_selection", range: empty ? null : range });
@@ -1628,7 +1948,7 @@ export class SurfaceCore {
       effects.push({ type: "render_set_selection", range: null });
       effects.push({ type: "selection_change", text: null });
     } else {
-      const text = this.trySession(effects, () => this.session.textOf(sel)) ?? "";
+      const text = this.selectionText(sel, effects);
       effects.push({ type: "selection_change", text: text || null });
       if (text) {
         effects.push({ type: "selection_commit", text });
@@ -1649,7 +1969,7 @@ export class SurfaceCore {
   ): ScreenPoint | null {
     const m = this.metrics;
     if (!m || !drag.pointer) return null;
-    const top = this.effectiveViewportTop(effects);
+    const top = this.frameViewportTop(effects);
     if (top === undefined) return null;
     const col = Math.floor(drag.pointer.col);
     const row = Math.floor(drag.pointer.row);
@@ -1833,9 +2153,11 @@ export class SurfaceCore {
     if ((!structured && !sendsHoverMotion(modes.mouse)) || !this.metrics) {
       return;
     }
+    const hoverTop = this.effectiveViewportTop(effects);
+    if (hoverTop === undefined) return;
     const cell = mouseReportCell(
       pending.point,
-      this.session.history().viewportTop - this.hostShift(),
+      hoverTop,
       this.metrics.cols,
       this.metrics.rows,
     );
@@ -2016,9 +2338,7 @@ export class SurfaceCore {
               // `start_search{needle}`; no selection → `return false`
               // fall-through like `performable`
               const sel = this.selection;
-              const text = sel
-                ? this.trySession(effects, () => this.session.textOf(sel))
-                : undefined;
+              const text = sel ? this.selectionText(sel, effects) : "";
               if (!text) {
                 consumed = false;
               } else {
@@ -2267,6 +2587,7 @@ export class SurfaceCore {
       const wasPainted = this.paintedSelection() !== null;
       this.selection = range;
       this.selectionHead = end;
+      this.cacheSelectionRows(range, effects);
       const empty = rangeEmpty(range);
       effects.push({ type: "render_set_selection", range: empty ? null : range });
       // the drag's first non-empty range — and any re-grow after a
@@ -2302,15 +2623,32 @@ export class SurfaceCore {
     this.lastClick = { at: now, count: count > 3 ? 1 : count };
     if (!drag.moved && count >= 2 && this.metrics) {
       const point = { x: Math.min(cell.x, this.metrics.cols - 1), y: cell.y };
-      const widened = this.trySession(effects, () =>
-        count === 2 ? this.session.wordAt(point) : this.session.lineAt(point),
-      );
+      // `wordAt`/`lineAt` answer in engine kept rows; the pointer cell is
+      // logical, so map through the viewport on the snapshot stream and
+      // translate the widened range back (issue #1636)
+      const engineY = this.engineRowForLogical(point.y, effects);
+      const widened =
+        engineY === null
+          ? null
+          : this.trySession(effects, () =>
+              count === 2
+                ? this.session.wordAt({ x: point.x, y: engineY })
+                : this.session.lineAt({ x: point.x, y: engineY }),
+            );
       if (widened) {
+        const range: ScreenRange = {
+          start: {
+            x: widened.start.x,
+            y: this.logicalRowForEngine(widened.start.y, effects),
+          },
+          end: { x: widened.end.x, y: this.logicalRowForEngine(widened.end.y, effects) },
+        };
         this.drag = null;
-        this.selection = widened;
-        this.selectionHead = widened.end;
-        effects.push({ type: "render_set_selection", range: widened });
-        const text = this.trySession(effects, () => this.session.textOf(widened));
+        this.selection = range;
+        this.selectionHead = range.end;
+        this.cacheSelectionRows(range, effects);
+        effects.push({ type: "render_set_selection", range });
+        const text = this.selectionText(range, effects);
         effects.push({ type: "selection_change", text: text || null });
         if (text) {
           effects.push({ type: "selection_commit", text });
@@ -2347,7 +2685,7 @@ export class SurfaceCore {
         effects.push({ type: "render_set_selection", range: null });
         effects.push({ type: "selection_change", text: null });
       } else {
-        const text = this.trySession(effects, () => this.session.textOf(this.selection!));
+        const text = this.selectionText(this.selection, effects);
         effects.push({ type: "selection_change", text: text || null });
         if (text) {
           effects.push({ type: "selection_commit", text });
@@ -2383,12 +2721,9 @@ export class SurfaceCore {
     effects: SurfaceEffect[],
   ): void {
     if (!this.metrics) return;
-    const target = mouseReportCell(
-      cell,
-      this.session.history().viewportTop - this.hostShift(),
-      this.metrics.cols,
-      this.metrics.rows,
-    );
+    const top = this.effectiveViewportTop(effects);
+    if (top === undefined) return;
+    const target = mouseReportCell(cell, top, this.metrics.cols, this.metrics.rows);
     if (!target) return;
     const mouseMods: EngineMods = {};
     if (mods & 1) mouseMods.shift = true;
@@ -2428,7 +2763,7 @@ export class SurfaceCore {
     }
     if (this.callbacks.onWheel) {
       const cell = this.cellAt(input.clientX, input.clientY, rect, effects);
-      const target = cell ? this.attachCell(cell) : null;
+      const target = cell ? this.attachCell(cell, effects) : null;
       const lines =
         Math.max(1, Math.round(Math.abs(input.deltaY) / WHEEL_PIXELS_PER_LINE)) *
         Math.sign(input.deltaY);

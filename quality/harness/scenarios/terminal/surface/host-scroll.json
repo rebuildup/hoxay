@@ -232,8 +232,21 @@
         "value": {
           "effects": [
             {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 1,
+                  "y": 20
+                },
+                "end": {
+                  "x": 1,
+                  "y": 22
+                }
+              }
+            },
+            {
               "type": "render_set_viewport_shift",
-              "shift": 5
+              "shift": -19
             },
             {
               "type": "schedule"
@@ -309,7 +322,7 @@
             },
             {
               "type": "render_set_viewport_shift",
-              "shift": 8
+              "shift": -19
             },
             {
               "type": "schedule"
@@ -349,7 +362,7 @@
             },
             {
               "type": "render_set_viewport_shift",
-              "shift": 4
+              "shift": -16
             },
             {
               "type": "schedule"
@@ -415,11 +428,11 @@
               "range": {
                 "start": {
                   "x": 1,
-                  "y": 21
+                  "y": 20
                 },
                 "end": {
                   "x": 1,
-                  "y": 23
+                  "y": 22
                 }
               }
             },
@@ -455,11 +468,11 @@
           "effects": [
             {
               "type": "selection_change",
-              "text": "21\nl22\nl2"
+              "text": "25\nl26\nl2"
             },
             {
               "type": "selection_commit",
-              "text": "21\nl22\nl2"
+              "text": "25\nl26\nl2"
             },
             {
               "type": "render_selection_fx",
@@ -481,7 +494,7 @@
         "ok": true,
         "value": {
           "effects": [],
-          "value": "21\nl22\nl2"
+          "value": "25\nl26\nl2"
         }
       }
     },
@@ -516,11 +529,11 @@
               "range": {
                 "start": {
                   "x": 1,
-                  "y": 21
+                  "y": 20
                 },
                 "end": {
                   "x": 1,
-                  "y": 23
+                  "y": 22
                 }
               }
             },
@@ -675,11 +688,11 @@
               "range": {
                 "start": {
                   "x": 1,
-                  "y": 23
+                  "y": 22
                 },
                 "end": {
                   "x": 1,
-                  "y": 25
+                  "y": 24
                 }
               }
             },
@@ -1040,11 +1053,11 @@
           "effects": [
             {
               "type": "selection_change",
-              "text": "23\nl24\nl2"
+              "text": "27\nl28\nl2"
             },
             {
               "type": "selection_commit",
-              "text": "23\nl24\nl2"
+              "text": "27\nl28\nl2"
             },
             {
               "type": "render_selection_fx",
@@ -1122,7 +1135,7 @@
         "ok": true,
         "value": {
           "effects": [],
-          "value": "23\nl24\nl2"
+          "value": "27\nl28\nl2"
         }
       }
     },

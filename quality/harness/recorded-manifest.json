@@ -1,33 +1,33 @@
 {
   "format": "herdr-t3/recorded-manifest",
   "version": 1,
-  "recorded_at": "2026-12-14T23:12:10.426Z",
+  "recorded_at": "2026-12-25T10:58:08.159Z",
   "bun": "1.4.4",
-  "git": "50bac9527f67dcead36111b23d4813ab89b5fcde",
+  "git": "56f4791fd0ffb39552b273fbccb6eb322bf21bcd",
   "scenarios": [
     {
       "id": "bridge.detach-releases-grants",
-      "path": "scenarios/bridge/detach-releases-grants.json",
+      "path": "scenarios/bridge/detach_releases_grants.json",
       "input_sha256": "d0e21ee588009c626b14851a3044754f2e4b985c54739f39339c89b48dee5e43"
     },
     {
       "id": "bridge.mode-negotiation-ordering",
-      "path": "scenarios/bridge/mode-negotiation-ordering.json",
+      "path": "scenarios/bridge/mode_negotiation_ordering.json",
       "input_sha256": "fc677364c7f186733970094a47b51bee061fce9ffad3c71f377727cf8b1107e0"
     },
     {
       "id": "bridge.observe-input-grant",
-      "path": "scenarios/bridge/observe-input-grant.json",
+      "path": "scenarios/bridge/observe_input_grant.json",
       "input_sha256": "6b3d5566a2ad5f70b0164940a8ac5446feae41233cb0f480e13efa43159d9230"
     },
     {
       "id": "bridge.promotion-demotion-no-leak",
-      "path": "scenarios/bridge/promotion-demotion-no-leak.json",
+      "path": "scenarios/bridge/promotion_demotion_no_leak.json",
       "input_sha256": "5fd14bd7cec55434e01d41a1fc5470b2fd09a6446c0f45e0db02ead052bacbe4"
     },
     {
       "id": "bridge.summary-detail-gates",
-      "path": "scenarios/bridge/summary-detail-gates.json",
+      "path": "scenarios/bridge/summary_detail_gates.json",
       "input_sha256": "c41dc1cc80cf722b3f8adcc33baae7170fba840841385280b832368a1cadf841"
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "id": "bridge.v22-capability-boundary",
-      "path": "scenarios/bridge/v22-capability-boundary.json",
+      "path": "scenarios/bridge/v22_capability_boundary.json",
       "input_sha256": "5fe4e12fdc893b157ff2d39d9a519b920ead93a18bd61e09bf1d7eab843f091c"
     },
     {
@@ -53,12 +53,12 @@
     {
       "id": "codec.json-frames",
       "path": "scenarios/codec/json-frames.json",
-      "input_sha256": "a194d5be1cf2efdb1b7606f8c52b02311edd06725458d1440ff4aed332c99ad7"
+      "input_sha256": "df36247d43c526bc3fd24aa6fcfe49fe559853852816f76e49cecadf39049b05"
     },
     {
       "id": "codec.server-messages",
       "path": "scenarios/codec/server-messages.json",
-      "input_sha256": "bd16887f4272b858f8a061b50d32e3c2f3f543c15d932e86afe6803e624cec1b"
+      "input_sha256": "c0f565e1d32525a92d6a715b2429fdebbee0cab9ef94a4bd6da99a9a3cf46c55"
     },
     {
       "id": "codec.varint-roundtrip",
@@ -102,7 +102,7 @@
     },
     {
       "id": "terminal.callbacks-and-scroll",
-      "path": "scenarios/terminal/callbacks-and-scroll.json",
+      "path": "scenarios/terminal/and/callbacks-scroll.json",
       "input_sha256": "2852e822264d356f024b5c557f4b62564943ff41e78fe0b0bfd66fdd7f3078ba"
     },
     {
@@ -112,27 +112,27 @@
     },
     {
       "id": "terminal.modes-and-input-encoding",
-      "path": "scenarios/terminal/modes-and-input.json",
+      "path": "scenarios/terminal/and/modes-input.json",
       "input_sha256": "a13b9d9e8d6098d948857f546149e82cdb692587b8b71e1eee0556788013f0cf"
     },
     {
       "id": "terminal.scene-cursor",
-      "path": "scenarios/terminal/scene-cursor.json",
+      "path": "scenarios/terminal/scene/cursor.json",
       "input_sha256": "fa7dfb265daa32a8028fb68e83285ce33729190de6423e35d247b0ee06203af4"
     },
     {
       "id": "terminal.scene-render",
-      "path": "scenarios/terminal/scene-render.json",
+      "path": "scenarios/terminal/scene/render.json",
       "input_sha256": "270e2ecc8ea504ac3f3566aa6dc483984e28054b0564dadaa600c818764880f6"
     },
     {
       "id": "terminal.scene-selection-fx",
-      "path": "scenarios/terminal/scene-selection-fx.json",
+      "path": "scenarios/terminal/selection/scene-fx.json",
       "input_sha256": "d0a11f7de0592e73a849e6ae30ac8f2dfaaf6334cced48148f3c832ca64060aa"
     },
     {
       "id": "terminal.scene-viewport-shift",
-      "path": "scenarios/terminal/scene-viewport-shift.json",
+      "path": "scenarios/terminal/scene/viewport-shift.json",
       "input_sha256": "dc8f4c81108c0c36f637c4e254f0c43600a6f4b21f4db128f92ddab29392bcfa"
     },
     {
@@ -152,33 +152,18 @@
     },
     {
       "id": "terminal.surface-host-scroll",
-      "path": "scenarios/terminal/surface-host-scroll.json",
+      "path": "scenarios/terminal/surface/host-scroll.json",
       "input_sha256": "c6fc3f3bd0b31b10efb41bca2eb56c864afef53a46f97d15cb933b7813e7f244"
+    },
+    {
+      "id": "terminal.surface-host-scroll-snapshot",
+      "path": "scenarios/terminal/surface/scroll-snapshot.json",
+      "input_sha256": "9127b969f13ce622062dba329aef3b2ab55fe926e0a0bc4d75d301fc44ebb061"
     },
     {
       "id": "terminal.surface-hyperlink",
       "path": "scenarios/terminal/surface/hyperlink.json",
       "input_sha256": "6d0ff4d14dd8c18cd6c1c7946d74e09bd2018ba776c046f9728902499a4e04b4"
-    },
-    {
-      "id": "terminal.surface-scrollback-mode",
-      "path": "scenarios/terminal/surface/scrollback-mode.json",
-      "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
-    },
-    {
-      "id": "terminal.surface-select-reverse",
-      "path": "scenarios/terminal/surface-select-reverse.json",
-      "input_sha256": "d7b70c150a71a94a267bdf763e384f6b2c58299911d841ce361bf22d2204fe5e"
-    },
-    {
-      "id": "terminal.surface-selection-fx",
-      "path": "scenarios/terminal/surface-selection-fx.json",
-      "input_sha256": "c86e180e80bed776307b93625edb9f4abed56b6968fe66aa9bc5381ceb19ccc8"
-    },
-    {
-      "id": "terminal.wide-chars",
-      "path": "scenarios/terminal/wide-chars.json",
-      "input_sha256": "6cbf34fea5bac97db276b6dbe590028ef412b87966562e7f5cfe177a9eb6b78e"
     },
     {
       "id": "terminal.surface-key-chords",
@@ -189,6 +174,26 @@
       "id": "terminal.surface-key-chords-mac",
       "path": "scenarios/terminal/surface/key-chords.mac.json",
       "input_sha256": "74b3bc7b6d6f7bb1af8a5548575b3de4b4f8881edb24952d86cb04ab5d8274d7"
+    },
+    {
+      "id": "terminal.surface-scrollback-mode",
+      "path": "scenarios/terminal/surface/scrollback-mode.json",
+      "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
+    },
+    {
+      "id": "terminal.surface-select-reverse",
+      "path": "scenarios/terminal/surface/select-reverse.json",
+      "input_sha256": "d7b70c150a71a94a267bdf763e384f6b2c58299911d841ce361bf22d2204fe5e"
+    },
+    {
+      "id": "terminal.surface-selection-fx",
+      "path": "scenarios/terminal/selection/surface-fx.json",
+      "input_sha256": "c86e180e80bed776307b93625edb9f4abed56b6968fe66aa9bc5381ceb19ccc8"
+    },
+    {
+      "id": "terminal.wide-chars",
+      "path": "scenarios/terminal/wide-chars.json",
+      "input_sha256": "6cbf34fea5bac97db276b6dbe590028ef412b87966562e7f5cfe177a9eb6b78e"
     }
   ]
 }

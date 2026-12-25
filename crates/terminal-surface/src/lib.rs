@@ -12,7 +12,7 @@
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use terminal_core::{
     EngineColors, EngineKey, EngineMods, EngineMouse, GhosttySession, KeyAction, MouseAction,
     MouseButton, MouseMode, Rgb, ScreenPoint, ScreenRange, SessionOptions,
@@ -767,8 +767,26 @@ struct HostScroll {
     max: i64,
     viewport_rows: i64,
     shift: i64,
-    /// scrollback growth observed while the host viewport was scrolled
-    appends: i64,
+}
+
+/// The `host_scroll` metrics confirmed by the newest frame written to
+/// the engine (issue #1636): `pane.scroll_changed` can land before the
+/// viewport snapshot that matches it, so engine row resolution must use
+/// these, never the freshly reported metrics.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct HostScrollFrame {
+    offset: i64,
+    max: i64,
+    viewport_rows: i64,
+}
+
+/// One covered slice of a logical row: the `text_of` text plus the
+/// wrap-continuation flag, captured while the row was displayed
+/// (issue #1636).
+#[derive(Debug, Clone)]
+struct SelectionCacheEntry {
+    text: String,
+    continues: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -869,6 +887,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     last_click_count: u32,
     cursor_phase: bool,
     host_scroll: Option<HostScroll>,
+    /// frame-confirmed scroll metrics — see [`HostScrollFrame`]
+    host_scroll_frame: Option<HostScrollFrame>,
+    /// selected logical rows' slice text (issue #1636) — see the TS
+    /// `selectionCache`; cleared by `invalidate_selection`
+    selection_cache: HashMap<u32, HashMap<String, SelectionCacheEntry>>,
     highlight_ranges: Vec<ScreenRange>,
     /// Ghostty `self.search != null` analogue (issue #1414): a non-empty
     /// [`Self::search`] arms it, `search("")`/`end_search` clears it —
@@ -950,6 +973,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             last_click_count: 0,
             cursor_phase: true,
             host_scroll: None,
+            host_scroll_frame: None,
+            selection_cache: HashMap::new(),
             highlight_ranges: Vec::new(),
             search_active: false,
             viewport_version: 0,
@@ -1034,13 +1059,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// screen point → pane-grid attach cell (viewport coords + clamps)
     fn attach_cell(&mut self, point: ScreenPoint) -> Option<(f64, f64)> {
         let m = self.metrics?;
-        let top = self
-            .provider
-            .with_session(|s| s.history().ok().map(|h| h.viewport_top))?;
+        let top = self.frame_viewport_top_nosched()?;
         mouse_report_cell(
             point.x as f64,
             point.y as f64,
-            projected_viewport_top(top, self.host_shift()) as f64,
+            top as f64,
             m.cols as f64,
             m.rows as f64,
         )
@@ -1051,12 +1074,275 @@ impl<P: SessionProvider> SurfaceCore<P> {
         self.host_scroll.map(|h| h.shift).unwrap_or(0)
     }
 
-    /// engine history y of the first displayed row
+    /// logical kept-row y of the first displayed row — the coordinate
+    /// space selection/highlights live in (issue #1636): the host's
+    /// *reported* `max - offset` while a host viewport is known, else the
+    /// engine's own `viewport_top` (local kept history). Reported
+    /// metrics run one frame ahead of engine content; see
+    /// [`Self::frame_viewport_top`].
     fn effective_viewport_top(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
+        if let Some(h) = self.host_scroll {
+            return Some((h.max - h.offset).max(0));
+        }
         let top = self
             .try_session(effects, |s| s.history())
             .map(|h| h.viewport_top)?;
         Some(projected_viewport_top(top, self.host_shift()))
+    }
+
+    /// `effective_viewport_top` without an effects sink — for callers
+    /// that cannot fail the session (attach cells). Falls back to the
+    /// raw engine read like the TS `trySession`-free path did.
+    fn frame_viewport_top_nosched(&mut self) -> Option<i64> {
+        if let Some(f) = self.host_scroll_frame {
+            return Some((f.max - f.offset).max(0));
+        }
+        if self.host_scroll.is_some() {
+            // armed but no frame confirmed yet — the reported metrics are
+            // the best available approximation of displayed content
+            return self.host_scroll.map(|h| (h.max - h.offset).max(0));
+        }
+        self.provider
+            .with_session(|s| s.history().ok().map(|h| h.viewport_top))
+            .map(|top| projected_viewport_top(top, self.host_shift()))
+    }
+
+    /// logical kept-row y of the first row the *engine currently
+    /// displays* — reported metrics confirmed by the newest written
+    /// frame. Pointer cells, mouse reports and engine row resolution use
+    /// this so they name the content actually on screen even while a
+    /// `pane.scroll_changed` is still waiting for its snapshot.
+    fn frame_viewport_top(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
+        if let Some(f) = self.host_scroll_frame {
+            return Some((f.max - f.offset).max(0));
+        }
+        self.effective_viewport_top(effects)
+    }
+
+    /// the scroll metrics that match the engine's current content:
+    /// frame-confirmed host metrics when armed, else `None`
+    fn frame_scroll(&self) -> Option<HostScrollFrame> {
+        if self.host_scroll.is_some() {
+            self.host_scroll_frame
+        } else {
+            None
+        }
+    }
+
+    /// engine kept-row y for a logical row — identity without a host
+    /// viewport; on the snapshot attach stream only rows inside the
+    /// frame-confirmed viewport resolve. The engine index is kept-row
+    /// space: `history().viewport_top + viewport row`.
+    fn engine_row_for_logical(
+        &mut self,
+        y: u32,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> Option<u32> {
+        let Some(hs) = self.frame_scroll() else {
+            return Some(y);
+        };
+        let rel = y as i64 - (hs.max - hs.offset);
+        if rel < 0 || rel >= hs.viewport_rows {
+            return None;
+        }
+        let hist = self.try_session(effects, |s| s.history())?;
+        let ey = hist.viewport_top as i64 + rel;
+        if ey < 0 || ey as u64 >= hist.total {
+            return None;
+        }
+        Some(ey as u32)
+    }
+
+    /// logical kept-row y for an engine kept-row y (inverse of
+    /// `engine_row_for_logical`; identity without a host viewport)
+    fn logical_row_for_engine(&mut self, y: u32, effects: &mut Vec<SurfaceEffect>) -> u32 {
+        let Some(hs) = self.frame_scroll() else {
+            return y;
+        };
+        match self.try_session(effects, |s| s.history()) {
+            Some(h) => (hs.max - hs.offset + (y as i64 - h.viewport_top as i64)).max(0) as u32,
+            None => (hs.max - hs.offset + y as i64).max(0) as u32,
+        }
+    }
+
+    /// the x-slice a logical row contributes to `range` — the same
+    /// coverage rule the renderer paints (ordered ranges: first row
+    /// starts at `start.x`, last ends at `end.x`)
+    fn row_slice(range: &ScreenRange, y: u32, cols: u16) -> Option<(u16, u16)> {
+        let lo = range.start.y.min(range.end.y);
+        let hi = range.start.y.max(range.end.y);
+        if y < lo || y > hi {
+            return None;
+        }
+        let (top, bottom) = if range.start.y <= range.end.y {
+            (range.start, range.end)
+        } else {
+            (range.end, range.start)
+        };
+        Some((
+            if y == lo { top.x } else { 0 },
+            if y == hi {
+                bottom.x
+            } else {
+                cols.saturating_sub(1)
+            },
+        ))
+    }
+
+    /// capture the covered slice text + wrap flag for every resolvable
+    /// row of `range`; rows outside the frame-confirmed viewport keep
+    /// whatever was captured earlier (issue #1636)
+    fn cache_selection_rows(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) {
+        let Some(hs) = self.frame_scroll() else {
+            return;
+        };
+        let Some(m) = self.metrics else {
+            return;
+        };
+        let top = hs.max - hs.offset;
+        // only rows inside the frame-confirmed viewport are readable —
+        // clamp the scan so large selections stay O(viewport)
+        let y0 = (range.start.y.min(range.end.y) as i64).max(top);
+        let y1 = (range.start.y.max(range.end.y) as i64).min(top + hs.viewport_rows - 1);
+        let mut y = y0;
+        while y <= y1 {
+            let yu = y.max(0) as u32;
+            y += 1;
+            let Some((from, to)) = Self::row_slice(&range, yu, m.cols as u16) else {
+                continue;
+            };
+            let key = format!("{from},{to}");
+            if self
+                .selection_cache
+                .get(&yu)
+                .map(|rows| rows.contains_key(&key))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let Some(engine_y) = self.engine_row_for_logical(yu, effects) else {
+                continue;
+            };
+            let er = ScreenRange {
+                start: ScreenPoint { x: from, y: engine_y },
+                end: ScreenPoint { x: to, y: engine_y },
+            };
+            let text = self.try_session(effects, |s| s.text_of(er));
+            let continues = self
+                .try_session(effects, |s| s.row_continues(engine_y))
+                .flatten();
+            let Some(text) = text else {
+                return; // dead engine: fail() already recorded
+            };
+            self.selection_cache
+                .entry(yu)
+                .or_default()
+                .insert(key, SelectionCacheEntry { text, continues });
+        }
+    }
+
+    /// recompute cached slice text for rows still inside the
+    /// frame-confirmed viewport — heals entries written while scroll
+    /// metrics and frame content were briefly inconsistent. Rows that
+    /// left the viewport keep their last captured text: scrollback
+    /// lines are immutable once written (issue #1636).
+    fn revalidate_selection_cache(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        let Some(hs) = self.frame_scroll() else {
+            return;
+        };
+        if self.selection_cache.is_empty() {
+            return;
+        }
+        let mut cache = std::mem::take(&mut self.selection_cache);
+        let top = hs.max - hs.offset;
+        let hist = self.try_session(effects, |s| s.history());
+        let Some(hist) = hist else {
+            self.selection_cache = cache;
+            return;
+        };
+        for (y, slices) in cache.iter_mut() {
+            let rel = *y as i64 - top;
+            if rel < 0 || rel >= hs.viewport_rows {
+                continue;
+            }
+            let ey = hist.viewport_top as i64 + rel;
+            if ey < 0 || ey as u64 >= hist.total {
+                continue;
+            }
+            let engine_y = ey as u32;
+            for (key, entry) in slices.iter_mut() {
+                let Some((from, to)) = key.split_once(',').and_then(|(a, b)| {
+                    Some((a.parse::<u16>().ok()?, b.parse::<u16>().ok()?))
+                }) else {
+                    continue;
+                };
+                let er = ScreenRange {
+                    start: ScreenPoint { x: from, y: engine_y },
+                    end: ScreenPoint { x: to, y: engine_y },
+                };
+                let text = self.try_session(effects, |s| s.text_of(er));
+                let continues = self
+                    .try_session(effects, |s| s.row_continues(engine_y))
+                    .flatten();
+                let Some(text) = text else {
+                    self.selection_cache = cache;
+                    return;
+                };
+                entry.text = text;
+                entry.continues = continues;
+            }
+        }
+        self.selection_cache = cache;
+    }
+
+    /// the canonical text of `range`: live `text_of` on local kept
+    /// history, cache-assembled on the snapshot attach stream. Returns
+    /// `""` when a covered row has no verified text (never displayed) —
+    /// callers treat it like an empty selection rather than emit wrong
+    /// bytes (issue #1636).
+    fn selection_text(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) -> String {
+        if self.frame_scroll().is_none() {
+            return self
+                .try_session(effects, |s| s.text_of(range))
+                .unwrap_or_default();
+        }
+        let Some(m) = self.metrics else {
+            return String::new();
+        };
+        self.cache_selection_rows(range, effects);
+        let lo = range.start.y.min(range.end.y);
+        let hi = range.start.y.max(range.end.y);
+        let mut parts: Vec<(String, bool)> = Vec::new();
+        let mut y = lo;
+        while y <= hi {
+            let Some((from, to)) = Self::row_slice(&range, y, m.cols as u16) else {
+                y += 1;
+                continue;
+            };
+            let key = format!("{from},{to}");
+            let entry = self
+                .selection_cache
+                .get(&y)
+                .and_then(|rows| rows.get(&key));
+            let Some(entry) = entry else {
+                return String::new();
+            };
+            parts.push((entry.text.clone(), entry.continues == Some(true)));
+            y += 1;
+        }
+        // trailing rows with no text are dropped by the engine
+        // formatter; wrap continuations join without a separator
+        while parts.last().map(|p| p.0.is_empty()).unwrap_or(false) {
+            parts.pop();
+        }
+        let mut out = String::new();
+        for (i, (text, continues)) in parts.iter().enumerate() {
+            if i > 0 && !continues {
+                out.push('\n');
+            }
+            out.push_str(text);
+        }
+        out
     }
 
     fn send_structured_mouse(
@@ -1145,12 +1431,27 @@ impl<P: SessionProvider> SurfaceCore<P> {
             self.fail(&e, &mut effects);
             return void_result(effects);
         }
+        // the frame just written is the newest content the engine holds —
+        // confirm the reported scroll metrics against it, then heal
+        // cached selection text for rows still displayed and fill gaps
+        // for rows that scrolled into view (issue #1636)
+        if let Some(hs) = self.host_scroll {
+            self.host_scroll_frame = Some(HostScrollFrame {
+                offset: hs.offset,
+                max: hs.max,
+                viewport_rows: hs.viewport_rows,
+            });
+            self.revalidate_selection_cache(&mut effects);
+            if let Some(sel) = self.selection {
+                self.cache_selection_rows(sel, &mut effects);
+            }
+        }
         self.schedule(&mut effects);
         void_result(effects)
     }
 
-    /// the current selection in engine history coordinates (TS
-    /// `selectionRange` getter)
+    /// the current selection in logical kept-row coordinates (TS
+    /// `selectionRange` getter; issue #1636)
     pub fn selection_range(&self) -> Option<ScreenRange> {
         self.selection
     }
@@ -1173,9 +1474,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(sel) = self.selection else {
             return result(effects, Value::String(String::new()));
         };
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(sel))
-            .unwrap_or_default();
+        let text = self.selection_text(sel, &mut effects);
         result(effects, Value::String(text))
     }
 
@@ -1474,7 +1773,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         result(effects, Value::Bool(true))
     }
 
-    /// rows-above-bottom offset that puts history row `y` inside the
+    /// rows-above-bottom offset that puts logical row `y` inside the
     /// viewport: top-align when above, bottom-align when below, `None`
     /// when already visible
     fn scroll_target_for_point(
@@ -1484,49 +1783,85 @@ impl<P: SessionProvider> SurfaceCore<P> {
     ) -> Option<i64> {
         let top = self.effective_viewport_top(effects)?;
         let rows = self.viewport_rows();
-        let scrollback = self
-            .try_session(effects, |s| s.history())
-            .map(|h| h.scrollback as i64)?;
+        let max = self.max_offset(effects)?;
         let y = y as i64;
-        let target = if y < top {
-            scrollback - y
-        } else if y > top + rows - 1 {
-            scrollback - (y - rows + 1)
+        let target = if self.host_scroll.is_some() {
+            // logical space: viewport covers [max - offset,
+            // max - offset + rows); solving for the offset that
+            // top/bottom-aligns `y` gives offset = max - vlt'
+            if y < top {
+                max - y
+            } else if y > top + rows - 1 {
+                max - (y - rows + 1)
+            } else {
+                return None;
+            }
         } else {
-            return None;
+            let scrollback = self
+                .try_session(effects, |s| s.history())
+                .map(|h| h.scrollback as i64)?;
+            if y < top {
+                scrollback - y
+            } else if y > top + rows - 1 {
+                scrollback - (y - rows + 1)
+            } else {
+                return None;
+            }
         };
-        Some(target.clamp(0, self.max_offset(effects)?))
+        Some(target.clamp(0, max))
     }
 
     /// Ghostty `select_all` (`screens.active.selectAll`): the whole kept
-    /// history — scrollback plus the live screen.
+    /// history — scrollback plus the live screen. On the snapshot attach
+    /// stream the engine only holds the viewport, so the selectable range
+    /// is the displayed logical rows (host scrollback text is
+    /// unreachable — issue #1636).
     pub fn select_all(&mut self) -> CoreResult {
         let mut effects = Vec::new();
         let Some(m) = self.metrics else {
             return void_result(effects);
         };
-        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
-            return void_result(effects);
-        };
-        if hist.total == 0 {
-            return void_result(effects);
-        }
-        let last_y = (hist.total - 1).min(u32::MAX as u64) as u32;
-        let range = ScreenRange {
-            start: ScreenPoint { x: 0, y: 0 },
-            end: ScreenPoint {
-                x: (m.cols as u16).saturating_sub(1),
-                y: last_y,
-            },
+        let range = if self.host_scroll.is_some() {
+            let Some(top) = self.frame_viewport_top(&mut effects) else {
+                return void_result(effects);
+            };
+            let vr = self
+                .frame_scroll()
+                .map(|f| f.viewport_rows)
+                .or_else(|| self.host_scroll.map(|h| h.viewport_rows))
+                .unwrap_or(0);
+            ScreenRange {
+                start: ScreenPoint {
+                    x: 0,
+                    y: top.max(0).min(u32::MAX as i64) as u32,
+                },
+                end: ScreenPoint {
+                    x: (m.cols as u16).saturating_sub(1),
+                    y: (top + vr - 1).max(0).min(u32::MAX as i64) as u32,
+                },
+            }
+        } else {
+            let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+                return void_result(effects);
+            };
+            if hist.total == 0 {
+                return void_result(effects);
+            }
+            let last_y = (hist.total - 1).min(u32::MAX as u64) as u32;
+            ScreenRange {
+                start: ScreenPoint { x: 0, y: 0 },
+                end: ScreenPoint {
+                    x: (m.cols as u16).saturating_sub(1),
+                    y: last_y,
+                },
+            }
         };
         self.selection = Some(range);
         self.selection_head = Some(range.end);
         effects.push(SurfaceEffect::RenderSetSelection {
             range: Some(range_json(range)),
         });
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(range))
-            .unwrap_or_default();
+        let text = self.selection_text(range, &mut effects);
         effects.push(SurfaceEffect::SelectionChange {
             text: if text.is_empty() {
                 None
@@ -1552,7 +1887,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 let Some(sel) = self.selection else {
                     return;
                 };
-                self.try_session(effects, |s| s.text_of(sel))
+                Some(self.selection_text(sel, effects))
             }
             WriteFileLoc::Screen | WriteFileLoc::Scrollback => {
                 let Some(m) = self.metrics else {
@@ -1605,12 +1940,26 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return result(effects, Value::Bool(false));
         };
         let cols = m.cols as u16;
-        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
-            return result(effects, Value::Bool(false));
+        // logical kept-row space: without a host viewport it is the
+        // engine's kept rows; with one it is `max + viewport_rows` rows
+        // whose screen page starts at logical `max` (issue #1636)
+        let (total, scrollback, max_y): (u64, i64, u32) = if let Some(hs) = self.host_scroll {
+            let total = (hs.max + hs.viewport_rows).max(1) as u64;
+            (
+                total,
+                hs.max,
+                ((total - 1).min(u64::from(u32::MAX))) as u32,
+            )
+        } else {
+            let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+                return result(effects, Value::Bool(false));
+            };
+            (
+                hist.total.max(1),
+                hist.scrollback as i64,
+                ((hist.total - 1).min(u64::from(u32::MAX))) as u32,
+            )
         };
-        let total = hist.total.max(1);
-        let scrollback = hist.scrollback as i64;
-        let max_y = (total - 1).min(u32::MAX as u64) as u32;
 
         let head = self.selection_head.unwrap_or(range.end);
         let anchor = if head == range.start { range.end } else { range.start };
@@ -1702,9 +2051,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 Some(range_json(new_range))
             },
         });
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(new_range))
-            .unwrap_or_default();
+        let text = self.selection_text(new_range, &mut effects);
         effects.push(SurfaceEffect::SelectionChange {
             text: if text.is_empty() {
                 None
@@ -1720,19 +2067,25 @@ impl<P: SessionProvider> SurfaceCore<P> {
         result(effects, Value::Bool(true))
     }
 
-    /// whether history row `y` contains any text — the scan primitive
-    /// behind `Down`'s blank-row skip and `End`'s last-text search
+    /// whether logical row `y` contains any text — the scan primitive
+    /// behind `Down`'s blank-row skip and `End`'s last-text search. On
+    /// the snapshot attach stream rows outside the viewport cannot be
+    /// read, so they count as text (the scan stops rather than skipping
+    /// content it cannot see, issue #1636).
     fn row_has_text(
         &mut self,
         y: u32,
         cols: u16,
         effects: &mut Vec<SurfaceEffect>,
     ) -> bool {
+        let Some(engine_y) = self.engine_row_for_logical(y, effects) else {
+            return true;
+        };
         let range = ScreenRange {
-            start: ScreenPoint { x: 0, y },
+            start: ScreenPoint { x: 0, y: engine_y },
             end: ScreenPoint {
                 x: cols.saturating_sub(1),
-                y,
+                y: engine_y,
             },
         };
         self.try_session(effects, |s| s.text_of(range))
@@ -1767,23 +2120,78 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// The host's authoritative scroll offset moved (herdr
-    /// `pane.scroll_changed`, issue #436) — mirror of the TS
-    /// `hostScrollChanged`: selection and highlights stay in engine history
-    /// coordinates; only the renderer's projection subtracts the shift.
+    /// `pane.scroll_changed`, issues #436/#1636) — mirror of the TS
+    /// `hostScrollChanged`: selection, highlights and pointer cells live
+    /// in logical kept-row space — invariant under scroll and append —
+    /// so the only work here is re-projecting the renderer
+    /// (`shift = offset - max`, making `viewport_top - shift` equal the
+    /// logical top `max - offset`) and re-validating cached selection
+    /// text against the frame-confirmed metrics. A `viewport_rows`
+    /// change (reflow) or a shrinking `max` (history prune) breaks row
+    /// identity, so selection and highlights are dropped explicitly.
     pub fn host_scroll_changed(&mut self, info: HostScrollInfo) -> CoreResult {
         let mut effects = Vec::new();
         // every host scroll report is viewport activity for the commit
         // settle (issue #639) — even a no-op one means the pipeline is live
         self.viewport_version += 1;
+        let shift = info.offset_from_bottom - info.max_offset_from_bottom;
+        let next = HostScroll {
+            offset: info.offset_from_bottom,
+            max: info.max_offset_from_bottom,
+            viewport_rows: info.viewport_rows,
+            shift,
+        };
         let Some(prev) = self.host_scroll else {
-            let shift = info.offset_from_bottom.max(0);
-            self.host_scroll = Some(HostScroll {
-                offset: info.offset_from_bottom,
-                max: info.max_offset_from_bottom,
-                viewport_rows: info.viewport_rows,
-                shift,
-                appends: 0,
+            self.host_scroll = Some(next);
+            // the engine already displays this viewport (the attach
+            // stream seeded it), so reported and frame metrics agree
+            self.host_scroll_frame = Some(HostScrollFrame {
+                offset: next.offset,
+                max: next.max,
+                viewport_rows: next.viewport_rows,
             });
+            // Coordinates captured before the host viewport was known
+            // are engine kept rows; lift them into logical space:
+            // logical = frameTop + (keptY - viewportTop), so a
+            // snapshot engine (viewport_top 0) lifts by `max - offset`
+            // while a local-history engine accounts for its own
+            // scrollback offset.
+            let vt = self
+                .try_session(&mut effects, |s| s.history())
+                .map(|h| h.viewport_top as i64)
+                .unwrap_or(0);
+            let lift = next.max - next.offset - vt;
+            if lift != 0 {
+                let up = |p: ScreenPoint| ScreenPoint {
+                    x: p.x,
+                    y: (p.y as i64 + lift).max(0) as u32,
+                };
+                if let Some(sel) = self.selection {
+                    let lifted = ScreenRange {
+                        start: up(sel.start),
+                        end: up(sel.end),
+                    };
+                    self.selection = Some(lifted);
+                    if let Some(h) = self.selection_head.as_mut() {
+                        *h = up(*h);
+                    }
+                    effects.push(SurfaceEffect::RenderSetSelection {
+                        range: Some(range_json(lifted)),
+                    });
+                }
+                if !self.highlight_ranges.is_empty() {
+                    self.highlight_ranges = self
+                        .highlight_ranges
+                        .iter()
+                        .map(|r| ScreenRange {
+                            start: up(r.start),
+                            end: up(r.end),
+                        })
+                        .collect();
+                    let ranges = ranges_json(&self.highlight_ranges);
+                    effects.push(SurfaceEffect::RenderSetHighlights { ranges });
+                }
+            }
             if shift != 0 {
                 effects.push(SurfaceEffect::RenderSetViewportShift { shift });
                 self.schedule(&mut effects);
@@ -1791,43 +2199,27 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return void_result(effects);
         };
         // A viewport-row change means the pane resized (reflow) and a
-        // shrinking max means history was pruned: stored coordinates can no
-        // longer be trusted, so drop the selection and highlights explicitly.
+        // shrinking max means history was pruned: stored coordinates can
+        // no longer be trusted, so drop the selection and highlights
+        // explicitly rather than highlight whatever now occupies those
+        // rows.
         if info.viewport_rows != prev.viewport_rows || info.max_offset_from_bottom < prev.max {
-            self.host_scroll = Some(HostScroll {
-                offset: info.offset_from_bottom,
-                max: info.max_offset_from_bottom,
-                viewport_rows: info.viewport_rows,
-                shift: info.offset_from_bottom.max(0),
-                appends: 0,
-            });
+            self.host_scroll = Some(next);
             self.invalidate_selection(&mut effects);
-            let shift = self.host_scroll.map(|h| h.shift).unwrap_or(0);
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });
             self.schedule(&mut effects);
             return void_result(effects);
         }
-        let mut appends = prev.appends;
-        if info.offset_from_bottom == 0 || prev.offset == 0 {
-            appends = 0;
-        } else {
-            appends += (info.max_offset_from_bottom - prev.max).max(0);
-        }
-        let shift = if info.offset_from_bottom == 0 {
-            0
-        } else {
-            (info.offset_from_bottom - appends).max(0)
-        };
-        self.host_scroll = Some(HostScroll {
-            offset: info.offset_from_bottom,
-            max: info.max_offset_from_bottom,
-            viewport_rows: info.viewport_rows,
-            shift,
-            appends,
-        });
+        self.host_scroll = Some(next);
         if shift != prev.shift {
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });
             self.schedule(&mut effects);
+        }
+        self.revalidate_selection_cache(&mut effects);
+        // rows of the selection that scrolled into view since the last
+        // capture become readable now — fill any cache gaps
+        if let Some(sel) = self.selection {
+            self.cache_selection_rows(sel, &mut effects);
         }
         void_result(effects)
     }
@@ -1836,6 +2228,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// trustworthy (resize/reflow/prune, issue #436)
     fn invalidate_selection(&mut self, effects: &mut Vec<SurfaceEffect>) {
         self.drag = None;
+        self.selection_cache.clear();
         if self.selection.is_some() {
             self.selection = None;
             self.selection_head = None;
@@ -1913,10 +2306,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
-        let top = self.effective_viewport_top(effects)?;
+        let top = self.frame_viewport_top(effects)?;
+        let logical_y = top + row;
+        let engine_y = self
+            .engine_row_for_logical(logical_y.max(0) as u32, effects)?;
         let point = ScreenPoint {
             x: col.min(u16::MAX as i64) as u16,
-            y: (top + row).max(0) as u32,
+            y: engine_y,
         };
         self.try_session(effects, |s| s.hyperlink_uri_at(point))
             .flatten()
@@ -1978,25 +2374,39 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
-        let top = self
-            .try_session(effects, |s| s.history())
-            .map(|h| h.viewport_top)?;
+        let top = self.frame_viewport_top(effects)?;
         Some(ScreenPoint {
             x: col as u16,
-            y: (projected_viewport_top(top, self.host_shift()) + row) as u32,
+            y: (top + row).max(0).min(i64::from(u32::MAX)) as u32,
         })
     }
 
-    /// find matches of `needle`; an empty needle clears them
+    /// find matches of `needle`; an empty needle clears them. Match
+    /// ranges come back in logical kept-row space like selections
+    /// (issue #1636) — the engine only searches the displayed viewport
+    /// on the snapshot attach stream.
     pub fn search(&mut self, needle: &str) -> CoreResult {
         let mut effects = Vec::new();
         // Ghostty `Surface.search` (Surface.zig:5095): empty text stops
         // the search — the `self.search != null` gate for the
         // navigate/end chords (issue #1414)
         self.search_active = !needle.is_empty();
-        let matches = self
+        let found = self
             .try_session(&mut effects, |s| s.search(needle))
             .unwrap_or_default();
+        let mut matches: Vec<ScreenRange> = Vec::with_capacity(found.len());
+        for r in found {
+            matches.push(ScreenRange {
+                start: ScreenPoint {
+                    x: r.start.x,
+                    y: self.logical_row_for_engine(r.start.y, &mut effects),
+                },
+                end: ScreenPoint {
+                    x: r.end.x,
+                    y: self.logical_row_for_engine(r.end.y, &mut effects),
+                },
+            });
+        }
         self.highlight_ranges = matches.clone();
         if !self.dead {
             effects.push(SurfaceEffect::RenderSetHighlights {
@@ -2022,10 +2432,20 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if matched.is_none() && self.dead {
             return result(effects, Value::Null);
         }
-        let m = matched.flatten();
+        let m = matched.flatten().map(|found| ScreenRange {
+            start: ScreenPoint {
+                x: found.start.x,
+                y: self.logical_row_for_engine(found.start.y, &mut effects),
+            },
+            end: ScreenPoint {
+                x: found.end.x,
+                y: self.logical_row_for_engine(found.end.y, &mut effects),
+            },
+        });
         if let Some(range) = m {
             self.selection = Some(range);
             self.selection_head = Some(range.end);
+            self.cache_selection_rows(range, &mut effects);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: Some(range_json(range)),
             });
@@ -2279,6 +2699,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let same = self.selection == Some(range);
             self.selection = Some(range);
             self.selection_head = Some(end);
+            // rows passing through the viewport mid-drag are only
+            // readable now — capture their slice text before they
+            // scroll away (issue #1636)
+            self.cache_selection_rows(range, effects);
             if !same {
                 let empty = range_empty(range);
                 effects.push(SurfaceEffect::RenderSetSelection {
@@ -2412,9 +2836,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             effects.push(SurfaceEffect::RenderSetSelection { range: None });
             effects.push(SurfaceEffect::SelectionChange { text: None });
         } else {
-            let text = self
-                .try_session(effects, |s| s.text_of(sel))
-                .unwrap_or_default();
+            let text = self.selection_text(sel, effects);
             effects.push(SurfaceEffect::SelectionChange {
                 text: if text.is_empty() {
                     None
@@ -2443,12 +2865,14 @@ impl<P: SessionProvider> SurfaceCore<P> {
     ) -> Option<ScreenPoint> {
         let m = self.metrics?;
         let (col_f, row_f) = drag.pointer?;
-        let top = self.effective_viewport_top(effects)?;
+        let top = self.frame_viewport_top(effects)?;
         let col = col_f.floor() as i64;
         let row = row_f.floor() as i64;
         Some(ScreenPoint {
             x: col.clamp(0, m.cols as i64 - 1) as u16,
-            y: (top + row.clamp(0, m.rows as i64 - 1)).max(0) as u32,
+            y: (top + row.clamp(0, m.rows as i64 - 1))
+                .max(0)
+                .min(i64::from(u32::MAX)) as u32,
         })
     }
 
@@ -2713,13 +3137,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if self.metrics.is_none() {
             return;
         }
+        let Some(top) = self.frame_viewport_top(effects) else {
+            return;
+        };
         let Some(cell) = mouse_report_cell(
             pending.point.x as f64,
             pending.point.y as f64,
-            match self.provider.with_session(|s| s.history()) {
-                Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()) as f64,
-                Err(_) => return,
-            },
+            top as f64,
             self.metrics.unwrap().cols as f64,
             self.metrics.unwrap().rows as f64,
         ) else {
@@ -2961,11 +3385,12 @@ impl<P: SessionProvider> SurfaceCore<P> {
                             // resolve the selection text and hand it to the
                             // host as a `start_search{needle}`; no selection
                             // → `return false` fall-through like `performable`
-                            let text = self
-                                .selection
-                                .and_then(|sel| self.try_session(&mut effects, |s| s.text_of(sel)));
+                            let text = self.selection.and_then(|sel| {
+                                let t = self.selection_text(sel, &mut effects);
+                                if t.is_empty() { None } else { Some(t) }
+                            });
                             match text {
-                                Some(text) if !text.is_empty() => {
+                                Some(text) => {
                                     effects.push(SurfaceEffect::SearchSelection { text });
                                 }
                                 _ => consumed = false,
@@ -3297,6 +3722,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let empty = range_empty(range);
             self.selection = Some(range);
             self.selection_head = Some(end);
+            self.cache_selection_rows(range, &mut effects);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: if empty { None } else { Some(range_json(range)) },
             });
@@ -3386,23 +3812,44 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     x: cell.x.min(m.cols as u16 - 1),
                     y: cell.y,
                 };
-                let widened = if count == 2 {
-                    self.try_session(&mut effects, |s| s.word_at(point))
-                        .flatten()
-                } else {
-                    self.try_session(&mut effects, |s| s.line_at(point))
-                        .flatten()
-                };
+                // `word_at`/`line_at` answer in engine kept rows; the
+                // pointer cell is logical, so map through the viewport
+                // on the snapshot stream and translate the widened
+                // range back (issue #1636)
+                let widened = self
+                    .engine_row_for_logical(point.y, &mut effects)
+                    .and_then(|engine_y| {
+                        let ep = ScreenPoint {
+                            x: point.x,
+                            y: engine_y,
+                        };
+                        if count == 2 {
+                            self.try_session(&mut effects, |s| s.word_at(ep))
+                                .flatten()
+                        } else {
+                            self.try_session(&mut effects, |s| s.line_at(ep))
+                                .flatten()
+                        }
+                    })
+                    .map(|w| ScreenRange {
+                        start: ScreenPoint {
+                            x: w.start.x,
+                            y: self.logical_row_for_engine(w.start.y, &mut effects),
+                        },
+                        end: ScreenPoint {
+                            x: w.end.x,
+                            y: self.logical_row_for_engine(w.end.y, &mut effects),
+                        },
+                    });
                 if let Some(w) = widened {
                     self.drag = None;
                     self.selection = Some(w);
                     self.selection_head = Some(w.end);
+                    self.cache_selection_rows(w, &mut effects);
                     effects.push(SurfaceEffect::RenderSetSelection {
                         range: Some(range_json(w)),
                     });
-                    let text = self
-                        .try_session(&mut effects, |s| s.text_of(w))
-                        .unwrap_or_default();
+                    let text = self.selection_text(w, &mut effects);
                     effects.push(SurfaceEffect::SelectionChange {
                         text: if text.is_empty() {
                             None
@@ -3452,9 +3899,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 effects.push(SurfaceEffect::RenderSetSelection { range: None });
                 effects.push(SurfaceEffect::SelectionChange { text: None });
             } else {
-                let text = self
-                    .try_session(&mut effects, |s| s.text_of(sel))
-                    .unwrap_or_default();
+                let text = self.selection_text(sel, &mut effects);
                 effects.push(SurfaceEffect::SelectionChange {
                     text: if text.is_empty() {
                         None
@@ -3509,9 +3954,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(m) = self.metrics else {
             return;
         };
-        let top = match self.provider.with_session(|s| s.history()) {
-            Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()),
-            Err(_) => return,
+        let Some(top) = self.frame_viewport_top(effects) else {
+            return;
         };
         let Some((col, row)) = mouse_report_cell(
             cell.x as f64,
