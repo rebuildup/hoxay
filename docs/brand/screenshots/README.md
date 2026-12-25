@@ -1,28 +1,33 @@
 # README screenshots — provenance
 
 Product-introduction captures for the repository README (issue #1719).
-All four images are real pixels of the shipping CPUI product window,
-not mockups, Pen exports, or generated images.
+All images are real pixels of the shipping CPUI product window, not
+mockups, Pen exports, or generated images. Recaptured for the #1719
+follow-up review (issuecomment-8067142734) so the hero shows an actual
+development workflow instead of scrollback filler.
 
 ## Capture contract
 
 | Field | Value |
 | --- | --- |
-| Capture SHA | `fe856d70ac2503942dd133489bb2f3528dd86405` (`release-0-10-5` head, `v0.10.5-rc.3`) |
+| Capture SHA | `fc2b87a69df5cdfac6e855ad774a8e0bf3c7edb9` (`release-0-10-5` head; the follow-up docs delta touches only README/screenshots) |
 | Backend | CPUI — `hoxay-cpui` debug build (`cargo build -p ui-cpui --bin hoxay-cpui`) |
-| OS | macOS arm64, build 26B131 |
+| OS | macOS arm64 |
 | Window | 1440x900 logical (2880x1800 px @2x), captured via `screencapture -l<windowid>` |
-| Fixture | Isolated herdr session `ht3cpui` seeded by `scripts/capture/cpui.sh`: two workspaces (`ui-a`, `ui-b`), one pane each running `seq …; cat` for scrollback. No personal data, secrets, or real work history. |
-| Theme | `hoxay-main-dark`/`hoxay-panel-sessions`/`hoxay-pane-menu`: dark (system appearance). `hoxay-main-light`: `herdr-t3:appearance=light` seeded via `CPUI_UI_STATE_JSON`. |
+| Fixture | Isolated herdr session `ht3readme` (dedicated scratch session, not `ht3cpui`): two named workspaces backed by real git repositories under `.tmp/demo/` — `pulseboard` (three panes: `git status`/`git diff` of uncommitted changes to `src/report.ts` + `src/report.test.ts`, `bun test` output, and a live `opencode` agent started via `herdr agent start`, status `idle`) and `changelog` (git log graph + `changelog.sh` release-notes output). Agent status shown is herdr's real detection, not seeded UI state. |
+| Theme | `hoxay-dark`/`hoxay-workspaces`: dark (system appearance). `hoxay-light`: `herdr-t3:appearance=light` seeded via `CPUI_UI_STATE_JSON`. |
 
 ## Files
 
 | File | State |
 | --- | --- |
-| `hoxay-dark.webp` | Settled main window — sidebar, workspace tabs, terminal panes (dark). |
+| `hoxay-dark.webp` | Settled main window — `pulseboard` workspace focused: git diff, passing tests and an idle agent across three panes; `changelog` workspace in the sidebar with its agent status. |
 | `hoxay-light.webp` | Same settled state, light appearance. |
-| `hoxay-panel.webp` | Docked right panel with the `sessions` surface open (`HOXAY_CPUI_OPEN_SURFACE=sessions`). |
-| `hoxay-menu.webp` | Pane menu open via the `hoxay-cpui:capture-action=pane-menu` UI-state hook. |
+| `hoxay-workspaces.webp` | `changelog` workspace focused — git history and release-notes script output; `pulseboard` keeps its `Idle` agent badge in the sidebar. |
+
+The earlier `hoxay-panel.webp` (sessions surface, no recorded sessions)
+and `hoxay-menu.webp` (pane menu only) were removed per the #1719
+follow-up review — they added no distinct working context.
 
 Rasterized at 1600 px wide, WebP q90. GitHub renders both hero
 variants through a `<picture>` `prefers-color-scheme` switch in
@@ -31,23 +36,26 @@ variants through a `<picture>` `prefers-color-scheme` switch in
 ## Recapture
 
 ```bash
+# fixture — isolated session, real demo repos (see Fixture above)
+herdr --session ht3readme server &
+herdr --session ht3readme workspace create --label pulseboard \
+  --cwd /path/to/demo/pulseboard --no-focus
+# …split panes, run git diff / bun test, herdr agent start …
+
 # hero (dark) — default settled state
-bash scripts/capture/cpui.sh <outDir>          # CPUI_SCENARIO=main
+UI_SESSION=ht3readme CPUI_KEEP_FIXTURE=1 CPUI_WINDOW_SIZE=1440x900 \
+  CPUI_SCENARIO=main bash scripts/capture/cpui.sh <outDir>
 
 # hero (light) — seed the appearance override first
 echo '{"herdr-t3:appearance":"light"}' > /tmp/light.state.json
-CPUI_UI_STATE_JSON=/tmp/light.state.json CPUI_SCENARIO=light \
+UI_SESSION=ht3readme CPUI_KEEP_FIXTURE=1 CPUI_WINDOW_SIZE=1440x900 \
+  CPUI_SCENARIO=main CPUI_UI_STATE_JSON=/tmp/light.state.json \
   bash scripts/capture/cpui.sh <outDir>
 
-# docked panel — sessions surface
-echo '{"herdr-t3:appearance":"dark"}' > /tmp/dark.state.json   # optional
-HOXAY_CPUI_OPEN_SURFACE=sessions CPUI_SCENARIO=panel \
-  bash scripts/capture/cpui.sh <outDir>
-
-# pane menu — capture-action hook
-echo '{"hoxay-cpui:capture-action":"pane-menu"}' > /tmp/pm.state.json
-CPUI_UI_STATE_JSON=/tmp/pm.state.json CPUI_SCENARIO=panemenu \
-  bash scripts/capture/cpui.sh <outDir>
+# second workspace — focus it in herdr first, then capture
+herdr --session ht3readme workspace focus w2
+UI_SESSION=ht3readme CPUI_KEEP_FIXTURE=1 CPUI_WINDOW_SIZE=1440x900 \
+  CPUI_SCENARIO=changelog bash scripts/capture/cpui.sh <outDir>
 ```
 
 Convert the settled `02-*-settled.png` output to WebP (1600 px, q90)
