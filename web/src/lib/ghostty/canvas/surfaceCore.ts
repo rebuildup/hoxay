@@ -489,7 +489,10 @@ export class SurfaceCore {
    */
   private readonly selectionCache = new Map<
     number,
-    Map<string, { text: string; continues: boolean | null }>
+    Map<
+      string,
+      { text: string; continues: boolean | null; strikes: number }
+    >
   >();
   private highlightRanges: ScreenRange[] = [];
   /** Ghostty `self.search != null` analogue (issue #1414): a non-empty
@@ -1358,6 +1361,12 @@ export class SurfaceCore {
     // not reset the quiet-write gate
     if (info.offsetFromBottom !== prev.offset) {
       this.scrollQuietWrites = 0;
+      // a re-anchored viewport invalidates any pending identity-break
+      // strikes: mismatches observed under the old offset say nothing
+      // about the new one (issue #1636 audit)
+      for (const slices of this.selectionCache.values()) {
+        for (const entry of slices.values()) entry.strikes = 0;
+      }
     }
     if (shift !== prev.shift) {
       effects.push({ type: "render_set_viewport_shift", shift });
@@ -1463,7 +1472,11 @@ export class SurfaceCore {
         rows = new Map();
         this.selectionCache.set(y, rows);
       }
-      rows.set(key, { text, continues: continues ?? null });
+      rows.set(key, {
+        text,
+        continues: continues ?? null,
+        strikes: 0,
+      });
     }
   }
 
@@ -1478,10 +1491,14 @@ export class SurfaceCore {
    *  scrollback generation — so an append+prune at the scrollback cap
    *  leaves `max` unchanged while every kept row shifts one position.
    *  Scrollback rows (`y < max`) are immutable by contract, so a cached
-   *  scrollback row whose re-read differs proves the shift; the whole
-   *  cache and any selection anchored in it are then untrustworthy and
-   *  dropped, matching the shrink/`viewportRows` path. Screen rows
-   *  (`y >= max`) repaint legitimately and are only refreshed. */
+   *  scrollback row whose re-read differs is a candidate identity
+   *  break — but attach frames carry no scroll identity, so one re-read
+   *  can still observe pre-scroll content. The break is trusted only
+   *  after the mismatch persists across two settled revalidations
+   *  (strikes reset on every offset change); then the whole cache and
+   *  any selection anchored in it are dropped, matching the
+   *  shrink/`viewportRows` path. Screen rows (`y >= max`) repaint
+   *  legitimately and are only refreshed. */
   private revalidateSelectionCache(effects: SurfaceEffect[]): void {
     const hs = this.hostScroll;
     if (!hs || this.selectionCache.size === 0) return;
@@ -1506,13 +1523,23 @@ export class SurfaceCore {
         );
         if (text === undefined) return;
         const nextContinues = continues ?? null;
-        if (
-          scrollbackRow &&
-          (entry.text !== text || entry.continues !== nextContinues)
-        ) {
-          this.invalidateSelection(effects);
-          return;
+        if (scrollbackRow && (entry.text !== text || entry.continues !== nextContinues)) {
+          // A mismatch can be a real identity shift (append+prune at the
+          // scrollback cap) or simply engine content that still lags the
+          // reported metrics — attach frames carry no scroll identity, so
+          // a write-count gate cannot prove freshness (issue #1636 audit,
+          // observed as a mid-gesture selection drop on edge auto-scroll).
+          // Strikes reset on every offset change, so only a mismatch that
+          // survives a settled viewport twice in a row is trusted as an
+          // identity break; transient lag resolves on the next frame.
+          entry.strikes += 1;
+          if (entry.strikes >= 2) {
+            this.invalidateSelection(effects);
+            return;
+          }
+          continue;
         }
+        entry.strikes = 0;
         entry.text = text;
         entry.continues = nextContinues;
       }

@@ -607,18 +607,6 @@
         "value": {
           "effects": [
             {
-              "type": "render_set_selection",
-              "range": null
-            },
-            {
-              "type": "selection_change",
-              "text": null
-            },
-            {
-              "type": "render_selection_fx",
-              "kind": "cancel"
-            },
-            {
               "type": "schedule"
             }
           ],
@@ -636,6 +624,18 @@
         "ok": true,
         "value": {
           "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "selection_change",
+              "text": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
             {
               "type": "schedule"
             }

@@ -1061,8 +1061,11 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
 
     // an append+prune at the scrollback cap leaves `max` unchanged and
     // emits no scroll report, yet every kept row shifted one position —
-    // the engine now shows l1..l6 under identical metrics. Two quiet
-    // frames let cache maintenance run and prove the shift.
+    // the engine now shows l1..l6 under identical metrics. Three quiet
+    // frames let cache maintenance run twice and prove the shift (one
+    // mismatch can still be pre-scroll content; the break is trusted
+    // only when it persists).
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
     snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
     const fx = snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
 
@@ -1071,6 +1074,29 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     expect(core.selectionRange).toBeNull();
     expect(changes(fx.effects)).toContain(null);
     expect(core.getSelectionText().value).toBe("");
+    session.dispose();
+  });
+
+  it("keeps the selection through a transient scrollback re-read", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    core.pointerDown(pointer(0, 5), RECT);
+    drag(core, 0, 5, 19, 25, 2100);
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+
+    // one settled revalidation can still observe an in-flight frame
+    // whose content lags the reported metrics — the shifted read is a
+    // candidate break, not proof. The selection must survive it and
+    // heal once the true rows repaint.
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("l0\nl1");
     session.dispose();
   });
 

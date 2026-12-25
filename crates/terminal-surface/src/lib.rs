@@ -780,6 +780,10 @@ struct HostScroll {
 struct SelectionCacheEntry {
     text: String,
     continues: Option<bool>,
+    /// consecutive revalidation mismatches on a scrollback row; an
+    /// identity break is only trusted once it survives a settled
+    /// viewport twice (issue #1636 audit)
+    strikes: u32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1210,7 +1214,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             self.selection_cache
                 .entry(yu)
                 .or_default()
-                .insert(key, SelectionCacheEntry { text, continues });
+                .insert(key, SelectionCacheEntry { text, continues, strikes: 0 });
         }
     }
 
@@ -1225,11 +1229,14 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// no scrollback generation — so an append+prune at the scrollback
     /// cap leaves `max` unchanged while every kept row shifts one
     /// position. Scrollback rows (`y < max`) are immutable by contract,
-    /// so a cached scrollback row whose re-read differs proves the
-    /// shift; the whole cache and any selection anchored in it are then
-    /// untrustworthy and dropped, matching the shrink/`viewport_rows`
-    /// path. Screen rows (`y >= max`) repaint legitimately and are only
-    /// refreshed.
+    /// so a cached scrollback row whose re-read differs is a candidate
+    /// identity break — but attach frames carry no scroll identity, so
+    /// one re-read can still observe pre-scroll content. The break is
+    /// trusted only after the mismatch persists across two settled
+    /// revalidations (strikes reset on every offset change); then the
+    /// whole cache and any selection anchored in it are dropped,
+    /// matching the shrink/`viewport_rows` path. Screen rows
+    /// (`y >= max`) repaint legitimately and are only refreshed.
     fn revalidate_selection_cache(&mut self, effects: &mut Vec<SurfaceEffect>) {
         let Some(hs) = self.host_scroll else {
             return;
@@ -1276,10 +1283,26 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 if scrollback_row
                     && (entry.text != text || entry.continues != continues)
                 {
-                    self.selection_cache = cache;
-                    self.invalidate_selection(effects);
-                    return;
+                    // A mismatch can be a real identity shift
+                    // (append+prune at the scrollback cap) or simply
+                    // engine content that still lags the reported
+                    // metrics — attach frames carry no scroll identity,
+                    // so a write-count gate cannot prove freshness
+                    // (issue #1636 audit, observed as a mid-gesture
+                    // selection drop on edge auto-scroll). Strikes reset
+                    // on every offset change, so only a mismatch that
+                    // survives a settled viewport twice in a row is
+                    // trusted as an identity break; transient lag
+                    // resolves on the next frame.
+                    entry.strikes += 1;
+                    if entry.strikes >= 2 {
+                        self.selection_cache = cache;
+                        self.invalidate_selection(effects);
+                        return;
+                    }
+                    continue;
                 }
+                entry.strikes = 0;
                 entry.text = text;
                 entry.continues = continues;
             }
@@ -2212,6 +2235,14 @@ impl<P: SessionProvider> SurfaceCore<P> {
         // mapping, so they do not reset the quiet-write gate
         if info.offset_from_bottom != prev.offset {
             self.scroll_quiet_writes = 0;
+            // a re-anchored viewport invalidates any pending
+            // identity-break strikes: mismatches observed under the old
+            // offset say nothing about the new one (issue #1636 audit)
+            for slices in self.selection_cache.values_mut() {
+                for entry in slices.values_mut() {
+                    entry.strikes = 0;
+                }
+            }
         }
         if shift != prev.shift {
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });

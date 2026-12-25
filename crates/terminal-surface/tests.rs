@@ -2495,8 +2495,11 @@ fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
     c.pointer_up(&p, rect());
     assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
 
-    // two quiet frames under identical metrics let maintenance prove
-    // the shift: engine row 0 now reads l1 where l0 was cached
+    // three quiet frames under identical metrics let maintenance prove
+    // the shift twice: engine row 0 now reads l1 where l0 was cached,
+    // and one mismatch can still be pre-scroll content — the break is
+    // trusted only when it persists across two settled revalidations
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     let fx = snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     assert!(c.selection_range().is_none());
@@ -2505,6 +2508,41 @@ fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
         SurfaceEffect::SelectionChange { text: None }
     )));
     assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+}
+
+#[test]
+fn transient_scrollback_reread_keeps_selection() {
+    // issue #1636 audit: one settled revalidation can still observe an
+    // in-flight frame whose content lags the reported metrics — the
+    // shifted read is a candidate identity break, not proof. The
+    // selection must survive it and heal once the true rows repaint.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    let mut p = pointer(0, 5.0, 5.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 25.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    assert!(c.selection_range().is_some());
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
 }
 
 #[test]
