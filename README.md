@@ -47,10 +47,6 @@ touches your running work.
 - **Built-in updates** — the app stages and applies new releases itself;
   the previous version stays on disk for rollback.
 
-<p align="center">
-  <img src="docs/brand/screenshots/hoxay-workspaces.webp" alt="hoxay switched to a second workspace showing git history and release-notes output" width="1200">
-</p>
-
 ## Install
 
 hoxay ships as a ready-to-run app bundle — no git clone,
@@ -98,7 +94,7 @@ verifies it against the published checksums, and installs under
 
 ### Updating and rolling back
 
-- **In the app** — Settings → Update: **Check** asks the release feed
+- **In the app** — Settings → About → Updates: **Check** asks the release feed
   whether a newer stable exists, **Prepare** downloads and stages it in
   the background, and **Update & restart** is the only step that quits
   the app, swaps the payload and relaunches. The previous release stays
