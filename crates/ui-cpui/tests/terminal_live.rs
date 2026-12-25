@@ -1955,6 +1955,358 @@ fn live_terminal_foundation_acceptance() {
     assert_eq!(failed, 0, "terminal_live checks failed — see {}", path.display());
 }
 
+/* ----------------- #1636 scroll/selection live leg ----------------- */
+
+/// Issue #1636 live leg: a drag selection must keep pointing at the
+/// same logical kept rows across host scroll on the real attach
+/// stream. The engine viewport is a sliding window; the audited defect
+/// repurposed engine rows under `pane.scroll_changed`, so the copy
+/// text (`get_selection_text` — the copy chord's source, read here
+/// through the mount probe) diverged after scroll-away-and-back.
+/// Server truth comes from `panes[].scroll.offset_from_bottom`.
+///
+/// Legs: (1) select → wheel out → wheel back → text stable, with new
+/// PTY output interleaved mid-sequence; (2) edge auto-scroll during a
+/// held drag extends the selection through the scrolled rows.
+#[test]
+fn live_terminal_scroll_selection() {
+    let Some(env) = live_env() else {
+        eprintln!("terminal_live: HERDR_UI_LIVE_SESSION unset — skipped");
+        return;
+    };
+    let mut record = json!({
+        "issue": 1636,
+        "session": env.session,
+        "git_sha": git_sha(),
+        "started": chrono_free_now(),
+    });
+
+    // Seed BEFORE the client attaches (corpus rule): one workspace,
+    // one pane, 400 marker lines through a real PTY.
+    let created = herdr_json(
+        &env,
+        &["workspace", "create", "--label", "l1636-live", "--no-focus"],
+    );
+    let ws_id = created
+        .pointer("/result/workspace/workspace_id")
+        .and_then(Value::as_str)
+        .expect("workspace.create returned no workspace_id")
+        .to_string();
+    let pane_id = created
+        .pointer("/result/root_pane/pane_id")
+        .and_then(Value::as_str)
+        .expect("workspace.create returned no root_pane.pane_id")
+        .to_string();
+    let seeded = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args([
+            "pane", "run", &pane_id,
+            "for i in $(seq 1 400); do echo \"V1636S-MARK-$i-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\"; done",
+        ])
+        .output()
+        .expect("fixture seed command did not start");
+    assert!(seeded.status.success(), "fixture seed command failed");
+    eprintln!("terminal_live#1636: session={} ws={ws_id} pane={pane_id}", env.session);
+
+    let mut rig = Rig::new();
+    rig.app
+        .router_mut()
+        .navigate(&ui_cpui::router::Router::workspace_hash("local", &ws_id));
+    let pane_key = format!("local\u{1f}{pane_id}");
+
+    let attached = rig.pump_until(60, "terminal mount + subscribe + data", |rig| {
+        rig.mounted_keys().contains(&pane_key)
+            && rig.probe(&pane_key).is_some_and(|p| {
+                p.subscribed && p.rect.is_some() && p.metrics.is_some()
+            })
+    });
+    assert!(attached, "pane never attached");
+    rig.pump_until(30, "MARK-400 scrollback delivery", |_rig| {
+        pane_read(&env, &pane_id, 500)
+            .lines()
+            .any(|l| l.contains("V1636S-MARK-400"))
+    });
+    rig.pump(10);
+
+    // Click the pane center once — the real focus path — so wheel and
+    // key input route to the mount like a user's first click.
+    let center = rig
+        .probe(&pane_key)
+        .and_then(|p| p.rect)
+        .map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0));
+    if let Some((cx, cy)) = center {
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((cx, cy));
+            i.pressed = true;
+            i.down = true;
+        }));
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((cx, cy));
+            i.released = true;
+            i.down = false;
+        }));
+        rig.pump(2);
+    }
+
+    // Wheel helper: `n` scroll events of `dy` px over the pane center.
+    let wheel = |rig: &mut Rig, dy: f32, n: usize| {
+        let pt = rig
+            .probe(&pane_key)
+            .and_then(|p| p.rect)
+            .map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0));
+        if let Some((sx, sy)) = pt {
+            for _ in 0..n {
+                rig.frame(Some(&move |i: &mut cpui::Input| {
+                    i.pointer = Some((sx, sy));
+                    i.scroll = dy;
+                }));
+            }
+        }
+    };
+
+    // MARK-id set of a selection text — the stable identity the defect
+    // breaks (engine rows get repurposed under the sliding viewport).
+    let mark_ids = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter_map(|l| {
+                l.split("V1636S-MARK-")
+                    .nth(1)
+                    .and_then(|rest| rest.split('-').next())
+                    .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
+                    .map(|s| format!("MARK-{s}"))
+            })
+            .collect()
+    };
+
+    // Drag a band across `count` consecutive visible MARK rows,
+    // starting/ending mid-line so edge rows are partial like a real
+    // drag. Returns the ids the band covered.
+    let drag_band = |rig: &mut Rig, count: usize| -> Option<(Vec<String>, String)> {
+        let probe = rig.probe(&pane_key)?;
+        let rect = probe.rect?;
+        let m = probe.metrics?;
+        // First viewport row holding a MARK line, then `count` rows down.
+        let rows: Vec<u16> = probe
+            .visible_rows
+            .iter()
+            .filter(|(_, t)| t.contains("V1636S-MARK"))
+            .map(|(y, _)| *y)
+            .collect();
+        if rows.len() < count {
+            return None;
+        }
+        let top = rows[rows.len() / 3];
+        let band: Vec<u16> = rows
+            .iter()
+            .copied()
+            .filter(|y| *y >= top && *y < top + count as u16)
+            .collect();
+        if band.len() < count {
+            return None;
+        }
+        let y1 = f64::from(rect.y) + f64::from(band[0]) * m.cell_h + m.cell_h * 0.5;
+        let y2 =
+            f64::from(rect.y) + f64::from(band[count - 1]) * m.cell_h + m.cell_h * 0.5;
+        let x1 = f64::from(rect.x) + m.cell_w * 2.0;
+        let x2 = f64::from(rect.x) + m.cell_w * (f64::from(m.cols.min(80)) - 2.0);
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((x1 as f32, y1 as f32));
+            i.pressed = true;
+            i.down = true;
+        }));
+        for s in 1..=4 {
+            let t = s as f64 / 4.0;
+            let x = x1 + (x2 - x1) * t;
+            let y = y1 + (y2 - y1) * t;
+            rig.frame(Some(&move |i: &mut cpui::Input| {
+                i.pointer = Some((x as f32, y as f32));
+                i.down = true;
+            }));
+        }
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((x2 as f32, y2 as f32));
+            i.released = true;
+            i.down = false;
+        }));
+        rig.pump(4);
+        let text = rig.probe(&pane_key)?.selection_text.clone()?;
+        let ids = mark_ids(&text);
+        Some((ids, text))
+    };
+
+    let sel_text_now = |rig: &mut Rig| -> Option<String> {
+        rig.pump(2);
+        rig.probe(&pane_key).and_then(|p| p.selection_text.clone())
+    };
+
+    /* ---- leg 1: select → scroll out → interleaved output → back ---- */
+
+    // Scroll up so the selection lands inside scrollback, then drag.
+    wheel(&mut rig, -240.0, 6);
+    rig.pump_until(15, "scroll offset > 0", |_rig| {
+        pane_scroll_offset(&env, &pane_id).is_some_and(|o| o > 0)
+    });
+    rig.pump(6);
+    let offset_sel = pane_scroll_offset(&env, &pane_id);
+
+    let band = drag_band(&mut rig, 5);
+    let (ids_before, text_before) = match band {
+        Some((ids, text)) if ids.len() >= 4 => (ids, text),
+        other => {
+            record["leg1"] = json!({"result": "setup_failed", "band": other.map(|(i, _)| i)});
+            panic!("selection band setup failed");
+        }
+    };
+
+    // Scroll the selection well out of the viewport, then back.
+    wheel(&mut rig, 240.0, 10);
+    rig.pump(8);
+    let offset_away = pane_scroll_offset(&env, &pane_id);
+    // Interleaved output leg: fresh PTY bytes land while the selection
+    // is parked off-viewport — attach frames + scroll_changed race.
+    let out_marker = format!("V1636S-OUT-{}", std::process::id() % 100000);
+    let _ = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["pane", "run", &pane_id, "echo", &out_marker])
+        .output();
+    rig.pump_until(10, "interleaved output delivery", |_rig| {
+        pane_read(&env, &pane_id, 60).contains(&out_marker)
+    });
+    wheel(&mut rig, -240.0, 10);
+    rig.pump(10);
+    let offset_restored = pane_scroll_offset(&env, &pane_id);
+
+    let text_after = sel_text_now(&mut rig).unwrap_or_default();
+    let ids_after = mark_ids(&text_after);
+    let leg1_ok = !text_after.is_empty() && ids_after == ids_before;
+    record["leg1"] = json!({
+        "result": if leg1_ok { "pass" } else { "fail" },
+        "offset_at_selection": offset_sel,
+        "offset_away": offset_away,
+        "offset_restored": offset_restored,
+        "mark_ids_before": ids_before,
+        "mark_ids_after": ids_after,
+        "text_before_sample": text_before.chars().take(160).collect::<String>(),
+        "text_after_sample": text_after.chars().take(160).collect::<String>(),
+    });
+
+    /* ---- leg 2: edge auto-scroll during a held drag ---------------- */
+
+    // Park the viewport high in scrollback, then hold a drag at the
+    // bottom edge: the surface's timed edge-scroll must extend the
+    // selection through the rows the host scrolls into view.
+    wheel(&mut rig, -240.0, 30);
+    rig.pump(10);
+    let offset_top = pane_scroll_offset(&env, &pane_id);
+
+    let edge = (|| {
+        let probe = rig.probe(&pane_key)?;
+        let rect = probe.rect?;
+        let m = probe.metrics?;
+        // Anchor on the lowest visible MARK row; hold the pointer on
+        // the last viewport row so the edge detector arms "down".
+        let rows: Vec<u16> = probe
+            .visible_rows
+            .iter()
+            .filter(|(_, t)| t.contains("V1636S-MARK"))
+            .map(|(y, _)| *y)
+            .collect();
+        let anchor = *rows.first()?;
+        let x = f64::from(rect.x) + m.cell_w * 3.0;
+        let y_anchor = f64::from(rect.y) + f64::from(anchor) * m.cell_h + m.cell_h * 0.5;
+        // Edge auto-scroll arms only at/past the last grid row
+        // (`row >= rows - 1`); park the held pointer one row below the
+        // surface — a captured drag still receives the moves.
+        let y_edge = f64::from(rect.y) + f64::from(rect.h) + m.cell_h * 0.5;
+        Some((x as f32, y_anchor as f32, y_edge as f32))
+    })();
+
+    let mut leg2 = json!({"result": "setup_failed"});
+    if let Some((x, y_anchor, y_edge)) = edge {
+        // Drag from the anchor row down to the bottom edge and hold.
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((x, y_anchor));
+            i.pressed = true;
+            i.down = true;
+        }));
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((x, y_edge));
+            i.down = true;
+        }));
+        // Hold at the edge: ~2.5 s of frames drives the timed ticks.
+        let mut scrolled = false;
+        for _ in 0..100 {
+            rig.frame(Some(&|i: &mut cpui::Input| {
+                i.pointer = Some((x, y_edge));
+                i.down = true;
+            }));
+            if offset_top
+                .zip(pane_scroll_offset(&env, &pane_id))
+                .is_some_and(|(top, o)| o < top)
+            {
+                scrolled = true;
+                break;
+            }
+        }
+        rig.pump(6);
+        rig.frame(Some(&|i: &mut cpui::Input| {
+            i.pointer = Some((x, y_edge));
+            i.released = true;
+            i.down = false;
+        }));
+        rig.pump(4);
+        let text_edge = sel_text_now(&mut rig).unwrap_or_default();
+        let ids_edge = mark_ids(&text_edge);
+        leg2 = json!({
+            "result": if scrolled && !ids_edge.is_empty() { "pass" } else { "fail" },
+            "offset_before": offset_top,
+            "offset_after": pane_scroll_offset(&env, &pane_id),
+            "edge_scroll_observed": scrolled,
+            "mark_id_count": ids_edge.len(),
+            "mark_ids_tail": ids_edge.iter().rev().take(8).collect::<Vec<_>>(),
+            "text_sample": text_edge.chars().take(160).collect::<String>(),
+        });
+    }
+    record["leg2_edge_scroll"] = leg2;
+
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join("scroll-selection-1636.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
+        .expect("write evidence");
+    eprintln!("terminal_live#1636: evidence at {}", path.display());
+
+    let _ = Command::new("herdr")
+        .arg("--session")
+        .arg(&env.session)
+        .args(["workspace", "close", &ws_id])
+        .output();
+
+    assert_eq!(
+        record["leg1"]["result"].as_str().unwrap_or("fail"),
+        "pass",
+        "leg1 scroll-selection consistency failed — see {}",
+        path.display()
+    );
+    assert_eq!(
+        record["leg2_edge_scroll"]["result"].as_str().unwrap_or("fail"),
+        "pass",
+        "leg2 edge-scroll failed — see {}",
+        path.display()
+    );
+}
+
+fn chrono_free_now() -> String {
+    // No chrono dep in this test crate — seconds since epoch is enough
+    // for evidence ordering.
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs().to_string())
+        .unwrap_or_default()
+}
+
 /* ------------------------------ helpers ------------------------------- */
 
 fn git_sha() -> String {

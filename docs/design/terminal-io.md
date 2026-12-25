@@ -249,19 +249,37 @@ top は `max - offset` とする (issue #1636):
   (`pane_scroll` / `session.snapshot`) でも `hostScrollChanged` を
   早期に arm し、初回 scroll event までの間に selection 座標が
   engine 座標のまま残らないようにする。
-- `SurfaceCore.hostScrollChanged` は報告値 (`hostScroll`) と
-  **frame 確定値** (`hostScrollFrame`) を分けて持つ。`pane.scroll_changed`
-  は対応する viewport frame より先に届きうるため、engine 行の解決・
-  pointer 写像・cache 再検証は frame 確定値だけを使い、報告値と
-  frame が一致するのは次の attach `write` が来た時点である。
-- 論理行 ↔ engine 行の対応は frame 確定値で行う:
-  `engine_row = history().viewportTop + (logicalY - frameTop)`、
-  `frameTop = max - offset`。表示ウィンドウ外の論理行は engine に
+- `SurfaceCore.hostScrollChanged` は報告値を **eager に採用**する。
+  `pane.scroll_changed` は `pane.get` poll (events 接続) で attach
+  `Terminal` frame 列とは transport ordering を持たず、frame にも
+  scroll identity は無い (上流契約、issue #1636 audit で一次コード
+  確認済み)。frame 確定を待つ方式は dominant ordering — post-scroll
+  frame が poll report より先に着き、idle pane では訂正 frame が
+  二度と来ない — で stale metrics が残り続けるため採用しない。
+  報告 metrics は in-flight frame 窓の間だけ engine content を先行
+  しうるが、scroll は必ず viewport frame を dirty するため次の
+  attach frame で再収束する。pointer 写像・mouse report・engine 行
+  解決・renderer 投影 (`viewport_shift`) はこの単一 metric set を
+  共有し、互いに矛盾しない。
+- 論理行 ↔ engine 行の対応は報告 metrics で行う:
+  `engine_row = history().viewportTop + (logicalY - top)`,
+  `top = max - offset`。表示ウィンドウ外の論理行は engine に
   存在しないため、表示中に `selectionCache` が行ごとの `textOf`
   スライス (`unwrap/trim` 済み) と `rowContinues` (soft-wrap 継続)
   を捕捉し、`selection_text` が canonical copy text を組み立てる
   (行連結は wrap 継続を除き `\n`、末尾の空行は落とす — 全行
-  `textOf` と byte 一致をテストで固定)。
+  `textOf` と byte 一致をテストで固定)。cache の保守
+  (再検証・捕捉) は `write()` が offset 変化を伴わない scroll report
+  無しに `SCROLL_QUIET_WRITES` (=2) frame 連続で到着した時だけ
+  走らせる: report 直後の write はまだ scroll 前 content を運び
+  うるため、その窓で engine 行を読んで cache を汚染しない
+  (ユーザー操作起点の読み取りは従来どおり随時捕捉する)。
+  さらに scrollback cap での append+prune は `max` 不変・report 無しで
+  全 kept row を 1 つずらすため、上流が scrollback 世代を公開しない
+  制約下では「scrollback 行 (`y < max`) は不変」という契約を使い、
+  表示中の cached scrollback 行の再読が変われば identity 破断と
+  みなして selection 全体を invalidate する (screen 行 `y >= max`
+  は正当に再描画されるため refresh のみ)。
 - `render_set_viewport_shift` の `shift = offset - max` を scene /
   renderer へ伝え、`viewportTop - shift` が論理 top に一致する
   投影原点になる (TS `scene.ts` / Rust `terminal-render`)。

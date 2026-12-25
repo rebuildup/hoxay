@@ -194,6 +194,11 @@
       "id": "terminal.wide-chars",
       "path": "scenarios/terminal/wide-chars.json",
       "input_sha256": "6cbf34fea5bac97db276b6dbe590028ef412b87966562e7f5cfe177a9eb6b78e"
+    },
+    {
+      "id": "terminal.surface-host-scroll-ordering",
+      "path": "scenarios/terminal/surface/scroll-ordering.json",
+      "input_sha256": "99e59b5595b297862a2c0a7645932edea2f06e62c1e41c06c445432022b2773f"
     }
   ]
 }

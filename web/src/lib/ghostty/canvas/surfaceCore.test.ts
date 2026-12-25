@@ -926,7 +926,7 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
   /** deliver a viewport snapshot: `lines` are the six displayed rows,
    *  oldest first */
   function snapshot(core: SurfaceCore, lines: string[]) {
-    core.write("\x1b[2J\x1b[H" + lines.join("\r\n"));
+    return core.write("\x1b[2J\x1b[H" + lines.join("\r\n"));
   }
 
   const L = (n: number) => `l${n}`;
@@ -1005,6 +1005,136 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     // pointer sits on the last viewport row: after the scroll that row
     // shows l8, so the selection ends at l8 — never at stale engine rows
     expect(committed[0]).toBe("l5\nl6\nl7\nl8");
+    session.dispose();
+  });
+
+  it("adopts the reported viewport before its frame lands (dominant ordering)", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // `pane.scroll_changed` is a poll on a different connection than the
+    // attach stream, and the post-scroll frame usually lands *first* —
+    // the ordering the #1636 audit flagged. Reported metrics must be
+    // usable immediately; no further frame may be required to correct.
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    const all = core.selectAll().effects;
+    expect(changes(all)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5"]);
+    expect(core.getSelectionText().value).toBe("l0\nl1\nl2\nl3\nl4\nl5");
+    session.dispose();
+  });
+
+  it("keeps committed selection text when the frame beats the report", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // frame first, report second: the write between them carries the
+    // new viewport while metrics still describe the old one — cache
+    // maintenance must not read engine rows in that window
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // l6/l7 left the viewport and keep their captured text; l5 is
+    // still displayed and re-reads to the same content — never the
+    // stale-metrics rows the in-between frame showed
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("drops the selection when scrollback rows shift under unchanged metrics", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // select logical rows 0-1 — scrollback rows (`y < max` = 4), which
+    // upstream guarantees are immutable once written
+    core.pointerDown(pointer(0, 5), RECT);
+    drag(core, 0, 5, 19, 25, 2100);
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+
+    // an append+prune at the scrollback cap leaves `max` unchanged and
+    // emits no scroll report, yet every kept row shifted one position —
+    // the engine now shows l1..l6 under identical metrics. Three quiet
+    // frames let cache maintenance run twice and prove the shift (one
+    // mismatch can still be pre-scroll content; the break is trusted
+    // only when it persists).
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    const fx = snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+
+    // the mismatch is detected as an identity break: the selection is
+    // dropped explicitly rather than silently retargeted to l1/l2
+    expect(core.selectionRange).toBeNull();
+    expect(changes(fx.effects)).toContain(null);
+    expect(core.getSelectionText().value).toBe("");
+    session.dispose();
+  });
+
+  it("keeps the selection through a transient scrollback re-read", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    core.pointerDown(pointer(0, 5), RECT);
+    drag(core, 0, 5, 19, 25, 2100);
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+
+    // one settled revalidation can still observe an in-flight frame
+    // whose content lags the reported metrics — the shifted read is a
+    // candidate break, not proof. The selection must survive it and
+    // heal once the true rows repaint.
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+    session.dispose();
+  });
+
+  it("stays consistent across interleaved reports and snapshots", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // alternate both transport orderings the audit flagged: report
+    // first vs frame first, with matching snapshots each step
+    const steps: Array<[number, boolean]> = [
+      [1, true],
+      [3, false],
+      [0, true],
+      [4, false],
+      [2, true],
+    ];
+    for (const [offset, reportFirst] of steps) {
+      const top = 4 - offset;
+      const lines = [top, top + 1, top + 2, top + 3, top + 4, top + 5].map(L);
+      const scroll = () =>
+        core.hostScrollChanged({
+          offsetFromBottom: offset,
+          maxOffsetFromBottom: 4,
+          viewportRows: 6,
+        });
+      if (reportFirst) {
+        scroll();
+        snapshot(core, lines);
+      } else {
+        snapshot(core, lines);
+        scroll();
+      }
+    }
+
+    // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
+    core.selectAll();
+    expect(core.getSelectionText().value).toBe("l2\nl3\nl4\nl5\nl6\nl7");
     session.dispose();
   });
 });

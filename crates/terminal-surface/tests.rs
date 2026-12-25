@@ -2408,3 +2408,177 @@ fn selection_text_survives_host_scroll_on_snapshot_stream() {
     snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
     assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
 }
+
+#[test]
+fn reported_viewport_is_usable_before_its_frame_lands() {
+    // issue #1636 audit: `pane.scroll_changed` is a poll on a different
+    // connection than the attach stream and the post-scroll frame
+    // usually lands *first* — reported metrics must be adopted eagerly
+    // so selection/copy resolve without waiting for another frame.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+
+    // frame first, report second — the dominant ordering
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    c.select_all();
+    assert_eq!(
+        c.get_selection_text().value.as_str(),
+        Some("l0\nl1\nl2\nl3\nl4\nl5")
+    );
+}
+
+#[test]
+fn selection_text_survives_frame_arriving_before_report() {
+    // issue #1636 audit: the write between the frame and the late report
+    // carries new content under old metrics — cache maintenance must not
+    // read engine rows in that window (mirror of the TS case).
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+
+    // select l5..l7 (viewport rows 1..3)
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
+    // issue #1636 audit: an append+prune at the scrollback cap leaves
+    // `max` unchanged and emits no scroll report, yet every kept row
+    // shifted — scrollback rows are immutable by contract, so a cached
+    // row whose re-read differs proves the identity break and the
+    // selection is dropped rather than silently retargeted.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    // select logical rows 0-1 — scrollback rows (`y < max` = 4)
+    let mut p = pointer(0, 5.0, 5.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 25.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+
+    // three quiet frames under identical metrics let maintenance prove
+    // the shift twice: engine row 0 now reads l1 where l0 was cached,
+    // and one mismatch can still be pre-scroll content — the break is
+    // trusted only when it persists across two settled revalidations
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    let fx = snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    assert!(c.selection_range().is_none());
+    assert!(fx.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::SelectionChange { text: None }
+    )));
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+}
+
+#[test]
+fn transient_scrollback_reread_keeps_selection() {
+    // issue #1636 audit: one settled revalidation can still observe an
+    // in-flight frame whose content lags the reported metrics — the
+    // shifted read is a candidate identity break, not proof. The
+    // selection must survive it and heal once the true rows repaint.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    let mut p = pointer(0, 5.0, 5.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 25.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    assert!(c.selection_range().is_some());
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+}
+
+#[test]
+fn interleaved_reports_and_snapshots_stay_consistent() {
+    // issue #1636 audit: alternate both transport orderings — report
+    // first vs frame first — with a matching snapshot each step.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+
+    for (offset, report_first) in [(1i64, true), (3, false), (0, true), (4, false), (2, true)] {
+        let top = 4 - offset;
+        let rows: Vec<String> = (top..top + 6).map(|n| format!("l{n}")).collect();
+        let refs: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let scroll = |c: &mut SurfaceCore| {
+            c.host_scroll_changed(host_scroll(offset, 4, 6));
+        };
+        if report_first {
+            scroll(&mut c);
+            snap(&mut c, &refs);
+        } else {
+            snap(&mut c, &refs);
+            scroll(&mut c);
+        }
+    }
+
+    // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
+    c.select_all();
+    assert_eq!(
+        c.get_selection_text().value.as_str(),
+        Some("l2\nl3\nl4\nl5\nl6\nl7")
+    );
+}
