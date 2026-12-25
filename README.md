@@ -12,7 +12,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/screenshots/hoxay-dark.webp">
-    <img src="docs/brand/screenshots/hoxay-light.webp" alt="hoxay main window: workspace sidebar, tab strip and terminal panes" width="1200">
+    <img src="docs/brand/screenshots/hoxay-light.webp" alt="hoxay main window: a git diff, test results and an agent session across three panes" width="1200">
   </picture>
 </p>
 
@@ -48,11 +48,7 @@ touches your running work.
   the previous version stays on disk for rollback.
 
 <p align="center">
-  <img src="docs/brand/screenshots/hoxay-panel.webp" alt="hoxay with the docked sessions panel open beside the terminal canvas" width="1200">
-</p>
-
-<p align="center">
-  <img src="docs/brand/screenshots/hoxay-menu.webp" alt="hoxay pane menu showing pane operations and dockable panel surfaces" width="1200">
+  <img src="docs/brand/screenshots/hoxay-workspaces.webp" alt="hoxay switched to a second workspace showing git history and release-notes output" width="1200">
 </p>
 
 ## Install
@@ -70,12 +66,14 @@ verify its SHA-256, and place it under `~/Applications` (macOS) or
 ### macOS
 
 ```bash
-# Fetch the lifecycle scripts from the latest stable tag, then install.
-# Replace v0.10.4 with any published tag (e.g. a newer v0.10.x) to pin a version.
+# Fetch the lifecycle scripts, then install. The scripts themselves
+# resolve which release to install — fetching them from a tag does not
+# pin the product version.
 d="$(mktemp -d)" && cd "$d" && \
   curl -fsSLO https://raw.githubusercontent.com/rebuildup/hoxay/refs/tags/v0.10.4/lifecycle/state.sh && \
   curl -fsSLO https://raw.githubusercontent.com/rebuildup/hoxay/refs/tags/v0.10.4/lifecycle/install.sh && \
   bash install.sh
+# Latest stable is the default; pin a version: bash install.sh v0.10.4
 ```
 
 Or download `hoxay-macos-arm64.zip` / `hoxay-macos-x64.zip` from the
@@ -94,18 +92,21 @@ into the same directory and run:
 # Pin a version: .\install.ps1 -Ref v0.10.4
 ```
 
-Or download `hoxay-windows-x64.zip` from the
-[latest release](https://github.com/rebuildup/hoxay/releases/latest) and
-verify it against `hoxay-SHA256SUMS.txt`.
+`install.ps1` downloads `hoxay-windows-x64.zip` from the release,
+verifies it against the published checksums, and installs under
+`%LOCALAPPDATA%\Programs\hoxay`.
 
 ### Updating and rolling back
 
-- **In the app** — Settings → update check downloads the new release in
-  the background; "Update & restart" is the only step that replaces the
-  app. The previous release stays installed for rollback.
-- **From a shell** — `update.sh [tag]` then `update.sh --apply`
-  (Windows: `update.ps1` / `-Apply`); `rollback.sh` / `rollback.ps1`
-  return to the previous release.
+- **In the app** — Settings → Update: **Check** asks the release feed
+  whether a newer stable exists, **Prepare** downloads and stages it in
+  the background, and **Update & restart** is the only step that quits
+  the app, swaps the payload and relaunches. The previous release stays
+  installed for rollback.
+- **From a shell** — `update.sh [tag]` stages a release without
+  touching the running app; `update.sh --apply` performs the swap and
+  restart (Windows: `update.ps1` / `-Apply`). `rollback.sh` /
+  `rollback.ps1` return to the previous release.
 
 ## Requirements and known limitations
 
