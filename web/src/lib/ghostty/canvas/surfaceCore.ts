@@ -369,6 +369,10 @@ const DOUBLE_CLICK_MS = 500;
  * version has been quiet this many ticks, or at the hard cap.
  */
 const COMMIT_SETTLE_QUIET_TICKS = 12;
+/** attach frames that must pass without an offset-changing scroll
+ *  report before the selection cache trusts engine rows again
+ *  (issue #1636 audit) */
+const SCROLL_QUIET_WRITES = 2;
 /** hard cap so continuous host scrolling cannot hold a commit forever */
 const COMMIT_SETTLE_MAX_TICKS = 300;
 
@@ -473,20 +477,6 @@ export class SurfaceCore {
     shift: number;
   } | null = null;
   /**
-   * The `hostScroll` metrics confirmed by the newest frame written to
-   * the engine (issue #1636). `pane.scroll_changed` can land before the
-   * viewport snapshot that matches it, so engine row resolution —
-   * `textOf`, `rowContinues`, pointer cells — must use these frame
-   * metrics, never the freshly reported ones: during the gap the engine
-   * still shows the previous viewport and reported metrics would name
-   * the wrong rows. Updated on every `write()` while armed.
-   */
-  private hostScrollFrame: {
-    offset: number;
-    max: number;
-    viewportRows: number;
-  } | null = null;
-  /**
    * Selected logical rows' slice text (issue #1636): the attach stream
    * delivers viewport snapshots, so engine rows are rewritten on every
    * host scroll and `textOf` cannot reach rows outside the viewport.
@@ -513,6 +503,18 @@ export class SurfaceCore {
    * flush; it carries no ordering meaning beyond "changed".
    */
   private viewportVersion = 0;
+  /**
+   * Consecutive attach writes since the last offset-changing scroll
+   * report (issue #1636 audit). `pane.scroll_changed` has no ordering
+   * vs the frame stream, so a write arriving right after a report may
+   * still carry pre-scroll content; cache maintenance (revalidate +
+   * capture) only runs once metrics have been quiet across
+   * `SCROLL_QUIET_WRITES` frames, bounding how stale a frame can be
+   * when engine rows are read for the cache. Append-only reports
+   * (`max` grows, `offset` unchanged) do not reset it — they preserve
+   * the logical row mapping.
+   */
+  private scrollQuietWrites = 0;
   private disposed = false;
   private dead = false;
   private readonly isMac: boolean;
@@ -601,7 +603,7 @@ export class SurfaceCore {
     effects: SurfaceEffect[],
   ): { column: number; row: number } | null {
     if (!this.metrics) return null;
-    const top = this.frameViewportTop(effects);
+    const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
     const cell = mouseReportCell(point, top, this.metrics.cols, this.metrics.rows);
     return cell ? { column: cell.col, row: cell.row } : null;
@@ -610,10 +612,13 @@ export class SurfaceCore {
   /** logical kept-row y of the first displayed row — the coordinate
    *  space selection/highlights live in (issue #1636): the host's
    *  *reported* `max - offset` while a host viewport is known, else the
-   *  engine's own `viewportTop` (local kept history). Reported metrics
-   *  are authoritative for coordinates — logical rows are invariant
-   *  under scroll — but they can run one frame ahead of the engine
-   *  content; see `frameViewportTop`. */
+   *  engine's own `viewportTop` (local kept history). There is exactly
+   *  one metric set: `pane.scroll_changed` has no transport ordering vs
+   *  the attach frame stream and frames carry no scroll identity, so
+   *  reported metrics are adopted eagerly and may lead the engine's
+   *  painted content by the in-flight frame window; every scroll
+   *  dirties the pane and produces a viewport frame that reconverges
+   *  them (issue #1636 audit). */
   private effectiveViewportTop(effects: SurfaceEffect[]): number | undefined {
     if (this.hostScroll) {
       return Math.max(0, this.hostScroll.max - this.hostScroll.offset);
@@ -622,38 +627,15 @@ export class SurfaceCore {
     return top;
   }
 
-  /** logical kept-row y of the first row the *engine currently
-   *  displays* — reported metrics confirmed by the newest written
-   *  frame. Pointer cells, mouse reports and engine row resolution use
-   *  this so they name the content actually on screen even while a
-   *  `pane.scroll_changed` is still waiting for its snapshot (issue
-   *  #1636). */
-  private frameViewportTop(effects: SurfaceEffect[]): number | undefined {
-    if (this.hostScrollFrame) {
-      return Math.max(0, this.hostScrollFrame.max - this.hostScrollFrame.offset);
-    }
-    return this.effectiveViewportTop(effects);
-  }
-
-  /** the scroll metrics that match the engine's current content:
-   *  frame-confirmed host metrics when armed, else null */
-  private frameScroll(): {
-    offset: number;
-    max: number;
-    viewportRows: number;
-  } | null {
-    return this.hostScroll ? this.hostScrollFrame : null;
-  }
-
   /** engine kept-row y for a logical row — identity without a host
    *  viewport (logical == engine kept rows); on the snapshot attach
-   *  stream only rows inside the frame-confirmed viewport resolve, the
+   *  stream only rows inside the reported viewport resolve, the
    *  rest live solely in host scrollback. The engine index is kept-row
    *  space: `history().viewportTop + viewport row`, which is the row
    *  itself on a scrollback-less snapshot engine and the scrollback
    *  offset on a local-history one. */
   private engineRowForLogical(y: number, effects: SurfaceEffect[]): number | null {
-    const hs = this.frameScroll();
+    const hs = this.hostScroll;
     if (!hs) return y;
     const rel = y - (hs.max - hs.offset);
     if (rel < 0 || rel >= hs.viewportRows) return null;
@@ -666,7 +648,7 @@ export class SurfaceCore {
   /** logical kept-row y for an engine kept-row y (inverse of
    *  `engineRowForLogical`; identity without a host viewport) */
   private logicalRowForEngine(y: number, effects: SurfaceEffect[]): number {
-    const hs = this.frameScroll();
+    const hs = this.hostScroll;
     if (!hs) return y;
     const history = this.trySession(effects, () => this.session.history());
     if (history === undefined) return hs.max - hs.offset + y;
@@ -740,20 +722,19 @@ export class SurfaceCore {
       this.fail(error, effects);
       return ok(effects, undefined);
     }
-    // the frame just written is the newest content the engine holds —
-    // confirm the reported scroll metrics against it, then heal cached
-    // selection text for rows still displayed (live screen rows change
-    // every frame) and fill gaps for rows that scrolled into view
-    // (issue #1636)
-    const hs = this.hostScroll;
-    if (hs) {
-      this.hostScrollFrame = {
-        offset: hs.offset,
-        max: hs.max,
-        viewportRows: hs.viewportRows,
-      };
-      this.revalidateSelectionCache(effects);
-      if (this.selection) this.cacheSelectionRows(this.selection, effects);
+    // count attach frames since the last offset-changing scroll report:
+    // cache maintenance only trusts engine rows once metrics have been
+    // quiet across `SCROLL_QUIET_WRITES` frames, because a write right
+    // after a report can still carry pre-scroll content (the
+    // notification/frame ordering race, issue #1636 audit). Live screen
+    // rows also change every frame, so displayed rows are re-captured
+    // on the same gate.
+    if (this.hostScroll) {
+      this.scrollQuietWrites += 1;
+      if (this.scrollQuietWrites >= SCROLL_QUIET_WRITES) {
+        this.revalidateSelectionCache(effects);
+        if (this.selection) this.cacheSelectionRows(this.selection, effects);
+      }
     }
     this.schedule(effects);
     return ok(effects, undefined);
@@ -1072,8 +1053,8 @@ export class SurfaceCore {
     if (!m) return ok(effects, undefined);
     let range: ScreenRange;
     if (this.hostScroll) {
-      const top = this.frameViewportTop(effects);
-      const vr = this.frameScroll()?.viewportRows ?? this.hostScroll.viewportRows;
+      const top = this.effectiveViewportTop(effects);
+      const vr = this.hostScroll.viewportRows;
       if (top === undefined) return ok(effects, undefined);
       range = {
         start: { x: 0, y: top },
@@ -1311,13 +1292,7 @@ export class SurfaceCore {
     };
     if (!prev) {
       this.hostScroll = next;
-      // the engine already displays this viewport (the attach stream
-      // seeded it), so reported and frame metrics agree at arm time
-      this.hostScrollFrame = {
-        offset: next.offset,
-        max: next.max,
-        viewportRows: next.viewportRows,
-      };
+      this.scrollQuietWrites = 0;
       // Coordinates captured before the host viewport was known are
       // engine kept rows; lift them into logical space so they keep
       // naming the same content: logical = frameTop + (keptY -
@@ -1360,20 +1335,39 @@ export class SurfaceCore {
       info.maxOffsetFromBottom < prev.max
     ) {
       this.hostScroll = next;
+      this.scrollQuietWrites = 0;
       this.invalidateSelection(effects);
       effects.push({ type: "render_set_viewport_shift", shift });
       this.schedule(effects);
       return ok(effects, undefined);
     }
     this.hostScroll = next;
+    // There is no transport ordering between `pane.scroll_changed` (a
+    // `pane.get` poll on the events connection) and the attach
+    // `Terminal` frames, and frames carry no scroll identity — so there
+    // is exactly one metric set and it is adopted eagerly here. Waiting
+    // for a `write()` to confirm loses the dominant ordering: the
+    // post-scroll frame usually lands *before* the poll report, and on
+    // an idle pane no further frame ever arrives to correct it. Every
+    // scroll dirties the pane and produces a viewport frame, so reported
+    // metrics converge within the in-flight window; the residual — a
+    // report that beats its frame may lead engine content by that
+    // window — is bounded and self-corrects on the next attach frame.
+    // only an offset change re-anchors the displayed window; append-only
+    // reports (`max` grows) preserve the logical row mapping, so they do
+    // not reset the quiet-write gate
+    if (info.offsetFromBottom !== prev.offset) {
+      this.scrollQuietWrites = 0;
+    }
     if (shift !== prev.shift) {
       effects.push({ type: "render_set_viewport_shift", shift });
       this.schedule(effects);
     }
-    this.revalidateSelectionCache(effects);
-    // rows of the selection that scrolled into view since the last
-    // capture become readable now — fill any cache gaps (issue #1636)
-    if (this.selection) this.cacheSelectionRows(this.selection, effects);
+    // no cache work here: the engine still holds the previous viewport
+    // (or an older in-flight frame), so reading rows under the new
+    // metrics could capture the wrong text. `write()` runs maintenance
+    // once metrics have been quiet across `SCROLL_QUIET_WRITES` frames;
+    // user-driven reads (`selectionText`, drag) still capture on demand.
     return ok(effects, undefined);
   }
 
@@ -1434,11 +1428,11 @@ export class SurfaceCore {
    *  row of `range`; rows outside the viewport keep whatever was
    *  captured earlier (or stay uncached until they are displayed) */
   private cacheSelectionRows(range: ScreenRange, effects: SurfaceEffect[]): void {
-    const hs = this.frameScroll();
+    const hs = this.hostScroll;
     const m = this.metrics;
     if (!hs || !m) return;
     const top = hs.max - hs.offset;
-    // only rows inside the frame-confirmed viewport are readable — clamp
+    // only rows inside the reported viewport are readable — clamp
     // the scan so large selections stay O(viewport), not O(selection)
     const y0 = Math.max(
       Math.min(range.start.y, range.end.y),
@@ -1477,9 +1471,19 @@ export class SurfaceCore {
    *  heals entries written while scroll metrics and frame content were
    *  briefly inconsistent (the `pane.scroll_changed`/snapshot ordering
    *  race, issue #1636). Rows that left the viewport keep their last
-   *  captured text: scrollback lines are immutable once written. */
+   *  captured text: scrollback lines are immutable once written.
+   *
+   *  Row identity (issue #1636 audit): upstream exposes only
+   *  `{offset_from_bottom, max_offset_from_bottom, viewport_rows}` — no
+   *  scrollback generation — so an append+prune at the scrollback cap
+   *  leaves `max` unchanged while every kept row shifts one position.
+   *  Scrollback rows (`y < max`) are immutable by contract, so a cached
+   *  scrollback row whose re-read differs proves the shift; the whole
+   *  cache and any selection anchored in it are then untrustworthy and
+   *  dropped, matching the shrink/`viewportRows` path. Screen rows
+   *  (`y >= max`) repaint legitimately and are only refreshed. */
   private revalidateSelectionCache(effects: SurfaceEffect[]): void {
-    const hs = this.frameScroll();
+    const hs = this.hostScroll;
     if (!hs || this.selectionCache.size === 0) return;
     const top = hs.max - hs.offset;
     for (const [y, slices] of this.selectionCache) {
@@ -1487,6 +1491,7 @@ export class SurfaceCore {
       if (rel < 0 || rel >= hs.viewportRows) continue;
       const engineY = this.engineRowForLogical(y, effects);
       if (engineY === null) continue;
+      const scrollbackRow = y < hs.max;
       for (const [key, entry] of slices) {
         const comma = key.indexOf(",");
         const from = Number(key.slice(0, comma));
@@ -1500,8 +1505,16 @@ export class SurfaceCore {
           this.session.rowContinues(engineY),
         );
         if (text === undefined) return;
+        const nextContinues = continues ?? null;
+        if (
+          scrollbackRow &&
+          (entry.text !== text || entry.continues !== nextContinues)
+        ) {
+          this.invalidateSelection(effects);
+          return;
+        }
         entry.text = text;
-        entry.continues = continues ?? null;
+        entry.continues = nextContinues;
       }
     }
   }
@@ -1577,7 +1590,7 @@ export class SurfaceCore {
     const m = this.metrics;
     if (!m || col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
     const effects: SurfaceEffect[] = [];
-    const top = this.frameViewportTop(effects);
+    const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
     const engineY = this.engineRowForLogical(top + row, effects);
     if (engineY === null) return null;
@@ -1600,7 +1613,7 @@ export class SurfaceCore {
     const col = Math.floor((clientX - rect.left) / m.cellW);
     const row = Math.floor((clientY - rect.top) / m.cellH);
     if (col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
-    const top = this.frameViewportTop(effects);
+    const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
     return { x: col, y: Math.max(0, top + row) };
   }
@@ -1969,7 +1982,7 @@ export class SurfaceCore {
   ): ScreenPoint | null {
     const m = this.metrics;
     if (!m || !drag.pointer) return null;
-    const top = this.frameViewportTop(effects);
+    const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
     const col = Math.floor(drag.pointer.col);
     const row = Math.floor(drag.pointer.row);

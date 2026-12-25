@@ -568,6 +568,10 @@ const DOUBLE_CLICK_MS: f64 = 500.0;
 const COMMIT_SETTLE_QUIET_TICKS: u32 = 12;
 /// hard cap so continuous host scrolling cannot hold a commit forever
 const COMMIT_SETTLE_MAX_TICKS: u32 = 300;
+/// attach frames that must pass without an offset-changing scroll
+/// report before the selection cache trusts engine rows again
+/// (issue #1636 audit)
+const SCROLL_QUIET_WRITES: u32 = 2;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -769,17 +773,6 @@ struct HostScroll {
     shift: i64,
 }
 
-/// The `host_scroll` metrics confirmed by the newest frame written to
-/// the engine (issue #1636): `pane.scroll_changed` can land before the
-/// viewport snapshot that matches it, so engine row resolution must use
-/// these, never the freshly reported metrics.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct HostScrollFrame {
-    offset: i64,
-    max: i64,
-    viewport_rows: i64,
-}
-
 /// One covered slice of a logical row: the `text_of` text plus the
 /// wrap-continuation flag, captured while the row was displayed
 /// (issue #1636).
@@ -887,8 +880,6 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     last_click_count: u32,
     cursor_phase: bool,
     host_scroll: Option<HostScroll>,
-    /// frame-confirmed scroll metrics — see [`HostScrollFrame`]
-    host_scroll_frame: Option<HostScrollFrame>,
     /// selected logical rows' slice text (issue #1636) — see the TS
     /// `selectionCache`; cleared by `invalidate_selection`
     selection_cache: HashMap<u32, HashMap<String, SelectionCacheEntry>>,
@@ -901,6 +892,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// monotonic counter bumped by every viewport-affecting update —
     /// `host_scroll_changed` and local `scroll_to` changes (issue #639)
     viewport_version: u64,
+    /// consecutive attach writes since the last offset-changing scroll
+    /// report (issue #1636 audit) — see the TS `scrollQuietWrites`; cache
+    /// maintenance only runs once metrics have been quiet across
+    /// `SCROLL_QUIET_WRITES` frames
+    scroll_quiet_writes: u32,
     disposed: bool,
     dead: bool,
     dead_message: Option<String>,
@@ -973,11 +969,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
             last_click_count: 0,
             cursor_phase: true,
             host_scroll: None,
-            host_scroll_frame: None,
             selection_cache: HashMap::new(),
             highlight_ranges: Vec::new(),
             search_active: false,
             viewport_version: 0,
+            scroll_quiet_writes: 0,
             disposed: false,
             dead: false,
             dead_message: None,
@@ -1059,7 +1055,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// screen point → pane-grid attach cell (viewport coords + clamps)
     fn attach_cell(&mut self, point: ScreenPoint) -> Option<(f64, f64)> {
         let m = self.metrics?;
-        let top = self.frame_viewport_top_nosched()?;
+        let top = self.effective_viewport_top_nosched()?;
         mouse_report_cell(
             point.x as f64,
             point.y as f64,
@@ -1077,9 +1073,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// logical kept-row y of the first displayed row — the coordinate
     /// space selection/highlights live in (issue #1636): the host's
     /// *reported* `max - offset` while a host viewport is known, else the
-    /// engine's own `viewport_top` (local kept history). Reported
-    /// metrics run one frame ahead of engine content; see
-    /// [`Self::frame_viewport_top`].
+    /// engine's own `viewport_top` (local kept history). There is exactly
+    /// one metric set: `pane.scroll_changed` has no transport ordering vs
+    /// the attach frame stream and frames carry no scroll identity, so
+    /// reported metrics are adopted eagerly and may lead the engine's
+    /// painted content by the in-flight frame window; every scroll
+    /// dirties the pane and produces a viewport frame that reconverges
+    /// them (issue #1636 audit).
     fn effective_viewport_top(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
         if let Some(h) = self.host_scroll {
             return Some((h.max - h.offset).max(0));
@@ -1093,52 +1093,25 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// `effective_viewport_top` without an effects sink — for callers
     /// that cannot fail the session (attach cells). Falls back to the
     /// raw engine read like the TS `trySession`-free path did.
-    fn frame_viewport_top_nosched(&mut self) -> Option<i64> {
-        if let Some(f) = self.host_scroll_frame {
-            return Some((f.max - f.offset).max(0));
-        }
-        if self.host_scroll.is_some() {
-            // armed but no frame confirmed yet — the reported metrics are
-            // the best available approximation of displayed content
-            return self.host_scroll.map(|h| (h.max - h.offset).max(0));
+    fn effective_viewport_top_nosched(&mut self) -> Option<i64> {
+        if let Some(h) = self.host_scroll {
+            return Some((h.max - h.offset).max(0));
         }
         self.provider
             .with_session(|s| s.history().ok().map(|h| h.viewport_top))
             .map(|top| projected_viewport_top(top, self.host_shift()))
     }
 
-    /// logical kept-row y of the first row the *engine currently
-    /// displays* — reported metrics confirmed by the newest written
-    /// frame. Pointer cells, mouse reports and engine row resolution use
-    /// this so they name the content actually on screen even while a
-    /// `pane.scroll_changed` is still waiting for its snapshot.
-    fn frame_viewport_top(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
-        if let Some(f) = self.host_scroll_frame {
-            return Some((f.max - f.offset).max(0));
-        }
-        self.effective_viewport_top(effects)
-    }
-
-    /// the scroll metrics that match the engine's current content:
-    /// frame-confirmed host metrics when armed, else `None`
-    fn frame_scroll(&self) -> Option<HostScrollFrame> {
-        if self.host_scroll.is_some() {
-            self.host_scroll_frame
-        } else {
-            None
-        }
-    }
-
     /// engine kept-row y for a logical row — identity without a host
     /// viewport; on the snapshot attach stream only rows inside the
-    /// frame-confirmed viewport resolve. The engine index is kept-row
+    /// reported viewport resolve. The engine index is kept-row
     /// space: `history().viewport_top + viewport row`.
     fn engine_row_for_logical(
         &mut self,
         y: u32,
         effects: &mut Vec<SurfaceEffect>,
     ) -> Option<u32> {
-        let Some(hs) = self.frame_scroll() else {
+        let Some(hs) = self.host_scroll else {
             return Some(y);
         };
         let rel = y as i64 - (hs.max - hs.offset);
@@ -1156,7 +1129,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// logical kept-row y for an engine kept-row y (inverse of
     /// `engine_row_for_logical`; identity without a host viewport)
     fn logical_row_for_engine(&mut self, y: u32, effects: &mut Vec<SurfaceEffect>) -> u32 {
-        let Some(hs) = self.frame_scroll() else {
+        let Some(hs) = self.host_scroll else {
             return y;
         };
         match self.try_session(effects, |s| s.history()) {
@@ -1190,17 +1163,17 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// capture the covered slice text + wrap flag for every resolvable
-    /// row of `range`; rows outside the frame-confirmed viewport keep
+    /// row of `range`; rows outside the reported viewport keep
     /// whatever was captured earlier (issue #1636)
     fn cache_selection_rows(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) {
-        let Some(hs) = self.frame_scroll() else {
+        let Some(hs) = self.host_scroll else {
             return;
         };
         let Some(m) = self.metrics else {
             return;
         };
         let top = hs.max - hs.offset;
-        // only rows inside the frame-confirmed viewport are readable —
+        // only rows inside the reported viewport are readable —
         // clamp the scan so large selections stay O(viewport)
         let y0 = (range.start.y.min(range.end.y) as i64).max(top);
         let y1 = (range.start.y.max(range.end.y) as i64).min(top + hs.viewport_rows - 1);
@@ -1242,12 +1215,23 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// recompute cached slice text for rows still inside the
-    /// frame-confirmed viewport — heals entries written while scroll
+    /// reported viewport — heals entries written while scroll
     /// metrics and frame content were briefly inconsistent. Rows that
     /// left the viewport keep their last captured text: scrollback
     /// lines are immutable once written (issue #1636).
+    ///
+    /// Row identity (issue #1636 audit): upstream exposes only
+    /// `{offset_from_bottom, max_offset_from_bottom, viewport_rows}` —
+    /// no scrollback generation — so an append+prune at the scrollback
+    /// cap leaves `max` unchanged while every kept row shifts one
+    /// position. Scrollback rows (`y < max`) are immutable by contract,
+    /// so a cached scrollback row whose re-read differs proves the
+    /// shift; the whole cache and any selection anchored in it are then
+    /// untrustworthy and dropped, matching the shrink/`viewport_rows`
+    /// path. Screen rows (`y >= max`) repaint legitimately and are only
+    /// refreshed.
     fn revalidate_selection_cache(&mut self, effects: &mut Vec<SurfaceEffect>) {
-        let Some(hs) = self.frame_scroll() else {
+        let Some(hs) = self.host_scroll else {
             return;
         };
         if self.selection_cache.is_empty() {
@@ -1270,6 +1254,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 continue;
             }
             let engine_y = ey as u32;
+            let scrollback_row = (*y as i64) < hs.max;
             for (key, entry) in slices.iter_mut() {
                 let Some((from, to)) = key.split_once(',').and_then(|(a, b)| {
                     Some((a.parse::<u16>().ok()?, b.parse::<u16>().ok()?))
@@ -1288,6 +1273,13 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     self.selection_cache = cache;
                     return;
                 };
+                if scrollback_row
+                    && (entry.text != text || entry.continues != continues)
+                {
+                    self.selection_cache = cache;
+                    self.invalidate_selection(effects);
+                    return;
+                }
                 entry.text = text;
                 entry.continues = continues;
             }
@@ -1301,7 +1293,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// callers treat it like an empty selection rather than emit wrong
     /// bytes (issue #1636).
     fn selection_text(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) -> String {
-        if self.frame_scroll().is_none() {
+        if self.host_scroll.is_none() {
             return self
                 .try_session(effects, |s| s.text_of(range))
                 .unwrap_or_default();
@@ -1431,19 +1423,20 @@ impl<P: SessionProvider> SurfaceCore<P> {
             self.fail(&e, &mut effects);
             return void_result(effects);
         }
-        // the frame just written is the newest content the engine holds —
-        // confirm the reported scroll metrics against it, then heal
-        // cached selection text for rows still displayed and fill gaps
-        // for rows that scrolled into view (issue #1636)
-        if let Some(hs) = self.host_scroll {
-            self.host_scroll_frame = Some(HostScrollFrame {
-                offset: hs.offset,
-                max: hs.max,
-                viewport_rows: hs.viewport_rows,
-            });
-            self.revalidate_selection_cache(&mut effects);
-            if let Some(sel) = self.selection {
-                self.cache_selection_rows(sel, &mut effects);
+        // count attach frames since the last offset-changing scroll
+        // report: cache maintenance only trusts engine rows once metrics
+        // have been quiet across `SCROLL_QUIET_WRITES` frames, because a
+        // write right after a report can still carry pre-scroll content
+        // (the notification/frame ordering race, issue #1636 audit). Live
+        // screen rows also change every frame, so displayed rows are
+        // re-captured on the same gate.
+        if self.host_scroll.is_some() {
+            self.scroll_quiet_writes += 1;
+            if self.scroll_quiet_writes >= SCROLL_QUIET_WRITES {
+                self.revalidate_selection_cache(&mut effects);
+                if let Some(sel) = self.selection {
+                    self.cache_selection_rows(sel, &mut effects);
+                }
             }
         }
         self.schedule(&mut effects);
@@ -1822,14 +1815,10 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return void_result(effects);
         };
         let range = if self.host_scroll.is_some() {
-            let Some(top) = self.frame_viewport_top(&mut effects) else {
+            let Some(top) = self.effective_viewport_top(&mut effects) else {
                 return void_result(effects);
             };
-            let vr = self
-                .frame_scroll()
-                .map(|f| f.viewport_rows)
-                .or_else(|| self.host_scroll.map(|h| h.viewport_rows))
-                .unwrap_or(0);
+            let vr = self.host_scroll.map(|h| h.viewport_rows).unwrap_or(0);
             ScreenRange {
                 start: ScreenPoint {
                     x: 0,
@@ -2126,7 +2115,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// so the only work here is re-projecting the renderer
     /// (`shift = offset - max`, making `viewport_top - shift` equal the
     /// logical top `max - offset`) and re-validating cached selection
-    /// text against the frame-confirmed metrics. A `viewport_rows`
+    /// text against the reported metrics. A `viewport_rows`
     /// change (reflow) or a shrinking `max` (history prune) breaks row
     /// identity, so selection and highlights are dropped explicitly.
     pub fn host_scroll_changed(&mut self, info: HostScrollInfo) -> CoreResult {
@@ -2143,13 +2132,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         };
         let Some(prev) = self.host_scroll else {
             self.host_scroll = Some(next);
-            // the engine already displays this viewport (the attach
-            // stream seeded it), so reported and frame metrics agree
-            self.host_scroll_frame = Some(HostScrollFrame {
-                offset: next.offset,
-                max: next.max,
-                viewport_rows: next.viewport_rows,
-            });
+            self.scroll_quiet_writes = 0;
             // Coordinates captured before the host viewport was known
             // are engine kept rows; lift them into logical space:
             // logical = frameTop + (keptY - viewportTop), so a
@@ -2205,22 +2188,41 @@ impl<P: SessionProvider> SurfaceCore<P> {
         // rows.
         if info.viewport_rows != prev.viewport_rows || info.max_offset_from_bottom < prev.max {
             self.host_scroll = Some(next);
+            self.scroll_quiet_writes = 0;
             self.invalidate_selection(&mut effects);
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });
             self.schedule(&mut effects);
             return void_result(effects);
         }
         self.host_scroll = Some(next);
+        // There is no transport ordering between `pane.scroll_changed`
+        // (a `pane.get` poll on the events connection) and the attach
+        // `Terminal` frames, and frames carry no scroll identity — so
+        // there is exactly one metric set and it is adopted eagerly
+        // here. Waiting for a `write()` to confirm loses the dominant
+        // ordering: the post-scroll frame usually lands *before* the
+        // poll report, and on an idle pane no further frame ever
+        // arrives to correct it. Every scroll dirties the pane and
+        // produces a viewport frame, so reported metrics converge
+        // within the in-flight window; the residual — a report that
+        // beats its frame may lead engine content by that window — is
+        // bounded and self-corrects on the next attach frame.
+        // only an offset change re-anchors the displayed window;
+        // append-only reports (`max` grows) preserve the logical row
+        // mapping, so they do not reset the quiet-write gate
+        if info.offset_from_bottom != prev.offset {
+            self.scroll_quiet_writes = 0;
+        }
         if shift != prev.shift {
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });
             self.schedule(&mut effects);
         }
-        self.revalidate_selection_cache(&mut effects);
-        // rows of the selection that scrolled into view since the last
-        // capture become readable now — fill any cache gaps
-        if let Some(sel) = self.selection {
-            self.cache_selection_rows(sel, &mut effects);
-        }
+        // no cache work here: the engine still holds the previous
+        // viewport (or an older in-flight frame), so reading rows under
+        // the new metrics could capture the wrong text. `write()` runs
+        // maintenance once metrics have been quiet across
+        // `SCROLL_QUIET_WRITES` frames; user-driven reads still capture
+        // on demand.
         void_result(effects)
     }
 
@@ -2306,7 +2308,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
-        let top = self.frame_viewport_top(effects)?;
+        let top = self.effective_viewport_top(effects)?;
         let logical_y = top + row;
         let engine_y = self
             .engine_row_for_logical(logical_y.max(0) as u32, effects)?;
@@ -2374,7 +2376,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
-        let top = self.frame_viewport_top(effects)?;
+        let top = self.effective_viewport_top(effects)?;
         Some(ScreenPoint {
             x: col as u16,
             y: (top + row).max(0).min(i64::from(u32::MAX)) as u32,
@@ -2865,7 +2867,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     ) -> Option<ScreenPoint> {
         let m = self.metrics?;
         let (col_f, row_f) = drag.pointer?;
-        let top = self.frame_viewport_top(effects)?;
+        let top = self.effective_viewport_top(effects)?;
         let col = col_f.floor() as i64;
         let row = row_f.floor() as i64;
         Some(ScreenPoint {
@@ -3137,7 +3139,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if self.metrics.is_none() {
             return;
         }
-        let Some(top) = self.frame_viewport_top(effects) else {
+        let Some(top) = self.effective_viewport_top(effects) else {
             return;
         };
         let Some(cell) = mouse_report_cell(
@@ -3954,7 +3956,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(m) = self.metrics else {
             return;
         };
-        let Some(top) = self.frame_viewport_top(effects) else {
+        let Some(top) = self.effective_viewport_top(effects) else {
             return;
         };
         let Some((col, row)) = mouse_report_cell(
