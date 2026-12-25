@@ -3925,6 +3925,41 @@ impl AppView {
         // surface — the TS settings store notifies open panes the same
         // way (`onTerminalSettingsChange` subscribers).
         self.sync_terminal_settings(cx);
+        // Host-scroll seed (issue #1636): arm each live pane's
+        // host-viewport contract once its grid is measured — the TS
+        // `session.snapshot` → `hostScrollChanged` seed. Until armed,
+        // selection coordinates stay in engine space and detach from
+        // the host viewport on the first scroll.
+        self.sync_host_scroll_seeds();
+    }
+
+    /// Arm `SurfaceCore::host_scroll_changed` from the mount-time
+    /// `pane_scroll` snapshot for every live pane whose grid has since
+    /// been measured (issue #1636). Runs inside `sync_terminals` so it
+    /// costs one flag check per mounted terminal while unarmed, then
+    /// one engine call per pane.
+    fn sync_host_scroll_seeds(&mut self) {
+        for term in self.terminals.values_mut() {
+            if !term.host_scroll_seed_pending {
+                continue;
+            }
+            let (scroll, rows) = {
+                let io = term.io.borrow();
+                (io.scroll, io.grid.map(|(_, r)| r))
+            };
+            let Some(rows) = rows.filter(|r| *r > 0) else {
+                continue;
+            };
+            term.host_scroll_seed_pending = false;
+            let _ = term
+                .surface
+                .borrow_mut()
+                .host_scroll_changed(HostScrollInfo {
+                    offset_from_bottom: scroll.offset,
+                    max_offset_from_bottom: scroll.max,
+                    viewport_rows: i64::from(rows),
+                });
+        }
     }
 
     /// Push the current palette's [`SurfaceColors`] into every mounted
@@ -4166,12 +4201,19 @@ impl AppView {
         p: &Palette,
         cx: &mut Context<Self>,
     ) {
-        let (hub, scroll) = match &self.data {
+        let (hub, scroll, scroll_known) = match &self.data {
             DataSource::Live(b) => {
-                let (offset, max) = b.pane_scroll(machine, pane_id).unwrap_or((0, 0));
-                (Some(b.hub()), ScrollInfo { offset, max })
+                let known = b.pane_scroll(machine, pane_id);
+                (
+                    Some(b.hub()),
+                    ScrollInfo {
+                        offset: known.map(|(o, _)| o).unwrap_or(0),
+                        max: known.map(|(_, m)| m).unwrap_or(0),
+                    },
+                    known.is_some(),
+                )
             }
-            DataSource::Fixture(_) => (None, ScrollInfo { offset: 0, max: 0 }),
+            DataSource::Fixture(_) => (None, ScrollInfo { offset: 0, max: 0 }, false),
         };
         let outbox = Arc::new(Mutex::new(Vec::new()));
         let mut link = match &hub {
@@ -4247,6 +4289,7 @@ impl AppView {
                 outbox,
                 colors: surface_colors(p, cursor_text.as_deref()),
                 settings_applied: None,
+                host_scroll_seed_pending: scroll_known,
                 bg_applied: None,
             },
         );

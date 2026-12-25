@@ -448,6 +448,16 @@ pub struct TerminalAttach {
     /// writes in [`session_options`]; `SelectionPaste` host actions
     /// resolve it here. `None` drops requests like an unwired host.
     selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
+    /// The mount-time `pane_scroll` snapshot has been pushed into the
+    /// surface's host-scroll contract (issue #1636) — set by
+    /// [`Self::seed_host_scroll_once`] once the grid is measured; a
+    /// `pane.scroll_changed` that lands first arms the core itself.
+    host_scroll_seeded: bool,
+    /// The mount-time `pane_scroll` lookup answered — `false` means the
+    /// snapshot had not landed at mount, so seeding would arm the core
+    /// with a guessed `(0, 0)`; the first `pane.scroll_changed` arms it
+    /// instead (issue #1636).
+    scroll_seed_known: bool,
 }
 
 impl TerminalAttach {
@@ -487,7 +497,15 @@ impl TerminalAttach {
             copy_on_select: Rc::new(Cell::new(false)),
             operator_intent,
             selection_clipboard,
+            host_scroll_seeded: false,
+            scroll_seed_known: false,
         }
+    }
+
+    /// Record whether the mount-time `pane_scroll` snapshot answered —
+    /// gates [`Self::seed_host_scroll_once`] (issue #1636).
+    pub fn set_scroll_seed_known(&mut self, known: bool) {
+        self.scroll_seed_known = known;
     }
 
     /// `set_clipboard(copy)` parity — the host's `copyOnSelect` mirror.
@@ -843,7 +861,36 @@ impl TerminalAttach {
 
     /// `pane.scroll_changed` → engine viewport projection.
     pub fn feed_host_scroll(&mut self, info: HostScrollInfo) -> Result<(), String> {
+        // any delivered report arms the host-scroll contract — the
+        // deferred snapshot seed must not push a second, staler one
+        self.host_scroll_seeded = true;
         self.surface.host_scroll_changed(info)
+    }
+
+    /// Arm the surface's host-scroll contract from the mount-time
+    /// `pane_scroll` snapshot once the grid is measured — the TS
+    /// `session.snapshot` → `hostScrollChanged` seed (issue #1636).
+    /// Until armed, selection coordinates stay in engine space and
+    /// detach from the host viewport on the first scroll. A no-op
+    /// before the first measure and after the first seed.
+    pub fn seed_host_scroll_once(&mut self) {
+        if self.host_scroll_seeded || !self.scroll_seed_known {
+            return;
+        }
+        let Some(rows) = self
+            .surface
+            .metrics()
+            .map(|s| i64::from(s.rows))
+            .filter(|r| *r > 0)
+        else {
+            return;
+        };
+        self.host_scroll_seeded = true;
+        let _ = self.feed_host_scroll(HostScrollInfo {
+            offset_from_bottom: self.scroll.offset,
+            max_offset_from_bottom: self.scroll.max,
+            viewport_rows: rows,
+        });
     }
 
     fn send_input(&mut self, bytes: Vec<u8>) {

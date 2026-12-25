@@ -136,15 +136,7 @@
       "expect": {
         "ok": true,
         "value": {
-          "effects": [
-            {
-              "type": "render_set_viewport_shift",
-              "shift": 4
-            },
-            {
-              "type": "schedule"
-            }
-          ],
+          "effects": [],
           "value": null
         }
       }
@@ -194,7 +186,7 @@
           "effects": [
             {
               "type": "render_set_viewport_shift",
-              "shift": 0
+              "shift": -4
             },
             {
               "type": "schedule"
@@ -249,7 +241,7 @@
           "effects": [
             {
               "type": "render_set_viewport_shift",
-              "shift": 4
+              "shift": 0
             },
             {
               "type": "schedule"
@@ -318,13 +310,13 @@
                 },
                 "end": {
                   "x": 19,
-                  "y": 9
+                  "y": 5
                 }
               }
             },
             {
               "type": "selection_change",
-              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
             },
             {
               "type": "schedule"
@@ -344,7 +336,7 @@
         "ok": true,
         "value": {
           "effects": [],
-          "value": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+          "value": "l4\nl5\nl6\nl7\nl8\nl9"
         }
       }
     },
@@ -375,20 +367,13 @@
                 },
                 "end": {
                   "x": 18,
-                  "y": 9
+                  "y": 5
                 }
               }
             },
             {
               "type": "selection_change",
-              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
-            },
-            {
-              "type": "scroll_viewport_request",
-              "rows": 0
-            },
-            {
-              "type": "schedule"
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
             },
             {
               "type": "schedule"
@@ -408,7 +393,7 @@
         "ok": true,
         "value": {
           "effects": [],
-          "value": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+          "value": "l4\nl5\nl6\nl7\nl8\nl9"
         }
       }
     },
@@ -437,7 +422,7 @@
                 },
                 "end": {
                   "x": 18,
-                  "y": 9
+                  "y": 5
                 }
               }
             },
@@ -625,13 +610,13 @@
                 },
                 "end": {
                   "x": 19,
-                  "y": 9
+                  "y": 5
                 }
               }
             },
             {
               "type": "selection_change",
-              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
             },
             {
               "type": "schedule"
@@ -664,7 +649,7 @@
           "effects": [
             {
               "type": "search_selection",
-              "text": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9"
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
             },
             {
               "type": "prevent_default"
@@ -690,11 +675,11 @@
                 {
                   "start": {
                     "x": 0,
-                    "y": 5
+                    "y": 1
                   },
                   "end": {
                     "x": 1,
-                    "y": 5
+                    "y": 1
                   }
                 }
               ]
@@ -707,11 +692,11 @@
             {
               "start": {
                 "x": 0,
-                "y": 5
+                "y": 1
               },
               "end": {
                 "x": 1,
-                "y": 5
+                "y": 1
               }
             }
           ]
@@ -741,11 +726,11 @@
               "range": {
                 "start": {
                   "x": 0,
-                  "y": 5
+                  "y": 1
                 },
                 "end": {
                   "x": 1,
-                  "y": 5
+                  "y": 1
                 }
               }
             },
@@ -786,11 +771,11 @@
               "range": {
                 "start": {
                   "x": 0,
-                  "y": 5
+                  "y": 1
                 },
                 "end": {
                   "x": 1,
-                  "y": 5
+                  "y": 1
                 }
               }
             },
@@ -881,11 +866,11 @@
               "range": {
                 "start": {
                   "x": 0,
-                  "y": 5
+                  "y": 1
                 },
                 "end": {
                   "x": 1,
-                  "y": 5
+                  "y": 1
                 }
               }
             },

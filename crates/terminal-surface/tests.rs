@@ -51,6 +51,30 @@ fn core_platform(
     .unwrap()
 }
 
+fn core_scrollback0() -> SurfaceCore {
+    SurfaceCore::<GhosttySession>::with_session(
+        SessionOptions {
+            cols: 20,
+            rows: 6,
+            scrollback_lines: Some(0),
+            ..Default::default()
+        },
+        SurfaceParams {
+            colors: colors(),
+            font_family: "monospace".into(),
+            font_size: 10.0,
+            line_height: None,
+            read_only: false,
+            has_on_mouse: false,
+            has_on_wheel: false,
+            is_mac: false,
+            keybinds_leg: "electron",
+            keybinds: keybinds::default_registry(),
+        },
+    )
+    .unwrap()
+}
+
 fn measure(c: &mut SurfaceCore) {
     c.measure(MeasureInput {
         host_width: 200.0,
@@ -587,9 +611,10 @@ fn host_scroll(offset: i64, max: i64, rows: i64) -> HostScrollInfo {
 
 #[test]
 fn host_scroll_emits_viewport_shift_and_preserves_selection_text() {
-    // issue #436: the host viewport moved server-side; the projection shift
-    // is emitted but stored selection coordinates (and copy text) stay in
-    // engine history rows.
+    // issue #436/#1636: the host viewport moved server-side; the
+    // projection shift is emitted while selection coordinates live in
+    // logical kept-row space, so the copied text still names the same
+    // content after the scroll and after pinned appends.
     let mut c = core(false, false, false);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -610,14 +635,15 @@ fn host_scroll_emits_viewport_shift_and_preserves_selection_text() {
         .expect("selection_change");
     assert!(!before.is_empty());
 
-    let shifted = c.host_scroll_changed(host_scroll(5, 4, 6));
+    // offset 2 of max 4 -> logical top = 2, shift = offset - max = -2
+    let shifted = c.host_scroll_changed(host_scroll(2, 4, 6));
     assert!(shifted
         .effects
         .iter()
-        .any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { shift: 5 })));
+        .any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { shift: -2 })));
     // appends while pinned at an offset keep the same displayed content:
-    // max grew 4 -> 7 and offset 5 -> 8, so the shift must not move
-    let appended = c.host_scroll_changed(host_scroll(8, 7, 6));
+    // max grew 4 -> 7 and offset 2 -> 5, so the shift must not move
+    let appended = c.host_scroll_changed(host_scroll(5, 7, 6));
     assert!(!appended
         .effects
         .iter()
@@ -1335,8 +1361,11 @@ fn commit_settles_after_release_during_scroll_flush() {
         .iter()
         .any(|e| matches!(e, SurfaceEffect::SelectionChange { .. })));
 
-    // the in-flight scroll lands mid-settle: still no commit
+    // the in-flight scroll lands mid-settle: still no commit — and the
+    // matching viewport frame must arrive before the engine row space
+    // the new metrics describe is readable (issue #1636)
     c.host_scroll_changed(host_scroll(1, 4, 6));
+    c.write(b"");
     let mid = c.tick();
     assert!(!mid
         .effects
@@ -2330,10 +2359,52 @@ fn select_while_host_scrolled_with_empty_engine_scrollback() {
     c.pointer_up(&p, rect());
 
     let range = c.selection_range().expect("drag selection");
-    assert_eq!(range.start.y, 1);
-    assert_eq!(range.end.y, 4);
+    // selection coordinates are logical kept rows: the displayed window
+    // starts at logical row max - offset = 74 - 40 = 34, so viewport
+    // rows 1 and 4 are logical rows 35 and 38 (issue #1636)
+    assert_eq!(range.start.y, 35);
+    assert_eq!(range.end.y, 38);
     let text = c.get_selection_text();
     let text = text.value.as_str().expect("selection text");
     assert!(text.contains("r1"), "selection text: {text:?}");
     assert!(text.contains("r3"), "selection text: {text:?}");
+}
+
+#[test]
+fn selection_text_survives_host_scroll_on_snapshot_stream() {
+    // issue #1636: the attach stream delivers viewport snapshots only
+    // (engine scrollback = 0); selection coordinates live in logical
+    // kept-row space, so copy text survives host-driven scrolls —
+    // mirror of the TS `selection survives host scroll` case.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+
+    // select l5..l7 (viewport rows 1..3, full width)
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    let before = c.get_selection_text();
+    assert_eq!(before.value.as_str(), Some("l5\nl6\nl7"));
+
+    // scroll to the top: l6/l7 leave the engine viewport entirely
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // and back down — same text, never engine-row leftovers
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
 }

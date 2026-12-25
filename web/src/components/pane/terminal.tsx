@@ -767,6 +767,17 @@ export function PaneTerminal({
           offset: scrollInfo.current.offset,
           max: scrollInfo.current.max,
         });
+        // Arm the surface's host-scroll contract from the snapshot too —
+        // otherwise selection coordinates stay in engine viewport space
+        // until the first `pane.scroll_changed` arrives (issue #1636).
+        const vr = gridRef.current.rows;
+        if (vr > 0) {
+          surfaceRef.current?.hostScrollChanged({
+            offsetFromBottom: scrollInfo.current.offset,
+            maxOffsetFromBottom: scrollInfo.current.max,
+            viewportRows: vr,
+          });
+        }
       })
       .catch(() => {});
     // Theme changes (appearance mode, Ghostty config edits, OS light/dark)
