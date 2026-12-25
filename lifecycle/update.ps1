@@ -197,6 +197,32 @@ function Write-ApplyResult($status, $detail) {
 }
 
 if ($wasRunning) {
+    # Capture the session(s) the replaced app ran in BEFORE stopping:
+    # process objects may not answer SessionId once dead, and the
+    # relaunch below must land in an interactive session — a
+    # non-interactive caller (SSH, service, session 0) cannot create a
+    # window-station process there via Start-Process, so the new app
+    # would start and die (rebuildup/hoxay#1714, observed on
+    # device-windows).
+    $callerSessionId = 0
+    try { $callerSessionId = (Get-Process -Id $PID).SessionId } catch { }
+    # Prefer the caller's own session (a direct Start-Process lands
+    # correctly there); otherwise remember the first foreign session
+    # plus its owner's account for the scheduled-task relaunch.
+    $callerSessionMatch = $false
+    $foreignSessionId = 0
+    $foreignUser = $null
+    foreach ($proc in $approved) {
+        $sid = 0
+        try { $sid = $proc.SessionId } catch { }
+        if ($sid -le 0) { continue }
+        if ($sid -eq $callerSessionId) { $callerSessionMatch = $true; break }
+        if ($foreignSessionId -eq 0) {
+            $foreignSessionId = $sid
+            $foreignUser = Get-HoxayProcessOwner -ProcessId $proc.Id
+        }
+    }
+    $taskRelaunch = (-not $callerSessionMatch) -and ($foreignSessionId -gt 0) -and [bool]$foreignUser
     # Stop only the approved set — processes correlated to the release
     # being replaced. Stop-HoxayProcesses re-verifies the
     # (pid, exe-path, start-time) identity before every signal and
@@ -214,17 +240,50 @@ if ($wasRunning) {
     # (rebuildup/pc-setup#584 re-audit).
     $preLaunchPids = @{}
     Get-HoxayProcess -ExePath $exe | ForEach-Object { $preLaunchPids[$_.Id] = $true }
-    try {
-        Start-Process -FilePath $exe
-    } catch {
-        Write-ApplyResult failed "relaunch failed: $($_.Exception.Message)"
-        Stop-HoxayError "apply incomplete: relaunch failed; start hoxay manually"
+    # When the replaced app ran in a different session than this
+    # caller, relaunch through a one-shot scheduled task on that
+    # session's interactive user — Start-Process can only create
+    # processes in the caller's own session. Task-creation failure
+    # falls back to the direct launch and lets the restart proof
+    # below decide (rebuildup/hoxay#1714).
+    $relaunchTask = $null
+    if ($taskRelaunch) {
+        $relaunchTask = "hoxay-apply-relaunch-$PID"
+        $tr = '"' + $exe + '"'
+        # schtasks /ru rejects some DOMAIN\user spellings (e.g. the
+        # WORKGROUP-style owner Get-Process reports); try the full
+        # owner name first, then the bare sAMAccountName.
+        $ruCandidates = @($foreignUser)
+        $bareUser = ($foreignUser -split '\\')[-1]
+        if ($bareUser -ne $foreignUser) { $ruCandidates += $bareUser }
+        foreach ($ru in $ruCandidates) {
+            & schtasks.exe /create /tn $relaunchTask /sc once /st 00:00 /tr $tr /ru $ru /it /f 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { break }
+        }
+        if ($LASTEXITCODE -eq 0) {
+            & schtasks.exe /run /tn $relaunchTask 2>$null | Out-Null
+            Write-HoxayLog "relaunch scheduled into session $foreignSessionId as $foreignUser"
+        } else {
+            $relaunchTask = $null
+            Write-HoxayLog "scheduled-task relaunch unavailable (session $foreignSessionId as $foreignUser); falling back to caller-session launch"
+        }
+    }
+    if (-not $relaunchTask) {
+        try {
+            Start-Process -FilePath $exe
+        } catch {
+            Write-ApplyResult failed "relaunch failed: $($_.Exception.Message)"
+            Stop-HoxayError "apply incomplete: relaunch failed; start hoxay manually"
+        }
     }
     $relaunched = $false
     for ($i = 0; $i -lt 20; $i++) {
         $fresh = @(Get-HoxayProcess -ExePath $exe | Where-Object { -not $preLaunchPids.ContainsKey($_.Id) })
         if ($fresh.Count -gt 0) { $relaunched = $true; break }
         Start-Sleep -Milliseconds 500
+    }
+    if ($relaunchTask) {
+        & schtasks.exe /delete /tn $relaunchTask /f 2>$null | Out-Null
     }
     if (-not $relaunched) {
         Write-ApplyResult failed "no new managed hoxay process on $exe"

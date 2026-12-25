@@ -236,6 +236,20 @@ function Get-HoxayExeCommit {
     return $null
 }
 
+# Print the "DOMAIN\user" owner of process $1, or nothing. Used to
+# relaunch into the session a replaced app ran in when the apply
+# caller lives in a different (e.g. non-interactive) session —
+# rebuildup/hoxay#1714. Non-Windows hosts always return nothing.
+function Get-HoxayProcessOwner {
+    param([Parameter(Mandatory = $true)][int]$ProcessId)
+    if (-not $IsWindows) { return $null }
+    try {
+        $p = Get-Process -Id $ProcessId -IncludeUserName -ErrorAction Stop
+        if ($p.UserName) { return $p.UserName }
+    } catch { }
+    return $null
+}
+
 # Stop the given hoxay processes: graceful close first, force after the
 # grace window. Callers decide WHICH processes may be stopped — the
 # staged-update contract (rebuildup/hoxay#1606) never kills the user's
