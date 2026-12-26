@@ -11,16 +11,17 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync,
+  readFileSync, realpathSync, rmSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const REPO = join(import.meta.dir, "..", "..");
 const EXPORT_SH = join(REPO, "scripts", "pen", "export.sh");
-const PEN_FILE = join(REPO, "docs", "design", "mockups", "hoxay-shell.pen");
-const DOC_URI = process.platform === "win32"
-  ? `file:///${PEN_FILE.replaceAll("\\", "/")}`
-  : `file://${PEN_FILE}`;
+const SOURCE = "docs/design/mockups/hoxay-shell.pen";
+const MANIFEST = "docs/design/evidence/1303/manifest.json";
 
 const STUB = `#!/usr/bin/env python3
 import os, re, struct, sys, zlib
@@ -43,7 +44,7 @@ def png(w, h):
 
 skip = set(filter(None, os.environ.get("STUB_SKIP", "").split(",")))
 dims = os.environ.get("STUB_DIMS", "")
-mutate = os.environ.get("STUB_MUTATE", "")
+mutate = os.environ.get("STUB_MUTATE") == "1"
 
 for m in re.finditer(r'Export\\(\\[\\\\"([^\\\\"]+)\\\\"\\], \\\\"png\\\\", \\\\"([^\\\\"]+)\\\\"', data):
     node_id, outdir = m.group(1), m.group(2)
@@ -51,7 +52,7 @@ for m in re.finditer(r'Export\\(\\[\\\\"([^\\\\"]+)\\\\"\\], \\\\"png\\\\", \\\\
     if node_id in skip:
         continue
     if mutate:
-        with open(mutate, "ab") as f:
+        with open(os.path.join(os.path.dirname(__file__), "${SOURCE}"), "ab") as f:
             f.write(b"x")
     w, h = (map(int, dims.split("x")) if dims else (1440, 924))
     with open(os.path.join(outdir, node_id + ".png"), "wb") as f:
@@ -60,12 +61,25 @@ for m in re.finditer(r'Export\\(\\[\\\\"([^\\\\"]+)\\\\"\\], \\\\"png\\\\", \\\\
 
 const dirs: string[] = [];
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0)) {
+    rmSync(d, { recursive: true, force: true, maxRetries: 3 });
+    expect(existsSync(d)).toBe(false);
+  }
 });
 
 function setup(): { dir: string; stub: string } {
-  const dir = mkdtempSync(join(tmpdir(), "pen-export-test-"));
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), "pen-export-test-"));
   dirs.push(dir);
+  // Exercise the exporter's real script-relative lookup in a private tree.
+  // Even an interrupted or delayed stub can only append to its own fixture.
+  const script = join(dir, "scripts/pen/export.sh");
+  mkdirSync(dirname(script), { recursive: true });
+  copyFileSync(EXPORT_SH, script);
+  mkdirSync(dirname(join(dir, MANIFEST)), { recursive: true });
+  copyFileSync(join(REPO, MANIFEST), join(dir, MANIFEST));
+  mkdirSync(dirname(join(dir, SOURCE)), { recursive: true });
+  writeFileSync(join(dir, SOURCE), "synthetic");
+  mkdirSync(join(dir, "scratch"));
   const stub = join(dir, "stub-cli");
   writeFileSync(stub, STUB);
   chmodSync(stub, 0o755);
@@ -78,15 +92,28 @@ function run(
   ids: string[],
   env: Record<string, string> = {},
 ) {
-  return spawnSync("bash", [EXPORT_SH, outDir, ...ids], {
+  const dir = dirname(stub);
+  const source = join(dir, SOURCE).replaceAll("\\", "/");
+  const scratch = join(dir, "scratch");
+  const script = join(dir, "scripts/pen/export.sh").replaceAll("\\", "/");
+  const result = spawnSync("bash", [script, outDir.replaceAll("\\", "/"), ...ids], {
     encoding: "utf8",
     env: {
       ...process.env,
-      PEN_EXPORT_CLI: stub,
-      STUB_DOC_URI: DOC_URI,
+      PEN_EXPORT_CLI: stub.replaceAll("\\", "/"),
+      TMPDIR: scratch.replaceAll("\\", "/"),
+      PEN_EXPORT_OPEN_DOC: "0",
+      STUB_DOC_URI: process.platform === "win32" ? `file:///${source}` : `file://${source}`,
+      STUB_MUTATE: "0",
+      STUB_SKIP: "",
+      STUB_DIMS: "",
       ...env,
     },
   });
+  expect(result.error).toBeUndefined();
+  expect(result.signal).toBeNull();
+  expect(readdirSync(scratch)).toEqual([]);
+  return result;
 }
 
 describe("scripts/pen/export.sh", () => {
@@ -95,6 +122,7 @@ describe("scripts/pen/export.sh", () => {
     const out = join(dir, "out");
     const r = run(stub, out, ["rQn7x", "oEOh5"]);
     expect(r.status).toBe(0);
+    expect(readFileSync(join(dir, SOURCE), "utf8")).toBe("synthetic");
     expect(r.stdout).toContain("export: PASS 2 frame(s)");
     for (const id of ["rQn7x", "oEOh5"]) {
       expect(existsSync(join(out, `${id}.png`))).toBe(true);
@@ -150,13 +178,9 @@ describe("scripts/pen/export.sh", () => {
 
   test("detects source mutation during export", () => {
     const { dir, stub } = setup();
-    const backup = readFileSync(PEN_FILE);
-    try {
-      const r = run(stub, join(dir, "out"), ["rQn7x"], { STUB_MUTATE: PEN_FILE });
-      expect(r.status).not.toBe(0);
-      expect(r.stderr).toContain("source .pen mutated");
-    } finally {
-      writeFileSync(PEN_FILE, backup);
-    }
+    const r = run(stub, join(dir, "out"), ["rQn7x"], { STUB_MUTATE: "1" });
+    expect(readFileSync(join(dir, SOURCE), "utf8")).toBe("syntheticx");
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("source .pen mutated");
   });
 });
