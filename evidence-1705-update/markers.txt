@@ -1,0 +1,24 @@
+=== state markers (post-rollback) ===
+-- current
+v0.10.4
+-- previous
+v0.10.5
+-- current_app
+$E2E/apps/hoxay.app
+-- installed
+v0.10.4
+f1dd7399f311ed0056e1abae1e342c435ff201a6
+
+=== releases ===
+v0.10.4 commit: f1dd7399f311ed0056e1abae1e342c435ff201a6
+v0.10.5 commit: f2d91d13d98800e23acfe3ab67b6a3691aa5b625
+
+=== app.identity excerpts (hoxay-cpui.log) ===
+{"stage":"app.identity","host":"cpui","version":"0.10.4","commit":"f1dd7399f311ed0056e1abae1e342c435ff201a6","tag":"","display":"0.10.4 (f1dd7399)","providers":{"ui":"cpui","terminal":"ghostty-vt","bridge":"herdr-bridge"}}
+{"stage":"app.identity","host":"cpui","version":"0.10.5","commit":"f2d91d13d98800e23acfe3ab67b6a3691aa5b625","tag":"","display":"0.10.5 (f2d91d13)","providers":{"ui":"cpui","terminal":"ghostty-vt","bridge":"herdr-bridge"}}
+
+=== rollback.sh output (verbatim) ===
+[hoxay] rolled back to v0.10.4 -> $E2E/apps/hoxay.app; relaunch the app to apply
+
+=== restored exe --version ===
+{"host":"cpui","version":"0.10.4","commit":"f1dd7399f311ed0056e1abae1e342c435ff201a6","tag":"","display":"0.10.4 (f1dd7399)","providers":{"ui":"cpui","terminal":"ghostty-vt","bridge":"herdr-bridge"}}

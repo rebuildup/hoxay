@@ -1,0 +1,31 @@
+node_modules/
+dist/
+/target/
+*.local
+.env
+.env.*
+!.env.example
+.t3/
+.mise/*
+!.mise/locks/
+.DS_Store
+web/desktop/main.cjs
+release.noindex/
+/release/
+
+# Evidence: raw captures stay local; only optimized WebP + manifest are committed.
+docs/design/evidence/**/*.png
+!docs/design/evidence/**/manifest.json
+native/
+.tmp/
+vendor/**/target/
+native-dist.noindex/
+native-dist/
+release-dist.noindex/
+quality/harness/story/evidence/**/*.png
+
+.guard-cache/
+
+# Python bytecode caches (audit test runs)
+__pycache__/
+*.pyc
