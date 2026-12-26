@@ -1184,6 +1184,35 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     session.dispose();
   });
 
+  it("lets a new local drag replace a suppressed screen selection", async () => {
+    for (const ticks of [0, 80]) {
+      for (const output of [false, true]) {
+        const { core, session } = await makeAttachCore();
+        try {
+          snapshot(core, ["A", "A", "A", "TARGET", "OTHER", "Z"]);
+          core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+          core.pointerDown(pointer(0, 65), RECT);
+          drag(core, 0, 65, 195, 65, 2100);
+          expect(core.getSelectionText().value).toBe("TARGET");
+          core.write("\x1b[4;1HCHANGE");
+          for (let i = 0; i < ticks; i++) core.tick();
+          if (output) core.write("\x1b[6;1HOUTPUT");
+          expect(core.getSelectionText().value).toBe("");
+          core.write("\x1b[?1000h");
+          core.pointerDown(pointer(0, 85), RECT);
+          expect(core.selectionRange?.start.y).toBe(7);
+          core.write("\x1b[?1000l");
+          core.pointerDown(pointer(0, 85), RECT);
+          drag(core, 0, 85, 195, 85, 3200);
+          expect(core.getSelectionText().value).toBe("OTHER");
+          expect(core.selectionRange?.start.y).toBe(8);
+        } finally {
+          session.dispose();
+        }
+      }
+    }
+  });
+
   it("does not commit pending same-top reports before the frame", async () => {
     for (const [offset, max] of [[1, 4], [2, 5]] as const) {
       const { core, session } = await makeAttachCore();

@@ -2993,6 +2993,17 @@ export class SurfaceCore {
     this.hoverPoint = null;
     this.pendingDragMotion = null;
     effects.push({ type: "focus" });
+    const toMouse = pointerDragKind(input.shiftKey, this.mouseReporting(effects)) === "mouse";
+    // Replace, never restore, the old range on a fresh local press.
+    if (
+      this.scrollSuppressed && !this.pendingScroll && this.selection &&
+      input.button === 0 && !toMouse && this.cellAtClientPoint(input.clientX, input.clientY, rect).value
+    ) {
+      this.invalidateSelection(effects);
+      this.scrollProbes.clear();
+      this.clearScrollSuppressed(effects);
+      this.captureScrollProbes(effects);
+    }
     const cell = this.cellAt(input.clientX, input.clientY, rect, effects);
     if (!cell) return ok(effects, undefined);
     const button =
@@ -3004,10 +3015,6 @@ export class SurfaceCore {
     if (button === "middle" && !this.readOnly) {
       effects.push({ type: "selection_paste" });
     }
-    const toMouse = pointerDragKind(
-      input.shiftKey,
-      this.mouseReporting(effects),
-    ) === "mouse";
     this.drag = {
       kind: toMouse ? "mouse" : "select",
       anchor: cell,

@@ -3644,13 +3644,17 @@ mod tests {
             viewport_rows: 6,
         }).unwrap();
 
-        // Local drag on the displayed row.
+        drag_row(&mut attach.surface, y, end);
+        assert_eq!(attach.surface.get_selection_text().unwrap(), text);
+        env
+    }
+
+    fn drag_row(s: &mut TerminalSurface, y: f32, end: f32) {
         let rect = terminal_surface::SurfaceRect { left: 0.0, top: 0.0 };
         let mut inp = cpui::Input::default();
         inp.pointer = Some((4.0, y));
         inp.pressed = true;
         inp.down = true;
-        let s = &mut attach.surface;
         s.feed_pointer(&inp, rect).expect("press");
         inp.pointer = Some((end, y));
         inp.pressed = false;
@@ -3658,8 +3662,46 @@ mod tests {
         inp.released = true;
         inp.down = false;
         s.feed_pointer(&inp, rect).expect("release");
-        assert_eq!(s.get_selection_text().unwrap(), text);
-        env
+    }
+
+    #[test]
+    fn clipboard_new_drag_replaces_suppressed_screen_selection() {
+        use crate::terminal::surface::tests::wash_rows;
+        for ticks in [0, 80] {
+            for output in [false, true] {
+                let mut env = selected_row(false, b"A\r\nA\r\nA\r\nTARGET\r\nOTHER\r\nZ", 4, 50.0, 48.0, "TARGET");
+                let k = key("local", "w1:p1");
+                let s = &mut env.app.host.mounts.get_mut(&k).unwrap().attach.surface;
+                s.tick_frame(3000.0).unwrap();
+                assert_eq!(wash_rows(s), [3]);
+                let attach = &mut env.app.host.mounts.get_mut(&k).unwrap().attach;
+                attach.feed_data(b"\x1b[4;1HCHANGE").unwrap();
+                for i in 0..ticks {
+                    attach.surface.tick_frame(3010.0 + f64::from(i) * 16.0).unwrap();
+                }
+                if output {
+                    attach.feed_data(b"\x1b[6;1HOUTPUT").unwrap();
+                }
+                let s = &mut attach.surface;
+                s.tick_frame(4400.0).unwrap();
+                assert_eq!(s.visible_rows()[3].1.trim_end(), "CHANGE");
+                assert!(wash_rows(s).is_empty());
+                copy_shortcut_frame(&mut env);
+                assert_eq!(env.frame(), None);
+                let s = &mut env.app.host.mounts.get_mut(&k).unwrap().attach.surface;
+                drag_row(s, 65.0, 40.0);
+                s.tick_frame(4500.0).unwrap();
+                s.tick_frame(7500.0).unwrap();
+                assert_eq!(wash_rows(s), [4]);
+                assert_eq!(s.selection_range().unwrap().start.y, 8);
+                assert_eq!(s.visible_rows()[4].1.trim_end(), "OTHER");
+                assert_eq!(env.frame(), None);
+                copy_shortcut_frame(&mut env);
+                assert_eq!(env.frame().as_deref(), Some("OTHER"));
+                assert_eq!(env.frame(), None);
+                assert_eq!(env.app.host.clipboard_calls, 1);
+            }
+        }
     }
 
     #[test]
