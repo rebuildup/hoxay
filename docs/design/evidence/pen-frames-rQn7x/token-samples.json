@@ -1,106 +1,51 @@
 {
  "sidebar-bg": {
-  "pen": [
-   0,
-   0,
-   0
-  ],
-  "cap": [
-   3,
-   3,
-   3
-  ],
-  "maxChannelDelta": 3
+  "pen": [0, 0, 0],
+  "cap": [3, 2, 2],
+  "maxChannelDelta": 3,
+  "probe": [10, 300]
  },
  "canvas-bg": {
-  "pen": [
-   13,
-   13,
-   13
-  ],
-  "cap": [
-   13,
-   13,
-   13
-  ],
-  "maxChannelDelta": 0
+  "pen": [13, 13, 13],
+  "cap": [13, 13, 13],
+  "maxChannelDelta": 0,
+  "probe": [700, 800]
  },
  "header-bg": {
-  "pen": [
-   0,
-   0,
-   0
-  ],
-  "cap": [
-   0,
-   0,
-   0
-  ],
-  "maxChannelDelta": 0
+  "pen": [0, 0, 0],
+  "cap": [0, 0, 0],
+  "maxChannelDelta": 0,
+  "probe": [700, 5]
  },
  "dock-bg": {
-  "pen": [
-   30,
-   30,
-   32
-  ],
-  "cap": [
-   31,
-   31,
-   33
-  ],
-  "maxChannelDelta": 1
+  "pen": [32, 32, 34],
+  "cap": [33, 33, 35],
+  "maxChannelDelta": 1,
+  "probe": [20, 660]
  },
  "footer-bg": {
-  "pen": [
-   0,
-   0,
-   0
-  ],
-  "cap": [
-   4,
-   3,
-   4
-  ],
-  "maxChannelDelta": 4
+  "pen": [0, 0, 0],
+  "cap": [4, 4, 3],
+  "maxChannelDelta": 4,
+  "probe": [100, 880]
  },
  "capsule-bg": {
-  "pen": [
-   40,
-   200,
-   64
-  ],
-  "cap": [
-   26,
-   26,
-   28
-  ],
-  "maxChannelDelta": 174
+  "pen": [40, 200, 64],
+  "cap": [27, 27, 29],
+  "maxChannelDelta": 173,
+  "probe": [60, 26],
+  "note": "probe lands on the pen zoom (green) traffic-light glyph; product traffic lights are OS-composited standard controls covered by the header-capsule osOwnedHue allowance (#1494)"
  },
  "search-bg": {
-  "pen": [
-   28,
-   28,
-   30
-  ],
-  "cap": [
-   28,
-   28,
-   30
-  ],
-  "maxChannelDelta": 0
+  "pen": [28, 28, 30],
+  "cap": [28, 28, 30],
+  "maxChannelDelta": 0,
+  "probe": [20, 75]
  },
  "list-bg": {
-  "pen": [
-   0,
-   0,
-   0
-  ],
-  "cap": [
-   4,
-   3,
-   4
-  ],
-  "maxChannelDelta": 4
+  "pen": [0, 0, 0],
+  "cap": [4, 4, 3],
+  "maxChannelDelta": 4,
+  "probe": [20, 300]
  }
 }
