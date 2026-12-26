@@ -21,7 +21,10 @@ const instant = {
   })(),
 };
 
-const DEFAULT_SOCK = join(homedir(), ".config", "herdr", "herdr.sock");
+const HERDR_DIR = process.platform === "win32"
+  ? join(process.env.APPDATA!, "herdr")
+  : join(process.env.HOME ?? homedir(), ".config", "herdr");
+const DEFAULT_SOCK = join(HERDR_DIR, "herdr.sock");
 
 describe("spawnArgsForSocket (#730)", () => {
   test("default socket maps to bare `herdr server`", () => {
@@ -29,7 +32,7 @@ describe("spawnArgsForSocket (#730)", () => {
   });
 
   test("named-session socket maps to `herdr --session <name> server`", () => {
-    const sock = join(homedir(), ".config", "herdr", "sessions", "work", "herdr.sock");
+    const sock = join(HERDR_DIR, "sessions", "work", "herdr.sock");
     expect(spawnArgsForSocket(sock)).toEqual(["--session", "work", "server"]);
   });
 

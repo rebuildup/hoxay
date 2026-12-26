@@ -13,7 +13,7 @@
 
 import { readdirSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, win32 } from "node:path";
 
 export type GhosttyBackgroundImagePosition =
   | "top-left" | "top-center" | "top-right"
@@ -366,6 +366,7 @@ export interface GhosttyPaths {
 }
 
 export function ghosttyConfigPaths(env: NodeJS.ProcessEnv = process.env, home = homedir(), platform = process.platform): string[] {
+  const { join } = platform === "win32" ? win32 : posix;
   const paths: string[] = [];
   if (platform === "win32") {
     const appData = env.APPDATA ?? join(home, "AppData", "Roaming");

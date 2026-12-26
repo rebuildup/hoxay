@@ -18,7 +18,9 @@ import { join } from "node:path";
 const REPO = join(import.meta.dir, "..", "..");
 const EXPORT_SH = join(REPO, "scripts", "pen", "export.sh");
 const PEN_FILE = join(REPO, "docs", "design", "mockups", "hoxay-shell.pen");
-const DOC_URI = `file://${PEN_FILE}`;
+const DOC_URI = process.platform === "win32"
+  ? `file:///${PEN_FILE.replaceAll("\\", "/")}`
+  : `file://${PEN_FILE}`;
 
 const STUB = `#!/usr/bin/env python3
 import os, re, struct, sys, zlib

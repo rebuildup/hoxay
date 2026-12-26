@@ -20,15 +20,15 @@
  * the live socket and is refused.
  */
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, posix, resolve, win32 } from "node:path";
 
 /** herdr's live-session socket: ~/.config/herdr/herdr.sock (%APPDATA%\\herdr on Windows). */
 export function defaultHerdrSocketPath(
   env: Record<string, string | undefined> = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string {
-  if (platform === "win32") return join(env["APPDATA"] ?? "", "herdr", "herdr.sock");
-  return join(expandHome(env["HOME"] ?? homedir(), env), ".config", "herdr", "herdr.sock");
+  if (platform === "win32") return win32.join(env["APPDATA"] ?? "", "herdr", "herdr.sock");
+  return posix.join(expandHome(env["HOME"] ?? homedir(), env), ".config", "herdr", "herdr.sock");
 }
 
 /** Socket path for a named herdr session; `default`/empty -> the live socket. */
@@ -40,13 +40,14 @@ export function sessionSocketPath(
   if (!session || session === "default") return defaultHerdrSocketPath(env, platform);
   const base = defaultHerdrSocketPath(env, platform);
   const dir = base.slice(0, base.lastIndexOf("herdr.sock"));
-  return join(dir, "sessions", session, "herdr.sock");
+  return (platform === "win32" ? win32 : posix).join(dir, "sessions", session, "herdr.sock");
 }
 
 function expandHome(path: string, env: Record<string, string | undefined>): string {
   if (path === "~") return env["HOME"] ?? homedir();
   if (path.startsWith("~/") || path.startsWith("~\\")) {
-    return join(env["HOME"] ?? homedir(), path.slice(2));
+    const home = env["HOME"] ?? homedir();
+    return (home.startsWith("/") ? posix : win32).join(home, path.slice(2));
   }
   return path;
 }
@@ -67,8 +68,8 @@ export function normalizeSocketPath(
   if (!isAbsolute(p) && !/^[A-Za-z]:[\\/]/.test(p)) p = resolve(p);
   // Drive-letter paths compare equal regardless of separator origin
   // (join() on POSIX emits `/`, herdr reports `\`).
-  if (/^[A-Za-z]:[\\/]/.test(p)) return p.replace(/[\\/]+/g, "\\");
-  return p;
+  if (/^[A-Za-z]:[\\/]/.test(p) || p.startsWith("\\")) return win32.normalize(p);
+  return posix.normalize(p);
 }
 
 export interface VerifyTarget {
