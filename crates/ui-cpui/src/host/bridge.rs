@@ -92,7 +92,8 @@ const PENDING_WORKSPACE_CREATE_TIMEOUT: Duration = Duration::from_secs(45);
 /// strings, so the enum's inline size is a fair charge.
 fn inbound_frame_bytes(frame: &TerminalInbound) -> usize {
     match frame {
-        TerminalInbound::Data { bytes, .. } => bytes.len(),
+        TerminalInbound::Data { bytes, .. }
+        | TerminalInbound::Clipboard { data: bytes, .. } => bytes.len(),
         _ => std::mem::size_of::<TerminalInbound>(),
     }
 }
@@ -1453,8 +1454,8 @@ impl BridgeHost {
     /// uses for session-emitted frames (issue #1635 isolated fixture:
     /// a compatible sender exercising `terminal_clipboard` /
     /// `terminal_bell` end-to-end without a live herdr).
-    #[doc(hidden)]
-    pub fn inject_server_frame_for_test(&mut self, v: Value) {
+    #[cfg(test)]
+    pub(crate) fn inject_server_frame_for_test(&mut self, v: Value) {
         self.handle_frame_value(&v);
     }
 
@@ -1467,11 +1468,14 @@ impl BridgeHost {
         if let Some(forensics) = &self.forensics {
             forensics.lock().unwrap().note_bridge_frame(ty);
         }
-        let machine = v
-            .get("machine")
-            .and_then(Value::as_str)
-            .unwrap_or(LOCAL_MACHINE)
-            .to_string();
+        let sender = v.get("machine").and_then(Value::as_str);
+        // Unlike legacy snapshots, attach effects must name their endpoint.
+        if matches!(ty, "terminal_clipboard" | "terminal_bell")
+            && sender.is_none_or(|id| id.trim().is_empty())
+        {
+            return false;
+        }
+        let machine = sender.unwrap_or(LOCAL_MACHINE).to_string();
         match ty {
             "ready" | "snapshot" => {
                 // Issue #1637: a `ready` frame starts a new session
