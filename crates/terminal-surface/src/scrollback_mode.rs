@@ -2403,6 +2403,8 @@ pub struct ScrollbackMode {
     /// geometry the mode was entered under — any change invalidates the
     /// coordinate space itself (cols/rows/alt-screen)
     geometry: Option<ScrollbackGeometry>,
+    // Snapshot repaints can overwrite a pinned row without moving its grid ref.
+    snapshot_yank: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2424,6 +2426,7 @@ impl ScrollbackMode {
             state: None,
             anchors: CopyRowAnchors::new(),
             geometry: None,
+            snapshot_yank: None,
         }
     }
 
@@ -2486,6 +2489,15 @@ impl ScrollbackMode {
         if self.anchors.reconcile(&mut env, st)? {
             changed = true;
         }
+        if let Some(expected) = self.snapshot_yank.as_ref() {
+            let current = copy_range(st, &env).map(|range| env.text_of(range)).transpose()?;
+            if current.as_ref() != Some(expected) {
+                invalidate_copy_state(&env, st);
+                self.anchors.sync(&mut env, st)?;
+                self.snapshot_yank = None;
+                changed = true;
+            }
+        }
         Ok(changed)
     }
 
@@ -2497,6 +2509,7 @@ impl ScrollbackMode {
         provider: &mut P,
         dims: ScrollbackDims,
     ) -> Result<(), String> {
+        self.snapshot_yank = None;
         let (scrollback, _total, viewport_top, alt) = Self::history(provider)?;
         let vtop = viewport_top.min(u64::from(scrollback)) as u32;
         let offset_from_bottom = scrollback.saturating_sub(vtop);
@@ -2553,6 +2566,11 @@ impl ScrollbackMode {
         let mut env = ProviderEnv::new(&mut *provider, dims);
         let effect = copy_mode_key(st, key, &mut env)?;
         self.anchors.sync(&mut env, st)?;
+        self.snapshot_yank = if st.max_offset == 0 && !matches!(effect, CopyEffect::Exit { .. }) {
+            copy_range(st, &env).map(|range| env.text_of(range)).transpose()?
+        } else {
+            None
+        };
         match effect {
             CopyEffect::Exit { copy } => {
                 let yank = if copy { copy_range(st, &env) } else { None };
