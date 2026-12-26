@@ -530,7 +530,7 @@ struct Mounted {
     /// fired toggle (the core re-arms while the cursor blinks).
     blink_deadline_ms: Option<f64>,
     /// OSC 52 clipboard writes queued by the engine's
-    /// `on_clipboard_write` — drained into `pending_clipboard`.
+    /// Standard terminal writes, drained once per host frame.
     clip_writes: Arc<Mutex<Vec<String>>>,
     /// Latest `HostRequest::ImeView` — drawn as the marked-text
     /// overlay over the cell grid in `paint` (issue #1034).
@@ -730,9 +730,6 @@ pub struct TerminalHost {
     /// `unsubscribe_terminal` (demand-driven delivery, issue #572).
     seen: HashSet<String>,
     fonts: FontSet,
-    /// Selection commits waiting for `ui.copy_text` — the clipboard
-    /// sink cannot touch `Ui` from inside the attach, so it queues.
-    pending_clipboard: Arc<Mutex<Vec<String>>>,
     #[cfg(test)]
     clipboard_calls: usize,
     /// `copyOnSelect` mirror shared with every mount's attach — the
@@ -908,7 +905,6 @@ impl TerminalHost {
             next_tag: 1,
             seen: HashSet::new(),
             fonts,
-            pending_clipboard: Arc::new(Mutex::new(Vec::new())),
             #[cfg(test)]
             clipboard_calls: 0,
             copy_on_select: Rc::new(Cell::new(false)),
@@ -1700,10 +1696,6 @@ impl TerminalHost {
         let known_scroll = bridge.pane_scroll(machine, pane_id);
         let (offset, max) = known_scroll.unwrap_or((0, 0));
         let scroll = ScrollInfo { offset, max };
-        let clip_queue = Arc::clone(&self.pending_clipboard);
-        let write_clipboard = Some(Rc::new(move |text: String| {
-            clip_queue.lock().unwrap().push(text);
-        }) as Rc<dyn Fn(String)>);
         let intent_hub = Arc::clone(&hub);
         let intent_machine = m.clone();
         let intent_pane = p.clone();
@@ -1716,7 +1708,6 @@ impl TerminalHost {
             channel,
             scroll,
             parts.replies,
-            write_clipboard,
             operator_intent,
             Some(Arc::clone(&self.selection_clipboard)),
         );
@@ -1903,8 +1894,8 @@ impl TerminalHost {
                     // the wire carries only base64 bytes — no location
                     // or mime — so it maps to `standard` text, the same
                     // slot the engine's OSC 52 `standard` writes feed
-                    // (`clip_writes` → `pending_clipboard` →
-                    // `ui.copy_text`). Never retarget a late write to
+                    // (`clip_writes` → frame arbitration → `ui.copy_text`).
+                    // Never retarget a late write to
                     // the newly focused pane.
                     if self.focused.as_ref() != Some(&pane_key)
                         || m.machine != *machine
@@ -2169,6 +2160,7 @@ impl TerminalHost {
             }
             self.ime_preedit_active = preedit_active;
         }
+        let mut shortcut_copy = None;
         if let Some(focused) = self.focused.clone() {
             // App overlays/chords and shell menus/dialogs own the
             // keyboard this frame — the surface still sees
@@ -2183,14 +2175,10 @@ impl TerminalHost {
             // `.ghostty-input` either.
             if !self.suppress_input
                 && !self.overlay_open
+                && !self.modal_owns_input
                 && !control_owns_input
                 && !self.focused_text
             {
-                // `ui.input()` holds an immutable `Ui` borrow for the
-                // whole pass, so the explicit copy queues through the
-                // same serialized clipboard drain as commits/OSC 52
-                // (step 6) instead of calling `ui.copy_text` here.
-                let clip = Arc::clone(&self.pending_clipboard);
                 // Single-owner handoff (herdr `enter_copy_mode`):
                 // entering copy mode on the focused mount exits every
                 // other mount's mode first, restoring its entry
@@ -2224,8 +2212,7 @@ impl TerminalHost {
                         let mut copied = false;
                         if let Ok(text) = m.attach.surface.get_selection_text() {
                             if !text.is_empty() {
-                                clip.lock().unwrap().push(text);
-                                m.attach.surface.play_copy_fx();
+                                shortcut_copy = Some((m.tag, text));
                                 copied = true;
                             }
                         }
@@ -2290,7 +2277,7 @@ impl TerminalHost {
         self.pending_requests.clear();
         let mut repaint = false;
         let mut blink_wake_ms: Option<f64> = None;
-        let mut terminal_copy = None;
+        let mut frame_copy = None;
         // Find-bar chord requests (issue #1414) — collected per mount and
         // applied after the loop: `open_find`/`close_find` need `&mut
         // self` while the mounts are already borrowed here.
@@ -2438,8 +2425,17 @@ impl TerminalHost {
             // Only the visible keyboard owner may publish a terminal
             // write. Discard stale effects even on cached, hidden mounts.
             let mut writes = m.clip_writes.lock().unwrap();
-            if focus_now && visible.contains(pane_key) && m.attach.dead.is_none() {
-                terminal_copy = writes.pop().map(|text| (m.tag, text));
+            if focus_now && !self.suppress_input && visible.contains(pane_key) && m.attach.dead.is_none() {
+                let explicit = shortcut_copy.take()
+                    .filter(|(tag, _)| *tag == m.tag)
+                    .map(|(_, text)| text)
+                    .or(pump.explicit_copy);
+                let winner = explicit.map(|text| (text, true))
+                    .or_else(|| writes.pop().map(|text| (text, false)))
+                    .or_else(|| pump.auto_copy.map(|text| (text, true)));
+                if let Some((text, local)) = winner {
+                    frame_copy = Some((m.tag, text, local));
+                }
             }
             writes.clear();
             drop(writes);
@@ -2598,19 +2594,21 @@ impl TerminalHost {
             ui.request_repaint_after(Duration::from_secs_f64(delay_ms / 1000.0));
         }
 
-        // FrameOutput has one slot. A TUI copy wins over an overlapping
-        // local selection commit while mouse capture is still unknown.
-        let mut local = std::mem::take(&mut *self.pending_clipboard.lock().unwrap());
-        let focused_copy = terminal_copy.and_then(|(tag, text)| {
-            // Pointer focus requests may have changed ownership in the pump.
-            (self.tags.get(&tag) == self.focused.as_ref()).then_some(text)
-        });
-        if let Some(text) = focused_copy.or_else(|| local.pop()) {
-            #[cfg(test)]
+        // A pointer request may have transferred focus during the pump.
+        if let Some((tag, text, local)) = frame_copy {
+            if let Some(m) = self.focused.as_ref().and_then(|k| self.mounts.get_mut(k))
+                .filter(|m| m.tag == tag && m.attach.dead.is_none())
             {
-                self.clipboard_calls += 1;
+                #[cfg(test)]
+                {
+                    self.clipboard_calls += 1;
+                }
+                ui.copy_text(text);
+                if local {
+                    m.attach.surface.play_copy_fx();
+                    ui.request_repaint();
+                }
             }
-            ui.copy_text(text);
         }
 
         // 7. pane-link rpc_result correlation (issue #751) — `lnk-res-`
@@ -3523,7 +3521,7 @@ mod tests {
 
     /// Content + count: a `terminal_clipboard` ServerFrame decodes
     /// base64, reaches the mounted pane's `clip_writes`, drains through
-    /// `pending_clipboard` and lands on the frame's clipboard sink
+    /// arbitration and lands on the frame's clipboard sink
     /// exactly once — the next idle frame writes nothing.
     #[test]
     fn clipboard_frame_lands_once_with_decoded_content() {
@@ -3685,6 +3683,12 @@ mod tests {
         let surface = &env.app.host.mounts[&key("local", "w1:p1")].attach.surface;
         assert_eq!(surface.visible_rows()[1].1.trim_end(), "hello world");
         assert!(!surface.scroll_suppressed());
+        copy_shortcut_frame(&mut env);
+        assert_eq!(env.frame().as_deref(), Some("hello"));
+        assert_eq!(env.frame(), None);
+    }
+
+    fn copy_shortcut_frame(env: &mut ClipEnv) {
         env.ctx.inject_input(|input| {
             let apple = cfg!(any(target_os = "macos", target_os = "ios"));
             input.shortcuts.push(cpui::Shortcut {
@@ -3697,6 +3701,82 @@ mod tests {
                 },
             });
         });
+    }
+
+    #[test]
+    fn clipboard_explicit_copy_beats_terminal_only_in_its_frame() {
+        let mut env = selected_terminal(false);
+        let remote = clipboard_frame("local", "w1:p1", "tui");
+        assert_eq!(env.frame_with(remote.clone()).as_deref(), Some("tui"));
+        copy_shortcut_frame(&mut env);
+        assert_eq!(env.frame_with(remote.clone()).as_deref(), Some("hello"));
+        assert_eq!(env.frame(), None);
+        assert_eq!(env.frame_with(remote).as_deref(), Some("tui"));
+    }
+
+    #[test]
+    fn clipboard_yank_beats_terminal() {
+        use terminal_surface::scrollback_mode::CopyKey;
+        let mut env = selected_terminal(false);
+        assert_eq!(env.frame(), None);
+        let surface = &mut env.app.host.mounts.get_mut(&key("local", "w1:p1")).unwrap().attach.surface;
+        surface.enter_scrollback_mode().unwrap();
+        for ch in "/world".chars() {
+            surface.scrollback_key(&CopyKey::Char(ch)).unwrap();
+        }
+        surface.scrollback_key(&CopyKey::Named("Enter")).unwrap();
+        surface.scrollback_key(&CopyKey::Char('y')).unwrap();
+        assert_eq!(env.frame_with(clipboard_frame("local", "w1:p1", "tui")).as_deref(), Some("world"));
+        assert_eq!(env.frame(), None);
+    }
+
+    #[test]
+    fn clipboard_pending_commit_requires_input_owner() {
+        for case in ["editor", "modal", "hidden", "switched", "closed"] {
+            let mut env = selected_terminal(true);
+            match case {
+                "editor" => env.app.host.set_focused_text(true),
+                "modal" => env.app.host.modal_owns_input = true,
+                "hidden" => env.app.mounts.clear(),
+                "switched" => env.app.focus = Some(("other".into(), "w1:p1".into())),
+                _ => env.app.bridge.mark_closed("local", "w1:p1", "closed"),
+            }
+            assert_eq!(env.frame(), None, "{case}");
+            assert_eq!(env.frame(), None);
+        }
+    }
+
+    #[test]
+    fn clipboard_capture_transition_keeps_independent_writes() {
+        for enabled in [true, false] {
+            let mut env = selected_terminal(false);
+            let k = key("local", "w1:p1");
+            env.app.host.mounts.get_mut(&k).unwrap().attach.feed_mouse_capture(enabled).unwrap();
+            let write = clipboard_frame("local", "w1:p1", "repeat");
+            assert_eq!(env.frame_with(write.clone()).as_deref(), Some("repeat"));
+            assert_eq!(env.frame_with(write).as_deref(), Some("repeat"));
+            assert_eq!(env.frame(), None);
+        }
+    }
+
+    #[test]
+    fn clipboard_frame_first_cannot_copy_unverified_rows() {
+        let mut env = selected_terminal(false);
+        assert_eq!(env.frame(), None);
+        assert_eq!(env.frame_with(json!({
+            "type": "terminal_data", "machine": "local", "paneId": "w1:p1",
+            "data": herdr_bridge::base64_encode(b"\x1b[2J\x1b[Hold\r\nhello world\r\none\r\ntwo\r\nthree\r\nfour"),
+        })), None);
+        let k = key("local", "w1:p1");
+        assert!(env.app.host.mounts[&k].attach.surface.scroll_suppressed());
+        copy_shortcut_frame(&mut env);
+        assert_eq!(env.frame(), None);
+        env.app.bridge.note_pane_scroll_for_test("local", "w1:p1", 1, 1, 6);
+        assert_eq!(env.frame(), None);
+        let surface = &env.app.host.mounts[&k].attach.surface;
+        assert_eq!(surface.visible_rows()[1].1.trim_end(), "hello world");
+        assert!(!surface.scroll_suppressed());
+        copy_shortcut_frame(&mut env);
         assert_eq!(env.frame().as_deref(), Some("hello"));
         assert_eq!(env.frame(), None);
     }
