@@ -392,6 +392,7 @@ pub struct Forensics {
     /// watchdog — `dump_json` cites it so stall dumps point at the
     /// stack artifact (`stall-sample-*.txt` / `stall-*.dmp`).
     stall_capture: Arc<Mutex<Option<Value>>>,
+    stall_watch: Option<Arc<crate::stall_watch::StallWatch>>,
 }
 
 /// p50/p95/max (+ count) over a latency sample stream — computed only
@@ -435,6 +436,7 @@ impl Forensics {
             if let Some(watch) = crate::stall_watch::StallWatch::production(path) {
                 probe.ui_alive_unix_ms = Arc::clone(&watch.alive_unix_ms);
                 probe.stall_capture = Arc::clone(&watch.last_capture);
+                probe.stall_watch = Some(watch);
             }
         }
         probe
@@ -485,6 +487,7 @@ impl Forensics {
             ime_other: 0,
             ui_alive_unix_ms: Arc::new(AtomicU64::new(started_unix_ms + now)),
             stall_capture: Arc::new(Mutex::new(None)),
+            stall_watch: None,
         }
     }
 
