@@ -1449,6 +1449,15 @@ impl BridgeHost {
         self.note_pane_scroll(machine, pane_id, offset, max, viewport_rows, true);
     }
 
+    /// Inject one ServerFrame JSON value — the same entry `poll()`
+    /// uses for session-emitted frames (issue #1635 isolated fixture:
+    /// a compatible sender exercising `terminal_clipboard` /
+    /// `terminal_bell` end-to-end without a live herdr).
+    #[doc(hidden)]
+    pub fn inject_server_frame_for_test(&mut self, v: Value) {
+        self.handle_frame_value(&v);
+    }
+
     /// Apply one ServerFrame JSON value. Returns whether model state
     /// changed.
     fn handle_frame_value(&mut self, v: &Value) -> bool {

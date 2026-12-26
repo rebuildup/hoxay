@@ -3414,4 +3414,268 @@ mod tests {
         host.set_terminal_settings(&settings);
         assert!(!host.copy_on_select.get());
     }
+
+    /* -------- issue #1635: OSC 52 / BEL attach-path verification --------
+     *
+     * `terminal_clipboard` / `terminal_bell` ServerFrames are injected
+     * through `BridgeHost::inject_server_frame_for_test` — the same
+     * `handle_frame_value` entry `poll()` uses for session-emitted
+     * frames — then driven through `TerminalHost::frame` inside a real
+     * `Context::frame`. The clipboard sink is `FrameOutput.clipboard`
+     * (the `ui.copy_text` hand-off), so the OS clipboard is never
+     * touched: `platform::set_clipboard_text` only runs on the real
+     * window draw path (`app/view.rs`), not offscreen.
+     */
+
+    struct ClipboardRig {
+        host: TerminalHost,
+        bridge: BridgeHost,
+        focus: Option<(String, String)>,
+        /// pane keys mounted through `mount_element` this frame — the
+        /// product visibility signal (`seen`) the host's per-frame
+        /// cleanup keys off.
+        mounts: Vec<String>,
+    }
+
+    impl cpui::App for ClipboardRig {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            for pane_key in self.mounts.clone() {
+                let _ = self.host.mount_element(ui, &pane_key);
+            }
+            self.host
+                .frame(ui, &mut self.bridge, Vec::new(), self.focus.clone());
+        }
+    }
+
+    struct ClipEnv {
+        ctx: cpui::Context,
+        off: cpui::Offscreen,
+        app: ClipboardRig,
+    }
+
+    fn clip_env(mounts: &[(&str, &str)]) -> ClipEnv {
+        let fonts = crate::tokens::product_fonts();
+        let off = cpui::Offscreen::with_fonts(80.0, 60.0, 1.0, &fonts)
+            .expect("offscreen");
+        let ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = ClipboardRig {
+            host: TerminalHost::new(fonts),
+            bridge: BridgeHost::isolated_for_test(),
+            focus: None,
+            mounts: Vec::new(),
+        };
+        for (machine, pane) in mounts {
+            app.host.ensure(&app.bridge, machine, pane);
+            app.mounts.push(key(machine, pane));
+        }
+        ClipEnv { ctx, off, app }
+    }
+
+    impl ClipEnv {
+        /// Inject one ServerFrame and run one product frame; returns
+        /// the frame's clipboard payload (`ui.copy_text` sink).
+        fn frame_with(&mut self, frame: Value) -> Option<String> {
+            self.app
+                .bridge
+                .inject_server_frame_for_test(frame);
+            self.ctx.frame(&mut self.off, &mut self.app).clipboard
+        }
+
+        fn frame(&mut self) -> Option<String> {
+            self.ctx.frame(&mut self.off, &mut self.app).clipboard
+        }
+    }
+
+    fn clipboard_frame(machine: &str, pane: &str, text: &str) -> Value {
+        json!({
+            "type": "terminal_clipboard",
+            "machine": machine,
+            "paneId": pane,
+            "data": herdr_bridge::base64_encode(text.as_bytes()),
+        })
+    }
+
+    /// Content + count: a `terminal_clipboard` ServerFrame decodes
+    /// base64, reaches the mounted pane's `clip_writes`, drains through
+    /// `pending_clipboard` and lands on the frame's clipboard sink
+    /// exactly once — the next idle frame writes nothing.
+    #[test]
+    fn clipboard_frame_lands_once_with_decoded_content() {
+        let mut env = clip_env(&[("local", "w1:p1")]);
+        env.app.focus = Some(("local".into(), "w1:p1".into()));
+        let out = env.frame_with(clipboard_frame(
+            "local",
+            "w1:p1",
+            "sentinel-\u{03b1}-osc52",
+        ));
+        assert_eq!(out.as_deref(), Some("sentinel-\u{03b1}-osc52"));
+        assert_eq!(env.frame(), None, "no duplicate clipboard write");
+    }
+
+    /// Attribution: the same `paneId` on two machines routes to each
+    /// machine's own mount — a remote frame never lands on the local
+    /// pane's clipboard slot, and frames for unmounted panes are
+    /// dropped.
+    #[test]
+    fn clipboard_frame_attributes_by_machine_and_pane() {
+        let mut env = clip_env(&[("local", "w1:p1"), ("remote", "w1:p1")]);
+        env.app.focus = Some(("local".into(), "w1:p1".into()));
+
+        let out = env.frame_with(clipboard_frame("remote", "w1:p1", "remote-text"));
+        assert_eq!(out.as_deref(), Some("remote-text"));
+        assert_eq!(env.frame(), None);
+
+        let out = env.frame_with(clipboard_frame("local", "w1:p1", "local-text"));
+        assert_eq!(out.as_deref(), Some("local-text"));
+
+        // Unmounted machine / pane: the inbound frame finds no mount
+        // and is dropped before it can reach the clipboard.
+        assert_eq!(env.frame_with(clipboard_frame("other", "w1:p1", "x")), None);
+        assert_eq!(env.frame_with(clipboard_frame("local", "w9:p9", "x")), None);
+        assert_eq!(env.frame(), None);
+    }
+
+    /// Invalid sender data: malformed base64 is dropped at decode —
+    /// same rule `terminal_data` applies — so nothing reaches the
+    /// clipboard.
+    #[test]
+    fn clipboard_frame_drops_malformed_base64() {
+        let mut env = clip_env(&[("local", "w1:p1")]);
+        let out = env.frame_with(json!({
+            "type": "terminal_clipboard",
+            "machine": "local",
+            "paneId": "w1:p1",
+            "data": "!!!not-base64!!!",
+        }));
+        assert_eq!(out, None);
+    }
+
+    /// `terminal_bell` accumulates the PTY-read count onto the mount's
+    /// bell counter and arms the 900 ms dot — the same state the
+    /// engine's own `on_bell` drives.
+    #[test]
+    fn bell_frame_arms_mount_dot() {
+        let mut env = clip_env(&[("local", "w1:p1")]);
+        let k = key("local", "w1:p1");
+        env.frame_with(json!({
+            "type": "terminal_bell",
+            "machine": "local",
+            "paneId": "w1:p1",
+            "count": 2,
+        }));
+        let m = env.app.host.mounts.get(&k).expect("mount");
+        assert_eq!(m.bell_seen, 2);
+        assert!(m.bell_on, "bell dot armed within the 900 ms window");
+        // A bell for an unmounted pane is dropped like every inbound.
+        env.frame_with(json!({
+            "type": "terminal_bell",
+            "machine": "local",
+            "paneId": "w9:p9",
+            "count": 5,
+        }));
+        assert_eq!(env.app.host.mounts[&k].bell_seen, 2);
+    }
+
+    /// Conflict leg (issue #1635): with no mouse-capture report the
+    /// local drag selection and an inbound OSC 52 write coexist — the
+    /// clipboard lands on the frame sink while the engine selection
+    /// text stays intact (no clobber, no double write).
+    #[test]
+    fn clipboard_write_preserves_local_selection_without_capture() {
+        let bridge = BridgeHost::isolated_for_test();
+        let mut host = TerminalHost::new(crate::tokens::product_fonts());
+        host.ensure(&bridge, "local", "w1:p1");
+        let k = key("local", "w1:p1");
+        {
+            let m = host.mounts.get_mut(&k).unwrap();
+            m.attach
+                .surface
+                .measure_host(MeasureInput {
+                    host_width: 800.0,
+                    host_height: 480.0,
+                    advance: 7.2,
+                    probe_line_height: 14.4,
+                    dpr: 1.0,
+                })
+                .expect("measure");
+        }
+        // Engine content for the selection to cover.
+        host.mounts
+            .get_mut(&k)
+            .unwrap()
+            .attach
+            .feed_data(b"hello world\r\n")
+            .expect("feed data");
+
+        // Local drag selection over "hello" (cells 0..5, row 0).
+        let rect = terminal_surface::SurfaceRect { left: 0.0, top: 0.0 };
+        let mut inp = cpui::Input::default();
+        inp.pointer = Some((4.0, 7.0));
+        inp.pressed = true;
+        inp.down = true;
+        {
+            let s = &mut host.mounts.get_mut(&k).unwrap().attach.surface;
+            s.feed_pointer(&inp, rect).expect("press");
+            inp.pointer = Some((40.0, 7.0));
+            inp.pressed = false;
+            s.feed_pointer(&inp, rect).expect("drag");
+            inp.released = true;
+            inp.down = false;
+            s.feed_pointer(&inp, rect).expect("release");
+        }
+        let selected = host
+            .mounts
+            .get_mut(&k)
+            .unwrap()
+            .attach
+            .surface
+            .get_selection_text()
+            .expect("selection text");
+        assert_eq!(selected.trim(), "hello");
+        // Drain whatever the raw surface calls queued so the product
+        // frame starts clean — mirrors the view's per-frame pump.
+        {
+            let m = host.mounts.get_mut(&k).unwrap();
+            let _ = m.attach.pump();
+        }
+
+        // Inbound OSC 52 write lands on the clipboard sink while the
+        // selection is untouched.
+        let fonts = crate::tokens::product_fonts();
+        let mut off = cpui::Offscreen::with_fonts(80.0, 60.0, 1.0, &fonts).unwrap();
+        let mut ctx = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = ClipboardRig {
+            host,
+            bridge: BridgeHost::isolated_for_test(),
+            focus: Some(("local".into(), "w1:p1".into())),
+            mounts: vec![k.clone()],
+        };
+        // One plain product frame first: the selection must survive
+        // the pump/tick cycle itself before the clipboard leg runs.
+        let _plain = ctx.frame(&mut off, &mut app);
+        let pre = app
+            .host
+            .mounts
+            .get_mut(&k)
+            .unwrap()
+            .attach
+            .surface
+            .get_selection_text()
+            .expect("selection after plain frame");
+        assert_eq!(pre.trim(), "hello", "plain frame cleared selection");
+        app.bridge
+            .inject_server_frame_for_test(clipboard_frame("local", "w1:p1", "osc52-payload"));
+        let out = ctx.frame(&mut off, &mut app).clipboard;
+        assert_eq!(out.as_deref(), Some("osc52-payload"));
+        let after = app
+            .host
+            .mounts
+            .get_mut(&k)
+            .unwrap()
+            .attach
+            .surface
+            .get_selection_text()
+            .expect("selection after clipboard");
+        assert_eq!(after, selected, "OSC 52 write must not clobber selection");
+    }
 }
