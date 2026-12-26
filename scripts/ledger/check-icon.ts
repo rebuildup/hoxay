@@ -31,7 +31,7 @@
  * Usage: bun scripts/ledger/check-icon.ts [--self-test]
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, posix, resolve, win32 } from "node:path";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
 const LEDGER_PATH = join(REPO_ROOT, "docs/migration/ledger/icon.json");
@@ -77,8 +77,22 @@ interface Fs {
   listFiles(dir: string): string[];
 }
 
-const norm = (p: string) => p.replace(/^\.\//, "").replace(/\/+$/, "");
-const stripRoot = (p: string) => norm(p.startsWith(`${REPO_ROOT}/`) ? p.slice(REPO_ROOT.length + 1) : p);
+// Keep native paths for I/O. Only ledger and fixture keys use '/'.
+function repoKey(file: string, root = REPO_ROOT, paths = process.platform === "win32" ? win32 : posix): string {
+  const rel = paths.relative(root, file);
+  if (!paths.isAbsolute(file) || paths.isAbsolute(rel) || rel === ".." || rel.startsWith(`..${paths.sep}`)) {
+    throw new Error(`outside repository: ${file}`);
+  }
+  return rel.split(paths.sep).join("/") || ".";
+}
+
+function listedFileExists(fs: Fs, key: string): boolean {
+  if (!key || win32.isAbsolute(key) || key.includes("\\") || key.split("/").some(part => part === ".." || part === ".")) {
+    return false;
+  }
+  const file = join(REPO_ROOT, key);
+  return repoKey(file) === key && fs.exists(file);
+}
 
 const nodeFs: Fs = {
   readFile: (p) => readFileSync(p, "utf8"),
@@ -104,7 +118,7 @@ function scanElectronIcons(fs: Fs, srcDir: string): Map<string, ElectronUsage> {
     /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']lucide-react["']/gs;
   for (const file of walkFiles(fs, srcDir, /\.tsx?$/)) {
     const text = fs.readFile(file);
-    const rel = stripRoot(file);
+    const rel = repoKey(file);
     for (const block of text.matchAll(importRe)) {
       for (const raw of block[1].split(",")) {
         const part = raw.trim();
@@ -165,8 +179,8 @@ function checkMapping(
   const disk = diskPaths.get(kebab);
   if (!disk) {
     errors.push(`${label}: icons.rs include_bytes! arm for "${kebab}" missing`);
-  } else if (!fs.exists(disk)) {
-    errors.push(`${label}: bundled asset missing at ${stripRoot(disk)}`);
+  } else if (!listedFileExists(fs, repoKey(disk))) {
+    errors.push(`${label}: bundled asset missing at ${repoKey(disk)}`);
   } else {
     const svg = fs.readFile(disk);
     if (!svg.includes("<svg") || !svg.includes("currentColor"))
@@ -232,7 +246,7 @@ function validateLedger(
         errors.push(`${entry.electron}: lucide must be a kebab-case name or null`);
     } else {
       for (const file of entry.files ?? []) {
-        if (!fs.exists(join(REPO_ROOT, file)))
+        if (!listedFileExists(fs, file))
           errors.push(`${entry.electron_component}: listed file missing: ${file}`);
       }
     }
@@ -245,7 +259,7 @@ function validateLedger(
           errors.push(`${label}: ui_icon and asset must be mapped together`);
         else checkMapping(label, entry, enumBlock, iconsRs, diskPaths, fs, errors);
       }
-      if (typeof entry.gpui !== "string" || !fs.exists(join(REPO_ROOT, entry.gpui)))
+      if (typeof entry.gpui !== "string" || !listedFileExists(fs, entry.gpui))
         errors.push(`${label}: mapped entries need an existing gpui path`);
     } else {
       if (entry.ui_icon !== null && entry.ui_icon !== undefined)
@@ -254,7 +268,7 @@ function validateLedger(
         errors.push(`${label}: ${status} entries must not map an asset`);
       if (hasComponent && entry.import_sites !== undefined)
         errors.push(`${label}: ${status} component entries must not carry import_sites`);
-      if (typeof entry.gpui === "string" && !fs.exists(join(REPO_ROOT, entry.gpui)))
+      if (typeof entry.gpui === "string" && !listedFileExists(fs, entry.gpui))
         errors.push(`${label}: gpui path does not exist`);
       if (!entry.note) errors.push(`${label}: ${status} entries need a note`);
     }
@@ -292,7 +306,7 @@ function scanForbiddenGlyphs(fs: Fs, srcDir: string): string[] {
         const context = lines.slice(Math.max(0, i - 8), i + 3).join("\n");
         if (glyphAllowed(context, glyph)) continue;
         violations.push(
-          `${stripRoot(file)}:${i + 1}: text glyph "${glyph}" — use a UiIcon asset`,
+          `${repoKey(file)}:${i + 1}: text glyph "${glyph}" — use a UiIcon asset`,
         );
       }
     });
@@ -321,20 +335,19 @@ function memFs(files: Record<string, string>): Fs {
       cur = cur.split("/").slice(0, -1).join("/");
     }
   }
-  const key = (p: string) => stripRoot(p);
   return {
     readFile: (p) => {
-      const k = key(p);
+      const k = repoKey(p);
       if (!(k in files)) throw new Error(`missing fixture ${k}`);
       return files[k];
     },
     exists: (p) => {
-      const k = key(p);
+      const k = repoKey(p);
       return k in files || dirs.has(k);
     },
-    isDirectory: (p) => dirs.has(key(p)),
+    isDirectory: (p) => dirs.has(repoKey(p)),
     listFiles: (dir) => {
-      const k = norm(key(dir));
+      const k = repoKey(dir);
       const prefix = k === "." ? "" : `${k}/`;
       const names = new Set<string>();
       for (const f of Object.keys(files)) {
@@ -402,6 +415,24 @@ function selfTest(): string[] {
 
   // Positive control — a minimal consistent ledger passes.
   checkClean("fixture baseline", fixtureFiles(fixtureLedger()));
+  for (const [paths, root] of [[posix, "/work/app"], [win32, "C:\\work\\app"]] as const) {
+    const file = paths.join(root, "web", "src", "a.tsx");
+    if (repoKey(file, root, paths) !== "web/src/a.tsx") failures.push(`wrong key: ${file}`);
+    for (const outside of [root + "-other/a.tsx", paths.join(root, "..", "a.tsx"),
+      ...(paths === win32 ? ["D:\\work\\app\\a.tsx"] : [])]) {
+      try {
+        repoKey(outside, root, paths);
+        failures.push(`accepted outside path: ${outside}`);
+      } catch (error) {
+        if (!(error instanceof Error && error.message.startsWith("outside repository:"))) throw error;
+      }
+    }
+  }
+  for (const file of ["web/other/a.tsx", "web/src/b.tsx"]) {
+    const ledger = fixtureLedger();
+    ledger.icons[0].files = [file];
+    check("wrong import path", fixtureFiles(ledger), "!= scanned");
+  }
 
   // Negative: a lucide import with no ledger entry.
   check(
