@@ -222,6 +222,32 @@ impl ShellRig {
         })
     }
 
+    fn button(&self, label: &str) -> cpui::accesskit::Rect {
+        self.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
+            (node.role() == cpui::accesskit::Role::Button && node.label() == Some(label))
+                .then(|| node.bounds()).flatten()
+        }).unwrap_or_else(|| panic!("missing button: {label}"))
+    }
+
+    fn click_panel_button(&mut self, label: &str) {
+        let add = self.button("Add surface");
+        let hide = self.button("Hide panel");
+        assert!(add.x1 <= hide.x0 && hide.x1 <= f64::from(WIN_W));
+        for bounds in [add, hide] {
+            assert_eq!((bounds.x1 - bounds.x0, bounds.y1 - bounds.y0), (24.0, 24.0));
+            assert!(bounds.y0 >= 0.0 && bounds.y1 <= 52.0);
+        }
+        if cfg!(windows) {
+            let min = self.button("Minimize");
+            let max = self.button("Maximize");
+            let close = self.button("Close");
+            assert!(hide.x1 <= min.x0 && min.x1 <= max.x0 && max.x1 <= close.x0);
+            assert!(close.x1 <= f64::from(WIN_W));
+        }
+        let target = self.button(label);
+        self.click(((target.x0 + target.x1) / 2.0) as f32, ((target.y0 + target.y1) / 2.0) as f32);
+    }
+
 }
 
 /// `App` adapter: `ShellView::ui` needs `&mut` on four fields at
@@ -274,7 +300,8 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
 /// contrast with both adjacent rows.
 fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
     let edge = WIN_W as usize - 1;
-    let y = PRODUCT_TOPBAR_HEIGHT as usize;
+    // The dock has its own 52px tab bar, independent of the Windows titlebar.
+    let y = 52;
     let rule = rig.rgb(edge, y);
     if rule == rig.rgb(edge, y - 1) || rule == rig.rgb(edge, y + 1) {
         return None;
@@ -318,10 +345,7 @@ fn panel_dock_open_hide_reopen() {
         "panel separator starts at x={sep}, expected ~660"
     );
 
-    // "Hide panel" — 24px button, rect ≈ x1170..1194 y14..38. The
-    // centered icon glyph is a hit-blocking leaf, so click the top
-    // padding ring.
-    rig.click(WIN_W - 18.0, 16.0);
+    rig.click_panel_button("Hide panel");
     assert!(!panel_is_open(&rig), "Hide panel click did not close");
     assert!(
         panel_separator_left(&rig).is_none(),
@@ -371,9 +395,7 @@ fn panel_add_menu_open_and_dismiss() {
     };
     let before = probe(&rig);
 
-    // "+" button rect ≈ x1142..1166, y14..38 — same icon-glyph
-    // hit-block, so click the top padding ring.
-    rig.click(WIN_W - 46.0, 16.0);
+    rig.click_panel_button("Add surface");
     let during = probe(&rig);
     assert!(
         during > before + 200,
@@ -417,7 +439,7 @@ fn panel_add_menu_open_and_dismiss() {
     );
     assert!(panel_is_open(&rig), "dismiss closed the panel itself");
 
-    rig.click(WIN_W - 46.0, 16.0);
+    rig.click_panel_button("Add surface");
     let worktrees = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
         (node.role() == cpui::accesskit::Role::MenuItem && node.label() == Some("Worktrees"))
             .then(|| node.bounds()).flatten()
@@ -427,7 +449,7 @@ fn panel_add_menu_open_and_dismiss() {
     assert_eq!(scope_state(&rig).surfaces.iter().filter(|surface| surface.kind() == "worktrees").count(), 1);
     assert!(!rig.ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == cpui::accesskit::Role::Menu));
 
-    rig.click(WIN_W - 46.0, 16.0);
+    rig.click_panel_button("Add surface");
     rig.frame(Some(&|input| {
         input.pointer = None;
         input.keys.push(cpui::Key::Up);
@@ -466,7 +488,15 @@ fn short_add_surface_menu_reveals_keyboard_selection() {
     *rig.app.bridge.open_surface.borrow_mut() =
         Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
     rig.pump(4);
-    rig.click(WIN_W - 46.0, 16.0);
+    assert!(panel_separator_left(&rig).is_some());
+    rig.click_panel_button("Hide panel");
+    assert!(!panel_is_open(&rig));
+    assert!(panel_separator_left(&rig).is_none());
+    let toggle = rig.button("Toggle right panel");
+    rig.click(((toggle.x0 + toggle.x1) / 2.0) as f32, ((toggle.y0 + toggle.y1) / 2.0) as f32);
+    assert!(panel_is_open(&rig));
+    assert!(panel_separator_left(&rig).is_some());
+    rig.click_panel_button("Add surface");
     let tree = rig.ctx.accessibility();
     let menu = tree.nodes.iter().find_map(|(_, node)| {
         (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
@@ -554,7 +584,7 @@ fn closing_panel_removes_its_add_surface_menu() {
     *rig.app.bridge.open_surface.borrow_mut() =
         Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
     rig.pump(4);
-    rig.click(WIN_W - 46.0, 16.0);
+    rig.click_panel_button("Add surface");
     assert!(rig.ctx.accessibility().nodes.iter().any(|(_, node)| {
         node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface")
     }));
