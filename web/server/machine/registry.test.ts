@@ -75,7 +75,7 @@ describe("loadMachineMetadata", () => {
 });
 
 describe("sshArgs", () => {
-  test("never prompts, multiplexes, and ends with the target", () => {
+  test("never prompts, multiplexes only on POSIX, and ends with the target", () => {
     const args = sshArgs({
       id: "m1",
       target: "device-wsl",
@@ -83,7 +83,11 @@ describe("sshArgs", () => {
       remoteHerdr: "/srv/u/.local/bin/herdr",
     });
     expect(args).toContain("BatchMode=yes");
-    expect(args).toContain("ControlMaster=auto");
+    if (process.platform === "win32") {
+      expect(args.some((arg) => /^Control(Master|Path|Persist)=/.test(arg))).toBe(false);
+    } else {
+      expect(args).toContain("ControlMaster=auto");
+    }
     expect(args[args.length - 1]).toBe("device-wsl");
     const cmd = remoteBridgeCommand(
       { id: "m1", target: "device-wsl", session: "default", remoteHerdr: "/srv/u/.local/bin/herdr" },

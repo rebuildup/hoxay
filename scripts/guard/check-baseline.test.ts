@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
  * commit while mutating the index baseline.
  */
 
-const GATE = new URL("./check-baseline.ts", import.meta.url).pathname;
+const GATE = join(import.meta.dir, "check-baseline.ts");
 
 const dirs: string[] = [];
 

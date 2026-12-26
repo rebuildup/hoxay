@@ -73,20 +73,18 @@ sha256_of() {
 if [[ "$#" -gt 0 ]]; then
   for id in "$@"; do printf '%s\n' "$id" >> "$ids_file"; done
   python3 - "$manifest" > "$dims_file" <<'PY'
-import json, sys
-try:
-    m = json.load(open(sys.argv[1]))
+import json, os, sys
+if os.path.exists(sys.argv[1]):
+    m = json.load(open(sys.argv[1], encoding="utf-8"))
     for e in m.get("exports", []):
         print(f'{e["id"]}\t{e["width"]}\t{e["height"]}')
-except Exception:
-    pass
 PY
 else
   python3 - "$manifest" "$ids_file" "$dims_file" <<'PY'
 import json, sys
-m = json.load(open(sys.argv[1]))
+m = json.load(open(sys.argv[1], encoding="utf-8"))
 exports = m.get("exports", [])
-with open(sys.argv[2], "w") as f:
+with open(sys.argv[2], "w", newline="\n") as f:
     for e in exports:
         f.write(e["id"] + "\n")
 with open(sys.argv[3], "w") as f:
@@ -108,6 +106,11 @@ done
 
 # --- pre-flight: document already open in the desktop app ---------------
 uri="file://$pen_file"
+export_dir="$out_dir"
+if command -v cygpath >/dev/null; then
+  uri="file:///$(cygpath -m "$pen_file")"
+  export_dir="$(cygpath -m "$out_dir")"
+fi
 {
   printf 'get_app_state()\n'
   printf 'exit()\n'
@@ -138,7 +141,7 @@ before="$(sha256_of "$pen_file")"
 : > "$cmds"
 for id in "${IDS[@]}"; do
   printf 'execute({ uri: "%s", input: "Export([\\"%s\\"], \\"png\\", \\"%s\\", {scale: 1})" })\n' \
-    "$uri" "$id" "$out_dir" >> "$cmds"
+    "$uri" "$id" "$export_dir" >> "$cmds"
 done
 printf 'exit()\n' >> "$cmds"
 
