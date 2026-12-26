@@ -2375,4 +2375,52 @@ mod tests {
         assert_eq!(wash_rows(&s), vec![1, 2, 3]);
         assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
     }
+
+    #[test]
+    fn suppression_timeout_never_repaints_unverified_selection() {
+        // issue #1636 audit (RC.5): the frame-first frame suppresses the
+        // wash; if the report and further frames never arrive, crossing
+        // the suppression deadline must not restore the selection —
+        // tick count is not row-identity evidence, so no paint may pair
+        // the drifted characters with the kept selection's rows. The
+        // delayed report then verifies and restores it verbatim.
+        let mut s = scroll_surface();
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        s.host_scroll_changed(host_scroll(0, 4)).expect("arm");
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+        select_viewport_rows_1_to_3(&mut s);
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+        assert_eq!(wash_rows(&s), vec![1, 2, 3]);
+
+        // frame first, report never arrives: the wash hides at once
+        snap_rows(&mut s, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+        s.tick_frame(4000.0).expect("tick");
+        assert!(wash_rows(&s).is_empty());
+        assert_eq!(s.get_selection_text().expect("copy"), "");
+
+        // cross the suppression deadline with no report and no writes —
+        // every painted frame must stay free of the selection wash and
+        // copy must keep reporting nothing rather than wrong rows
+        for i in 0..80 {
+            s.tick_frame(4100.0 + i as f64 * 16.0).expect("timeout tick");
+            assert!(
+                wash_rows(&s).is_empty(),
+                "unverified wash repainted at tick {}: {:?}",
+                i,
+                wash_rows(&s)
+            );
+        }
+        assert!(s.selection_range().is_some(), "selection was dropped");
+        assert_eq!(s.get_selection_text().expect("copy"), "");
+
+        // the delayed report arrives: content already sits on its
+        // window, so the verified bind restores wash and copy verbatim
+        s.host_scroll_changed(host_scroll(4, 4)).expect("late report");
+        s.tick_frame(5500.0).expect("tick");
+        assert_eq!(wash_rows(&s), vec![5]);
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+    }
 }

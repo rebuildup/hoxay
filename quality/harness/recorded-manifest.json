@@ -183,7 +183,7 @@
     {
       "id": "terminal.surface-scroll-binding",
       "path": "scenarios/terminal/surface/scroll-binding.json",
-      "input_sha256": "100951a629050e8b5d371b08bf56be8c43ab2f5514a280e535bd4f6d0cff7455"
+      "input_sha256": "edab25ab8a64d7b5f0f64861c009eb735f4cb09035a12f190dd390f9228ea2f9"
     },
     {
       "id": "terminal.surface-scrollback-mode",

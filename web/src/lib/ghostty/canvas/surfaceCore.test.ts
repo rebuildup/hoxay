@@ -1211,4 +1211,91 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     expect(core.getSelectionText().value).toBe("l2\nl3\nl4\nl5\nl6\nl7");
     session.dispose();
   });
+
+  it("suppression timeout never restores an unverified selection", async () => {
+    // issue #1636 audit (RC.5): a frame-first scroll leaves the binding
+    // suppressed; when the report and further frames never arrive, the
+    // suppression deadline must NOT restore overlays — tick count is
+    // not row-identity evidence. The kept selection stays suppressed
+    // until the delayed report verifies and restores it verbatim.
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // frame first, report never arrives: drift suppresses immediately
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // cross the suppression deadline with no report and no writes:
+    // the selection is still live, so nothing may be restored — no
+    // wash range, no selection text, no copy bytes
+    let restored = false;
+    for (let i = 0; i < 80; i++) {
+      restored ||= core.tick().effects.some(
+        (e) =>
+          (e.type === "render_set_selection" && e.range !== null) ||
+          (e.type === "selection_change" && e.text !== null),
+      );
+    }
+    expect(restored).toBe(false);
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("");
+
+    // the delayed report arrives: content already sits on its window,
+    // so the verified bind restores the original selection verbatim
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("pending and suppression timeouts keep the selection suppressed", async () => {
+    // issue #1636 audit (RC.5): the reverse ordering — report first,
+    // matching frame never arrives. The pending deadline adopts the
+    // reported metrics *suppressed*; crossing the suppression deadline
+    // afterwards must still not restore the selection, and the late
+    // frame then verifies and restores it.
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // report first: content still verifies the confirmed window, so
+    // the selection keeps answering while the candidate is pending
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // the frame never arrives: the pending deadline adopts the report
+    // suppressed, and the suppression deadline after it must not
+    // restore the selection either
+    let restored = false;
+    for (let i = 0; i < 170; i++) {
+      restored ||= core.tick().effects.some(
+        (e) =>
+          (e.type === "render_set_selection" && e.range !== null) ||
+          (e.type === "selection_change" && e.text !== null),
+      );
+    }
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("");
+    expect(restored).toBe(false);
+
+    // the delayed frame lands: it verifies the adopted window and the
+    // kept selection resolves again
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
 });
