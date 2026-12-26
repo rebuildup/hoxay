@@ -4186,6 +4186,21 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 }
             }
         }
+        let to_mouse = pointer_drag_kind(input.shift_key, self.mouse_reporting(&mut effects)) == "mouse";
+        // A fresh local press can abandon a repainted selection.
+        // Never restore the old range or guess a pending scroll.
+        if self.scroll_suppressed
+            && self.pending_scroll.is_none()
+            && self.selection.is_some()
+            && input.button == 0
+            && !to_mouse
+            && self.viewport_cell_at_client_point(input.client_x, input.client_y, rect).is_some()
+        {
+            self.invalidate_selection(&mut effects);
+            self.scroll_probes.clear();
+            self.clear_scroll_suppressed(&mut effects);
+            self.capture_scroll_probes(&mut effects);
+        }
         let Some(cell) = self.cell_at(input.client_x, input.client_y, rect, &mut effects) else {
             return void_result(effects);
         };
@@ -4201,12 +4216,6 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if button == MouseButton::Middle && !self.read_only {
             effects.push(SurfaceEffect::SelectionPaste);
         }
-        // shift+drag always selects; otherwise a program that asked for the
-        // mouse gets it
-        let mut mfx = Vec::new();
-        let reporting = self.mouse_reporting(&mut mfx);
-        effects.extend(mfx);
-        let to_mouse = pointer_drag_kind(input.shift_key, reporting) == "mouse";
         self.drag = Some(Drag {
             kind: if to_mouse {
                 DragKind::Mouse

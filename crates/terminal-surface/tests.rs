@@ -2626,6 +2626,43 @@ fn transient_scrollback_reread_keeps_selection() {
 }
 
 #[test]
+fn new_drag_replaces_suppressed_screen_selection() {
+    for ticks in [0, 80] {
+        for output in [false, true] {
+            let mut c = core_scrollback0();
+            c.write(b"A\r\nA\r\nA\r\nTARGET\r\nOTHER\r\nZ");
+            measure(&mut c);
+            c.host_scroll_changed(host_scroll(0, 4, 6));
+            let select = |c: &mut SurfaceCore, y| {
+                let mut p = pointer(0, 5.0, y, 2000.0 + y * 100.0);
+                c.pointer_down(&p, rect());
+                p.client_x = 195.0;
+                p.at += 50.0;
+                c.pointer_move(&p, rect());
+                c.pointer_up(&p, rect());
+            };
+            select(&mut c, 70.0);
+            assert_eq!(c.get_selection_text().value, "TARGET");
+            c.write(b"\x1b[4;1HCHANGE");
+            for _ in 0..ticks {
+                c.tick();
+            }
+            if output {
+                c.write(b"\x1b[6;1HOUTPUT");
+            }
+            assert_eq!(c.get_selection_text().value, "");
+            c.write(b"\x1b[?1000h");
+            c.pointer_down(&pointer(0, 5.0, 90.0, 9000.0), rect());
+            assert!(c.scroll_suppressed());
+            c.write(b"\x1b[?1000l");
+            select(&mut c, 90.0);
+            assert_eq!(c.get_selection_text().value, "OTHER");
+            assert_eq!(c.selection_range().unwrap().start.y, 8);
+        }
+    }
+}
+
+#[test]
 fn pending_same_top_reports_do_not_shift_the_renderer() {
     for (offset, max) in [(1, 4), (2, 5)] {
         let mut c = core_scrollback0();
