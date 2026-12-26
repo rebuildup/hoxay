@@ -249,37 +249,92 @@ top は `max - offset` とする (issue #1636):
   (`pane_scroll` / `session.snapshot`) でも `hostScrollChanged` を
   早期に arm し、初回 scroll event までの間に selection 座標が
   engine 座標のまま残らないようにする。
-- `SurfaceCore.hostScrollChanged` は報告値を **eager に採用**する。
-  `pane.scroll_changed` は `pane.get` poll (events 接続) で attach
-  `Terminal` frame 列とは transport ordering を持たず、frame にも
-  scroll identity は無い (上流契約、issue #1636 audit で一次コード
-  確認済み)。frame 確定を待つ方式は dominant ordering — post-scroll
-  frame が poll report より先に着き、idle pane では訂正 frame が
-  二度と来ない — で stale metrics が残り続けるため採用しない。
-  報告 metrics は in-flight frame 窓の間だけ engine content を先行
-  しうるが、scroll は必ず viewport frame を dirty するため次の
-  attach frame で再収束する。pointer 写像・mouse report・engine 行
-  解決・renderer 投影 (`viewport_shift`) はこの単一 metric set を
-  共有し、互いに矛盾しない。
-- 論理行 ↔ engine 行の対応は報告 metrics で行う:
+- `SurfaceCore` は scroll metric を 2 系統に分ける (issue #1636
+  re-audit): `hostScroll` は報告値を **eager に採用**し、
+  scrollbar・scroll request・invalidate 判定だけに使う。
+  `frameScroll` は **content 検証済み** の metric set で、表示投影・
+  pointer 解決・mouse report・選択・copy など engine content に
+  依存する全 consumer がこれを読む。`pane.scroll_changed` は
+  `pane.get` poll (events 接続) で attach `Terminal` frame 列とは
+  transport ordering を持たず、frame にも scroll identity は無い
+  (上流契約、一次コード確認済み) ため、報告値を即座に
+  content-bound consumer へ流用すると、report↔frame のどちらが
+  先に着いても一方の paint で新 content × 旧 metrics の不整合が
+  見える。代わりに `write()` ごとに蓄積した行 probe
+  (`scrollProbes`: 論理行 → 表示時 text + scrollback フラグ) で
+  candidate metrics を engine content と照合し、
+  `ScrollCheck{Match,Mismatch,Unknown}` で bind / pending /
+  suppress を決める。
+- scroll report の処理 (`hostScrollChanged`): logical top
+  (`max - offset`) 不変の報告 (append のみ等) は `frameScroll`
+  だけを貼り替える。top が変わる報告は `checkScrollContent(next)`
+  で即検証し、`Match` (frame-first ordering: post-scroll frame が
+  既に着地) なら即 bind + suppression 解除。`Mismatch`/`Unknown`
+  (report-first ordering) なら `pendingScroll` に保持し、
+  確認済み binding (`frameScroll`) が content 上で依然正しい
+  (`Match`) 間は overlay を維持、それ以外は
+  `scrollSuppressed` で selection/highlight 投影・`selection_text`
+  ・`select_all`・pointer cell 解決・mouse report・hover を止める
+  (論理 range 自体は保持)。`write()` は pending candidate を
+  到着 frame と照合して `Match` で bind、`Mismatch`/`Unknown`
+  が `SCROLL_QUIET_WRITES` (=2) frame 続けば bounded fallback と
+  して最新報告値を adopt する — ただし write 回数は待ち時間を
+  区切るだけで identity を証明しないため、**adopt した window は
+  content が検証するまで suppression を維持**する。frame が
+  来ないまま `SCROLL_PENDING_MAX_TICKS` (=90) tick 経過した場合も
+  同じ fallback + suppression。`scrollSuppressed` 中は
+  `write()` が毎回 `frameScroll` を再検証し、content が確認済み
+  window に戻れば即座に overlay を復帰、report が来ない drift が
+  `SCROLL_SUPPRESS_MAX_TICKS` (=60) tick 続けば probe を現在の
+  content で再捕捉して re-anchor する (有界な退避路)。
+- 検証の信頼度: scrollback probe (`logicalY < max`) は上流契約上
+  immutable なので 1 件の矛盾で `Mismatch`、`Match` は scrollback
+  probe 1 件以上または screen probe 2 件以上の一致を要求する
+  (screen 1 行の一致は偶然ありうる)。probe が無い・解決不能・
+  空白のみなら `Unknown`。さらに非 blank probe が**全て**矛盾
+  する wholesale mismatch も `Mismatch` とみなし、frame-first
+  drift を同じ write で suppression に落とす (screen 行の
+  repaint noise だけでは evidence にしない)。binding 検証は
+  snapshot engine (`history().scrollback == 0`) でのみ有効 —
+  scrollback を持つ engine では reported metrics が唯一の真実
+  として従来どおり eager adopt する。
+- 論理行 ↔ engine 行の対応は **`frameScroll`** で行う:
   `engine_row = history().viewportTop + (logicalY - top)`,
   `top = max - offset`。表示ウィンドウ外の論理行は engine に
   存在しないため、表示中に `selectionCache` が行ごとの `textOf`
   スライス (`unwrap/trim` 済み) と `rowContinues` (soft-wrap 継続)
   を捕捉し、`selection_text` が canonical copy text を組み立てる
   (行連結は wrap 継続を除き `\n`、末尾の空行は落とす — 全行
-  `textOf` と byte 一致をテストで固定)。cache の保守
+  `textOf` と byte 一致をテストで固定)。cache/probe の保守
   (再検証・捕捉) は `write()` が offset 変化を伴わない scroll report
-  無しに `SCROLL_QUIET_WRITES` (=2) frame 連続で到着した時だけ
-  走らせる: report 直後の write はまだ scroll 前 content を運び
-  うるため、その窓で engine 行を読んで cache を汚染しない
-  (ユーザー操作起点の読み取りは従来どおり随時捕捉する)。
+  無しに `SCROLL_QUIET_WRITES` (=2) frame 連続で到着し、pending
+  無し・(非 suppression または drift suppression が
+  `SCROLL_STRIKE_MIN_TICKS` 経過済み)の時だけ走らせる:
+  report 直後の write は
+  まだ scroll 前 content を運びうるため、その窓で engine 行を
+  読んで cache/probe を汚染しない。probe 捕捉はこの quiet gate に
+  加えて 2 箇所でも行う: (a) binding が content 検証で確定した
+  瞬間 (pending `Match` bind・report 到着時 `Match`・drift 復帰
+  `Match`) — 検証済み window の anchor は次の report の検証に使う
+  ため、idle pane で quiet write が停滞しても scroll 連鎖が
+  検証不能に陥らない。(b) ユーザー操作起点の読み取り
+  (`selection_text`/`select_all`/drag 進行) — select→scroll が
+  #1636 の主要経路であり、操作時点が最も anchor を要する。
+  いずれも `scrollSuppressed` 中は捕捉しない (未検証 content の
+  anchor は検証を汚染する)。
   さらに scrollback cap での append+prune は `max` 不変・report 無しで
   全 kept row を 1 つずらすため、上流が scrollback 世代を公開しない
   制約下では「scrollback 行 (`y < max`) は不変」という契約を使い、
   表示中の cached scrollback 行の再読が変われば identity 破断と
   みなして selection 全体を invalidate する (screen 行 `y >= max`
-  は正当に再描画されるため refresh のみ)。
+  は正当に再描画されるため refresh のみ)。probe が存在する場合は
+  content drift の suppression が先に効くが、report を伴わない
+  drift (cap prune) では suppression が解けないままなので、
+  `SCROLL_STRIKE_MIN_TICKS` (=15) tick 経過後 — scroll report の
+  poll 周期 (~100ms) を十分に超え、in-flight frame を identity
+  破断と誤認しない窓 — には quiet gate を suppression 中も開き、
+  strike が 2 回 persist すれば selection を破棄する
+  (suppression timeout = 60 tick の re-anchor より先に収束)。
 - `render_set_viewport_shift` の `shift = offset - max` を scene /
   renderer へ伝え、`viewportTop - shift` が論理 top に一致する
   投影原点になる (TS `scene.ts` / Rust `terminal-render`)。

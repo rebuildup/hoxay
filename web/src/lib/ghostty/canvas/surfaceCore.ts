@@ -373,6 +373,17 @@ const COMMIT_SETTLE_QUIET_TICKS = 12;
  *  report before the selection cache trusts engine rows again
  *  (issue #1636 audit) */
 const SCROLL_QUIET_WRITES = 2;
+/** ticks a content-unverified scroll report may stay pending before the
+ *  bounded fallback adopts the reported metrics (issue #1636 audit) */
+const SCROLL_PENDING_MAX_TICKS = 90;
+/** ticks a drift suppression may hold with no scroll report in flight
+ *  before the surface re-anchors on the content actually present */
+const SCROLL_SUPPRESS_MAX_TICKS = 60;
+/** ticks a drift suppression must hold before cache revalidation may
+ *  count identity-break strikes — the scroll-report poll (~100ms)
+ *  delivers the matching report well inside this bound, so earlier
+ *  mismatches are in-flight frames, not identity breaks */
+const SCROLL_STRIKE_MIN_TICKS = 15;
 /** hard cap so continuous host scrolling cannot hold a commit forever */
 const COMMIT_SETTLE_MAX_TICKS = 300;
 
@@ -476,6 +487,46 @@ export class SurfaceCore {
     viewportRows: number;
     shift: number;
   } | null = null;
+  /**
+   * The *content-confirmed* scroll metrics (issue #1636 audit):
+   * `host_scroll` above is the raw `pane.scroll_changed` report and
+   * feeds only the scrollbar, scroll requests and invalidation.
+   * `frameScroll` is the set display projection, pointer hit-testing
+   * and copy resolution actually use — it moves only when engine
+   * content proves the candidate window via accumulated logical-row
+   * `text_of` probes, so no paint ever pairs new characters with a
+   * stale projection. Reports whose matching frame has not landed sit
+   * in `pendingScroll`; while the binding is unverified
+   * `scrollSuppressed` hides the selection/highlight projections
+   * (the stored logical ranges are untouched and restore verbatim).
+   */
+  private frameScroll: {
+    offset: number;
+    max: number;
+    viewportRows: number;
+    shift: number;
+  } | null = null;
+  private pendingScroll: {
+    offset: number;
+    max: number;
+    viewportRows: number;
+    shift: number;
+  } | null = null;
+  private pendingQuietWrites = 0;
+  private pendingTicks = 0;
+  private scrollSuppressed = false;
+  private suppressedTicks = 0;
+  /**
+   * Logical-row text anchors for scroll-binding verification
+   * (issue #1636 audit): full-row `textOf` captured for viewport rows
+   * while the frame binding was confirmed. Scrollback probes
+   * (`y < max`) are immutable once written, so a contradiction is hard
+   * evidence of drift or a wrong candidate window.
+   */
+  private readonly scrollProbes = new Map<
+    number,
+    { text: string; scrollback: boolean }
+  >();
   /**
    * Selected logical rows' slice text (issue #1636): the attach stream
    * delivers viewport snapshots, so engine rows are rewritten on every
@@ -605,6 +656,9 @@ export class SurfaceCore {
     point: ScreenPoint,
     effects: SurfaceEffect[],
   ): { column: number; row: number } | null {
+    // an unverified binding cannot say which pane row a cell is —
+    // reporting one would feed the host app a wrong position
+    if (this.scrollSuppressed) return null;
     if (!this.metrics) return null;
     const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
@@ -613,18 +667,16 @@ export class SurfaceCore {
   }
 
   /** logical kept-row y of the first displayed row — the coordinate
-   *  space selection/highlights live in (issue #1636): the host's
-   *  *reported* `max - offset` while a host viewport is known, else the
-   *  engine's own `viewportTop` (local kept history). There is exactly
-   *  one metric set: `pane.scroll_changed` has no transport ordering vs
-   *  the attach frame stream and frames carry no scroll identity, so
-   *  reported metrics are adopted eagerly and may lead the engine's
-   *  painted content by the in-flight frame window; every scroll
-   *  dirties the pane and produces a viewport frame that reconverges
-   *  them (issue #1636 audit). */
+   *  space selection/highlights live in (issue #1636): the
+   *  *frame-confirmed* `max - offset` while a host viewport is known,
+   *  else the engine's own `viewportTop` (local kept history). The
+   *  confirmed set — never the raw report — is what the painted chars
+   *  actually correspond to, so projection, pointer and copy always
+   *  agree with the screen at every intermediate paint (issue #1636
+   *  audit). */
   private effectiveViewportTop(effects: SurfaceEffect[]): number | undefined {
-    if (this.hostScroll) {
-      return Math.max(0, this.hostScroll.max - this.hostScroll.offset);
+    if (this.frameScroll) {
+      return Math.max(0, this.frameScroll.max - this.frameScroll.offset);
     }
     const top = this.trySession(effects, () => this.session.history().viewportTop);
     return top;
@@ -638,7 +690,7 @@ export class SurfaceCore {
    *  itself on a scrollback-less snapshot engine and the scrollback
    *  offset on a local-history one. */
   private engineRowForLogical(y: number, effects: SurfaceEffect[]): number | null {
-    const hs = this.hostScroll;
+    const hs = this.frameScroll;
     if (!hs) return y;
     const rel = y - (hs.max - hs.offset);
     if (rel < 0 || rel >= hs.viewportRows) return null;
@@ -651,7 +703,7 @@ export class SurfaceCore {
   /** logical kept-row y for an engine kept-row y (inverse of
    *  `engineRowForLogical`; identity without a host viewport) */
   private logicalRowForEngine(y: number, effects: SurfaceEffect[]): number {
-    const hs = this.hostScroll;
+    const hs = this.frameScroll;
     if (!hs) return y;
     const history = this.trySession(effects, () => this.session.history());
     if (history === undefined) return hs.max - hs.offset + y;
@@ -725,18 +777,31 @@ export class SurfaceCore {
       this.fail(error, effects);
       return ok(effects, undefined);
     }
-    // count attach frames since the last offset-changing scroll report:
-    // cache maintenance only trusts engine rows once metrics have been
-    // quiet across `SCROLL_QUIET_WRITES` frames, because a write right
-    // after a report can still carry pre-scroll content (the
-    // notification/frame ordering race, issue #1636 audit). Live screen
-    // rows also change every frame, so displayed rows are re-captured
-    // on the same gate.
+    // resolve the scroll binding against the frame that just landed,
+    // then — once metrics have been quiet across `SCROLL_QUIET_WRITES`
+    // frames and no candidate is in flight — maintain the selection
+    // cache and refresh content anchors (issue #1636 audit). Live
+    // screen rows also change every frame, so displayed rows are
+    // re-captured on the same gate.
     if (this.hostScroll) {
       this.scrollQuietWrites += 1;
-      if (this.scrollQuietWrites >= SCROLL_QUIET_WRITES) {
+      this.advanceScrollBinding(effects);
+      // cache revalidation also runs under a *settled* drift
+      // suppression: a scrollback-cap prune shifts row identity
+      // without any report, and the strikes are the only detector —
+      // but only once the report poll window has passed, since earlier
+      // mismatches can still be in-flight scroll frames.
+      // `cacheSelectionRows`/`captureScrollProbes` keep their own
+      // suppression gates.
+      if (
+        this.scrollQuietWrites >= SCROLL_QUIET_WRITES &&
+        !this.pendingScroll &&
+        (!this.scrollSuppressed ||
+          this.suppressedTicks >= SCROLL_STRIKE_MIN_TICKS)
+      ) {
         this.revalidateSelectionCache(effects);
         if (this.selection) this.cacheSelectionRows(this.selection, effects);
+        this.captureScrollProbes(effects);
       }
     }
     this.schedule(effects);
@@ -1029,7 +1094,8 @@ export class SurfaceCore {
     const rows = this.viewportRows();
     const max = this.maxOffset(effects);
     if (max === undefined) return null;
-    if (this.hostScroll) {
+    if (this.scrollSuppressed) return null;
+    if (this.frameScroll) {
       // logical space: viewport covers [max - offset, max - offset + rows);
       // solving for the offset that top/bottom-aligns `y` gives
       // offset = max - vlt' with vlt' = y or y - rows + 1
@@ -1054,10 +1120,14 @@ export class SurfaceCore {
     const effects: SurfaceEffect[] = [];
     const m = this.metrics;
     if (!m) return ok(effects, undefined);
+    // an unverified binding cannot say which logical rows the viewport
+    // covers — selecting now would anchor the range to rows the next
+    // bind moves away from (issue #1636 audit)
+    if (this.scrollSuppressed) return ok(effects, undefined);
     let range: ScreenRange;
-    if (this.hostScroll) {
+    if (this.frameScroll) {
       const top = this.effectiveViewportTop(effects);
-      const vr = this.hostScroll.viewportRows;
+      const vr = this.frameScroll.viewportRows;
       if (top === undefined) return ok(effects, undefined);
       range = {
         start: { x: 0, y: top },
@@ -1237,6 +1307,10 @@ export class SurfaceCore {
    *  read, so they count as text (the scan stops rather than skipping
    *  content it cannot see, issue #1636). */
   private rowHasText(y: number, cols: number, effects: SurfaceEffect[]): boolean {
+    // an unverified binding cannot prove which row this is — count it
+    // as text so the scan stops rather than skipping content it
+    // cannot see (issue #1636 audit)
+    if (this.scrollSuppressed) return true;
     const engineY = this.engineRowForLogical(y, effects);
     if (engineY === null) return true;
     const range: ScreenRange = {
@@ -1295,6 +1369,13 @@ export class SurfaceCore {
     };
     if (!prev) {
       this.hostScroll = next;
+      this.frameScroll = next;
+      this.pendingScroll = null;
+      this.pendingQuietWrites = 0;
+      this.pendingTicks = 0;
+      this.scrollProbes.clear();
+      this.scrollSuppressed = false;
+      this.suppressedTicks = 0;
       this.scrollQuietWrites = 0;
       // Coordinates captured before the host viewport was known are
       // engine kept rows; lift them into logical space so they keep
@@ -1338,6 +1419,13 @@ export class SurfaceCore {
       info.maxOffsetFromBottom < prev.max
     ) {
       this.hostScroll = next;
+      this.frameScroll = next;
+      this.pendingScroll = null;
+      this.pendingQuietWrites = 0;
+      this.pendingTicks = 0;
+      this.scrollProbes.clear();
+      this.scrollSuppressed = false;
+      this.suppressedTicks = 0;
       this.scrollQuietWrites = 0;
       this.invalidateSelection(effects);
       effects.push({ type: "render_set_viewport_shift", shift });
@@ -1347,15 +1435,14 @@ export class SurfaceCore {
     this.hostScroll = next;
     // There is no transport ordering between `pane.scroll_changed` (a
     // `pane.get` poll on the events connection) and the attach
-    // `Terminal` frames, and frames carry no scroll identity — so there
-    // is exactly one metric set and it is adopted eagerly here. Waiting
-    // for a `write()` to confirm loses the dominant ordering: the
-    // post-scroll frame usually lands *before* the poll report, and on
-    // an idle pane no further frame ever arrives to correct it. Every
-    // scroll dirties the pane and produces a viewport frame, so reported
-    // metrics converge within the in-flight window; the residual — a
-    // report that beats its frame may lead engine content by that
-    // window — is bounded and self-corrects on the next attach frame.
+    // `Terminal` frames, and frames carry no scroll identity.
+    // `hostScroll` adopts the report eagerly — it feeds the scrollbar,
+    // scroll requests and invalidation only — while `frameScroll`, the
+    // set every display/pointer/copy consumer reads, moves only when
+    // engine content verifies the candidate window (issue #1636 audit).
+    // On engines whose content is not the host viewport the
+    // verification cannot run, so reported metrics bind eagerly
+    // exactly like before.
     // only an offset change re-anchors the displayed window; append-only
     // reports (`max` grows) preserve the logical row mapping, so they do
     // not reset the quiet-write gate
@@ -1368,15 +1455,55 @@ export class SurfaceCore {
         for (const entry of slices.values()) entry.strikes = 0;
       }
     }
-    if (shift !== prev.shift) {
-      effects.push({ type: "render_set_viewport_shift", shift });
-      this.schedule(effects);
+    // only an offset change re-anchors the displayed window;
+    // append-only reports (`max` grows, `offset` unchanged) preserve
+    // the logical row mapping, so they rebind `frameScroll` without
+    // touching the quiet-write gate or the pending candidate
+    if (next.max - next.offset === prev.max - prev.offset) {
+      this.frameScroll = next;
+      this.pendingScroll = null;
+      this.pendingQuietWrites = 0;
+      this.pendingTicks = 0;
+      if (shift !== prev.shift) {
+        effects.push({ type: "render_set_viewport_shift", shift });
+        this.schedule(effects);
+      }
+      return ok(effects, undefined);
     }
-    // no cache work here: the engine still holds the previous viewport
-    // (or an older in-flight frame), so reading rows under the new
-    // metrics could capture the wrong text. `write()` runs maintenance
-    // once metrics have been quiet across `SCROLL_QUIET_WRITES` frames;
-    // user-driven reads (`selectionText`, drag) still capture on demand.
+    if (!this.bindingVerifiable(effects)) {
+      this.frameScroll = next;
+      this.pendingScroll = null;
+      this.pendingQuietWrites = 0;
+      this.pendingTicks = 0;
+      if (shift !== prev.shift) {
+        effects.push({ type: "render_set_viewport_shift", shift });
+        this.schedule(effects);
+      }
+      return ok(effects, undefined);
+    }
+    const check = this.checkScrollContent(next, effects);
+    if (check === "match") {
+      // frame-first ordering: the post-scroll frame already landed, so
+      // the reported window is content-verified — refresh anchors for
+      // the next report while they are provably correct
+      this.bindFrameScroll(next, effects);
+      this.clearScrollSuppressed(effects);
+      this.captureScrollProbes(effects);
+    } else {
+      // report-first ordering or unverifiable content: keep the
+      // confirmed binding while the matching frame is in flight;
+      // `write()` resolves the candidate, and overlays stay up only
+      // while content provably still sits on the confirmed window
+      this.pendingScroll = next;
+      this.pendingQuietWrites = 0;
+      this.pendingTicks = 0;
+      const verifiedOld = this.frameScroll
+        ? this.checkScrollContent(this.frameScroll, effects) === "match"
+        : false;
+      if (!verifiedOld) {
+        this.setScrollSuppressed(true, effects);
+      }
+    }
     return ok(effects, undefined);
   }
 
@@ -1437,9 +1564,12 @@ export class SurfaceCore {
    *  row of `range`; rows outside the viewport keep whatever was
    *  captured earlier (or stay uncached until they are displayed) */
   private cacheSelectionRows(range: ScreenRange, effects: SurfaceEffect[]): void {
-    const hs = this.hostScroll;
+    const hs = this.frameScroll;
     const m = this.metrics;
     if (!hs || !m) return;
+    // capture would read rows the confirmed metrics do not describe —
+    // keep whatever was captured while consistent (issue #1636 audit)
+    if (this.scrollSuppressed) return;
     const top = hs.max - hs.offset;
     // only rows inside the reported viewport are readable — clamp
     // the scan so large selections stay O(viewport), not O(selection)
@@ -1500,7 +1630,7 @@ export class SurfaceCore {
    *  shrink/`viewportRows` path. Screen rows (`y >= max`) repaint
    *  legitimately and are only refreshed. */
   private revalidateSelectionCache(effects: SurfaceEffect[]): void {
-    const hs = this.hostScroll;
+    const hs = this.frameScroll;
     if (!hs || this.selectionCache.size === 0) return;
     const top = hs.max - hs.offset;
     for (const [y, slices] of this.selectionCache) {
@@ -1546,6 +1676,295 @@ export class SurfaceCore {
     }
   }
 
+  // ---- scroll-binding verification (issue #1636 audit) -------------------
+  //
+  // `pane.scroll_changed` is a `pane.get` poll on the events connection
+  // and the attach `Terminal` frames arrive on a different socket with
+  // no shared identity — both orderings are real and the frame usually
+  // lands first. `hostScroll` adopts every report eagerly for the
+  // scrollbar/scroll-request path only; `frameScroll` — the set every
+  // display, pointer and copy consumer reads — moves only when engine
+  // content proves the candidate window. Verification accumulates
+  // logical-row `textOf` probes while the binding is confirmed; a
+  // scrollback-anchor contradiction or wholesale non-blank mismatch
+  // means the content drifted (or the candidate is wrong), which
+  // suppresses overlays until a report or timeout resolves it.
+
+  /** whether scroll-binding verification can run — only the snapshot
+   *  attach engine (no kept scrollback) holds exactly the reported
+   *  viewport, so only there do logical rows resolve to engine rows
+   *  deterministically. Local-history engines keep the eager-adopt
+   *  contract: their content is not the host viewport at all. */
+  private bindingVerifiable(effects: SurfaceEffect[]): boolean {
+    const history = this.trySession(effects, () => this.session.history());
+    return history !== undefined && history.scrollback === 0;
+  }
+
+  /** compare engine content against candidate metrics `m`: resolve
+   *  every accumulated probe to the engine row `m` puts at that
+   *  logical row and compare full-row text. Scrollback probes are
+   *  immutable, so one contradiction is `"mismatch"`; `"match"` needs
+   *  at least one non-blank agreement (one scrollback probe, or two
+   *  screen probes — a lone screen row can coincide); everything else
+   *  — no probes, no resolvable rows, only blanks — is `"unknown"`
+   *  and must never be read as proof. */
+  private checkScrollContent(
+    m: { offset: number; max: number; viewportRows: number; shift: number },
+    effects: SurfaceEffect[],
+  ): "match" | "mismatch" | "unknown" {
+    if (this.scrollProbes.size === 0) return "unknown";
+    const history = this.trySession(effects, () => this.session.history());
+    const metrics = this.metrics;
+    if (history === undefined || !metrics) return "unknown";
+    let resolved = 0;
+    let nonBlank = 0;
+    let scrollbackMatched = 0;
+    let screenMatched = 0;
+    let contradicted = false;
+    for (const [y, probe] of this.scrollProbes) {
+      const rel = y - (m.max - m.offset);
+      if (rel < 0 || rel >= m.viewportRows) continue;
+      const ey = history.viewportTop + rel;
+      if (ey < 0 || ey >= history.total) continue;
+      resolved += 1;
+      const er: ScreenRange = {
+        start: { x: 0, y: ey },
+        end: { x: metrics.cols - 1, y: ey },
+      };
+      const got = this.trySession(effects, () => this.session.textOf(er));
+      if (got === undefined) return "unknown"; // dead engine: fail() recorded
+      if (probe.text === "") continue; // blank rows match anywhere
+      nonBlank += 1;
+      if (got === probe.text) {
+        if (probe.scrollback) scrollbackMatched += 1;
+        else screenMatched += 1;
+      } else if (probe.scrollback) {
+        contradicted = true;
+      }
+    }
+    if (resolved === 0) return "unknown";
+    if (contradicted) return "mismatch";
+    if (scrollbackMatched > 0 || screenMatched >= 2) return "match";
+    // every non-blank anchor contradicts: the engine viewport holds
+    // wholesale different content — a scroll transit or a real
+    // repaint, never ordinary row noise. Treat it like a contradiction
+    // so overlays suppress instead of projecting a stale window;
+    // repaints of identical text still match above.
+    if (nonBlank > 0 && scrollbackMatched + screenMatched === 0) {
+      return "mismatch";
+    }
+    return "unknown";
+  }
+
+  /** (re)capture full-row text anchors for the confirmed viewport —
+   *  up to eight evenly spaced logical rows plus whatever earlier
+   *  anchors are still near the window. Runs only while the binding
+   *  is clean, so anchors always describe content the confirmed
+   *  metrics actually produced. */
+  private captureScrollProbes(effects: SurfaceEffect[]): void {
+    const f = this.frameScroll;
+    const m = this.metrics;
+    if (!f || !m) return;
+    // suppressed means content is not proven to sit on the confirmed
+    // window — anchoring now would poison verification
+    if (this.scrollSuppressed) return;
+    const top = f.max - f.offset;
+    const vr = Math.max(1, f.viewportRows);
+    const seen = new Set<number>();
+    for (let i = 0; i < 8; i++) {
+      const y = top + Math.floor((i * (vr - 1)) / 7);
+      if (seen.has(y)) continue;
+      seen.add(y);
+      const yu = Math.max(0, y);
+      const engineY = this.engineRowForLogical(yu, effects);
+      if (engineY === null) continue;
+      const er: ScreenRange = {
+        start: { x: 0, y: engineY },
+        end: { x: m.cols - 1, y: engineY },
+      };
+      const text = this.trySession(effects, () => this.session.textOf(er));
+      if (text === undefined) return; // dead engine: fail() recorded
+      this.scrollProbes.set(yu, { text, scrollback: yu < f.max });
+    }
+    // bound the anchor set to the neighbourhood future scrolls can
+    // reach; distant anchors can never resolve anyway
+    const lo = top - vr * 8;
+    const hi = top + vr * 2;
+    for (const y of [...this.scrollProbes.keys()]) {
+      if (y < lo || y > hi) this.scrollProbes.delete(y);
+    }
+    if (this.scrollProbes.size > 160) {
+      // pathological growth — drop everything and let the next quiet
+      // write rebuild a fresh, small anchor set
+      this.scrollProbes.clear();
+    }
+  }
+
+  /** adopt `next` as the content-confirmed metric set: move the frame
+   *  binding, drop any pending candidate and re-issue the renderer
+   *  shift when it moved. Overlay suppression is the caller's decision:
+   *  a content-verified bind clears it, a bounded-fallback bind keeps
+   *  it until engine content proves the adopted window */
+  private bindFrameScroll(
+    next: { offset: number; max: number; viewportRows: number; shift: number },
+    effects: SurfaceEffect[],
+  ): void {
+    const oldShift = this.frameScroll?.shift;
+    this.frameScroll = next;
+    this.pendingScroll = null;
+    this.pendingQuietWrites = 0;
+    this.pendingTicks = 0;
+    if (oldShift !== next.shift) {
+      effects.push({ type: "render_set_viewport_shift", shift: next.shift });
+    }
+    this.schedule(effects);
+  }
+
+  /** hide selection/highlight projections while the frame binding is
+   *  unverified — the stored logical ranges are untouched, so a later
+   *  bind restores them verbatim */
+  private setScrollSuppressed(on: boolean, effects: SurfaceEffect[]): void {
+    if (this.scrollSuppressed === on) return;
+    this.scrollSuppressed = on;
+    this.suppressedTicks = 0;
+    if (on) {
+      if (this.selection) {
+        effects.push({ type: "render_set_selection", range: null });
+      }
+      if (this.highlightRanges.length > 0) {
+        effects.push({ type: "render_set_highlights", ranges: [] });
+      }
+      effects.push({ type: "render_selection_fx", kind: "cancel" });
+      this.schedule(effects);
+    }
+  }
+
+  /** re-emit the stored overlay ranges after a suppression lifts —
+   *  the renderer projects them under the current frame shift, so they
+   *  land on the same logical rows they always covered */
+  private restoreScrollOverlays(effects: SurfaceEffect[]): void {
+    if (this.selection) {
+      effects.push({ type: "render_set_selection", range: this.selection });
+    }
+    if (this.highlightRanges.length > 0) {
+      effects.push({ type: "render_set_highlights", ranges: this.highlightRanges });
+    }
+  }
+
+  /** lift a drift suppression once content provably matches the
+   *  confirmed window again — used when a pending report's frame turns
+   *  out to be a stale in-flight repaint */
+  private clearScrollSuppressed(effects: SurfaceEffect[]): void {
+    if (!this.scrollSuppressed) return;
+    this.scrollSuppressed = false;
+    this.suppressedTicks = 0;
+    this.restoreScrollOverlays(effects);
+    this.schedule(effects);
+  }
+
+  /** per-write scroll-binding step: resolve a pending report against
+   *  arriving frames, detect content drift ahead of its report, and
+   *  keep cache/probe maintenance behind the quiet gate */
+  private advanceScrollBinding(effects: SurfaceEffect[]): void {
+    if (!this.bindingVerifiable(effects)) {
+      // eager-adopt fallback for non-snapshot engines: reported
+      // metrics are the only truth available (pre-audit contract)
+      if (this.pendingScroll) {
+        this.bindFrameScroll(this.pendingScroll, effects);
+        this.clearScrollSuppressed(effects);
+      }
+      return;
+    }
+    const pending = this.pendingScroll;
+    if (pending) {
+      this.pendingQuietWrites += 1;
+      const check = this.checkScrollContent(pending, effects);
+      if (check === "match") {
+        // the pending report's viewport frame landed — a verified
+        // bind is also the moment fresh anchors are guaranteed
+        // correct, so re-capture them for the next report (idle panes
+        // stall the quiet-write gate, which would leave the next
+        // scroll unverifiable and suppress overlays for a full tick
+        // timeout)
+        this.bindFrameScroll(pending, effects);
+        this.clearScrollSuppressed(effects);
+        this.captureScrollProbes(effects);
+        return;
+      }
+      if (check === "mismatch") {
+        // a stale in-flight frame or an intermediate scroll position:
+        // if content provably sits on the confirmed window again the
+        // paint is consistent and overlays may return while the real
+        // frame is still in flight
+        if (this.frameScroll) {
+          if (this.checkScrollContent(this.frameScroll, effects) === "match") {
+            this.clearScrollSuppressed(effects);
+            this.captureScrollProbes(effects);
+          } else {
+            this.setScrollSuppressed(true, effects);
+          }
+        }
+      } else {
+        this.setScrollSuppressed(true, effects);
+      }
+      // bounded fallback: adopt the latest reported metrics when
+      // verification cannot converge — write counts bound the wait
+      // but never prove identity, so the adopted window stays
+      // suppressed until a frame's content verifies it
+      if (this.pendingQuietWrites >= SCROLL_QUIET_WRITES && this.hostScroll) {
+        this.bindFrameScroll(this.hostScroll, effects);
+        this.setScrollSuppressed(true, effects);
+      }
+      return;
+    }
+    if (this.scrollSuppressed) {
+      // drift suppression with no pending report: re-check on every
+      // frame so content that settles back onto the confirmed window
+      // restores overlays immediately; the tick timeout covers drift
+      // no report ever resolves
+      if (this.frameScroll) {
+        if (this.checkScrollContent(this.frameScroll, effects) === "match") {
+          this.clearScrollSuppressed(effects);
+          this.captureScrollProbes(effects);
+        }
+      }
+      return;
+    }
+    // drift detection: content moved without its report yet — the
+    // frame-first ordering. Only a scrollback-anchor contradiction or
+    // wholesale non-blank mismatch suppresses; screen-row noise alone
+    // is not evidence.
+    if (
+      this.frameScroll &&
+      this.checkScrollContent(this.frameScroll, effects) === "mismatch"
+    ) {
+      this.setScrollSuppressed(true, effects);
+    }
+  }
+
+  /** per-tick bounds for the two waits `write()` cannot see on an
+   *  idle pane: a pending report whose frame never arrives, and a
+   *  drift suppression no scroll report ever resolves */
+  private advanceScrollTicks(effects: SurfaceEffect[]): void {
+    if (this.pendingScroll) {
+      this.pendingTicks += 1;
+      if (this.pendingTicks >= SCROLL_PENDING_MAX_TICKS && this.hostScroll) {
+        this.bindFrameScroll(this.hostScroll, effects);
+        this.setScrollSuppressed(true, effects);
+      }
+    }
+    if (this.scrollSuppressed && !this.pendingScroll) {
+      this.suppressedTicks += 1;
+      if (this.suppressedTicks >= SCROLL_SUPPRESS_MAX_TICKS) {
+        // no report is coming (e.g. a scrollback-cap prune shifted row
+        // identity without touching the reported metrics): re-anchor
+        // on the content actually present and restore the overlays
+        this.captureScrollProbes(effects);
+        this.clearScrollSuppressed(effects);
+      }
+    }
+  }
+
   /** the canonical text of `range`: live `textOf` on local kept
    *  history, cache-assembled on the snapshot attach stream. Returns
    *  `""` when a covered row has no verified text (never displayed) —
@@ -1555,9 +1974,16 @@ export class SurfaceCore {
     if (!this.hostScroll) {
       return this.trySession(effects, () => this.session.textOf(range)) ?? "";
     }
+    // an unverified binding cannot prove which logical rows the cache
+    // describes — report nothing rather than wrong bytes (issue #1636
+    // audit)
+    if (this.scrollSuppressed) return "";
     const m = this.metrics;
     if (!m) return "";
     this.cacheSelectionRows(range, effects);
+    // user reads are the moment anchors matter most — a select-then-
+    // scroll sequence verifies its next report against these
+    this.captureScrollProbes(effects);
     const parts: { text: string; continues: boolean }[] = [];
     const y0 = Math.min(range.start.y, range.end.y);
     const y1 = Math.max(range.start.y, range.end.y);
@@ -1616,6 +2042,7 @@ export class SurfaceCore {
   hyperlinkUriAtViewportCell(col: number, row: number): string | null {
     const m = this.metrics;
     if (!m || col < 0 || col >= m.cols || row < 0 || row >= m.rows) return null;
+    if (this.scrollSuppressed) return null;
     const effects: SurfaceEffect[] = [];
     const top = this.effectiveViewportTop(effects);
     if (top === undefined) return null;
@@ -1635,6 +2062,7 @@ export class SurfaceCore {
     rect: SurfaceRect,
     effects: SurfaceEffect[],
   ): ScreenPoint | null {
+    if (this.scrollSuppressed) return null;
     const m = this.metrics;
     if (!m) return null;
     const col = Math.floor((clientX - rect.left) / m.cellW);
@@ -1651,6 +2079,15 @@ export class SurfaceCore {
    *  the snapshot attach stream. */
   search(needle: string): CoreResult<ScreenRange[]> {
     const effects: SurfaceEffect[] = [];
+    // match rows resolve through the frame binding — while it is
+    // unverified the engine viewport and the logical rows disagree
+    // (issue #1636 audit)
+    if (this.scrollSuppressed) {
+      this.searchActive = needle.length > 0;
+      this.highlightRanges = [];
+      effects.push({ type: "render_set_highlights", ranges: [] });
+      return ok(effects, []);
+    }
     // Ghostty `Surface.search` (Surface.zig:5095): empty text stops the
     // search — the `self.search != null` gate for navigate/end chords
     this.searchActive = needle.length > 0;
@@ -1673,6 +2110,10 @@ export class SurfaceCore {
     // a pending commit belongs to the drag's selection — land it before a
     // programmatic match selection replaces the range (issue #639)
     if (this.drag?.settle) this.finishCommitSettle(effects);
+    // match rows resolve through the frame binding — while it is
+    // unverified the step would anchor the selection to the wrong
+    // logical rows (issue #1636 audit)
+    if (this.scrollSuppressed) return ok(effects, null);
     const found = this.trySession(effects, () => this.session.searchStep(toward));
     if (found === undefined && this.dead) return ok(effects, null);
     const match = found
@@ -1685,6 +2126,7 @@ export class SurfaceCore {
       this.selection = match;
       this.selectionHead = match.end;
       this.cacheSelectionRows(match, effects);
+      this.captureScrollProbes(effects);
       effects.push({ type: "render_set_selection", range: match });
     }
     effects.push({ type: "render_invalidate" });
@@ -1835,6 +2277,10 @@ export class SurfaceCore {
       if (cursor?.visible) this.lastCursor = { x: cursor.x, y: cursor.y };
       this.flushHoverMotion(effects);
       this.flushDragMotion(effects);
+      // bound the two waits `write()` cannot see on an idle pane: a
+      // pending report whose frame never arrives, and a drift
+      // suppression no scroll report ever resolves (issue #1636 audit)
+      this.advanceScrollTicks(effects);
       this.tickDragSelection(effects);
       const blinking = cursor?.visible === true && cursor.blinking;
       effects.push({
@@ -1890,6 +2336,7 @@ export class SurfaceCore {
       // rows passing through the viewport mid-drag are only readable
       // now — capture their slice text before they scroll away
       this.cacheSelectionRows(range, effects);
+      this.captureScrollProbes(effects);
       const empty = rangeEmpty(range);
       if (!same) {
         effects.push({ type: "render_set_selection", range: empty ? null : range });
@@ -2007,6 +2454,9 @@ export class SurfaceCore {
     drag: NonNullable<SurfaceCore["drag"]>,
     effects: SurfaceEffect[],
   ): ScreenPoint | null {
+    // an unverified binding cannot say which logical row the pointer
+    // sits on — extending the selection now would anchor it wrong
+    if (this.scrollSuppressed) return null;
     const m = this.metrics;
     if (!m || !drag.pointer) return null;
     const top = this.effectiveViewportTop(effects);
@@ -2193,6 +2643,9 @@ export class SurfaceCore {
     if ((!structured && !sendsHoverMotion(modes.mouse)) || !this.metrics) {
       return;
     }
+    // an unverified binding cannot map the point to a pane row —
+    // reporting one would feed the host app a wrong position
+    if (this.scrollSuppressed) return;
     const hoverTop = this.effectiveViewportTop(effects);
     if (hoverTop === undefined) return;
     const cell = mouseReportCell(
@@ -2628,6 +3081,7 @@ export class SurfaceCore {
       this.selection = range;
       this.selectionHead = end;
       this.cacheSelectionRows(range, effects);
+      this.captureScrollProbes(effects);
       const empty = rangeEmpty(range);
       effects.push({ type: "render_set_selection", range: empty ? null : range });
       // the drag's first non-empty range — and any re-grow after a
@@ -2687,6 +3141,7 @@ export class SurfaceCore {
         this.selection = range;
         this.selectionHead = range.end;
         this.cacheSelectionRows(range, effects);
+        this.captureScrollProbes(effects);
         effects.push({ type: "render_set_selection", range });
         const text = this.selectionText(range, effects);
         effects.push({ type: "selection_change", text: text || null });
@@ -2760,6 +3215,7 @@ export class SurfaceCore {
     mods: number,
     effects: SurfaceEffect[],
   ): void {
+    if (this.scrollSuppressed) return;
     if (!this.metrics) return;
     const top = this.effectiveViewportTop(effects);
     if (top === undefined) return;

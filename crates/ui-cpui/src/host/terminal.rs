@@ -618,6 +618,9 @@ pub struct MountProbe {
     pub selection: Option<ScreenRange>,
     /// Committed selection text (`None` when the read fails).
     pub selection_text: Option<String>,
+    /// Whether display/pointer/copy consumers are suppressed while the
+    /// scroll binding is unverified (issue #1636 audit diagnostics).
+    pub scroll_suppressed: bool,
     /// Attach outbox ledger — every client frame this pane sent,
     /// oldest first (`subscribe_terminal`, `terminal_input`,
     /// `terminal_resize`, `terminal_scroll`, `terminal_mouse`, `rpc`).
@@ -2822,6 +2825,7 @@ impl TerminalHost {
         let m = self.mounts.get_mut(pane_key)?;
         let selection = m.attach.surface.selection_range();
         let selection_text = m.attach.surface.get_selection_text().ok();
+        let scroll_suppressed = m.attach.surface.scroll_suppressed();
         Some(MountProbe {
             subscribed: m.attach.is_subscribed(),
             dead: m.attach.dead.clone(),
@@ -2830,6 +2834,7 @@ impl TerminalHost {
             metrics: m.attach.surface.metrics(),
             selection,
             selection_text,
+            scroll_suppressed,
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),

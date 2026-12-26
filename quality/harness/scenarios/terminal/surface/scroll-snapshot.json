@@ -254,15 +254,7 @@
       "expect": {
         "ok": true,
         "value": {
-          "effects": [
-            {
-              "type": "render_set_viewport_shift",
-              "shift": 0
-            },
-            {
-              "type": "schedule"
-            }
-          ],
+          "effects": [],
           "value": null
         }
       }
@@ -277,6 +269,13 @@
         "ok": true,
         "value": {
           "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": 0
+            },
+            {
+              "type": "schedule"
+            },
             {
               "type": "schedule"
             }
@@ -308,15 +307,7 @@
       "expect": {
         "ok": true,
         "value": {
-          "effects": [
-            {
-              "type": "render_set_viewport_shift",
-              "shift": -4
-            },
-            {
-              "type": "schedule"
-            }
-          ],
+          "effects": [],
           "value": null
         }
       }
@@ -331,6 +322,13 @@
         "ok": true,
         "value": {
           "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            },
             {
               "type": "schedule"
             }
@@ -407,15 +405,7 @@
       "expect": {
         "ok": true,
         "value": {
-          "effects": [
-            {
-              "type": "render_set_viewport_shift",
-              "shift": -2
-            },
-            {
-              "type": "schedule"
-            }
-          ],
+          "effects": [],
           "value": null
         }
       }
@@ -430,6 +420,13 @@
         "ok": true,
         "value": {
           "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -2
+            },
+            {
+              "type": "schedule"
+            },
             {
               "type": "schedule"
             }

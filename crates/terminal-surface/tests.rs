@@ -2385,6 +2385,11 @@ fn selection_text_survives_host_scroll_on_snapshot_stream() {
     snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
+    // quiet frames let the surface accumulate content anchors — scroll
+    // reports are only binding-verified once probes exist (issue #1636
+    // audit: write counts never prove identity)
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
 
     // select l5..l7 (viewport rows 1..3, full width)
     let mut p = pointer(0, 5.0, 30.0, 2000.0);
@@ -2398,7 +2403,8 @@ fn selection_text_survives_host_scroll_on_snapshot_stream() {
     let before = c.get_selection_text();
     assert_eq!(before.value.as_str(), Some("l5\nl6\nl7"));
 
-    // scroll to the top: l6/l7 leave the engine viewport entirely
+    // scroll to the top: l6/l7 leave the engine viewport entirely —
+    // report first, then the matching frame verifies the candidate
     c.host_scroll_changed(host_scroll(4, 4, 6));
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
     assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
@@ -2410,11 +2416,12 @@ fn selection_text_survives_host_scroll_on_snapshot_stream() {
 }
 
 #[test]
-fn reported_viewport_is_usable_before_its_frame_lands() {
+fn frame_first_scroll_binds_on_content_verified_report() {
     // issue #1636 audit: `pane.scroll_changed` is a poll on a different
     // connection than the attach stream and the post-scroll frame
-    // usually lands *first* — reported metrics must be adopted eagerly
-    // so selection/copy resolve without waiting for another frame.
+    // usually lands *first* — the report must not move the
+    // display/pointer/copy binding until engine content proves the
+    // candidate window; with anchors accumulated it binds on arrival.
     let mut c = core_scrollback0();
     let snap = |c: &mut SurfaceCore, rows: &[&str]| {
         let mut data = b"\x1b[2J\x1b[H".to_vec();
@@ -2424,6 +2431,8 @@ fn reported_viewport_is_usable_before_its_frame_lands() {
     snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
 
     // frame first, report second — the dominant ordering
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
@@ -2434,6 +2443,58 @@ fn reported_viewport_is_usable_before_its_frame_lands() {
         c.get_selection_text().value.as_str(),
         Some("l0\nl1\nl2\nl3\nl4\nl5")
     );
+}
+
+#[test]
+fn unverified_scroll_suppresses_selection_text() {
+    // issue #1636 audit: report-first keeps overlays while the
+    // confirmed window still verifies; a frame matching neither
+    // window suppresses reads until the bounded fallback adopts the
+    // report, and the real post-scroll frame then restores them
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // report first: content still sits on the confirmed window, so the
+    // kept selection keeps answering correctly while the matching
+    // frame is in flight — never a wrong-window text
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // an intermediate frame contradicts both the pending candidate and
+    // the confirmed window — overlays suppress rather than answer from
+    // unverified rows
+    snap(&mut c, &["l90", "l91", "l92", "l93", "l94", "l95"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // verification cannot converge, so the bounded fallback adopts the
+    // report — an adopted-unverified window stays suppressed until
+    // content proves it
+    snap(&mut c, &["l90", "l91", "l92", "l93", "l94", "l95"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // the real post-scroll frame verifies the adopted window and the
+    // kept selection resolves again
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
 }
 
 #[test]
@@ -2450,6 +2511,8 @@ fn selection_text_survives_frame_arriving_before_report() {
     snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
 
     // select l5..l7 (viewport rows 1..3)
     let mut p = pointer(0, 5.0, 30.0, 2000.0);
@@ -2462,6 +2525,9 @@ fn selection_text_survives_frame_arriving_before_report() {
     c.pointer_up(&p, rect());
     assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
 
+    // frame first: the new viewport lands while the report is still in
+    // flight — screen-row anchors cannot contradict, so overlays stay
+    // and the report binds on arrival
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
     c.host_scroll_changed(host_scroll(4, 4, 6));
     assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
@@ -2498,8 +2564,15 @@ fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
     // three quiet frames under identical metrics let maintenance prove
     // the shift twice: engine row 0 now reads l1 where l0 was cached,
     // and one mismatch can still be pre-scroll content — the break is
-    // trusted only when it persists across two settled revalidations
+    // trusted only when it persists across two settled revalidations.
+    // The drift first suppresses overlays; strikes may only count once
+    // the scroll-report poll window has passed (SCROLL_STRIKE_MIN_TICKS)
+    // so in-flight scroll frames cannot fake an identity break.
     snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    for _ in 0..16 {
+        c.tick();
+    }
     snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     let fx = snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     assert!(c.selection_range().is_none());
@@ -2512,10 +2585,11 @@ fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
 
 #[test]
 fn transient_scrollback_reread_keeps_selection() {
-    // issue #1636 audit: one settled revalidation can still observe an
-    // in-flight frame whose content lags the reported metrics — the
-    // shifted read is a candidate identity break, not proof. The
-    // selection must survive it and heal once the true rows repaint.
+    // issue #1636 audit: content that briefly disagrees with the
+    // confirmed binding suppresses overlays rather than answering from
+    // unverified rows; once the true rows repaint and the anchors
+    // re-capture, the kept selection resolves again — it is never
+    // dropped by a transient re-read.
     let mut c = core_scrollback0();
     let snap = |c: &mut SurfaceCore, rows: &[&str]| {
         let mut data = b"\x1b[2J\x1b[H".to_vec();
@@ -2525,6 +2599,8 @@ fn transient_scrollback_reread_keeps_selection() {
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
     measure(&mut c);
     c.host_scroll_changed(host_scroll(4, 4, 6));
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
 
     let mut p = pointer(0, 5.0, 5.0, 2000.0);
     c.pointer_down(&p, rect());
@@ -2536,9 +2612,13 @@ fn transient_scrollback_reread_keeps_selection() {
     c.pointer_up(&p, rect());
     assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
 
+    // shifted content contradicts the scrollback anchors — overlays
+    // suppress; the selection itself is kept, never dropped
     snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
     assert!(c.selection_range().is_some());
+    // the true rows repaint — content matches the confirmed anchors
+    // again, so overlays restore on the very next frame
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
     snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
     assert!(c.selection_range().is_some());
@@ -2548,7 +2628,10 @@ fn transient_scrollback_reread_keeps_selection() {
 #[test]
 fn interleaved_reports_and_snapshots_stay_consistent() {
     // issue #1636 audit: alternate both transport orderings — report
-    // first vs frame first — with a matching snapshot each step.
+    // first vs frame first — with a matching snapshot each step. The
+    // display/pointer/copy binding (`frame_scroll`) may only move when
+    // engine content verifies the reported window; probes accumulated
+    // during quiet frames are what make each step provable.
     let mut c = core_scrollback0();
     let snap = |c: &mut SurfaceCore, rows: &[&str]| {
         let mut data = b"\x1b[2J\x1b[H".to_vec();
@@ -2558,6 +2641,10 @@ fn interleaved_reports_and_snapshots_stay_consistent() {
     snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
     measure(&mut c);
     c.host_scroll_changed(host_scroll(0, 4, 6));
+    // quiet frames accumulate the content anchors verification needs
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
 
     for (offset, report_first) in [(1i64, true), (3, false), (0, true), (4, false), (2, true)] {
         let top = 4 - offset;
@@ -2573,6 +2660,10 @@ fn interleaved_reports_and_snapshots_stay_consistent() {
             snap(&mut c, &refs);
             scroll(&mut c);
         }
+        // let the binding settle: a verified bind needs the matching
+        // frame, an unverified one the bounded fallback
+        snap(&mut c, &refs);
+        snap(&mut c, &refs);
     }
 
     // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
