@@ -70,6 +70,8 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
 
@@ -381,6 +383,15 @@ pub struct Forensics {
     ime_commit: u64,
     ime_cancel: u64,
     ime_other: u64,
+    /// UI-thread liveness probe shared with the stall watchdog
+    /// (issue #1288): unix ms of the last heartbeat. The watchdog reads
+    /// it from its own thread — exactly while the UI thread is blocked
+    /// and cannot update `last_heartbeat_at` itself.
+    ui_alive_unix_ms: Arc<AtomicU64>,
+    /// Most recent blocked-thread capture record written by the
+    /// watchdog — `dump_json` cites it so stall dumps point at the
+    /// stack artifact (`stall-sample-*.txt` / `stall-*.dmp`).
+    stall_capture: Arc<Mutex<Option<Value>>>,
 }
 
 /// p50/p95/max (+ count) over a latency sample stream — computed only
@@ -413,11 +424,20 @@ impl Forensics {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        Self::with_clock(
+        let mut probe = Self::with_clock(
             Box::new(move || start.elapsed().as_millis() as u64),
             started_unix_ms,
-            dump_path,
-        )
+            dump_path.clone(),
+        );
+        // The watchdog only exists when dumps land on disk — fixture
+        // mounts (`None`) and clock-injected tests stay hermetic.
+        if let Some(path) = &dump_path {
+            if let Some(watch) = crate::stall_watch::StallWatch::production(path) {
+                probe.ui_alive_unix_ms = Arc::clone(&watch.alive_unix_ms);
+                probe.stall_capture = Arc::clone(&watch.last_capture);
+            }
+        }
+        probe
     }
 
     /// Clock-injecting constructor — tests drive time explicitly.
@@ -463,6 +483,8 @@ impl Forensics {
             ime_commit: 0,
             ime_cancel: 0,
             ime_other: 0,
+            ui_alive_unix_ms: Arc::new(AtomicU64::new(started_unix_ms + now)),
+            stall_capture: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -929,6 +951,11 @@ impl Forensics {
     /// a blocked thread delays the next tick).
     pub fn heartbeat(&mut self) {
         let now = self.now();
+        // Liveness for the stall watchdog (issue #1288): stamped in
+        // wall-clock unix ms so the watchdog thread can compare it
+        // against `SystemTime` without sharing this probe's clock.
+        self.ui_alive_unix_ms
+            .store(self.unix_now(), Ordering::Relaxed);
         let gap = now.saturating_sub(self.last_heartbeat_at);
         self.last_heartbeat_at = now;
         let lag = gap.saturating_sub(HEARTBEAT_MS);
@@ -1221,6 +1248,10 @@ impl Forensics {
             "egressPending": self.egress_pending,
             "egressPendingPeak": self.egress_pending_peak,
             "dumpsWritten": self.dumps_written,
+            // Blocked-thread stack evidence captured by the watchdog
+            // while the UI thread was still stalled (issue #1288) —
+            // `null` until the first capture.
+            "stallCapture": self.stall_capture.lock().ok().and_then(|s| s.clone()),
             "perf": {
                 "frameIntervals": self.perf.frame_intervals.len(),
                 "inputLatencies": self.perf.input_latencies.len(),

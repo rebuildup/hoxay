@@ -51,6 +51,30 @@ fn core_platform(
     .unwrap()
 }
 
+fn core_scrollback0() -> SurfaceCore {
+    SurfaceCore::<GhosttySession>::with_session(
+        SessionOptions {
+            cols: 20,
+            rows: 6,
+            scrollback_lines: Some(0),
+            ..Default::default()
+        },
+        SurfaceParams {
+            colors: colors(),
+            font_family: "monospace".into(),
+            font_size: 10.0,
+            line_height: None,
+            read_only: false,
+            has_on_mouse: false,
+            has_on_wheel: false,
+            is_mac: false,
+            keybinds_leg: "electron",
+            keybinds: keybinds::default_registry(),
+        },
+    )
+    .unwrap()
+}
+
 fn measure(c: &mut SurfaceCore) {
     c.measure(MeasureInput {
         host_width: 200.0,
@@ -587,9 +611,10 @@ fn host_scroll(offset: i64, max: i64, rows: i64) -> HostScrollInfo {
 
 #[test]
 fn host_scroll_emits_viewport_shift_and_preserves_selection_text() {
-    // issue #436: the host viewport moved server-side; the projection shift
-    // is emitted but stored selection coordinates (and copy text) stay in
-    // engine history rows.
+    // issue #436/#1636: the host viewport moved server-side; the
+    // projection shift is emitted while selection coordinates live in
+    // logical kept-row space, so the copied text still names the same
+    // content after the scroll and after pinned appends.
     let mut c = core(false, false, false);
     c.write(b"l0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9");
     measure(&mut c);
@@ -610,14 +635,15 @@ fn host_scroll_emits_viewport_shift_and_preserves_selection_text() {
         .expect("selection_change");
     assert!(!before.is_empty());
 
-    let shifted = c.host_scroll_changed(host_scroll(5, 4, 6));
+    // offset 2 of max 4 -> logical top = 2, shift = offset - max = -2
+    let shifted = c.host_scroll_changed(host_scroll(2, 4, 6));
     assert!(shifted
         .effects
         .iter()
-        .any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { shift: 5 })));
+        .any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { shift: -2 })));
     // appends while pinned at an offset keep the same displayed content:
-    // max grew 4 -> 7 and offset 5 -> 8, so the shift must not move
-    let appended = c.host_scroll_changed(host_scroll(8, 7, 6));
+    // max grew 4 -> 7 and offset 2 -> 5, so the shift must not move
+    let appended = c.host_scroll_changed(host_scroll(5, 7, 6));
     assert!(!appended
         .effects
         .iter()
@@ -1335,8 +1361,11 @@ fn commit_settles_after_release_during_scroll_flush() {
         .iter()
         .any(|e| matches!(e, SurfaceEffect::SelectionChange { .. })));
 
-    // the in-flight scroll lands mid-settle: still no commit
+    // the in-flight scroll lands mid-settle: still no commit — and the
+    // matching viewport frame must arrive before the engine row space
+    // the new metrics describe is readable (issue #1636)
     c.host_scroll_changed(host_scroll(1, 4, 6));
+    c.write(b"");
     let mid = c.tick();
     assert!(!mid
         .effects
@@ -2330,10 +2359,432 @@ fn select_while_host_scrolled_with_empty_engine_scrollback() {
     c.pointer_up(&p, rect());
 
     let range = c.selection_range().expect("drag selection");
-    assert_eq!(range.start.y, 1);
-    assert_eq!(range.end.y, 4);
+    // selection coordinates are logical kept rows: the displayed window
+    // starts at logical row max - offset = 74 - 40 = 34, so viewport
+    // rows 1 and 4 are logical rows 35 and 38 (issue #1636)
+    assert_eq!(range.start.y, 35);
+    assert_eq!(range.end.y, 38);
     let text = c.get_selection_text();
     let text = text.value.as_str().expect("selection text");
     assert!(text.contains("r1"), "selection text: {text:?}");
     assert!(text.contains("r3"), "selection text: {text:?}");
+}
+
+#[test]
+fn selection_text_survives_host_scroll_on_snapshot_stream() {
+    // issue #1636: the attach stream delivers viewport snapshots only
+    // (engine scrollback = 0); selection coordinates live in logical
+    // kept-row space, so copy text survives host-driven scrolls —
+    // mirror of the TS `selection survives host scroll` case.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    // quiet frames let the surface accumulate content anchors — scroll
+    // reports are only binding-verified once probes exist (issue #1636
+    // audit: write counts never prove identity)
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    // select l5..l7 (viewport rows 1..3, full width)
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    let before = c.get_selection_text();
+    assert_eq!(before.value.as_str(), Some("l5\nl6\nl7"));
+
+    // scroll to the top: l6/l7 leave the engine viewport entirely —
+    // report first, then the matching frame verifies the candidate
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // and back down — same text, never engine-row leftovers
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn frame_first_scroll_binds_on_content_verified_report() {
+    // issue #1636 audit: `pane.scroll_changed` is a poll on a different
+    // connection than the attach stream and the post-scroll frame
+    // usually lands *first* — the report must not move the
+    // display/pointer/copy binding until engine content proves the
+    // candidate window; with anchors accumulated it binds on arrival.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    // frame first, report second — the dominant ordering
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    c.select_all();
+    assert_eq!(
+        c.get_selection_text().value.as_str(),
+        Some("l0\nl1\nl2\nl3\nl4\nl5")
+    );
+}
+
+#[test]
+fn unverified_scroll_suppresses_selection_text() {
+    // issue #1636 audit: report-first keeps overlays while the
+    // confirmed window still verifies; a frame matching neither
+    // window suppresses reads until the bounded fallback adopts the
+    // report, and the real post-scroll frame then restores them
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // report first: content still sits on the confirmed window, so the
+    // kept selection keeps answering correctly while the matching
+    // frame is in flight — never a wrong-window text
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // an intermediate frame contradicts both the pending candidate and
+    // the confirmed window — overlays suppress rather than answer from
+    // unverified rows
+    snap(&mut c, &["l90", "l91", "l92", "l93", "l94", "l95"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // verification cannot converge, so the bounded fallback adopts the
+    // report — an adopted-unverified window stays suppressed until
+    // content proves it
+    snap(&mut c, &["l90", "l91", "l92", "l93", "l94", "l95"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // the real post-scroll frame verifies the adopted window and the
+    // kept selection resolves again
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn selection_text_survives_frame_arriving_before_report() {
+    // issue #1636 audit: the write between the frame and the late report
+    // carries new content under old metrics — cache maintenance must not
+    // read engine rows in that window (mirror of the TS case).
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    // select l5..l7 (viewport rows 1..3)
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // frame first: the new viewport lands while the report is still in
+    // flight — screen-row anchors cannot contradict, so overlays stay
+    // and the report binds on arrival
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn scrollback_row_shift_under_unchanged_metrics_drops_selection() {
+    // issue #1636 audit: an append+prune at the scrollback cap leaves
+    // `max` unchanged and emits no scroll report, yet every kept row
+    // shifted — scrollback rows are immutable by contract, so a cached
+    // row whose re-read differs proves the identity break and the
+    // selection is dropped rather than silently retargeted.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+
+    // select logical rows 0-1 — scrollback rows (`y < max` = 4)
+    let mut p = pointer(0, 5.0, 5.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 25.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+
+    // three quiet frames under identical metrics let maintenance prove
+    // the shift twice: engine row 0 now reads l1 where l0 was cached,
+    // and one mismatch can still be pre-scroll content — the break is
+    // trusted only when it persists across two settled revalidations.
+    // The drift first suppresses overlays; strikes may only count once
+    // the scroll-report poll window has passed (SCROLL_STRIKE_MIN_TICKS)
+    // so in-flight scroll frames cannot fake an identity break.
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    for _ in 0..16 {
+        c.tick();
+    }
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    let fx = snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    assert!(c.selection_range().is_none());
+    assert!(fx.effects.iter().any(|e| matches!(
+        e,
+        SurfaceEffect::SelectionChange { text: None }
+    )));
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+}
+
+#[test]
+fn transient_scrollback_reread_keeps_selection() {
+    // issue #1636 audit: content that briefly disagrees with the
+    // confirmed binding suppresses overlays rather than answering from
+    // unverified rows; once the true rows repaint and the anchors
+    // re-capture, the kept selection resolves again — it is never
+    // dropped by a transient re-read.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+
+    let mut p = pointer(0, 5.0, 5.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 25.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+
+    // shifted content contradicts the scrollback anchors — overlays
+    // suppress; the selection itself is kept, never dropped
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    snap(&mut c, &["l1", "l2", "l3", "l4", "l5", "l6"]);
+    assert!(c.selection_range().is_some());
+    // the true rows repaint — content matches the confirmed anchors
+    // again, so overlays restore on the very next frame
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l0\nl1"));
+}
+
+#[test]
+fn interleaved_reports_and_snapshots_stay_consistent() {
+    // issue #1636 audit: alternate both transport orderings — report
+    // first vs frame first — with a matching snapshot each step. The
+    // display/pointer/copy binding (`frame_scroll`) may only move when
+    // engine content verifies the reported window; probes accumulated
+    // during quiet frames are what make each step provable.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data);
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    // quiet frames accumulate the content anchors verification needs
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    for (offset, report_first) in [(1i64, true), (3, false), (0, true), (4, false), (2, true)] {
+        let top = 4 - offset;
+        let rows: Vec<String> = (top..top + 6).map(|n| format!("l{n}")).collect();
+        let refs: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let scroll = |c: &mut SurfaceCore| {
+            c.host_scroll_changed(host_scroll(offset, 4, 6));
+        };
+        if report_first {
+            scroll(&mut c);
+            snap(&mut c, &refs);
+        } else {
+            snap(&mut c, &refs);
+            scroll(&mut c);
+        }
+        // let the binding settle: a verified bind needs the matching
+        // frame, an unverified one the bounded fallback
+        snap(&mut c, &refs);
+        snap(&mut c, &refs);
+    }
+
+    // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
+    c.select_all();
+    assert_eq!(
+        c.get_selection_text().value.as_str(),
+        Some("l2\nl3\nl4\nl5\nl6\nl7")
+    );
+}
+
+#[test]
+fn suppression_timeout_never_restores_unverified_selection() {
+    // issue #1636 audit (RC.5): a frame-first scroll leaves the binding
+    // suppressed; when the report and further frames never arrive, the
+    // suppression deadline must NOT restore overlays — tick count is
+    // not row-identity evidence. The kept selection stays suppressed
+    // (never painted/copied from the wrong rows) until the delayed
+    // report verifies and restores it verbatim.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // frame first, report never arrives: drift suppresses immediately
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+    assert!(c.scroll_suppressed());
+
+    // cross the suppression deadline with no report and no writes:
+    // the selection is still live, so nothing may be restored — no
+    // wash range, no selection text, no copy bytes
+    let mut restored = false;
+    for _ in 0..80 {
+        let t = c.tick();
+        restored |= t.effects.iter().any(|e| {
+            matches!(e, SurfaceEffect::RenderSetSelection { range: Some(_) })
+                || matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })
+        });
+    }
+    assert!(!restored, "suppression timeout restored unverified overlays");
+    assert!(c.scroll_suppressed());
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // the delayed report arrives: content already sits on its window,
+    // so the verified bind restores the original selection verbatim
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert!(!c.scroll_suppressed());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn pending_and_suppression_timeouts_keep_selection_suppressed() {
+    // issue #1636 audit (RC.5): the reverse ordering — report first,
+    // matching frame never arrives. The pending deadline adopts the
+    // reported metrics *suppressed*; crossing the suppression deadline
+    // afterwards must still not restore the selection, and the late
+    // frame then verifies and restores it.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // report first: content still verifies the confirmed window, so
+    // the selection keeps answering while the candidate is pending
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // the frame never arrives: the pending deadline adopts the report
+    // suppressed, and the suppression deadline after it must not
+    // restore the selection either
+    let mut restored = false;
+    for _ in 0..170 {
+        let t = c.tick();
+        restored |= t.effects.iter().any(|e| {
+            matches!(e, SurfaceEffect::RenderSetSelection { range: Some(_) })
+                || matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })
+        });
+    }
+    assert!(c.scroll_suppressed());
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+    assert!(!restored, "timeout path restored unverified overlays");
+
+    // the delayed frame lands: it verifies the adopted window and the
+    // kept selection resolves again
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert!(!c.scroll_suppressed());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
 }

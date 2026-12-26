@@ -278,8 +278,11 @@ describe("surface core: commit settle on release during scroll flush (issue #639
     expect(commits(up)).toEqual([]);
     expect(changes(up)).toEqual([]);
 
-    // the in-flight pane.scroll lands mid-settle: end keeps tracking, no commit yet
+    // the in-flight pane.scroll lands mid-settle: the matching viewport
+    // snapshot follows it on the attach stream (issue #1636), then the
+    // end keeps tracking — no commit yet
     core.hostScrollChanged({ offsetFromBottom: 1, maxOffsetFromBottom: 4, viewportRows: 6 });
+    core.write("");
     const mid = core.tick().effects;
     expect(commits(mid)).toEqual([]);
     expect(viewportRequests(mid)).toEqual([]);
@@ -890,6 +893,409 @@ describe("surface core: edge auto-scroll with a host viewport (issue #1636)", ()
     const fx = core.tick().effects;
     expect(scrollRequests(fx)).toHaveLength(1);
     expect(viewportRequests(fx)).toEqual([]);
+    session.dispose();
+  });
+});
+
+describe("surface core: selection survives host scroll on the snapshot stream (issue #1636)", () => {
+  /** attach-stream emulation: a `scrollbackLines: 0` engine holds only the
+   *  displayed viewport, and every host scroll is followed by a snapshot
+   *  write delivering the newly visible rows — the same contract the real
+   *  attach stream gives `textOf`/`rowContinues`. */
+  async function makeAttachCore() {
+    const session = await createGhosttySessionWith(compiled, {
+      cols: 20,
+      rows: 6,
+      scrollbackLines: 0,
+    });
+    const core = new SurfaceCore(session, {
+      colors: COLORS,
+      fontFamily: "monospace",
+      fontSize: 10,
+    });
+    core.measure({
+      hostWidth: 200,
+      hostHeight: 120,
+      advance: 10,
+      probeLineHeight: 20,
+      dpr: 1,
+    });
+    return { core, session };
+  }
+
+  /** deliver a viewport snapshot: `lines` are the six displayed rows,
+   *  oldest first */
+  function snapshot(core: SurfaceCore, lines: string[]) {
+    return core.write("\x1b[2J\x1b[H" + lines.join("\r\n"));
+  }
+
+  const L = (n: number) => `l${n}`;
+
+  it("copy returns the same text after the selected rows scroll out of the viewport", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    // quiet frames accumulate the content anchors binding verification
+    // needs (issue #1636 audit)
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    // select l5..l7 (screen rows 1..3, full width)
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    const before = core.getSelectionText().value;
+    expect(before).toBe("l5\nl6\nl7");
+
+    // scroll to the top: l6/l7 leave the engine viewport entirely
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe(before);
+
+    // and back down — still the same text, never engine-row leftovers
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    expect(core.getSelectionText().value).toBe(before);
+    session.dispose();
+  });
+
+  it("the committed selection_change text survives the scroll flush", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 85), RECT);
+    const { up } = drag(core, 0, 85, 19, 105, 2100);
+    expect(commits(up)).toEqual(["l8\nl9"]);
+
+    // a later scroll must not rewrite what the commit already captured
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l8\nl9");
+    session.dispose();
+  });
+
+  it("select_all covers the displayed logical rows and follows scrolls", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    const all = core.selectAll().effects;
+    expect(changes(all)).toEqual(["l4\nl5\nl6\nl7\nl8\nl9"]);
+
+    core.hostScrollChanged({ offsetFromBottom: 2, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [2, 3, 4, 5, 6, 7].map(L));
+    expect(core.getSelectionText().value).toBe("l4\nl5\nl6\nl7\nl8\nl9");
+    session.dispose();
+  });
+
+  it("a drag released before the scroll still tracks content, not stale rows", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    // drag from l5 to the bottom edge and tick once so the edge
+    // auto-scroll request arms the post-release settle (issue #639)
+    core.pointerDown(pointer(0, 25), RECT);
+    core.pointerMove(pointer(19, 105), RECT);
+    core.tick();
+    core.pointerUp({ ...pointer(19, 105), at: 2100 }, RECT);
+    core.hostScrollChanged({ offsetFromBottom: 1, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [3, 4, 5, 6, 7, 8].map(L));
+    let committed: string[] = [];
+    for (let i = 0; i < 20 && committed.length === 0; i++) {
+      committed = commits(core.tick().effects);
+    }
+    expect(committed).toHaveLength(1);
+    // pointer sits on the last viewport row: after the scroll that row
+    // shows l8, so the selection ends at l8 — never at stale engine rows
+    expect(committed[0]).toBe("l5\nl6\nl7\nl8");
+    session.dispose();
+  });
+
+  it("binds the reported viewport once content verifies (frame-first ordering)", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    // `pane.scroll_changed` is a poll on a different connection than the
+    // attach stream, and the post-scroll frame usually lands *first* —
+    // the ordering the #1636 audit flagged. The frame binding only
+    // moves once engine content proves the reported window; the report
+    // then binds on arrival and no further frame is required.
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    const all = core.selectAll().effects;
+    expect(changes(all)).toEqual(["l0\nl1\nl2\nl3\nl4\nl5"]);
+    expect(core.getSelectionText().value).toBe("l0\nl1\nl2\nl3\nl4\nl5");
+    session.dispose();
+  });
+
+  it("keeps committed selection text when the frame beats the report", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // frame first, report second: the write between them carries the
+    // new viewport while metrics still describe the old one — cache
+    // maintenance must not read engine rows in that window
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // l6/l7 left the viewport and keep their captured text; l5 is
+    // still displayed and re-reads to the same content — never the
+    // stale-metrics rows the in-between frame showed
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("suppresses selection text while a scroll report is unverified", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // report first: content still sits on the confirmed window, so the
+    // kept selection keeps answering correctly while the matching
+    // frame is in flight — never a wrong-window text
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // an intermediate frame contradicts both the pending candidate and
+    // the confirmed window — overlays suppress rather than answer from
+    // unverified rows
+    snapshot(core, [90, 91, 92, 93, 94, 95].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // verification cannot converge, so the bounded fallback adopts the
+    // report — an adopted-unverified window stays suppressed until
+    // content proves it
+    snapshot(core, [90, 91, 92, 93, 94, 95].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // the real post-scroll frame verifies the adopted window and the
+    // kept selection resolves again
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("drops the selection when scrollback rows shift under unchanged metrics", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+
+    // select logical rows 0-1 — scrollback rows (`y < max` = 4), which
+    // upstream guarantees are immutable once written
+    core.pointerDown(pointer(0, 5), RECT);
+    drag(core, 0, 5, 19, 25, 2100);
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+
+    // an append+prune at the scrollback cap leaves `max` unchanged and
+    // emits no scroll report, yet every kept row shifted one position —
+    // the engine now shows l1..l6 under identical metrics. The drift
+    // first suppresses overlays; strikes may only count once the
+    // scroll-report poll window has passed (SCROLL_STRIKE_MIN_TICKS) so
+    // in-flight scroll frames cannot fake an identity break. Two
+    // settled revalidations then prove the shift (one mismatch can
+    // still be pre-scroll content).
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    for (let i = 0; i < 16; i++) core.tick();
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    const fx = snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+
+    // the mismatch is detected as an identity break: the selection is
+    // dropped explicitly rather than silently retargeted to l1/l2
+    expect(core.selectionRange).toBeNull();
+    expect(changes(fx.effects)).toContain(null);
+    expect(core.getSelectionText().value).toBe("");
+    session.dispose();
+  });
+
+  it("keeps the selection through a transient scrollback re-read", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+
+    core.pointerDown(pointer(0, 5), RECT);
+    drag(core, 0, 5, 19, 25, 2100);
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+
+    // one settled revalidation can still observe an in-flight frame
+    // whose content lags the reported metrics — the shifted read is a
+    // candidate break, not proof. The selection must survive it and
+    // heal once the true rows repaint.
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("l0\nl1");
+    session.dispose();
+  });
+
+  it("stays consistent across interleaved reports and snapshots", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    // quiet frames accumulate the content anchors binding verification
+    // needs (issue #1636 audit)
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    // alternate both transport orderings the audit flagged: report
+    // first vs frame first, with matching snapshots each step
+    const steps: Array<[number, boolean]> = [
+      [1, true],
+      [3, false],
+      [0, true],
+      [4, false],
+      [2, true],
+    ];
+    for (const [offset, reportFirst] of steps) {
+      const top = 4 - offset;
+      const lines = [top, top + 1, top + 2, top + 3, top + 4, top + 5].map(L);
+      const scroll = () =>
+        core.hostScrollChanged({
+          offsetFromBottom: offset,
+          maxOffsetFromBottom: 4,
+          viewportRows: 6,
+        });
+      if (reportFirst) {
+        scroll();
+        snapshot(core, lines);
+      } else {
+        snapshot(core, lines);
+        scroll();
+      }
+      // let the binding settle: a verified bind needs the matching
+      // frame, an unverified one the bounded fallback; quiet frames
+      // then re-capture anchors under the confirmed window
+      snapshot(core, lines);
+      snapshot(core, lines);
+    }
+
+    // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
+    core.selectAll();
+    expect(core.getSelectionText().value).toBe("l2\nl3\nl4\nl5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("suppression timeout never restores an unverified selection", async () => {
+    // issue #1636 audit (RC.5): a frame-first scroll leaves the binding
+    // suppressed; when the report and further frames never arrive, the
+    // suppression deadline must NOT restore overlays — tick count is
+    // not row-identity evidence. The kept selection stays suppressed
+    // until the delayed report verifies and restores it verbatim.
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // frame first, report never arrives: drift suppresses immediately
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // cross the suppression deadline with no report and no writes:
+    // the selection is still live, so nothing may be restored — no
+    // wash range, no selection text, no copy bytes
+    let restored = false;
+    for (let i = 0; i < 80; i++) {
+      restored ||= core.tick().effects.some(
+        (e) =>
+          (e.type === "render_set_selection" && e.range !== null) ||
+          (e.type === "selection_change" && e.text !== null),
+      );
+    }
+    expect(restored).toBe(false);
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("");
+
+    // the delayed report arrives: content already sits on its window,
+    // so the verified bind restores the original selection verbatim
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
+  it("pending and suppression timeouts keep the selection suppressed", async () => {
+    // issue #1636 audit (RC.5): the reverse ordering — report first,
+    // matching frame never arrives. The pending deadline adopts the
+    // reported metrics *suppressed*; crossing the suppression deadline
+    // afterwards must still not restore the selection, and the late
+    // frame then verifies and restores it.
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // report first: content still verifies the confirmed window, so
+    // the selection keeps answering while the candidate is pending
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // the frame never arrives: the pending deadline adopts the report
+    // suppressed, and the suppression deadline after it must not
+    // restore the selection either
+    let restored = false;
+    for (let i = 0; i < 170; i++) {
+      restored ||= core.tick().effects.some(
+        (e) =>
+          (e.type === "render_set_selection" && e.range !== null) ||
+          (e.type === "selection_change" && e.text !== null),
+      );
+    }
+    expect(core.selectionRange).not.toBeNull();
+    expect(core.getSelectionText().value).toBe("");
+    expect(restored).toBe(false);
+
+    // the delayed frame lands: it verifies the adopted window and the
+    // kept selection resolves again
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
     session.dispose();
   });
 });

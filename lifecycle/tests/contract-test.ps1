@@ -277,6 +277,15 @@ if ($script:FixtureHasVersion) {
     Write-Host "[contract-test] skip: exe --version probe (no --version-capable fixture)" -ForegroundColor Yellow
 }
 
+# --- 2b. process owner resolution (rebuildup/hoxay#1714) --------------------
+if ($IsWindows) {
+    $owner = Get-HoxayProcessOwner -ProcessId $PID
+    check ($owner -and $owner -match [regex]::Escape($env:USERNAME)) "Get-HoxayProcessOwner resolves current user ($owner)"
+    check ($null -eq (Get-HoxayProcessOwner -ProcessId 999999)) "Get-HoxayProcessOwner returns null for dead pid"
+} else {
+    check ($null -eq (Get-HoxayProcessOwner -ProcessId 1)) "Get-HoxayProcessOwner is a no-op off Windows"
+}
+
 # --- 3. managed-roots process scoping ---------------------------------------
 $installDir = Join-Path $work "install"
 $stateDir = Join-Path $work "state"

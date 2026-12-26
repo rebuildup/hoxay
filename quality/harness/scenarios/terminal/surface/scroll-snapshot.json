@@ -1,0 +1,463 @@
+{
+  "format": "herdr-t3/diff-scenario",
+  "version": 1,
+  "id": "terminal.surface-host-scroll-snapshot",
+  "capability": "terminal.surface",
+  "contract": "terminal-surface@1",
+  "oracle": "differential",
+  "adapters": [
+    "ts",
+    "rust"
+  ],
+  "steps": [
+    {
+      "op": "surface_new",
+      "input": {
+        "cols": 20,
+        "rows": 6,
+        "cell_w": 10,
+        "cell_h": 20,
+        "scrollback_lines": 0,
+        "colors": {
+          "foreground": "#eeeeee",
+          "background": "#101010",
+          "cursor": "#ffcc00",
+          "ansi": []
+        },
+        "font_family": "monospace",
+        "font_size": 10,
+        "has_on_mouse": false,
+        "has_on_wheel": false
+      },
+      "note": "issue #1636: attach-stream emulation — scrollback_lines 0 means the engine holds only the displayed viewport snapshot; host scroll state arrives via surface_host_scroll and each scroll is followed by a snapshot surface_write",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_measure",
+      "input": {
+        "host_width": 200,
+        "host_height": 120,
+        "advance": 10,
+        "probe_line_height": 20,
+        "dpr": 1
+      },
+      "note": "20x6 grid",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_metrics",
+              "metrics": {
+                "cols": 20,
+                "rows": 6,
+                "cellW": 10,
+                "cellH": 20,
+                "dpr": 1
+              }
+            },
+            {
+              "type": "resize",
+              "cols": 20,
+              "rows": 6
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "viewport snapshot: displayed rows l4..l9",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 0,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "arm the host-scroll contract: logical space is 10 rows, displayed logical top = 4",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_down",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 5,
+        "client_y": 30,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2000
+      },
+      "note": "anchor at viewport row 1 (l5)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "focus"
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "pointer_capture"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_move",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2050
+      },
+      "note": "drag to viewport row 3 (l7), full width",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "enter"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_up",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2100
+      },
+      "note": "release -> selection_change/commit carry l5..l7",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_change",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "selection_commit",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "commit"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "baseline copy text before the scroll",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 4,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "host scrolled to the top: logical top = 0, l6/l7 leave the engine viewport",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "matching viewport frame: displayed rows l0..l5",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": 0
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "copy text must still be l5..l7 — cached logical rows, not stale engine rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 0,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "scroll back down",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "viewport frame restored",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "same text again — selection identity is logical, not positional",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_select_all",
+      "input": {},
+      "note": "select_all covers the displayed logical rows l4..l9",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 4
+                },
+                "end": {
+                  "x": 19,
+                  "y": 9
+                }
+              }
+            },
+            {
+              "type": "selection_change",
+              "text": "l4\nl5\nl6\nl7\nl8\nl9"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "select_all copy text",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l4\nl5\nl6\nl7\nl8\nl9"
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 2,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "scroll up two rows: logical top = 2",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7"
+      },
+      "note": "matching viewport frame: displayed rows l2..l7",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -2
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "select_all text unchanged — rows 8/9 are cached, not lost",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l4\nl5\nl6\nl7\nl8\nl9"
+        }
+      }
+    },
+    {
+      "op": "surface_dispose",
+      "input": {},
+      "note": "final dispose",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    }
+  ]
+}

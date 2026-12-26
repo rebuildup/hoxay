@@ -234,25 +234,119 @@ pane が要求した mouse mode (`session.modes().mouse`) と format
 
 attach 経路では wheel/trackpad scroll が `terminal_scroll` → herdr
 `AttachScroll` として **server 側** で処理されるため、クライアント
-engine の `scrollJump`/`scrollOffset` は更新されない。選択・検索
-highlight は engine の履歴座標 (absolute row) に保存したまま、
-**投影時にだけ** ホストの表示位置を差し引く:
+engine の `scrollJump`/`scrollOffset` は更新されない。attach ストリームは
+viewport snapshot (`scrollback=0`) だけを届けるため、engine の kept row
+には表示中の行しか存在しない。そこで選択・検索 highlight・pointer cell
+は **論理 kept-row 座標** (logical row 空間、サイズ
+`max_offset_from_bottom + viewport_rows`) に保存し、表示中の論理
+top は `max - offset` とする (issue #1636):
 
 - herdr は `PaneInfo.scroll`
   (`{offset_from_bottom, max_offset_from_bottom, viewport_rows}`) と
   `pane.scroll_changed` subscription event で権威ある scroll 状態を
   push する。bridge は attach 中の全 pane に対してこの購読を張り、
-  `pane.scroll` RPC で絶対 offset を設定できる。
-- `SurfaceCore.hostScrollChanged` が受け取るたびに
-  `shift = offset_from_bottom - appends` を再計算する
-  (`appends` は scroll 中の scrollback 増加分 — pin された表示内容を
-  保つため)。`render_set_viewport_shift` effect として scene/renderer
-  へ伝え、selection/highlight の wash は
-  `viewportTop - shift` を投影原点に使う (TS `scene.ts` /
-  Rust `terminal-render`)。`cellAt`・mouse report 座標も同じ
-  effective top を使う。
-- **選択の y 座標は書き換えない** — `textOf`/copy が engine 履歴を
-  引くため、座標を動かすとコピー内容が壊れる。投影だけをずらす。
+  `pane.scroll` RPC で絶対 offset を設定できる。mount 時の snapshot
+  (`pane_scroll` / `session.snapshot`) でも `hostScrollChanged` を
+  早期に arm し、初回 scroll event までの間に selection 座標が
+  engine 座標のまま残らないようにする。
+- `SurfaceCore` は scroll metric を 2 系統に分ける (issue #1636
+  re-audit): `hostScroll` は報告値を **eager に採用**し、
+  scrollbar・scroll request・invalidate 判定だけに使う。
+  `frameScroll` は **content 検証済み** の metric set で、表示投影・
+  pointer 解決・mouse report・選択・copy など engine content に
+  依存する全 consumer がこれを読む。`pane.scroll_changed` は
+  `pane.get` poll (events 接続) で attach `Terminal` frame 列とは
+  transport ordering を持たず、frame にも scroll identity は無い
+  (上流契約、一次コード確認済み) ため、報告値を即座に
+  content-bound consumer へ流用すると、report↔frame のどちらが
+  先に着いても一方の paint で新 content × 旧 metrics の不整合が
+  見える。代わりに `write()` ごとに蓄積した行 probe
+  (`scrollProbes`: 論理行 → 表示時 text + scrollback フラグ) で
+  candidate metrics を engine content と照合し、
+  `ScrollCheck{Match,Mismatch,Unknown}` で bind / pending /
+  suppress を決める。
+- scroll report の処理 (`hostScrollChanged`): logical top
+  (`max - offset`) 不変の報告 (append のみ等) は `frameScroll`
+  だけを貼り替える。top が変わる報告は `checkScrollContent(next)`
+  で即検証し、`Match` (frame-first ordering: post-scroll frame が
+  既に着地) なら即 bind + suppression 解除。`Mismatch`/`Unknown`
+  (report-first ordering) なら `pendingScroll` に保持し、
+  確認済み binding (`frameScroll`) が content 上で依然正しい
+  (`Match`) 間は overlay を維持、それ以外は
+  `scrollSuppressed` で selection/highlight 投影・`selection_text`
+  ・`select_all`・pointer cell 解決・mouse report・hover を止める
+  (論理 range 自体は保持)。`write()` は pending candidate を
+  到着 frame と照合して `Match` で bind、`Mismatch`/`Unknown`
+  が `SCROLL_QUIET_WRITES` (=2) frame 続けば bounded fallback と
+  して最新報告値を adopt する — ただし write 回数は待ち時間を
+  区切るだけで identity を証明しないため、**adopt した window は
+  content が検証するまで suppression を維持**する。frame が
+  来ないまま `SCROLL_PENDING_MAX_TICKS` (=90) tick 経過した場合も
+  同じ fallback + suppression。`scrollSuppressed` 中は
+  `write()` が毎回 `frameScroll` を再検証し、content が確認済み
+  window に戻れば即座に overlay を復帰する。report が来ない drift が
+  `SCROLL_SUPPRESS_MAX_TICKS` (=60) tick 続いた場合の re-anchor は
+  **selection が残っていない時だけ**発火する: tick 数は行同一性の
+  証拠にならないため、selection が残る間は suppression を維持し、
+  遅れて届く report が来れば検証済み bind で元の selection を
+  verbatim に復帰できるようにする。残った selection の行同一性は
+  strike 経路 (下記) が evidence で解決し、selection が無くなった
+  時点で初めて probe を現在の content で再捕捉して suppression を
+  解除する (有界な退避路; highlight は復帰させず invalidate で
+  落とす)。
+- 検証の信頼度: scrollback probe (`logicalY < max`) は上流契約上
+  immutable なので 1 件の矛盾で `Mismatch`、`Match` は scrollback
+  probe 1 件以上または screen probe 2 件以上の一致を要求する
+  (screen 1 行の一致は偶然ありうる)。probe が無い・解決不能・
+  空白のみなら `Unknown`。さらに非 blank probe が**全て**矛盾
+  する wholesale mismatch も `Mismatch` とみなし、frame-first
+  drift を同じ write で suppression に落とす (screen 行の
+  repaint noise だけでは evidence にしない)。binding 検証は
+  snapshot engine (`history().scrollback == 0`) でのみ有効 —
+  scrollback を持つ engine では reported metrics が唯一の真実
+  として従来どおり eager adopt する。
+- 論理行 ↔ engine 行の対応は **`frameScroll`** で行う:
+  `engine_row = history().viewportTop + (logicalY - top)`,
+  `top = max - offset`。表示ウィンドウ外の論理行は engine に
+  存在しないため、表示中に `selectionCache` が行ごとの `textOf`
+  スライス (`unwrap/trim` 済み) と `rowContinues` (soft-wrap 継続)
+  を捕捉し、`selection_text` が canonical copy text を組み立てる
+  (行連結は wrap 継続を除き `\n`、末尾の空行は落とす — 全行
+  `textOf` と byte 一致をテストで固定)。cache/probe の保守
+  (再検証・捕捉) は `write()` が offset 変化を伴わない scroll report
+  無しに `SCROLL_QUIET_WRITES` (=2) frame 連続で到着し、pending
+  無し・(非 suppression または drift suppression が
+  `SCROLL_STRIKE_MIN_TICKS` 経過済み)の時だけ走らせる:
+  report 直後の write は
+  まだ scroll 前 content を運びうるため、その窓で engine 行を
+  読んで cache/probe を汚染しない。probe 捕捉はこの quiet gate に
+  加えて 2 箇所でも行う: (a) binding が content 検証で確定した
+  瞬間 (pending `Match` bind・report 到着時 `Match`・drift 復帰
+  `Match`) — 検証済み window の anchor は次の report の検証に使う
+  ため、idle pane で quiet write が停滞しても scroll 連鎖が
+  検証不能に陥らない。(b) ユーザー操作起点の読み取り
+  (`selection_text`/`select_all`/drag 進行) — select→scroll が
+  #1636 の主要経路であり、操作時点が最も anchor を要する。
+  いずれも `scrollSuppressed` 中は捕捉しない (未検証 content の
+  anchor は検証を汚染する)。
+  さらに scrollback cap での append+prune は `max` 不変・report 無しで
+  全 kept row を 1 つずらすため、上流が scrollback 世代を公開しない
+  制約下では「scrollback 行 (`y < max`) は不変」という契約を使い、
+  表示中の cached scrollback 行の再読が変われば identity 破断と
+  みなして selection 全体を invalidate する (screen 行 `y >= max`
+  は正当に再描画されるため refresh のみ)。probe が存在する場合は
+  content drift の suppression が先に効くが、report を伴わない
+  drift (cap prune) では suppression が解けないままなので、
+  `SCROLL_STRIKE_MIN_TICKS` (=15) tick 経過後 — scroll report の
+  poll 周期 (~100ms) を十分に超え、in-flight frame を identity
+  破断と誤認しない窓 — には quiet gate を suppression 中も開き、
+  strike が 2 回 persist すれば selection を破棄する
+  (suppression timeout = 60 tick の re-anchor より先に収束)。
+- `render_set_viewport_shift` の `shift = offset - max` を scene /
+  renderer へ伝え、`viewportTop - shift` が論理 top に一致する
+  投影原点になる (TS `scene.ts` / Rust `terminal-render`)。
+  selection/highlight の wash・`cellAt`・mouse report 座標・
+  scrollbar target も同じ論理空間で解決する。
 - `viewport_rows` の変化 (resize/reflow) または `max` の縮小
   (history prune) は座標の信頼性を失うため、selection と highlights
   を明示的に invalidate する (残しておくと別の行を highlight する)。
@@ -287,13 +381,14 @@ highlight は engine の履歴座標 (absolute row) に保存したまま、
   settle 中の新規 pointerDown/pointerMove/pointerCancel/searchStep は
   pending commit をその場で確定し、selection の clear/invalidate は
   commit なしで破棄する。
-- アンカー契約は §5.2 (issue #427) を共有する: アンカーは engine
-  履歴座標で固定、移動端は pointer の cell 座標から effective
+- アンカー契約は §5.2 (issue #427) を共有する: アンカーは論理
+  kept-row 座標で固定、移動端は pointer の cell 座標から frame 確定
   viewport top 経由で毎フレーム再導出するため、ホスト駆動の
   スクロールに追従して選択が伸びる。
 - TS `surfaceCore` / Rust `terminal-surface` の両 adapter が同一
   契約を持ち、differential scenario `terminal.surface-host-scroll`
-  (core) と `terminal.scene-viewport-shift` (投影) が固定する。
+  (core) と `terminal.scene-viewport-shift` (投影)、および snapshot
+  stream 上の選択存続ケース (issue #1636) が固定する。
 
 ## 6. Paste / clipboard
 

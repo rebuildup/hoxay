@@ -1,0 +1,733 @@
+{
+  "format": "herdr-t3/diff-scenario",
+  "version": 1,
+  "id": "terminal.surface-host-scroll-ordering",
+  "capability": "terminal.surface",
+  "contract": "terminal-surface@1",
+  "oracle": "differential",
+  "adapters": [
+    "ts",
+    "rust"
+  ],
+  "steps": [
+    {
+      "op": "surface_new",
+      "input": {
+        "cols": 20,
+        "rows": 6,
+        "cell_w": 10,
+        "cell_h": 20,
+        "scrollback_lines": 0,
+        "colors": {
+          "foreground": "#eeeeee",
+          "background": "#101010",
+          "cursor": "#ffcc00",
+          "ansi": []
+        },
+        "font_family": "monospace",
+        "font_size": 10,
+        "has_on_mouse": false,
+        "has_on_wheel": false
+      },
+      "note": "issue #1636 re-audit: attach-stream emulation; scroll notifications (surface_host_scroll) and viewport frames (surface_write) have no transport ordering. frame_scroll binds reported metrics only after engine content verifies against accumulated row probes; every paint between a report and its frame stays consistent — confirmed binding or honest suppression, never wrong rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_measure",
+      "input": {
+        "host_width": 200,
+        "host_height": 120,
+        "advance": 10,
+        "probe_line_height": 20,
+        "dpr": 1
+      },
+      "note": "20x6 grid",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_metrics",
+              "metrics": {
+                "cols": 20,
+                "rows": 6,
+                "cellW": 10,
+                "cellH": 20,
+                "dpr": 1
+              }
+            },
+            {
+              "type": "resize",
+              "cols": 20,
+              "rows": 6
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "viewport snapshot: displayed rows l4..l9",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 0,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "arm: logical space is 10 rows, displayed logical top = 4",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "quiet frame 1: accumulate the content anchors binding verification needs",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "quiet frame 2: anchors complete",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_down",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 5,
+        "client_y": 30,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2000
+      },
+      "note": "anchor at viewport row 1 (l5)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "focus"
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "pointer_capture"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_move",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2050
+      },
+      "note": "drag to viewport row 3 (l7), full width",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "enter"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_up",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2100
+      },
+      "note": "release -> selection_change/commit carry l5..l7",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_change",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "selection_commit",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "commit"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "baseline copy text before the scroll",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "FRAME FIRST (dominant ordering): the post-scroll viewport frame lands before its report — content drift suppresses overlays until the report verifies",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 4,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "REPORT SECOND: the report content-verifies on arrival and binds — no further frame required",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": 0
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "copy text must still be l5..l7 — the confirmed binding never moved, so cached rows stay correct",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_select_all",
+      "input": {},
+      "note": "select_all resolves the verified window l0..l5",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 0
+                },
+                "end": {
+                  "x": 19,
+                  "y": 5
+                }
+              }
+            },
+            {
+              "type": "selection_change",
+              "text": "l0\nl1\nl2\nl3\nl4\nl5"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "select_all copy text over the new window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l0\nl1\nl2\nl3\nl4\nl5"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "quiet frame 1 of 2 under the new metrics — maintenance stays gated",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "quiet frame 2 of 2 — metrics consistent; cached scrollback rows re-validate cleanly",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "select_all text over the scrolled-up window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l0\nl1\nl2\nl3\nl4\nl5"
+        }
+      }
+    },
+    {
+      "op": "surface_clear_selection",
+      "input": {},
+      "note": "clear before the identity-shift leg",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "selection_change",
+              "text": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "clear",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 0
+                },
+                "end": {
+                  "x": 19,
+                  "y": 5
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 2,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "scroll down two rows: logical top = 2 — report first, verified old binding keeps overlays",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl2\r\nl3\r\nl4\r\nl5\r\nl6\r\nl7"
+      },
+      "note": "matching viewport frame: displayed rows l2..l7 — pending report verifies and binds",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -2
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_down",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 5,
+        "client_y": 5,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 3000
+      },
+      "note": "anchor at viewport row 0 (logical row 2 = l2)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "focus"
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "pointer_capture"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_move",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 25,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 3050
+      },
+      "note": "drag to viewport row 1 (l3)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 2
+                },
+                "end": {
+                  "x": 19,
+                  "y": 3
+                }
+              }
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "enter"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_up",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 25,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 3100
+      },
+      "note": "select logical rows 2-3 — scrollback rows (y < max = 4), immutable by contract",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_change",
+              "text": "l2\nl3"
+            },
+            {
+              "type": "selection_commit",
+              "text": "l2\nl3"
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "commit"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "baseline for the identity leg: l2..l3",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l2\nl3"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8"
+      },
+      "note": "at-cap append+prune under UNCHANGED metrics (max stays 4, no report): every kept row shifted — scrollback anchors contradict, so overlays suppress rather than retarget",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8"
+      },
+      "note": "third quiet frame — suppression holds while the identity break is unverified; settled revalidation then drops the selection",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "copy reports nothing while unverified — never silently retargeted rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": ""
+        }
+      }
+    },
+    {
+      "op": "surface_dispose",
+      "input": {},
+      "note": "final dispose",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    }
+  ]
+}

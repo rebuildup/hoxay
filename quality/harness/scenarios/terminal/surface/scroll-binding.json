@@ -1,0 +1,2381 @@
+{
+  "format": "herdr-t3/diff-scenario",
+  "version": 1,
+  "id": "terminal.surface-scroll-binding",
+  "capability": "terminal.surface",
+  "contract": "terminal-surface@1",
+  "oracle": "differential",
+  "adapters": [
+    "ts",
+    "rust"
+  ],
+  "steps": [
+    {
+      "op": "surface_new",
+      "input": {
+        "cols": 20,
+        "rows": 6,
+        "cell_w": 10,
+        "cell_h": 20,
+        "scrollback_lines": 0,
+        "colors": {
+          "foreground": "#eeeeee",
+          "background": "#101010",
+          "cursor": "#ffcc00",
+          "ansi": []
+        },
+        "font_family": "monospace",
+        "font_size": 10,
+        "has_on_mouse": false,
+        "has_on_wheel": false
+      },
+      "note": "issue #1636 re-audit: frame_scroll binds reported metrics only after engine content verifies against accumulated row probes; every paint between a scroll report and its frame must stay consistent — selection text, pointer hit-testing and copy either resolve on the confirmed window or report nothing, never wrong rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_measure",
+      "input": {
+        "host_width": 200,
+        "host_height": 120,
+        "advance": 10,
+        "probe_line_height": 20,
+        "dpr": 1
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_metrics",
+              "metrics": {
+                "cols": 20,
+                "rows": 6,
+                "cellW": 10,
+                "cellH": 20,
+                "dpr": 1
+              }
+            },
+            {
+              "type": "resize",
+              "cols": 20,
+              "rows": 6
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "initial viewport frame: logical top 4 -> l4..l9",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 0,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "probe warmup: quiet frames accumulate the content anchors binding verification needs",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_down",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 5,
+        "client_y": 30,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2000
+      },
+      "note": "drag screen rows 1..3 = logical 5..7 = l5..l7",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "focus"
+            },
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "pointer_capture"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_move",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2050
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "enter"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_pointer_up",
+      "input": {
+        "button": 0,
+        "shift": false,
+        "ctrl": false,
+        "alt": false,
+        "client_x": 195,
+        "client_y": 70,
+        "rect_left": 0,
+        "rect_top": 0,
+        "at": 2100
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "selection_change",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "selection_commit",
+              "text": "l5\nl6\nl7"
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "commit"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 1,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "leg A report-first: report lands while engine still shows the confirmed window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "the paint between report and frame resolves on the still-confirmed binding — consistent, not suppressed",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8"
+      },
+      "note": "matching frame lands: pending report verifies and binds",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -3
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl3\r\nl4\r\nl5\r\nl6\r\nl7\r\nl8"
+      },
+      "note": "quiet write re-captures anchors under the confirmed window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6"
+      },
+      "note": "leg B frame-first: the post-scroll frame lands before its report — content provably left the confirmed window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "unverified binding suppresses overlay reads — empty, never wrong rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": ""
+        }
+      }
+    },
+    {
+      "op": "surface_select_all",
+      "input": {},
+      "note": "selection anchoring is suppressed on the same window — it would pin logical rows the next bind moves away from",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 3,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "the delayed report arrives; engine content already proves the window so it binds immediately",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -1
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6"
+      },
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6"
+      },
+      "note": "second quiet write re-captures anchors under offset 3",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 0,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "leg C: report lands but the matching frame never does — in-flight frames show other content",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "stale in-flight frame: contradicts both the pending report and the confirmed window",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "second quiet write hits the bounded fallback: adopt the latest report — but write counts bound the wait, they never prove identity, so the adopted window stays suppressed",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": -4
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "still suppressed: the fallback adopted metrics are unverified, so copy keeps reporting nothing rather than the stale frame's rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": ""
+        }
+      }
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl4\r\nl5\r\nl6\r\nl7\r\nl8\r\nl9"
+      },
+      "note": "the real post-scroll frame lands and content-verifies the adopted binding — suppression lifts",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      },
+      "note": "cache-assembled text resolves on the verified window"
+    },
+    {
+      "op": "surface_write",
+      "input": {
+        "text": "\u001b[2J\u001b[Hl0\r\nl1\r\nl2\r\nl3\r\nl4\r\nl5"
+      },
+      "note": "leg D frame-first drift with a live selection (logical 5..7): content leaves the confirmed window and no report ever arrives — suppression must engage and hold",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_selection",
+              "range": null
+            },
+            {
+              "type": "render_selection_fx",
+              "kind": "cancel"
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "suppressed: copy reports nothing rather than wrong rows",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": ""
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "quiet ticks begin crossing the suppression deadline — tick count is not row-identity evidence, so the kept selection must stay suppressed (issue #1636 RC.5 audit)",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_tick",
+      "input": {},
+      "note": "past SCROLL_SUPPRESS_MAX_TICKS: still no restore — no wash range, no selection text",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_cursor_visible",
+              "visible": true
+            },
+            {
+              "type": "render_collect"
+            },
+            {
+              "type": "render_frame"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "past the deadline the selection is still suppressed — the timeout may not restore unverified overlays",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": ""
+        }
+      }
+    },
+    {
+      "op": "surface_host_scroll",
+      "input": {
+        "offset_from_bottom": 4,
+        "max_offset_from_bottom": 4,
+        "viewport_rows": 6
+      },
+      "note": "the delayed report arrives; engine content already sits on its window so the verified bind restores the original selection verbatim",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [
+            {
+              "type": "render_set_viewport_shift",
+              "shift": 0
+            },
+            {
+              "type": "schedule"
+            },
+            {
+              "type": "render_set_selection",
+              "range": {
+                "start": {
+                  "x": 0,
+                  "y": 5
+                },
+                "end": {
+                  "x": 19,
+                  "y": 7
+                }
+              }
+            },
+            {
+              "type": "schedule"
+            }
+          ],
+          "value": null
+        }
+      }
+    },
+    {
+      "op": "surface_get_selection_text",
+      "input": {},
+      "note": "verified bind: cache-assembled text resolves again on the kept selection",
+      "expect": {
+        "ok": true,
+        "value": {
+          "effects": [],
+          "value": "l5\nl6\nl7"
+        }
+      }
+    }
+  ]
+}

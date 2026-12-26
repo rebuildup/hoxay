@@ -543,6 +543,13 @@ pub struct PaneTerminal {
     /// previous `format!` key allocated one String per terminal per
     /// render).
     pub settings_applied: Option<AppliedSettings>,
+    /// The mount-time `pane_scroll` snapshot answered — the sync pass
+    /// arms the surface's host-scroll contract from it once the grid
+    /// is measured (the TS `session.snapshot` → `hostScrollChanged`
+    /// seed, issue #1636). `false` for fixture panes and for live
+    /// panes whose snapshot had not landed at mount — those wait for
+    /// the first `pane.scroll_changed`, which arms the core itself.
+    pub host_scroll_seed_pending: bool,
     /// Background state last pushed to this surface
     /// (`background-opacity` + `background-image`, issue #807) — the
     /// sync pass compares against it like `colors`/`settings_applied`.

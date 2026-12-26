@@ -667,6 +667,7 @@ impl ShellView {
         Self::build(
             PanelState::new(),
             crate::local_storage::LocalStorage::load(),
+            crate::update::UpdateStore::start(),
         )
     }
 
@@ -677,10 +678,15 @@ impl ShellView {
         Self::build(
             PanelState::with_storage(crate::local_storage::LocalStorage::in_memory()),
             crate::local_storage::LocalStorage::in_memory(),
+            crate::update::UpdateStore::detached(),
         )
     }
 
-    fn build(mut panel: PanelState, cards_storage: crate::local_storage::LocalStorage) -> Self {
+    fn build(
+        mut panel: PanelState,
+        cards_storage: crate::local_storage::LocalStorage,
+        update: crate::update::UpdateStore,
+    ) -> Self {
         let storage = panel.store.storage_mut();
         let sidebar_open = storage
             .get_json(SIDEBAR_OPEN_KEY)
@@ -714,7 +720,7 @@ impl ShellView {
             context_cards: crate::context_card::ContextCardStore::load(cards_storage),
             inbox: InboxView::new(),
             settings_view: crate::settings_view::SettingsView::new(),
-            update: crate::update::UpdateStore::start(),
+            update,
             update_badge_was: false,
             capture: CaptureFrame::from_env(),
         }
@@ -8716,6 +8722,131 @@ mod tests {
                 ShellRoute::Workspace { workspace_id: None, .. }
             ),
             "drag release must not navigate"
+        );
+    }
+
+    /// Same drag, but the dragged row carries `worktree.repo_key` shared
+    /// with a sibling (issue #1283): the commit must issue one
+    /// `workspace.move_block` for the whole block — dragged row first —
+    /// anchored before the first non-block row at the insert point, and
+    /// no single `workspace.move`.
+    #[test]
+    fn sidebar_workspace_drag_commits_move_block_for_repo_keyed_rows() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        let wt = |repo_key: &str| {
+            json!({ "repo_key": repo_key, "is_linked_worktree": false })
+        };
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "focused_pane_id": "p1",
+            "workspaces": [
+                { "workspace_id": "w1", "active_tab_id": "t1", "focused": true,
+                  "label": "alpha", "worktree": wt("repo-a") },
+                { "workspace_id": "w2", "active_tab_id": "t2",
+                  "label": "beta", "worktree": wt("repo-a") },
+                { "workspace_id": "w3", "active_tab_id": "t3", "label": "gamma" },
+                { "workspace_id": "w4", "active_tab_id": "t4", "label": "delta" }
+            ],
+            "tabs": [
+                { "workspace_id": "w1", "tab_id": "t1" },
+                { "workspace_id": "w2", "tab_id": "t2" },
+                { "workspace_id": "w3", "tab_id": "t3" },
+                { "workspace_id": "w4", "tab_id": "t4" }
+            ],
+            "panes": [
+                { "pane_id": "p1", "tab_id": "t1", "workspace_id": "w1", "focused": true },
+                { "pane_id": "p2", "tab_id": "t2", "workspace_id": "w2" },
+                { "pane_id": "p3", "tab_id": "t3", "workspace_id": "w3" },
+                { "pane_id": "p4", "tab_id": "t4", "workspace_id": "w4" }
+            ],
+            "layouts": [
+                { "workspace_id": "w1", "tab_id": "t1", "focused_pane_id": "p1" },
+                { "workspace_id": "w2", "tab_id": "t2", "focused_pane_id": "p2" },
+                { "workspace_id": "w3", "tab_id": "t3", "focused_pane_id": "p3" },
+                { "workspace_id": "w4", "tab_id": "t4", "focused_pane_id": "p4" }
+            ]
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let commands = bridge.record_client_frames();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp { shell, bridge, router, terminal: TerminalHost::new(fonts) };
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let row_bounds = |context: &cpui::Context, prefix: &str| {
+            context.accessibility().nodes.iter().find_map(|(_, node)| {
+                (node.role() == Role::Button
+                    && node.label().is_some_and(|l| l.starts_with(prefix)))
+                .then(|| node.bounds())
+                .flatten()
+            })
+        };
+        let a = row_bounds(&context, "alpha").expect("alpha workspace row");
+        let g = row_bounds(&context, "gamma").expect("gamma workspace row");
+        let start = ((a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0);
+        let (sx, sy) = (start.0 as f32, start.1 as f32);
+        // Release inside gamma's lower half → insert index 3 (before w4).
+        let ey = g.y1 as f32 - 2.0;
+        context.inject_input(|input| {
+            input.pointer = Some((sx, sy));
+            input.pressed = true;
+            input.down = true;
+        });
+        context.frame(&mut offscreen, &mut app);
+        for k in 1..=6 {
+            let y = sy + (ey - sy) * k as f32 / 6.0;
+            context.inject_input(|input| {
+                input.pointer = Some((sx, y));
+                input.down = true;
+            });
+            context.frame(&mut offscreen, &mut app);
+        }
+        context.inject_input(|input| {
+            input.pointer = Some((sx, ey));
+            input.released = true;
+            input.down = false;
+        });
+        context.frame(&mut offscreen, &mut app);
+        context.frame(&mut offscreen, &mut app);
+
+        let frames = commands.borrow();
+        let blocks: Vec<&serde_json::Map<String, serde_json::Value>> = frames
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    method,
+                    params: Some(params),
+                    ..
+                } if method == "workspace.move_block" => Some(params),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(blocks.len(), 1, "workspace.move_block must fire exactly once");
+        let ids: Vec<&str> = blocks[0]
+            .get("workspace_ids")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().filter_map(|v| v.as_str()).collect())
+            .unwrap_or_default();
+        assert_eq!(ids, ["w1", "w2"], "block ids are dragged row first, then display order");
+        assert_eq!(
+            blocks[0].get("before_workspace_id").and_then(|v| v.as_str()),
+            Some("w4"),
+            "block lands before the first non-block row at the insert point"
+        );
+        assert!(
+            !frames.iter().any(|frame| matches!(
+                frame,
+                ClientFrame::Rpc { method, .. } if method == "workspace.move"
+            )),
+            "a repo-keyed drag must not fall back to single workspace.move"
         );
     }
 

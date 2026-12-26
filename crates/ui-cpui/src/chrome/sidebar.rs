@@ -740,6 +740,87 @@ fn search_keycap(ui: &mut Ui<'_>, t: crate::tokens::Tokens, hint: &str) {
 
 /* --------------------------------- body -------------------------------- */
 
+/// Workspace drag-drop decision — CPUI port of
+/// `workspaceDropDecision` (`web/src/lib/model/workspace.ts`,
+/// issue #1283) mirroring the herdr-ui `commit_workspace_drop` port:
+/// a dragged row carrying `worktree.repo_key` moves its whole block
+/// via `workspace.move_block`; linked worktrees and drops resolving
+/// inside/adjacent to a block are no-ops.
+#[derive(Debug, PartialEq)]
+enum WsDrop {
+    None,
+    Move { workspace_id: String, insert_index: usize },
+    MoveBlock { workspace_ids: Vec<String>, before_workspace_id: Option<String> },
+}
+
+fn workspace_drop_decision(
+    ordered_ids: &[String],
+    workspaces: &[&WorkspaceInfo],
+    drag_id: &str,
+    target_id: Option<&str>,
+    insert_index: usize,
+) -> WsDrop {
+    let by_id = |id: &str| {
+        workspaces
+            .iter()
+            .find(|w| w.workspace_id.as_deref() == Some(id))
+    };
+    let worktree_linked = |w: Option<&&WorkspaceInfo>| {
+        w.and_then(|x| x.worktree.as_ref())
+            .and_then(|t| t.is_linked_worktree)
+            .unwrap_or(false)
+    };
+    let dragged = by_id(drag_id);
+    if worktree_linked(dragged) {
+        return WsDrop::None;
+    }
+    let repo_key = dragged
+        .and_then(|w| w.worktree.as_ref())
+        .and_then(|t| t.repo_key.clone())
+        .filter(|k| !k.is_empty());
+    let Some(repo_key) = repo_key else {
+        return WsDrop::Move {
+            workspace_id: drag_id.to_string(),
+            insert_index,
+        };
+    };
+    let block_ids: Vec<String> = std::iter::once(drag_id.to_string())
+        .chain(
+            ordered_ids
+                .iter()
+                .filter(|id| id.as_str() != drag_id)
+                .filter(|id| {
+                    by_id(id.as_str())
+                        .and_then(|w| w.worktree.as_ref())
+                        .and_then(|t| t.repo_key.as_deref())
+                        == Some(repo_key.as_str())
+                })
+                .cloned(),
+        )
+        .collect();
+    let is_block = |id: &str| block_ids.iter().any(|b| b.as_str() == id);
+    if target_id.is_some_and(&is_block) {
+        return WsDrop::None;
+    }
+    // `before_workspace_id` is the first non-block row at or after the
+    // pre-removal insert point — the row the block lands before.
+    let before_id = ordered_ids
+        .iter()
+        .skip(insert_index)
+        .find(|id| !is_block(id.as_str()))
+        .cloned();
+    if before_id
+        .as_deref()
+        .is_some_and(|b| worktree_linked(by_id(b)))
+    {
+        return WsDrop::None;
+    }
+    WsDrop::MoveBlock {
+        workspace_ids: block_ids,
+        before_workspace_id: before_id,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn body(
     ui: &mut Ui<'_>,
@@ -1097,34 +1178,57 @@ fn body(
                         .then(|| (drag.machine.clone(), drag.id.clone(), drag.drop));
                     held_ws_drag = None;
                     if let Some((dmach, did, drop)) = commit {
-                        let over_target = ui
-                            .input()
-                            .pointer
-                            .map(|(_, y)| {
-                                row_entries.iter().any(|(m, id, _, r)| {
+                        let pointer_y = ui.input().pointer.map(|(_, y)| y);
+                        let target_id = pointer_y.and_then(|y| {
+                            row_entries
+                                .iter()
+                                .find(|(m, id, _, r)| {
                                     *m == dmach && *id != did && y >= r.y && y < r.y + r.h
                                 })
-                            })
-                            .unwrap_or(false);
+                                .map(|(_, id, _, _)| id.clone())
+                        });
+                        let over_target = target_id.is_some();
                         if let (Some(to), true) = (drop, over_target) {
-                            let ordered: Vec<String> = workspaces_by_machine
+                            let wss = workspaces_by_machine
                                 .get(&dmach)
-                                .map(|wss| {
-                                    wss.iter()
-                                        .filter_map(|w| w.workspace_id.clone())
-                                        .collect()
-                                })
+                                .cloned()
                                 .unwrap_or_default();
+                            let ordered: Vec<String> = wss
+                                .iter()
+                                .filter_map(|w| w.workspace_id.clone())
+                                .collect();
                             if let Some(from) = ordered.iter().position(|id| *id == did) {
                                 if to != from && to != from + 1 {
-                                    let _ = bridge.rpc(
-                                        &dmach,
-                                        "workspace.move",
-                                        json!({
-                                            "workspace_id": did,
-                                            "insert_index": to,
-                                        }),
-                                    );
+                                    match workspace_drop_decision(
+                                        &ordered,
+                                        &wss,
+                                        &did,
+                                        target_id.as_deref(),
+                                        to,
+                                    ) {
+                                        WsDrop::Move { workspace_id, insert_index } => {
+                                            let _ = bridge.rpc(
+                                                &dmach,
+                                                "workspace.move",
+                                                json!({
+                                                    "workspace_id": workspace_id,
+                                                    "insert_index": insert_index,
+                                                }),
+                                            );
+                                        }
+                                        WsDrop::MoveBlock { workspace_ids, before_workspace_id } => {
+                                            let mut params = json!({ "workspace_ids": workspace_ids });
+                                            if let Some(b) = before_workspace_id {
+                                                params["before_workspace_id"] = json!(b);
+                                            }
+                                            let _ = bridge.rpc(
+                                                &dmach,
+                                                "workspace.move_block",
+                                                params,
+                                            );
+                                        }
+                                        WsDrop::None => {}
+                                    }
                                 }
                             }
                         }
@@ -2788,5 +2892,118 @@ mod tests {
         }
         assert!(crate::components::agent_status::svg_mark_for_test("hermes").is_none());
         assert!(crate::components::agent_status::svg_mark_for_test("not-a-kind").is_none());
+    }
+
+    fn ws_info(id: &str, worktree: Option<protocol_codec::WorkspaceWorktreeInfo>) -> WorkspaceInfo {
+        WorkspaceInfo {
+            workspace_id: Some(id.to_string()),
+            worktree,
+            ..Default::default()
+        }
+    }
+
+    fn wt_info(repo_key: &str, linked: bool) -> protocol_codec::WorkspaceWorktreeInfo {
+        protocol_codec::WorkspaceWorktreeInfo {
+            repo_key: Some(repo_key.to_string()),
+            is_linked_worktree: Some(linked),
+            ..Default::default()
+        }
+    }
+
+    fn decision(
+        ordered: &[&str],
+        workspaces: &[WorkspaceInfo],
+        drag: &str,
+        target: Option<&str>,
+        insert_index: usize,
+    ) -> WsDrop {
+        let ids: Vec<String> = ordered.iter().map(|s| s.to_string()).collect();
+        let refs: Vec<&WorkspaceInfo> = workspaces.iter().collect();
+        workspace_drop_decision(&ids, &refs, drag, target, insert_index)
+    }
+
+    /// Port of `workspaceDropDecision` cases (`web/src/lib/model/
+    /// workspace.test.ts`, issue #1283): plain rows stay `workspace.move`,
+    /// repo-keyed rows move their block via `workspace.move_block`, and
+    /// linked worktrees bound both ends.
+    #[test]
+    fn drop_decision_plain_workspace_stays_single_move() {
+        let wss = vec![ws_info("a", None), ws_info("b", None), ws_info("c", None)];
+        assert_eq!(
+            decision(&["a", "b", "c"], &wss, "a", Some("c"), 2),
+            WsDrop::Move {
+                workspace_id: "a".into(),
+                insert_index: 2,
+            }
+        );
+    }
+
+    #[test]
+    fn drop_decision_block_moves_source_first() {
+        let wss = vec![
+            ws_info("a", None),
+            ws_info("b1", Some(wt_info("k", false))),
+            ws_info("b2", Some(wt_info("k", false))),
+            ws_info("c", None),
+            ws_info("d", None),
+        ];
+        assert_eq!(
+            decision(&["a", "b1", "b2", "c", "d"], &wss, "b1", Some("d"), 4),
+            WsDrop::MoveBlock {
+                workspace_ids: vec!["b1".into(), "b2".into()],
+                before_workspace_id: Some("d".into()),
+            }
+        );
+    }
+
+    #[test]
+    fn drop_decision_onto_block_member_is_noop() {
+        let wss = vec![
+            ws_info("b1", Some(wt_info("k", false))),
+            ws_info("b2", Some(wt_info("k", false))),
+            ws_info("c", None),
+        ];
+        assert_eq!(
+            decision(&["b1", "b2", "c"], &wss, "b1", Some("b2"), 2),
+            WsDrop::None
+        );
+    }
+
+    #[test]
+    fn drop_decision_past_end_omits_before_id() {
+        let wss = vec![
+            ws_info("a", None),
+            ws_info("b1", Some(wt_info("k", false))),
+            ws_info("b2", Some(wt_info("k", false))),
+        ];
+        assert_eq!(
+            decision(&["a", "b1", "b2"], &wss, "b1", None, 3),
+            WsDrop::MoveBlock {
+                workspace_ids: vec!["b1".into(), "b2".into()],
+                before_workspace_id: None,
+            }
+        );
+    }
+
+    #[test]
+    fn drop_decision_linked_worktree_drag_is_noop() {
+        let wss = vec![ws_info("l1", Some(wt_info("k", true))), ws_info("c", None)];
+        assert_eq!(
+            decision(&["l1", "c"], &wss, "l1", Some("c"), 1),
+            WsDrop::None
+        );
+    }
+
+    #[test]
+    fn drop_decision_before_linked_worktree_is_refused() {
+        let wss = vec![
+            ws_info("b1", Some(wt_info("k", false))),
+            ws_info("l1", Some(wt_info("other", true))),
+            ws_info("c", None),
+        ];
+        assert_eq!(
+            decision(&["b1", "l1", "c"], &wss, "b1", Some("l1"), 1),
+            WsDrop::None
+        );
     }
 }

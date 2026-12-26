@@ -618,6 +618,9 @@ pub struct MountProbe {
     pub selection: Option<ScreenRange>,
     /// Committed selection text (`None` when the read fails).
     pub selection_text: Option<String>,
+    /// Whether display/pointer/copy consumers are suppressed while the
+    /// scroll binding is unverified (issue #1636 audit diagnostics).
+    pub scroll_suppressed: bool,
     /// Attach outbox ledger — every client frame this pane sent,
     /// oldest first (`subscribe_terminal`, `terminal_input`,
     /// `terminal_resize`, `terminal_scroll`, `terminal_mouse`, `rpc`).
@@ -1690,7 +1693,8 @@ impl TerminalHost {
             Ok(s) => s,
             Err(_) => return,
         };
-        let (offset, max) = bridge.pane_scroll(machine, pane_id).unwrap_or((0, 0));
+        let known_scroll = bridge.pane_scroll(machine, pane_id);
+        let (offset, max) = known_scroll.unwrap_or((0, 0));
         let scroll = ScrollInfo { offset, max };
         let clip_queue = Arc::clone(&self.pending_clipboard);
         let write_clipboard = Some(Rc::new(move |text: String| {
@@ -1712,6 +1716,11 @@ impl TerminalHost {
             operator_intent,
             Some(Arc::clone(&self.selection_clipboard)),
         );
+        // `pane_scroll` answered → the deferred host-scroll seed may arm
+        // the surface once the grid is measured; `None` means the
+        // snapshot had not landed and a guessed (0,0) must not arm it
+        // (issue #1636).
+        attach.set_scroll_seed_known(known_scroll.is_some());
         attach.set_copy_on_select(Rc::clone(&self.copy_on_select));
         let tag = self.next_tag;
         self.next_tag += 1;
@@ -2816,6 +2825,7 @@ impl TerminalHost {
         let m = self.mounts.get_mut(pane_key)?;
         let selection = m.attach.surface.selection_range();
         let selection_text = m.attach.surface.get_selection_text().ok();
+        let scroll_suppressed = m.attach.surface.scroll_suppressed();
         Some(MountProbe {
             subscribed: m.attach.is_subscribed(),
             dead: m.attach.dead.clone(),
@@ -2824,6 +2834,7 @@ impl TerminalHost {
             metrics: m.attach.surface.metrics(),
             selection,
             selection_text,
+            scroll_suppressed,
             outbox: m.attach.frames(),
             frame_ops: m.attach.surface.frame_op_counts(),
             text_ops_painted: m.attach.surface.text_ops_painted(),
@@ -2919,6 +2930,10 @@ impl TerminalHost {
                 m.last_surface_error = Some(e);
             } else {
                 m.measured = Some(measurement);
+                // First measure armed the grid — push the mount-time
+                // scroll snapshot into the surface's host-scroll
+                // contract (issue #1636).
+                m.attach.seed_host_scroll_once();
             }
         }
         let base = (rect.x, rect.y);

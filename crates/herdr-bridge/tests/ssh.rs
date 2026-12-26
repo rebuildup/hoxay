@@ -197,7 +197,7 @@ impl Connector for DeadConnector {
 /// Exec fake that resolves the remote herdr to `/remote/herdr` and
 /// leaves bun unresolved (probe exit 1).
 fn herdr_found_exec() -> SshExec {
-    Arc::new(|_ep, _args, _t, stdin| {
+    Arc::new(|_ep, _args, _t, stdin, _c| {
         let is_bun = stdin.is_some_and(|s| s.contains("bun"));
         SshExecResult {
             code: Some(if is_bun { 1 } else { 0 }),
@@ -208,17 +208,19 @@ fn herdr_found_exec() -> SshExec {
             },
             stderr: String::new(),
             timed_out: false,
+            cancelled: false,
         }
     })
 }
 
 fn exec_failing(stderr: &str, code: i32) -> SshExec {
     let stderr = stderr.to_string();
-    Arc::new(move |_ep, _args, _t, _s| SshExecResult {
+    Arc::new(move |_ep, _args, _t, _s, _c| SshExecResult {
         code: Some(code),
         stdout: String::new(),
         stderr: stderr.clone(),
         timed_out: false,
+        cancelled: false,
     })
 }
 
@@ -526,6 +528,10 @@ fn install_fake_ssh(dir: &std::path::Path, mode: &str) -> String {
         // 17 MiB of stdout then exit — exercises the exec OUTPUT_CAP
         // (`sshExecEndpoint` in ssh.ts / `run_ssh` here, issue #537).
         "big" => "#!/bin/sh\nyes a | head -c 17825792\n",
+        // Parks forever regardless of stdin/argv — the cancel-flag
+        // regression for `run_ssh` (#1102). `exec` keeps it a single
+        // process so killing the child closes the pipes immediately.
+        "hang" => "#!/bin/sh\nexec sleep 30\n",
         _ => concat!(
             "#!/bin/sh\n",
             "while IFS= read -r line; do\n",
@@ -611,6 +617,114 @@ fn ssh_connector_surfaces_exit_code_and_stderr() {
     let (kind, _) = herdr_bridge::machines::classify_ssh_failure(&err.message);
     assert_eq!(kind, herdr_bridge::machines::SshFailureKind::AuthRequired);
 
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// #1102: the plugin exec cancel flag must reach the ssh transport —
+/// `run_ssh` kills the local client promptly instead of waiting out the
+/// full `timeout_ms`. The remote side still dies at its own bounded
+/// deadline; there is no remote kill channel.
+#[cfg(unix)]
+#[test]
+fn ssh_plugin_exec_honours_cancel_flag() {
+    use herdr_bridge::plugins::{PluginExecOptions, PluginHost};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let dir = std::env::temp_dir().join(format!("ht3-ssh-cancel-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let program = install_fake_ssh(&dir, "hang");
+    let transport = SshTransport::new(env_stub(), program);
+    let exec = transport.exec();
+    let endpoint = ssh::endpoint_from_machine(&saved_box(), "/remote/herdr", None);
+    let host = ssh::SshPluginHost::new(endpoint, "default", exec);
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let flip = cancel.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        flip.store(true, Ordering::SeqCst);
+    });
+    let start = Instant::now();
+    let outcome = host.exec(
+        &["true".to_string()],
+        &PluginExecOptions {
+            timeout_ms: 60_000,
+            cancel: Some(cancel),
+            ..PluginExecOptions::default()
+        },
+    );
+    assert!(outcome.cancelled, "cancel flag must surface as cancelled");
+    assert!(
+        start.elapsed() < Duration::from_secs(15),
+        "cancel took {:?} — the ssh client was not killed promptly",
+        start.elapsed()
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+
+
+
+/// #1245 regression: a still-running fake-ssh must never share an inode
+/// with a later install — unique names keep every install a fresh inode,
+/// so execve cannot hit ETXTBSY while an older script is alive. Holds one
+/// subscribe connection (the script parks in `sleep 30`) while a second
+/// install + spawn + rpc runs in the same directory.
+#[cfg(unix)]
+#[test]
+fn fake_ssh_reinstall_while_subscribed_never_hits_etxtbsy() {
+    let dir = std::env::temp_dir().join(format!("ht3-ssh-live-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let endpoint = ssh::endpoint_from_machine(&saved_box(), "/remote/herdr", None);
+
+    // First install: subscribe parks the fake-ssh in `sleep 30`, so the
+    // process stays alive across the second install below.
+    let program1 = install_fake_ssh(&dir, "ok");
+    let transport1 = SshTransport::new(env_stub(), program1.clone());
+    let connector1 = transport1.connector(&endpoint, ssh::RemoteBridge::Api);
+    let mut conn = connector1.connect().expect("connect 1");
+    conn.write(b"{\"id\":\"s1\",\"method\":\"events.subscribe\",\"params\":{}}\n")
+        .expect("write subscribe");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut acked = false;
+    while !acked {
+        assert!(Instant::now() < deadline, "subscribe ack never arrived");
+        match conn
+            .events
+            .recv_timeout(Duration::from_millis(200))
+        {
+            Ok(herdr_bridge::io::ConnEvent::Data(bytes)) => {
+                acked = bytes
+                    .windows(b"subscription_started".len())
+                    .any(|w| w == b"subscription_started");
+            }
+            Ok(herdr_bridge::io::ConnEvent::Error(e)) => panic!("conn error: {e}"),
+            Ok(herdr_bridge::io::ConnEvent::Closed) => panic!("conn closed early"),
+            Err(_) => continue,
+        }
+    }
+
+    // Second install into the SAME directory while child 1 is alive.
+    let program2 = install_fake_ssh(&dir, "ok");
+    assert_ne!(program1, program2, "installs must not share a path");
+
+    let transport2 = SshTransport::new(env_stub(), program2);
+    let connector2 = transport2.connector(&endpoint, ssh::RemoteBridge::Api);
+    let result = herdr_bridge::rpc(
+        &connector2,
+        "session.snapshot",
+        json!({}),
+        Some(Duration::from_secs(10)),
+    )
+    .expect("rpc while first fake-ssh still alive");
+    assert_eq!(result["snapshot"]["version"], "fake-ssh");
+
+    conn.end();
+    // No `join()`: the fake-ssh `sleep 30` grandchild holds the stdout
+    // pipe until it exits, so joining would park this test for 30s. The
+    // closer's 2s killer reaps the shell; the detached reader finishes
+    // on its own and the temp dir removal does not depend on it.
+    drop(conn);
     std::fs::remove_dir_all(&dir).ok();
 }
 

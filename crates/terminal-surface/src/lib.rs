@@ -12,7 +12,7 @@
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use terminal_core::{
     EngineColors, EngineKey, EngineMods, EngineMouse, GhosttySession, KeyAction, MouseAction,
     MouseButton, MouseMode, Rgb, ScreenPoint, ScreenRange, SessionOptions,
@@ -568,6 +568,25 @@ const DOUBLE_CLICK_MS: f64 = 500.0;
 const COMMIT_SETTLE_QUIET_TICKS: u32 = 12;
 /// hard cap so continuous host scrolling cannot hold a commit forever
 const COMMIT_SETTLE_MAX_TICKS: u32 = 300;
+/// attach frames that must pass without an offset-changing scroll
+/// report before the selection cache trusts engine rows again
+/// (issue #1636 audit)
+const SCROLL_QUIET_WRITES: u32 = 2;
+/// frames a `pending_scroll` may wait for its viewport frame before
+/// the reported metrics are adopted unverified — every scroll
+/// dirties the pane and produces a frame, so a longer wait means the
+/// frame path is broken, not merely slow
+const SCROLL_PENDING_MAX_TICKS: u32 = 90;
+/// frames a drift suppression may last without a scroll report
+/// before anchors are re-captured and overlays restored — covers the
+/// scrollback-cap prune, which shifts row identity while leaving the
+/// reported metrics untouched
+const SCROLL_SUPPRESS_MAX_TICKS: u32 = 60;
+/// ticks a drift suppression must hold before cache revalidation may
+/// count identity-break strikes — the scroll-report poll (~100ms)
+/// delivers the matching report well inside this bound, so earlier
+/// mismatches are in-flight frames, not identity breaks
+const SCROLL_STRIKE_MIN_TICKS: u32 = 15;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -767,8 +786,41 @@ struct HostScroll {
     max: i64,
     viewport_rows: i64,
     shift: i64,
-    /// scrollback growth observed while the host viewport was scrolled
-    appends: i64,
+}
+
+/// One content anchor for scroll-binding verification (issue #1636
+/// audit): the full-row `text_of` captured for a logical kept row
+/// while the frame binding was confirmed.
+#[derive(Debug, Clone)]
+struct ScrollProbe {
+    text: String,
+    /// captured below `max` — scrollback rows are immutable once
+    /// written, so a probe mismatch is hard evidence of drift or a
+    /// wrong candidate window; screen rows repaint legitimately
+    scrollback: bool,
+}
+
+/// verdict of comparing engine content against one candidate metric
+/// set — `Match` needs positive anchor agreement, `Mismatch` needs a
+/// scrollback-anchor contradiction, anything else is `Unknown`
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScrollCheck {
+    Match,
+    Mismatch,
+    Unknown,
+}
+
+/// One covered slice of a logical row: the `text_of` text plus the
+/// wrap-continuation flag, captured while the row was displayed
+/// (issue #1636).
+#[derive(Debug, Clone)]
+struct SelectionCacheEntry {
+    text: String,
+    continues: Option<bool>,
+    /// consecutive revalidation mismatches on a scrollback row; an
+    /// identity break is only trusted once it survives a settled
+    /// viewport twice (issue #1636 audit)
+    strikes: u32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -868,7 +920,42 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     last_click_at: f64,
     last_click_count: u32,
     cursor_phase: bool,
+    /// latest *reported* host scroll metrics (`pane.scroll_changed`) —
+    /// scrollbar targets and scroll-request math only (issue #1636)
     host_scroll: Option<HostScroll>,
+    /// metrics verified against the engine's current content — the only
+    /// set display projection, pointer hit-testing and copy row
+    /// resolution may use, so every intermediate paint points chars,
+    /// wash, pointer and copy at the same target (issue #1636 audit)
+    frame_scroll: Option<HostScroll>,
+    /// reported metrics whose viewport frame has not been
+    /// content-verified yet (report arrived before its frame)
+    pending_scroll: Option<HostScroll>,
+    /// attach writes since `pending_scroll` was armed — bounds the
+    /// unverifiable fallback, never proof of identity
+    pending_quiet_writes: u32,
+    /// frames since `pending_scroll` was armed — the idle-pane bound:
+    /// every scroll produces a viewport frame, so a pending report
+    /// that outlives several poll cycles is adopted as the fallback
+    pending_ticks: u32,
+    /// engine content drifted from `frame_scroll` before the matching
+    /// `pane.scroll_changed` named the new window — overlays stay
+    /// suppressed so no paint projects a stale window onto new chars
+    scroll_suppressed: bool,
+    /// frames spent suppressed without a pending report — bounds the
+    /// no-report drift case (scrollback-cap prune shifts row identity
+    /// without changing the reported metrics)
+    suppressed_ticks: u32,
+    /// logical-row → full-row `text_of` anchors accumulated while the
+    /// binding was confirmed; content verification for scroll reports
+    /// and drift detection (issue #1636 audit). `scrollback` marks rows
+    /// captured below `max` — immutable, so a mismatch is hard
+    /// evidence; screen rows repaint legitimately and only count as
+    /// positive matches, never as mismatches
+    scroll_probes: HashMap<u32, ScrollProbe>,
+    /// selected logical rows' slice text (issue #1636) — see the TS
+    /// `selectionCache`; cleared by `invalidate_selection`
+    selection_cache: HashMap<u32, HashMap<String, SelectionCacheEntry>>,
     highlight_ranges: Vec<ScreenRange>,
     /// Ghostty `self.search != null` analogue (issue #1414): a non-empty
     /// [`Self::search`] arms it, `search("")`/`end_search` clears it —
@@ -878,6 +965,11 @@ pub struct SurfaceCore<P: SessionProvider = GhosttySession> {
     /// monotonic counter bumped by every viewport-affecting update —
     /// `host_scroll_changed` and local `scroll_to` changes (issue #639)
     viewport_version: u64,
+    /// consecutive attach writes since the last offset-changing scroll
+    /// report (issue #1636 audit) — see the TS `scrollQuietWrites`; cache
+    /// maintenance only runs once metrics have been quiet across
+    /// `SCROLL_QUIET_WRITES` frames
+    scroll_quiet_writes: u32,
     disposed: bool,
     dead: bool,
     dead_message: Option<String>,
@@ -950,9 +1042,18 @@ impl<P: SessionProvider> SurfaceCore<P> {
             last_click_count: 0,
             cursor_phase: true,
             host_scroll: None,
+            frame_scroll: None,
+            pending_scroll: None,
+            pending_quiet_writes: 0,
+            pending_ticks: 0,
+            scroll_suppressed: false,
+            suppressed_ticks: 0,
+            scroll_probes: HashMap::new(),
+            selection_cache: HashMap::new(),
             highlight_ranges: Vec::new(),
             search_active: false,
             viewport_version: 0,
+            scroll_quiet_writes: 0,
             disposed: false,
             dead: false,
             dead_message: None,
@@ -1033,30 +1134,686 @@ impl<P: SessionProvider> SurfaceCore<P> {
 
     /// screen point → pane-grid attach cell (viewport coords + clamps)
     fn attach_cell(&mut self, point: ScreenPoint) -> Option<(f64, f64)> {
+        // an unverified binding cannot say which pane row a cell is —
+        // reporting one would feed the host app a wrong position
+        if self.scroll_suppressed {
+            return None;
+        }
         let m = self.metrics?;
-        let top = self
-            .provider
-            .with_session(|s| s.history().ok().map(|h| h.viewport_top))?;
+        let top = self.effective_viewport_top_nosched()?;
         mouse_report_cell(
             point.x as f64,
             point.y as f64,
-            projected_viewport_top(top, self.host_shift()) as f64,
+            top as f64,
             m.cols as f64,
             m.rows as f64,
         )
     }
 
-    /// rows the host viewport sits above the engine's bottom-anchored view
-    fn host_shift(&self) -> i64 {
-        self.host_scroll.map(|h| h.shift).unwrap_or(0)
+    /// the frame-confirmed scroll shift (`offset - max`) — what the
+    /// painted chars actually correspond to (issue #1636 audit)
+    fn frame_shift(&self) -> i64 {
+        self.frame_scroll.map(|h| h.shift).unwrap_or(0)
     }
 
-    /// engine history y of the first displayed row
+    /// logical kept-row y of the first displayed row — the coordinate
+    /// space selection/highlights live in (issue #1636): the
+    /// *frame-confirmed* `max - offset` while a host viewport is known,
+    /// else the engine's own `viewport_top` (local kept history). The
+    /// confirmed set — never the raw report — is what the painted
+    /// chars actually correspond to, so projection, pointer and copy
+    /// always agree with the screen at every intermediate paint
+    /// (issue #1636 audit).
     fn effective_viewport_top(&mut self, effects: &mut Vec<SurfaceEffect>) -> Option<i64> {
+        if let Some(h) = self.frame_scroll {
+            return Some((h.max - h.offset).max(0));
+        }
         let top = self
             .try_session(effects, |s| s.history())
             .map(|h| h.viewport_top)?;
-        Some(projected_viewport_top(top, self.host_shift()))
+        Some(projected_viewport_top(top, self.frame_shift()))
+    }
+
+    /// `effective_viewport_top` without an effects sink — for callers
+    /// that cannot fail the session (attach cells). Falls back to the
+    /// raw engine read like the TS `trySession`-free path did.
+    fn effective_viewport_top_nosched(&mut self) -> Option<i64> {
+        if let Some(h) = self.frame_scroll {
+            return Some((h.max - h.offset).max(0));
+        }
+        self.provider
+            .with_session(|s| s.history().ok().map(|h| h.viewport_top))
+            .map(|top| projected_viewport_top(top, self.frame_shift()))
+    }
+
+    /// engine kept-row y for a logical row — identity without a host
+    /// viewport; on the snapshot attach stream only rows inside the
+    /// reported viewport resolve. The engine index is kept-row
+    /// space: `history().viewport_top + viewport row`.
+    fn engine_row_for_logical(
+        &mut self,
+        y: u32,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> Option<u32> {
+        let Some(hs) = self.frame_scroll else {
+            return Some(y);
+        };
+        let rel = y as i64 - (hs.max - hs.offset);
+        if rel < 0 || rel >= hs.viewport_rows {
+            return None;
+        }
+        let hist = self.try_session(effects, |s| s.history())?;
+        let ey = hist.viewport_top as i64 + rel;
+        if ey < 0 || ey as u64 >= hist.total {
+            return None;
+        }
+        Some(ey as u32)
+    }
+
+    /// logical kept-row y for an engine kept-row y (inverse of
+    /// `engine_row_for_logical`; identity without a host viewport)
+    fn logical_row_for_engine(&mut self, y: u32, effects: &mut Vec<SurfaceEffect>) -> u32 {
+        let Some(hs) = self.frame_scroll else {
+            return y;
+        };
+        match self.try_session(effects, |s| s.history()) {
+            Some(h) => (hs.max - hs.offset + (y as i64 - h.viewport_top as i64)).max(0) as u32,
+            None => (hs.max - hs.offset + y as i64).max(0) as u32,
+        }
+    }
+
+    /// the x-slice a logical row contributes to `range` — the same
+    /// coverage rule the renderer paints (ordered ranges: first row
+    /// starts at `start.x`, last ends at `end.x`)
+    fn row_slice(range: &ScreenRange, y: u32, cols: u16) -> Option<(u16, u16)> {
+        let lo = range.start.y.min(range.end.y);
+        let hi = range.start.y.max(range.end.y);
+        if y < lo || y > hi {
+            return None;
+        }
+        let (top, bottom) = if range.start.y <= range.end.y {
+            (range.start, range.end)
+        } else {
+            (range.end, range.start)
+        };
+        Some((
+            if y == lo { top.x } else { 0 },
+            if y == hi {
+                bottom.x
+            } else {
+                cols.saturating_sub(1)
+            },
+        ))
+    }
+
+    /// capture the covered slice text + wrap flag for every resolvable
+    /// row of `range`; rows outside the reported viewport keep
+    /// whatever was captured earlier (issue #1636)
+    fn cache_selection_rows(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) {
+        let Some(hs) = self.frame_scroll else {
+            return;
+        };
+        let Some(m) = self.metrics else {
+            return;
+        };
+        // capture would read rows the confirmed metrics do not
+        // describe — keep whatever was captured while consistent
+        if self.scroll_suppressed {
+            return;
+        }
+        let top = hs.max - hs.offset;
+        // only rows inside the reported viewport are readable —
+        // clamp the scan so large selections stay O(viewport)
+        let y0 = (range.start.y.min(range.end.y) as i64).max(top);
+        let y1 = (range.start.y.max(range.end.y) as i64).min(top + hs.viewport_rows - 1);
+        let mut y = y0;
+        while y <= y1 {
+            let yu = y.max(0) as u32;
+            y += 1;
+            let Some((from, to)) = Self::row_slice(&range, yu, m.cols as u16) else {
+                continue;
+            };
+            let key = format!("{from},{to}");
+            if self
+                .selection_cache
+                .get(&yu)
+                .map(|rows| rows.contains_key(&key))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let Some(engine_y) = self.engine_row_for_logical(yu, effects) else {
+                continue;
+            };
+            let er = ScreenRange {
+                start: ScreenPoint { x: from, y: engine_y },
+                end: ScreenPoint { x: to, y: engine_y },
+            };
+            let text = self.try_session(effects, |s| s.text_of(er));
+            let continues = self
+                .try_session(effects, |s| s.row_continues(engine_y))
+                .flatten();
+            let Some(text) = text else {
+                return; // dead engine: fail() already recorded
+            };
+            self.selection_cache
+                .entry(yu)
+                .or_default()
+                .insert(key, SelectionCacheEntry { text, continues, strikes: 0 });
+        }
+    }
+
+    /// recompute cached slice text for rows still inside the
+    /// reported viewport — heals entries written while scroll
+    /// metrics and frame content were briefly inconsistent. Rows that
+    /// left the viewport keep their last captured text: scrollback
+    /// lines are immutable once written (issue #1636).
+    ///
+    /// Row identity (issue #1636 audit): upstream exposes only
+    /// `{offset_from_bottom, max_offset_from_bottom, viewport_rows}` —
+    /// no scrollback generation — so an append+prune at the scrollback
+    /// cap leaves `max` unchanged while every kept row shifts one
+    /// position. Scrollback rows (`y < max`) are immutable by contract,
+    /// so a cached scrollback row whose re-read differs is a candidate
+    /// identity break — but attach frames carry no scroll identity, so
+    /// one re-read can still observe pre-scroll content. The break is
+    /// trusted only after the mismatch persists across two settled
+    /// revalidations (strikes reset on every offset change); then the
+    /// whole cache and any selection anchored in it are dropped,
+    /// matching the shrink/`viewport_rows` path. Screen rows
+    /// (`y >= max`) repaint legitimately and are only refreshed.
+    fn revalidate_selection_cache(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        let Some(hs) = self.frame_scroll else {
+            return;
+        };
+        if self.selection_cache.is_empty() {
+            return;
+        }
+        let mut cache = std::mem::take(&mut self.selection_cache);
+        let top = hs.max - hs.offset;
+        let hist = self.try_session(effects, |s| s.history());
+        let Some(hist) = hist else {
+            self.selection_cache = cache;
+            return;
+        };
+        for (y, slices) in cache.iter_mut() {
+            let rel = *y as i64 - top;
+            if rel < 0 || rel >= hs.viewport_rows {
+                continue;
+            }
+            let ey = hist.viewport_top as i64 + rel;
+            if ey < 0 || ey as u64 >= hist.total {
+                continue;
+            }
+            let engine_y = ey as u32;
+            let scrollback_row = (*y as i64) < hs.max;
+            for (key, entry) in slices.iter_mut() {
+                let Some((from, to)) = key.split_once(',').and_then(|(a, b)| {
+                    Some((a.parse::<u16>().ok()?, b.parse::<u16>().ok()?))
+                }) else {
+                    continue;
+                };
+                let er = ScreenRange {
+                    start: ScreenPoint { x: from, y: engine_y },
+                    end: ScreenPoint { x: to, y: engine_y },
+                };
+                let text = self.try_session(effects, |s| s.text_of(er));
+                let continues = self
+                    .try_session(effects, |s| s.row_continues(engine_y))
+                    .flatten();
+                let Some(text) = text else {
+                    self.selection_cache = cache;
+                    return;
+                };
+                if scrollback_row
+                    && (entry.text != text || entry.continues != continues)
+                {
+                    // A mismatch can be a real identity shift
+                    // (append+prune at the scrollback cap) or simply
+                    // engine content that still lags the reported
+                    // metrics — attach frames carry no scroll identity,
+                    // so a write-count gate cannot prove freshness
+                    // (issue #1636 audit, observed as a mid-gesture
+                    // selection drop on edge auto-scroll). Strikes reset
+                    // on every offset change, so only a mismatch that
+                    // survives a settled viewport twice in a row is
+                    // trusted as an identity break; transient lag
+                    // resolves on the next frame.
+                    entry.strikes += 1;
+                    if entry.strikes >= 2 {
+                        self.selection_cache = cache;
+                        self.invalidate_selection(effects);
+                        return;
+                    }
+                    continue;
+                }
+                entry.strikes = 0;
+                entry.text = text;
+                entry.continues = continues;
+            }
+        }
+        self.selection_cache = cache;
+    }
+
+    // ---- scroll-binding verification (issue #1636 audit) -------------------
+    //
+    // `pane.scroll_changed` is a `pane.get` poll on the events
+    // connection and attach `Terminal` frames arrive on a different
+    // socket, so neither ordering is guaranteed and frames carry no
+    // scroll identity. `host_scroll` therefore stays the *reported*
+    // set (scrollbar, scroll requests, invalidation) while
+    // `frame_scroll` — the set display projection, pointer hit-testing
+    // and copy resolution use — only moves when engine content proves
+    // it: accumulated logical-row `text_of` probes must agree with the
+    // candidate window. Until then overlays are suppressed so no paint
+    // pairs new chars with a stale projection.
+
+    /// whether scroll-binding verification can run — only the snapshot
+    /// attach engine (no kept scrollback) holds exactly the reported
+    /// viewport, so only there do logical rows resolve to engine rows
+    /// deterministically. Local-history engines keep the eager-adopt
+    /// contract: their content is not the host viewport at all.
+    fn binding_verifiable(&mut self, effects: &mut Vec<SurfaceEffect>) -> bool {
+        self.try_session(effects, |s| s.history())
+            .map(|h| h.scrollback == 0)
+            .unwrap_or(false)
+    }
+
+    /// compare engine content against candidate metrics `m`: resolve
+    /// every accumulated probe to the engine row `m` puts at that
+    /// logical row and compare full-row text. Scrollback probes are
+    /// immutable, so one contradiction is `Mismatch`; `Match` needs at
+    /// least one non-blank agreement (one scrollback probe, or two
+    /// screen probes — a lone screen row can coincide); everything
+    /// else — no probes, no resolvable rows, only blanks — is
+    /// `Unknown` and must never be read as proof.
+    fn check_scroll_content(
+        &mut self,
+        m: &HostScroll,
+        effects: &mut Vec<SurfaceEffect>,
+    ) -> ScrollCheck {
+        if self.scroll_probes.is_empty() {
+            return ScrollCheck::Unknown;
+        }
+        let Some(hist) = self.try_session(effects, |s| s.history()) else {
+            return ScrollCheck::Unknown;
+        };
+        let Some(metrics) = self.metrics else {
+            return ScrollCheck::Unknown;
+        };
+        let cols = metrics.cols as u16;
+        let probes = std::mem::take(&mut self.scroll_probes);
+        let mut resolved = 0u32;
+        let mut non_blank = 0u32;
+        let mut scrollback_matched = 0u32;
+        let mut screen_matched = 0u32;
+        let mut contradicted = false;
+        for (y, probe) in &probes {
+            let rel = *y as i64 - (m.max - m.offset);
+            if rel < 0 || rel >= m.viewport_rows {
+                continue;
+            }
+            let ey = hist.viewport_top as i64 + rel;
+            if ey < 0 || ey as u64 >= hist.total {
+                continue;
+            }
+            resolved += 1;
+            let er = ScreenRange {
+                start: ScreenPoint { x: 0, y: ey as u32 },
+                end: ScreenPoint {
+                    x: cols.saturating_sub(1),
+                    y: ey as u32,
+                },
+            };
+            let Some(got) = self.try_session(effects, |s| s.text_of(er)) else {
+                self.scroll_probes = probes;
+                return ScrollCheck::Unknown;
+            };
+            if probe.text.is_empty() {
+                // blank rows match anywhere — they carry no evidence
+                continue;
+            }
+            non_blank += 1;
+            if got == probe.text {
+                if probe.scrollback {
+                    scrollback_matched += 1;
+                } else {
+                    screen_matched += 1;
+                }
+            } else if probe.scrollback {
+                contradicted = true;
+            }
+        }
+        self.scroll_probes = probes;
+        if resolved == 0 {
+            return ScrollCheck::Unknown;
+        }
+        if contradicted {
+            return ScrollCheck::Mismatch;
+        }
+        if scrollback_matched > 0 || screen_matched >= 2 {
+            return ScrollCheck::Match;
+        }
+        // every non-blank anchor contradicts: the engine viewport holds
+        // wholesale different content — a scroll transit or a real
+        // repaint, never ordinary row noise. Treat it like a
+        // contradiction so overlays suppress instead of projecting a
+        // stale window; repaints of identical text still match above.
+        if non_blank > 0 && scrollback_matched + screen_matched == 0 {
+            return ScrollCheck::Mismatch;
+        }
+        ScrollCheck::Unknown
+    }
+
+    /// (re)capture full-row text anchors for the confirmed viewport —
+    /// up to eight evenly spaced logical rows plus whatever earlier
+    /// anchors are still near the window. Runs only while the binding
+    /// is clean, so anchors always describe content the confirmed
+    /// metrics actually produced.
+    fn capture_scroll_probes(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        let (Some(f), Some(m)) = (self.frame_scroll, self.metrics) else {
+            return;
+        };
+        // suppressed means content is not proven to sit on the
+        // confirmed window — anchoring now would poison verification
+        if self.scroll_suppressed {
+            return;
+        }
+        let top = f.max - f.offset;
+        let vr = f.viewport_rows.max(1);
+        let cols = m.cols as u16;
+        let mut seen = std::collections::HashSet::new();
+        for i in 0..8i64 {
+            let y = top + (i * (vr - 1)) / 7;
+            if !seen.insert(y) {
+                continue;
+            }
+            let yu = y.max(0) as u32;
+            let Some(engine_y) = self.engine_row_for_logical(yu, effects) else {
+                continue;
+            };
+            let er = ScreenRange {
+                start: ScreenPoint { x: 0, y: engine_y },
+                end: ScreenPoint {
+                    x: cols.saturating_sub(1),
+                    y: engine_y,
+                },
+            };
+            let Some(text) = self.try_session(effects, |s| s.text_of(er)) else {
+                return;
+            };
+            let scrollback = (yu as i64) < f.max;
+            self.scroll_probes.insert(
+                yu,
+                ScrollProbe { text, scrollback },
+            );
+        }
+        // bound the anchor set to the neighbourhood future scrolls can
+        // reach; distant anchors can never resolve anyway
+        let lo = top - vr * 8;
+        let hi = top + vr * 2;
+        self.scroll_probes
+            .retain(|y, _| *y as i64 >= lo && *y as i64 <= hi);
+        if self.scroll_probes.len() > 160 {
+            // pathological growth — drop everything and let the next
+            // quiet write rebuild a fresh, small anchor set
+            self.scroll_probes.clear();
+        }
+    }
+
+    /// adopt `next` as the content-confirmed metric set: move the frame
+    /// binding, drop any pending candidate and re-issue the renderer
+    /// shift when it moved. Overlay suppression is the caller's decision:
+    /// a content-verified bind clears it, a bounded-fallback bind keeps
+    /// it until engine content proves the adopted window
+    fn bind_frame_scroll(&mut self, next: HostScroll, effects: &mut Vec<SurfaceEffect>) {
+        let old_shift = self.frame_scroll.map(|f| f.shift);
+        self.frame_scroll = Some(next);
+        self.pending_scroll = None;
+        self.pending_quiet_writes = 0;
+        self.pending_ticks = 0;
+        if old_shift != Some(next.shift) {
+            effects.push(SurfaceEffect::RenderSetViewportShift { shift: next.shift });
+        }
+        self.schedule(effects);
+    }
+
+    /// hide selection/highlight projections while the frame binding
+    /// is unverified — the stored logical ranges are untouched, so a
+    /// later bind restores them verbatim
+    fn set_scroll_suppressed(&mut self, on: bool, effects: &mut Vec<SurfaceEffect>) {
+        if self.scroll_suppressed == on {
+            return;
+        }
+        self.scroll_suppressed = on;
+        self.suppressed_ticks = 0;
+        if on {
+            if self.selection.is_some() {
+                effects.push(SurfaceEffect::RenderSetSelection { range: None });
+            }
+            if !self.highlight_ranges.is_empty() {
+                effects.push(SurfaceEffect::RenderSetHighlights { ranges: Vec::new() });
+            }
+            effects.push(SurfaceEffect::RenderSelectionFx {
+                kind: "cancel",
+                range: None,
+            });
+            self.schedule(effects);
+        }
+    }
+
+    /// re-emit the stored overlay ranges after a suppression lifts —
+    /// the renderer projects them under the current frame shift, so
+    /// they land on the same logical rows they always covered
+    fn restore_scroll_overlays(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if let Some(sel) = self.selection {
+            effects.push(SurfaceEffect::RenderSetSelection {
+                range: Some(range_json(sel)),
+            });
+        }
+        if !self.highlight_ranges.is_empty() {
+            effects.push(SurfaceEffect::RenderSetHighlights {
+                ranges: ranges_json(&self.highlight_ranges),
+            });
+        }
+    }
+
+    /// lift a drift suppression once content provably matches the
+    /// confirmed window again — used when a pending report's frame
+    /// turns out to be a stale in-flight repaint
+    fn clear_scroll_suppressed(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if !self.scroll_suppressed {
+            return;
+        }
+        self.scroll_suppressed = false;
+        self.suppressed_ticks = 0;
+        self.restore_scroll_overlays(effects);
+        self.schedule(effects);
+    }
+
+    /// per-write scroll-binding step: resolve a pending report against
+    /// arriving frames, detect content drift ahead of its report, and
+    /// keep cache/probe maintenance behind the quiet gate
+    fn advance_scroll_binding(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if !self.binding_verifiable(effects) {
+            // eager-adopt fallback for non-snapshot engines: reported
+            // metrics are the only truth available (pre-audit contract)
+            if let Some(next) = self.pending_scroll {
+                self.bind_frame_scroll(next, effects);
+                self.clear_scroll_suppressed(effects);
+            }
+            return;
+        }
+        if let Some(pending) = self.pending_scroll {
+            self.pending_quiet_writes += 1;
+            match self.check_scroll_content(&pending, effects) {
+                ScrollCheck::Match => {
+                    // the pending report's viewport frame landed — a
+                    // verified bind is also the moment fresh anchors
+                    // are guaranteed correct, so re-capture them for
+                    // the next report (idle panes stall the quiet-write
+                    // gate, which would leave the next scroll
+                    // unverifiable and suppress overlays for a full
+                    // tick timeout)
+                    self.bind_frame_scroll(pending, effects);
+                    self.clear_scroll_suppressed(effects);
+                    self.capture_scroll_probes(effects);
+                    return;
+                }
+                ScrollCheck::Mismatch => {
+                    // a stale in-flight frame or an intermediate scroll
+                    // position: if content provably sits on the
+                    // confirmed window again the paint is consistent
+                    // and overlays may return while the real frame is
+                    // still in flight
+                    if let Some(f) = self.frame_scroll {
+                        if matches!(
+                            self.check_scroll_content(&f, effects),
+                            ScrollCheck::Match
+                        ) {
+                            self.clear_scroll_suppressed(effects);
+                            self.capture_scroll_probes(effects);
+                        } else {
+                            self.set_scroll_suppressed(true, effects);
+                        }
+                    }
+                }
+                ScrollCheck::Unknown => {
+                    self.set_scroll_suppressed(true, effects);
+                }
+            }
+            // bounded fallback: adopt the latest reported metrics when
+            // verification cannot converge — write counts bound the
+            // wait but never prove identity, so the adopted window
+            // stays suppressed until a frame's content verifies it
+            if self.pending_quiet_writes >= SCROLL_QUIET_WRITES {
+                if let Some(h) = self.host_scroll {
+                    self.bind_frame_scroll(h, effects);
+                    self.set_scroll_suppressed(true, effects);
+                }
+            }
+            return;
+        }
+        if self.scroll_suppressed {
+            // drift suppression with no pending report: re-check on
+            // every frame so content that settles back onto the
+            // confirmed window restores overlays immediately; the
+            // tick timeout covers drift no report ever resolves
+            if let Some(f) = self.frame_scroll {
+                if self.check_scroll_content(&f, effects) == ScrollCheck::Match {
+                    self.clear_scroll_suppressed(effects);
+                    self.capture_scroll_probes(effects);
+                }
+            }
+            return;
+        }
+        // drift detection: content moved without its report yet — the
+        // frame-first ordering. Only a scrollback-anchor contradiction
+        // suppresses; screen-row noise alone is not evidence.
+        if let Some(f) = self.frame_scroll {
+            if matches!(
+                self.check_scroll_content(&f, effects),
+                ScrollCheck::Mismatch
+            ) {
+                self.set_scroll_suppressed(true, effects);
+            }
+        }
+    }
+
+    /// per-tick bounds for the two waits `write()` cannot see on an
+    /// idle pane: a pending report whose frame never arrives, and a
+    /// drift suppression no scroll report ever resolves
+    fn advance_scroll_ticks(&mut self, effects: &mut Vec<SurfaceEffect>) {
+        if self.pending_scroll.is_some() {
+            self.pending_ticks += 1;
+            if self.pending_ticks >= SCROLL_PENDING_MAX_TICKS {
+                if let Some(h) = self.host_scroll {
+                    self.bind_frame_scroll(h, effects);
+                    self.set_scroll_suppressed(true, effects);
+                }
+            }
+        }
+        if self.scroll_suppressed && self.pending_scroll.is_none() {
+            self.suppressed_ticks += 1;
+            if self.suppressed_ticks >= SCROLL_SUPPRESS_MAX_TICKS
+                && self.selection.is_none()
+            {
+                // No scroll report ever arrived, so the reported metrics
+                // stand — the open question is only row identity, and
+                // that is settled by evidence (the strike path drops a
+                // selection whose cached rows contradict), never by
+                // tick count. While a selection still covers rows the
+                // binding stays suppressed: restoring it now could
+                // paint or copy whatever content drifted into its
+                // place, and a delayed report must still be able to
+                // restore the original selection verbatim. Once no
+                // selection remains, stale highlights are invalidated
+                // rather than repainted on the wrong rows, the anchors
+                // rebuild on the content actually present, and the
+                // suppression lifts (issue #1636 audit).
+                self.invalidate_selection(effects);
+                self.clear_scroll_suppressed(effects);
+                self.capture_scroll_probes(effects);
+            }
+        }
+    }
+
+    /// the canonical text of `range`: live `text_of` on local kept
+    /// history, cache-assembled on the snapshot attach stream. Returns
+    /// `""` when a covered row has no verified text (never displayed) —
+    /// callers treat it like an empty selection rather than emit wrong
+    /// bytes (issue #1636).
+    fn selection_text(&mut self, range: ScreenRange, effects: &mut Vec<SurfaceEffect>) -> String {
+        if self.host_scroll.is_none() {
+            return self
+                .try_session(effects, |s| s.text_of(range))
+                .unwrap_or_default();
+        }
+        // an unverified binding cannot prove which logical rows the
+        // cache describes — report nothing rather than wrong bytes
+        if self.scroll_suppressed {
+            return String::new();
+        }
+        let Some(m) = self.metrics else {
+            return String::new();
+        };
+        self.cache_selection_rows(range, effects);
+        // user reads are the moment anchors matter most — a select-then-
+        // scroll sequence verifies its next report against these
+        self.capture_scroll_probes(effects);
+        let lo = range.start.y.min(range.end.y);
+        let hi = range.start.y.max(range.end.y);
+        let mut parts: Vec<(String, bool)> = Vec::new();
+        let mut y = lo;
+        while y <= hi {
+            let Some((from, to)) = Self::row_slice(&range, y, m.cols as u16) else {
+                y += 1;
+                continue;
+            };
+            let key = format!("{from},{to}");
+            let entry = self
+                .selection_cache
+                .get(&y)
+                .and_then(|rows| rows.get(&key));
+            let Some(entry) = entry else {
+                return String::new();
+            };
+            parts.push((entry.text.clone(), entry.continues == Some(true)));
+            y += 1;
+        }
+        // trailing rows with no text are dropped by the engine
+        // formatter; wrap continuations join without a separator
+        while parts.last().map(|p| p.0.is_empty()).unwrap_or(false) {
+            parts.pop();
+        }
+        let mut out = String::new();
+        for (i, (text, continues)) in parts.iter().enumerate() {
+            if i > 0 && !continues {
+                out.push('\n');
+            }
+            out.push_str(text);
+        }
+        out
     }
 
     fn send_structured_mouse(
@@ -1145,14 +1902,47 @@ impl<P: SessionProvider> SurfaceCore<P> {
             self.fail(&e, &mut effects);
             return void_result(effects);
         }
+        // resolve the scroll binding against the frame that just
+        // landed, then — once metrics have been quiet across
+        // `SCROLL_QUIET_WRITES` frames and no candidate is in flight —
+        // maintain the selection cache and refresh content anchors
+        // (issue #1636 audit)
+        if self.host_scroll.is_some() {
+            self.scroll_quiet_writes += 1;
+            self.advance_scroll_binding(&mut effects);
+            // cache revalidation also runs under a *settled* drift
+            // suppression: a scrollback-cap prune shifts row identity
+            // without any report, and the strikes are the only detector
+            // — but only once the report poll window has passed, since
+            // earlier mismatches can still be in-flight scroll frames.
+            // `cache_selection_rows`/`capture_scroll_probes` keep their
+            // own suppression gates.
+            if self.scroll_quiet_writes >= SCROLL_QUIET_WRITES
+                && self.pending_scroll.is_none()
+                && (!self.scroll_suppressed
+                    || self.suppressed_ticks >= SCROLL_STRIKE_MIN_TICKS)
+            {
+                self.revalidate_selection_cache(&mut effects);
+                if let Some(sel) = self.selection {
+                    self.cache_selection_rows(sel, &mut effects);
+                }
+                self.capture_scroll_probes(&mut effects);
+            }
+        }
         self.schedule(&mut effects);
         void_result(effects)
     }
 
-    /// the current selection in engine history coordinates (TS
-    /// `selectionRange` getter)
+    /// the current selection in logical kept-row coordinates (TS
+    /// `selectionRange` getter; issue #1636)
     pub fn selection_range(&self) -> Option<ScreenRange> {
         self.selection
+    }
+
+    /// whether display/pointer/copy consumers are suppressed while the
+    /// scroll binding is unverified (issue #1636 audit) — diagnostics
+    pub fn scroll_suppressed(&self) -> bool {
+        self.scroll_suppressed
     }
 
     /// Whether a pointer gesture is in flight — an active select/mouse
@@ -1173,9 +1963,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let Some(sel) = self.selection else {
             return result(effects, Value::String(String::new()));
         };
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(sel))
-            .unwrap_or_default();
+        let text = self.selection_text(sel, &mut effects);
         result(effects, Value::String(text))
     }
 
@@ -1474,7 +2262,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         result(effects, Value::Bool(true))
     }
 
-    /// rows-above-bottom offset that puts history row `y` inside the
+    /// rows-above-bottom offset that puts logical row `y` inside the
     /// viewport: top-align when above, bottom-align when below, `None`
     /// when already visible
     fn scroll_target_for_point(
@@ -1484,49 +2272,90 @@ impl<P: SessionProvider> SurfaceCore<P> {
     ) -> Option<i64> {
         let top = self.effective_viewport_top(effects)?;
         let rows = self.viewport_rows();
-        let scrollback = self
-            .try_session(effects, |s| s.history())
-            .map(|h| h.scrollback as i64)?;
+        let max = self.max_offset(effects)?;
         let y = y as i64;
-        let target = if y < top {
-            scrollback - y
-        } else if y > top + rows - 1 {
-            scrollback - (y - rows + 1)
-        } else {
+        if self.scroll_suppressed {
             return None;
+        }
+        let target = if self.frame_scroll.is_some() {
+            // logical space: viewport covers [max - offset,
+            // max - offset + rows); solving for the offset that
+            // top/bottom-aligns `y` gives offset = max - vlt'
+            if y < top {
+                max - y
+            } else if y > top + rows - 1 {
+                max - (y - rows + 1)
+            } else {
+                return None;
+            }
+        } else {
+            let scrollback = self
+                .try_session(effects, |s| s.history())
+                .map(|h| h.scrollback as i64)?;
+            if y < top {
+                scrollback - y
+            } else if y > top + rows - 1 {
+                scrollback - (y - rows + 1)
+            } else {
+                return None;
+            }
         };
-        Some(target.clamp(0, self.max_offset(effects)?))
+        Some(target.clamp(0, max))
     }
 
     /// Ghostty `select_all` (`screens.active.selectAll`): the whole kept
-    /// history — scrollback plus the live screen.
+    /// history — scrollback plus the live screen. On the snapshot attach
+    /// stream the engine only holds the viewport, so the selectable range
+    /// is the displayed logical rows (host scrollback text is
+    /// unreachable — issue #1636).
     pub fn select_all(&mut self) -> CoreResult {
         let mut effects = Vec::new();
         let Some(m) = self.metrics else {
             return void_result(effects);
         };
-        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
-            return void_result(effects);
-        };
-        if hist.total == 0 {
+        // an unverified binding cannot say which logical rows the
+        // viewport covers — selecting now would anchor the range to
+        // rows the next bind moves away from
+        if self.scroll_suppressed {
             return void_result(effects);
         }
-        let last_y = (hist.total - 1).min(u32::MAX as u64) as u32;
-        let range = ScreenRange {
-            start: ScreenPoint { x: 0, y: 0 },
-            end: ScreenPoint {
-                x: (m.cols as u16).saturating_sub(1),
-                y: last_y,
-            },
+        let range = if self.frame_scroll.is_some() {
+            let Some(top) = self.effective_viewport_top(&mut effects) else {
+                return void_result(effects);
+            };
+            let vr = self.frame_scroll.map(|h| h.viewport_rows).unwrap_or(0);
+            ScreenRange {
+                start: ScreenPoint {
+                    x: 0,
+                    y: top.max(0).min(u32::MAX as i64) as u32,
+                },
+                end: ScreenPoint {
+                    x: (m.cols as u16).saturating_sub(1),
+                    y: (top + vr - 1).max(0).min(u32::MAX as i64) as u32,
+                },
+            }
+        } else {
+            let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+                return void_result(effects);
+            };
+            if hist.total == 0 {
+                return void_result(effects);
+            }
+            let last_y = (hist.total - 1).min(u32::MAX as u64) as u32;
+            ScreenRange {
+                start: ScreenPoint { x: 0, y: 0 },
+                end: ScreenPoint {
+                    x: (m.cols as u16).saturating_sub(1),
+                    y: last_y,
+                },
+            }
         };
         self.selection = Some(range);
         self.selection_head = Some(range.end);
         effects.push(SurfaceEffect::RenderSetSelection {
             range: Some(range_json(range)),
         });
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(range))
-            .unwrap_or_default();
+        let text = self.selection_text(range, &mut effects);
         effects.push(SurfaceEffect::SelectionChange {
             text: if text.is_empty() {
                 None
@@ -1552,7 +2381,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 let Some(sel) = self.selection else {
                     return;
                 };
-                self.try_session(effects, |s| s.text_of(sel))
+                Some(self.selection_text(sel, effects))
             }
             WriteFileLoc::Screen | WriteFileLoc::Scrollback => {
                 let Some(m) = self.metrics else {
@@ -1605,12 +2434,26 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return result(effects, Value::Bool(false));
         };
         let cols = m.cols as u16;
-        let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
-            return result(effects, Value::Bool(false));
+        // logical kept-row space: without a host viewport it is the
+        // engine's kept rows; with one it is `max + viewport_rows` rows
+        // whose screen page starts at logical `max` (issue #1636)
+        let (total, scrollback, max_y): (u64, i64, u32) = if let Some(hs) = self.host_scroll {
+            let total = (hs.max + hs.viewport_rows).max(1) as u64;
+            (
+                total,
+                hs.max,
+                ((total - 1).min(u64::from(u32::MAX))) as u32,
+            )
+        } else {
+            let Some(hist) = self.try_session(&mut effects, |s| s.history()) else {
+                return result(effects, Value::Bool(false));
+            };
+            (
+                hist.total.max(1),
+                hist.scrollback as i64,
+                ((hist.total - 1).min(u64::from(u32::MAX))) as u32,
+            )
         };
-        let total = hist.total.max(1);
-        let scrollback = hist.scrollback as i64;
-        let max_y = (total - 1).min(u32::MAX as u64) as u32;
 
         let head = self.selection_head.unwrap_or(range.end);
         let anchor = if head == range.start { range.end } else { range.start };
@@ -1702,9 +2545,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 Some(range_json(new_range))
             },
         });
-        let text = self
-            .try_session(&mut effects, |s| s.text_of(new_range))
-            .unwrap_or_default();
+        let text = self.selection_text(new_range, &mut effects);
         effects.push(SurfaceEffect::SelectionChange {
             text: if text.is_empty() {
                 None
@@ -1720,19 +2561,28 @@ impl<P: SessionProvider> SurfaceCore<P> {
         result(effects, Value::Bool(true))
     }
 
-    /// whether history row `y` contains any text — the scan primitive
-    /// behind `Down`'s blank-row skip and `End`'s last-text search
+    /// whether logical row `y` contains any text — the scan primitive
+    /// behind `Down`'s blank-row skip and `End`'s last-text search. On
+    /// the snapshot attach stream rows outside the viewport cannot be
+    /// read, so they count as text (the scan stops rather than skipping
+    /// content it cannot see, issue #1636).
     fn row_has_text(
         &mut self,
         y: u32,
         cols: u16,
         effects: &mut Vec<SurfaceEffect>,
     ) -> bool {
+        if self.scroll_suppressed {
+            return true;
+        }
+        let Some(engine_y) = self.engine_row_for_logical(y, effects) else {
+            return true;
+        };
         let range = ScreenRange {
-            start: ScreenPoint { x: 0, y },
+            start: ScreenPoint { x: 0, y: engine_y },
             end: ScreenPoint {
                 x: cols.saturating_sub(1),
-                y,
+                y: engine_y,
             },
         };
         self.try_session(effects, |s| s.text_of(range))
@@ -1767,23 +2617,79 @@ impl<P: SessionProvider> SurfaceCore<P> {
     }
 
     /// The host's authoritative scroll offset moved (herdr
-    /// `pane.scroll_changed`, issue #436) — mirror of the TS
-    /// `hostScrollChanged`: selection and highlights stay in engine history
-    /// coordinates; only the renderer's projection subtracts the shift.
+    /// `pane.scroll_changed`, issues #436/#1636) — mirror of the TS
+    /// `hostScrollChanged`: selection, highlights and pointer cells live
+    /// in logical kept-row space — invariant under scroll and append —
+    /// so the only work here is re-projecting the renderer
+    /// (`shift = offset - max`, making `viewport_top - shift` equal the
+    /// logical top `max - offset`) and re-validating cached selection
+    /// text against the reported metrics. A `viewport_rows`
+    /// change (reflow) or a shrinking `max` (history prune) breaks row
+    /// identity, so selection and highlights are dropped explicitly.
     pub fn host_scroll_changed(&mut self, info: HostScrollInfo) -> CoreResult {
         let mut effects = Vec::new();
         // every host scroll report is viewport activity for the commit
         // settle (issue #639) — even a no-op one means the pipeline is live
         self.viewport_version += 1;
+        let shift = info.offset_from_bottom - info.max_offset_from_bottom;
+        let next = HostScroll {
+            offset: info.offset_from_bottom,
+            max: info.max_offset_from_bottom,
+            viewport_rows: info.viewport_rows,
+            shift,
+        };
         let Some(prev) = self.host_scroll else {
-            let shift = info.offset_from_bottom.max(0);
-            self.host_scroll = Some(HostScroll {
-                offset: info.offset_from_bottom,
-                max: info.max_offset_from_bottom,
-                viewport_rows: info.viewport_rows,
-                shift,
-                appends: 0,
-            });
+            self.host_scroll = Some(next);
+            self.frame_scroll = Some(next);
+            self.pending_scroll = None;
+            self.pending_quiet_writes = 0;
+            self.pending_ticks = 0;
+            self.scroll_probes.clear();
+            self.scroll_suppressed = false;
+            self.suppressed_ticks = 0;
+            self.scroll_quiet_writes = 0;
+            // Coordinates captured before the host viewport was known
+            // are engine kept rows; lift them into logical space:
+            // logical = frameTop + (keptY - viewportTop), so a
+            // snapshot engine (viewport_top 0) lifts by `max - offset`
+            // while a local-history engine accounts for its own
+            // scrollback offset.
+            let vt = self
+                .try_session(&mut effects, |s| s.history())
+                .map(|h| h.viewport_top as i64)
+                .unwrap_or(0);
+            let lift = next.max - next.offset - vt;
+            if lift != 0 {
+                let up = |p: ScreenPoint| ScreenPoint {
+                    x: p.x,
+                    y: (p.y as i64 + lift).max(0) as u32,
+                };
+                if let Some(sel) = self.selection {
+                    let lifted = ScreenRange {
+                        start: up(sel.start),
+                        end: up(sel.end),
+                    };
+                    self.selection = Some(lifted);
+                    if let Some(h) = self.selection_head.as_mut() {
+                        *h = up(*h);
+                    }
+                    effects.push(SurfaceEffect::RenderSetSelection {
+                        range: Some(range_json(lifted)),
+                    });
+                }
+                if !self.highlight_ranges.is_empty() {
+                    self.highlight_ranges = self
+                        .highlight_ranges
+                        .iter()
+                        .map(|r| ScreenRange {
+                            start: up(r.start),
+                            end: up(r.end),
+                        })
+                        .collect();
+                    let ranges = ranges_json(&self.highlight_ranges);
+                    effects.push(SurfaceEffect::RenderSetHighlights { ranges });
+                }
+            }
             if shift != 0 {
                 effects.push(SurfaceEffect::RenderSetViewportShift { shift });
                 self.schedule(&mut effects);
@@ -1791,43 +2697,103 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return void_result(effects);
         };
         // A viewport-row change means the pane resized (reflow) and a
-        // shrinking max means history was pruned: stored coordinates can no
-        // longer be trusted, so drop the selection and highlights explicitly.
+        // shrinking max means history was pruned: stored coordinates can
+        // no longer be trusted, so drop the selection and highlights
+        // explicitly rather than highlight whatever now occupies those
+        // rows.
         if info.viewport_rows != prev.viewport_rows || info.max_offset_from_bottom < prev.max {
-            self.host_scroll = Some(HostScroll {
-                offset: info.offset_from_bottom,
-                max: info.max_offset_from_bottom,
-                viewport_rows: info.viewport_rows,
-                shift: info.offset_from_bottom.max(0),
-                appends: 0,
-            });
+            self.host_scroll = Some(next);
+            self.frame_scroll = Some(next);
+            self.pending_scroll = None;
+            self.pending_quiet_writes = 0;
+            self.pending_ticks = 0;
+            self.scroll_probes.clear();
+            self.scroll_suppressed = false;
+            self.suppressed_ticks = 0;
+            self.scroll_quiet_writes = 0;
             self.invalidate_selection(&mut effects);
-            let shift = self.host_scroll.map(|h| h.shift).unwrap_or(0);
             effects.push(SurfaceEffect::RenderSetViewportShift { shift });
             self.schedule(&mut effects);
             return void_result(effects);
         }
-        let mut appends = prev.appends;
-        if info.offset_from_bottom == 0 || prev.offset == 0 {
-            appends = 0;
-        } else {
-            appends += (info.max_offset_from_bottom - prev.max).max(0);
+        self.host_scroll = Some(next);
+        // There is no transport ordering between `pane.scroll_changed`
+        // (a `pane.get` poll on the events connection) and the attach
+        // `Terminal` frames, and frames carry no scroll identity.
+        // `host_scroll` adopts the report eagerly — it feeds the
+        // scrollbar, scroll requests and invalidation only — while
+        // `frame_scroll`, the set every display/pointer/copy consumer
+        // reads, moves only when engine content verifies the candidate
+        // window (issue #1636 audit). On engines whose content is not
+        // the host viewport the verification cannot run, so reported
+        // metrics bind eagerly exactly like before.
+        if info.offset_from_bottom != prev.offset {
+            self.scroll_quiet_writes = 0;
+            // a re-anchored viewport invalidates any pending
+            // identity-break strikes: mismatches observed under the old
+            // offset say nothing about the new one (issue #1636 audit)
+            for slices in self.selection_cache.values_mut() {
+                for entry in slices.values_mut() {
+                    entry.strikes = 0;
+                }
+            }
         }
-        let shift = if info.offset_from_bottom == 0 {
-            0
-        } else {
-            (info.offset_from_bottom - appends).max(0)
-        };
-        self.host_scroll = Some(HostScroll {
-            offset: info.offset_from_bottom,
-            max: info.max_offset_from_bottom,
-            viewport_rows: info.viewport_rows,
-            shift,
-            appends,
-        });
-        if shift != prev.shift {
-            effects.push(SurfaceEffect::RenderSetViewportShift { shift });
-            self.schedule(&mut effects);
+        // only an offset change re-anchors the displayed window;
+        // append-only reports (`max` grows) preserve the logical row
+        // mapping, so they rebind `frame_scroll` without touching the
+        // quiet-write gate or the pending candidate
+        if next.max - next.offset == prev.max - prev.offset {
+            self.frame_scroll = Some(next);
+            self.pending_scroll = None;
+            self.pending_quiet_writes = 0;
+            self.pending_ticks = 0;
+            if shift != prev.shift {
+                effects.push(SurfaceEffect::RenderSetViewportShift { shift });
+                self.schedule(&mut effects);
+            }
+            return void_result(effects);
+        }
+        if !self.binding_verifiable(&mut effects) {
+            self.frame_scroll = Some(next);
+            self.pending_scroll = None;
+            self.pending_quiet_writes = 0;
+            self.pending_ticks = 0;
+            if shift != prev.shift {
+                effects.push(SurfaceEffect::RenderSetViewportShift { shift });
+                self.schedule(&mut effects);
+            }
+            return void_result(effects);
+        }
+        match self.check_scroll_content(&next, &mut effects) {
+            ScrollCheck::Match => {
+                // frame-first ordering: the post-scroll frame already
+                // landed, so the reported window is content-verified —
+                // refresh anchors for the next report while they are
+                // provably correct
+                self.bind_frame_scroll(next, &mut effects);
+                self.clear_scroll_suppressed(&mut effects);
+                self.capture_scroll_probes(&mut effects);
+            }
+            _ => {
+                // report-first ordering or unverifiable content: keep
+                // the confirmed binding while the matching frame is in
+                // flight; `write()` resolves the candidate, and
+                // overlays stay up only while content provably still
+                // sits on the confirmed window
+                self.pending_scroll = Some(next);
+                self.pending_quiet_writes = 0;
+                self.pending_ticks = 0;
+                let verified_old = match self.frame_scroll {
+                    Some(f) => matches!(
+                        self.check_scroll_content(&f, &mut effects),
+                        ScrollCheck::Match
+                    ),
+                    None => false,
+                };
+                if !verified_old {
+                    self.set_scroll_suppressed(true, &mut effects);
+                }
+            }
         }
         void_result(effects)
     }
@@ -1836,6 +2802,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
     /// trustworthy (resize/reflow/prune, issue #436)
     fn invalidate_selection(&mut self, effects: &mut Vec<SurfaceEffect>) {
         self.drag = None;
+        self.selection_cache.clear();
         if self.selection.is_some() {
             self.selection = None;
             self.selection_head = None;
@@ -1909,14 +2876,20 @@ impl<P: SessionProvider> SurfaceCore<P> {
         row: i64,
         effects: &mut Vec<SurfaceEffect>,
     ) -> Option<String> {
+        if self.scroll_suppressed {
+            return None;
+        }
         let m = self.metrics?;
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
         let top = self.effective_viewport_top(effects)?;
+        let logical_y = top + row;
+        let engine_y = self
+            .engine_row_for_logical(logical_y.max(0) as u32, effects)?;
         let point = ScreenPoint {
             x: col.min(u16::MAX as i64) as u16,
-            y: (top + row).max(0) as u32,
+            y: engine_y,
         };
         self.try_session(effects, |s| s.hyperlink_uri_at(point))
             .flatten()
@@ -1972,31 +2945,56 @@ impl<P: SessionProvider> SurfaceCore<P> {
         rect: SurfaceRect,
         effects: &mut Vec<SurfaceEffect>,
     ) -> Option<ScreenPoint> {
+        if self.scroll_suppressed {
+            return None;
+        }
         let m = self.metrics?;
         let col = ((client_x - rect.left) / m.cell_w).floor() as i64;
         let row = ((client_y - rect.top) / m.cell_h).floor() as i64;
         if col < 0 || col >= m.cols as i64 || row < 0 || row >= m.rows as i64 {
             return None;
         }
-        let top = self
-            .try_session(effects, |s| s.history())
-            .map(|h| h.viewport_top)?;
+        let top = self.effective_viewport_top(effects)?;
         Some(ScreenPoint {
             x: col as u16,
-            y: (projected_viewport_top(top, self.host_shift()) + row) as u32,
+            y: (top + row).max(0).min(i64::from(u32::MAX)) as u32,
         })
     }
 
-    /// find matches of `needle`; an empty needle clears them
+    /// find matches of `needle`; an empty needle clears them. Match
+    /// ranges come back in logical kept-row space like selections
+    /// (issue #1636) — the engine only searches the displayed viewport
+    /// on the snapshot attach stream.
     pub fn search(&mut self, needle: &str) -> CoreResult {
         let mut effects = Vec::new();
+        // match rows resolve through the frame binding — while it is
+        // unverified the engine viewport and the logical rows disagree
+        if self.scroll_suppressed {
+            self.search_active = !needle.is_empty();
+            self.highlight_ranges.clear();
+            effects.push(SurfaceEffect::RenderSetHighlights { ranges: Vec::new() });
+            return result(effects, Value::Array(Vec::new()));
+        }
         // Ghostty `Surface.search` (Surface.zig:5095): empty text stops
         // the search — the `self.search != null` gate for the
         // navigate/end chords (issue #1414)
         self.search_active = !needle.is_empty();
-        let matches = self
+        let found = self
             .try_session(&mut effects, |s| s.search(needle))
             .unwrap_or_default();
+        let mut matches: Vec<ScreenRange> = Vec::with_capacity(found.len());
+        for r in found {
+            matches.push(ScreenRange {
+                start: ScreenPoint {
+                    x: r.start.x,
+                    y: self.logical_row_for_engine(r.start.y, &mut effects),
+                },
+                end: ScreenPoint {
+                    x: r.end.x,
+                    y: self.logical_row_for_engine(r.end.y, &mut effects),
+                },
+            });
+        }
         self.highlight_ranges = matches.clone();
         if !self.dead {
             effects.push(SurfaceEffect::RenderSetHighlights {
@@ -2017,15 +3015,32 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if self.drag.map(|d| d.settle.is_some()).unwrap_or(false) {
             self.finish_commit_settle(&mut effects);
         }
+        // match rows resolve through the frame binding — while it is
+        // unverified the step would anchor the selection to the wrong
+        // logical rows
+        if self.scroll_suppressed {
+            return result(effects, Value::Null);
+        }
         let toward_older = toward == "older";
         let matched = self.try_session(&mut effects, |s| s.search_step(toward_older));
         if matched.is_none() && self.dead {
             return result(effects, Value::Null);
         }
-        let m = matched.flatten();
+        let m = matched.flatten().map(|found| ScreenRange {
+            start: ScreenPoint {
+                x: found.start.x,
+                y: self.logical_row_for_engine(found.start.y, &mut effects),
+            },
+            end: ScreenPoint {
+                x: found.end.x,
+                y: self.logical_row_for_engine(found.end.y, &mut effects),
+            },
+        });
         if let Some(range) = m {
             self.selection = Some(range);
             self.selection_head = Some(range.end);
+            self.cache_selection_rows(range, &mut effects);
+            self.capture_scroll_probes(&mut effects);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: Some(range_json(range)),
             });
@@ -2232,6 +3247,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
         self.flush_hover_motion(&mut effects);
         self.flush_drag_motion(&mut effects);
         self.flush_pending_wheel(&mut effects);
+        self.advance_scroll_ticks(&mut effects);
         self.tick_drag_selection(now_ms, &mut effects);
         let blinking = cursor
             .as_ref()
@@ -2279,6 +3295,11 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let same = self.selection == Some(range);
             self.selection = Some(range);
             self.selection_head = Some(end);
+            // rows passing through the viewport mid-drag are only
+            // readable now — capture their slice text before they
+            // scroll away (issue #1636)
+            self.cache_selection_rows(range, effects);
+            self.capture_scroll_probes(effects);
             if !same {
                 let empty = range_empty(range);
                 effects.push(SurfaceEffect::RenderSetSelection {
@@ -2412,9 +3433,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
             effects.push(SurfaceEffect::RenderSetSelection { range: None });
             effects.push(SurfaceEffect::SelectionChange { text: None });
         } else {
-            let text = self
-                .try_session(effects, |s| s.text_of(sel))
-                .unwrap_or_default();
+            let text = self.selection_text(sel, effects);
             effects.push(SurfaceEffect::SelectionChange {
                 text: if text.is_empty() {
                     None
@@ -2441,6 +3460,9 @@ impl<P: SessionProvider> SurfaceCore<P> {
         drag: Drag,
         effects: &mut Vec<SurfaceEffect>,
     ) -> Option<ScreenPoint> {
+        if self.scroll_suppressed {
+            return None;
+        }
         let m = self.metrics?;
         let (col_f, row_f) = drag.pointer?;
         let top = self.effective_viewport_top(effects)?;
@@ -2448,7 +3470,9 @@ impl<P: SessionProvider> SurfaceCore<P> {
         let row = row_f.floor() as i64;
         Some(ScreenPoint {
             x: col.clamp(0, m.cols as i64 - 1) as u16,
-            y: (top + row.clamp(0, m.rows as i64 - 1)).max(0) as u32,
+            y: (top + row.clamp(0, m.rows as i64 - 1))
+                .max(0)
+                .min(i64::from(u32::MAX)) as u32,
         })
     }
 
@@ -2710,16 +3734,16 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if !self.has_on_mouse && !sends_hover_motion(modes.mouse.as_str()) {
             return;
         }
-        if self.metrics.is_none() {
+        if self.metrics.is_none() || self.scroll_suppressed {
             return;
         }
+        let Some(top) = self.effective_viewport_top(effects) else {
+            return;
+        };
         let Some(cell) = mouse_report_cell(
             pending.point.x as f64,
             pending.point.y as f64,
-            match self.provider.with_session(|s| s.history()) {
-                Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()) as f64,
-                Err(_) => return,
-            },
+            top as f64,
             self.metrics.unwrap().cols as f64,
             self.metrics.unwrap().rows as f64,
         ) else {
@@ -2961,11 +3985,12 @@ impl<P: SessionProvider> SurfaceCore<P> {
                             // resolve the selection text and hand it to the
                             // host as a `start_search{needle}`; no selection
                             // → `return false` fall-through like `performable`
-                            let text = self
-                                .selection
-                                .and_then(|sel| self.try_session(&mut effects, |s| s.text_of(sel)));
+                            let text = self.selection.and_then(|sel| {
+                                let t = self.selection_text(sel, &mut effects);
+                                if t.is_empty() { None } else { Some(t) }
+                            });
                             match text {
-                                Some(text) if !text.is_empty() => {
+                                Some(text) => {
                                     effects.push(SurfaceEffect::SearchSelection { text });
                                 }
                                 _ => consumed = false,
@@ -3297,6 +4322,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             let empty = range_empty(range);
             self.selection = Some(range);
             self.selection_head = Some(end);
+            self.cache_selection_rows(range, &mut effects);
+            self.capture_scroll_probes(&mut effects);
             effects.push(SurfaceEffect::RenderSetSelection {
                 range: if empty { None } else { Some(range_json(range)) },
             });
@@ -3386,23 +4413,45 @@ impl<P: SessionProvider> SurfaceCore<P> {
                     x: cell.x.min(m.cols as u16 - 1),
                     y: cell.y,
                 };
-                let widened = if count == 2 {
-                    self.try_session(&mut effects, |s| s.word_at(point))
-                        .flatten()
-                } else {
-                    self.try_session(&mut effects, |s| s.line_at(point))
-                        .flatten()
-                };
+                // `word_at`/`line_at` answer in engine kept rows; the
+                // pointer cell is logical, so map through the viewport
+                // on the snapshot stream and translate the widened
+                // range back (issue #1636)
+                let widened = self
+                    .engine_row_for_logical(point.y, &mut effects)
+                    .and_then(|engine_y| {
+                        let ep = ScreenPoint {
+                            x: point.x,
+                            y: engine_y,
+                        };
+                        if count == 2 {
+                            self.try_session(&mut effects, |s| s.word_at(ep))
+                                .flatten()
+                        } else {
+                            self.try_session(&mut effects, |s| s.line_at(ep))
+                                .flatten()
+                        }
+                    })
+                    .map(|w| ScreenRange {
+                        start: ScreenPoint {
+                            x: w.start.x,
+                            y: self.logical_row_for_engine(w.start.y, &mut effects),
+                        },
+                        end: ScreenPoint {
+                            x: w.end.x,
+                            y: self.logical_row_for_engine(w.end.y, &mut effects),
+                        },
+                    });
                 if let Some(w) = widened {
                     self.drag = None;
                     self.selection = Some(w);
                     self.selection_head = Some(w.end);
+                    self.cache_selection_rows(w, &mut effects);
+                    self.capture_scroll_probes(&mut effects);
                     effects.push(SurfaceEffect::RenderSetSelection {
                         range: Some(range_json(w)),
                     });
-                    let text = self
-                        .try_session(&mut effects, |s| s.text_of(w))
-                        .unwrap_or_default();
+                    let text = self.selection_text(w, &mut effects);
                     effects.push(SurfaceEffect::SelectionChange {
                         text: if text.is_empty() {
                             None
@@ -3452,9 +4501,7 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 effects.push(SurfaceEffect::RenderSetSelection { range: None });
                 effects.push(SurfaceEffect::SelectionChange { text: None });
             } else {
-                let text = self
-                    .try_session(&mut effects, |s| s.text_of(sel))
-                    .unwrap_or_default();
+                let text = self.selection_text(sel, &mut effects);
                 effects.push(SurfaceEffect::SelectionChange {
                     text: if text.is_empty() {
                         None
@@ -3506,12 +4553,14 @@ impl<P: SessionProvider> SurfaceCore<P> {
         mods: u8,
         effects: &mut Vec<SurfaceEffect>,
     ) {
+        if self.scroll_suppressed {
+            return;
+        }
         let Some(m) = self.metrics else {
             return;
         };
-        let top = match self.provider.with_session(|s| s.history()) {
-            Ok(h) => projected_viewport_top(h.viewport_top, self.host_shift()),
-            Err(_) => return,
+        let Some(top) = self.effective_viewport_top(effects) else {
+            return;
         };
         let Some((col, row)) = mouse_report_cell(
             cell.x as f64,
