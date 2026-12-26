@@ -266,8 +266,9 @@ top は `max - offset` とする (issue #1636):
   `ScrollCheck{Match,Mismatch,Unknown}` で bind / pending /
   suppress を決める。
 - scroll report の処理 (`hostScrollChanged`): logical top
-  (`max - offset`) 不変の報告 (append のみ等) は `frameScroll`
-  だけを貼り替える。top が変わる報告は `checkScrollContent(next)`
+  (`max - offset`) が **描画中の `frameScroll`** と同じなら座標は
+  不変。直前の報告とだけ同じなら未確定のまま最新の候補に更新し、
+  重複通知では待機期限を延ばさない。top が変わる報告は `checkScrollContent(next)`
   で即検証し、`Match` (frame-first ordering: post-scroll frame が
   既に着地) なら即 bind + suppression 解除。`Mismatch`/`Unknown`
   (report-first ordering) なら `pendingScroll` に保持し、
@@ -294,6 +295,11 @@ top は `max - offset` とする (issue #1636):
   時点で初めて probe を現在の content で再捕捉して suppression を
   解除する (有界な退避路; highlight は復帰させず invalidate で
   落とす)。
+- 反復行の一致だけでは選択の根拠にならない。候補上で可視の選択部分は
+  間引いた probe とは別に保存済みの本文と照合し、不一致なら他の行が
+  一致しても `Mismatch`。未照合中の screen 出力で選択の根拠を
+  書き換えない。選択外の更新は許容する。同じ本文・同じ観測結果の
+  別行は、行 ID を持たない snapshot からは識別できない。
 - 検証の信頼度: scrollback probe (`logicalY < max`) は上流契約上
   immutable なので 1 件の矛盾で `Mismatch`、`Match` は scrollback
   probe 1 件以上または screen probe 2 件以上の一致を要求する

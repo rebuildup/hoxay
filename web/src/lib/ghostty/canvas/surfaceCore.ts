@@ -1455,30 +1455,20 @@ export class SurfaceCore {
         for (const entry of slices.values()) entry.strikes = 0;
       }
     }
-    // only an offset change re-anchors the displayed window;
-    // append-only reports (`max` grows, `offset` unchanged) preserve
-    // the logical row mapping, so they rebind `frameScroll` without
-    // touching the quiet-write gate or the pending candidate
-    if (next.max - next.offset === prev.max - prev.offset) {
+    // Same reported top does not imply the displayed window caught up.
+    if (this.pendingScroll?.shift === shift) {
+      this.pendingScroll = next;
+      return ok(effects, undefined);
+    }
+    if (this.frameScroll?.shift === shift) {
       this.frameScroll = next;
       this.pendingScroll = null;
-      this.pendingQuietWrites = 0;
       this.pendingTicks = 0;
-      if (shift !== prev.shift) {
-        effects.push({ type: "render_set_viewport_shift", shift });
-        this.schedule(effects);
-      }
+      this.pendingQuietWrites = 0;
       return ok(effects, undefined);
     }
     if (!this.bindingVerifiable(effects)) {
-      this.frameScroll = next;
-      this.pendingScroll = null;
-      this.pendingQuietWrites = 0;
-      this.pendingTicks = 0;
-      if (shift !== prev.shift) {
-        effects.push({ type: "render_set_viewport_shift", shift });
-        this.schedule(effects);
-      }
+      this.bindFrameScroll(next, effects);
       return ok(effects, undefined);
     }
     const check = this.checkScrollContent(next, effects);
@@ -1639,6 +1629,7 @@ export class SurfaceCore {
       const engineY = this.engineRowForLogical(y, effects);
       if (engineY === null) continue;
       const scrollbackRow = y < hs.max;
+      if (this.scrollSuppressed && !scrollbackRow) continue;
       for (const [key, entry] of slices) {
         const comma = key.indexOf(",");
         const from = Number(key.slice(0, comma));
@@ -1712,10 +1703,28 @@ export class SurfaceCore {
     m: { offset: number; max: number; viewportRows: number; shift: number },
     effects: SurfaceEffect[],
   ): "match" | "mismatch" | "unknown" {
-    if (this.scrollProbes.size === 0) return "unknown";
     const history = this.trySession(effects, () => this.session.history());
     const metrics = this.metrics;
     if (history === undefined || !metrics) return "unknown";
+    // A repeated probe must never outweigh contradictory selected text.
+    const range = this.selection;
+    if (range) {
+      const top = m.max - m.offset;
+      const lo = Math.max(top, Math.min(range.start.y, range.end.y));
+      const hi = Math.min(top + m.viewportRows - 1, Math.max(range.start.y, range.end.y));
+      for (let y = lo; y <= hi; y++) {
+        const slice = this.rowSlice(range, y);
+        if (!slice) continue;
+        const entry = this.selectionCache.get(y)?.get(`${slice.from},${slice.to}`);
+        if (!entry) continue;
+        const row = history.viewportTop + y - top;
+        const text = this.trySession(effects, () => this.session.textOf({
+          start: { x: slice.from, y: row },
+          end: { x: slice.to, y: row },
+        }));
+        if (text !== entry.text) return "mismatch";
+      }
+    }
     let resolved = 0;
     let nonBlank = 0;
     let scrollbackMatched = 0;
@@ -1931,9 +1940,8 @@ export class SurfaceCore {
       return;
     }
     // drift detection: content moved without its report yet — the
-    // frame-first ordering. Only a scrollback-anchor contradiction or
-    // wholesale non-blank mismatch suppresses; screen-row noise alone
-    // is not evidence.
+    // frame-first ordering. Selected text is binding evidence even on
+    // a mutable screen; unrelated screen noise is not.
     if (
       this.frameScroll &&
       this.checkScrollContent(this.frameScroll, effects) === "mismatch"

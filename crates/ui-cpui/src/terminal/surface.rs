@@ -1769,7 +1769,7 @@ fn copy_key(shortcut: &cpui::Shortcut, committed: &str) -> Option<CopyKey> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use cpui::{Input, Key, KeyCode, Mods, Shortcut};
 
@@ -2246,7 +2246,7 @@ mod tests {
     /// Viewport rows carrying the selection wash in the last painted
     /// frame — the selection colour is the scene default (the surface
     /// never sets `options.selection`), one `FillRect` per covered row.
-    fn wash_rows(s: &TerminalSurface) -> Vec<u16> {
+    pub(crate) fn wash_rows(s: &TerminalSurface) -> Vec<u16> {
         const CELL_H: f64 = 14.4;
         let mut rows: Vec<u16> = s
             .frame
