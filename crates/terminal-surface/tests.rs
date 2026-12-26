@@ -2673,3 +2673,118 @@ fn interleaved_reports_and_snapshots_stay_consistent() {
         Some("l2\nl3\nl4\nl5\nl6\nl7")
     );
 }
+
+#[test]
+fn suppression_timeout_never_restores_unverified_selection() {
+    // issue #1636 audit (RC.5): a frame-first scroll leaves the binding
+    // suppressed; when the report and further frames never arrive, the
+    // suppression deadline must NOT restore overlays — tick count is
+    // not row-identity evidence. The kept selection stays suppressed
+    // (never painted/copied from the wrong rows) until the delayed
+    // report verifies and restores it verbatim.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // frame first, report never arrives: drift suppresses immediately
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+    assert!(c.scroll_suppressed());
+
+    // cross the suppression deadline with no report and no writes:
+    // the selection is still live, so nothing may be restored — no
+    // wash range, no selection text, no copy bytes
+    let mut restored = false;
+    for _ in 0..80 {
+        let t = c.tick();
+        restored |= t.effects.iter().any(|e| {
+            matches!(e, SurfaceEffect::RenderSetSelection { range: Some(_) })
+                || matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })
+        });
+    }
+    assert!(!restored, "suppression timeout restored unverified overlays");
+    assert!(c.scroll_suppressed());
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+
+    // the delayed report arrives: content already sits on its window,
+    // so the verified bind restores the original selection verbatim
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert!(!c.scroll_suppressed());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}
+
+#[test]
+fn pending_and_suppression_timeouts_keep_selection_suppressed() {
+    // issue #1636 audit (RC.5): the reverse ordering — report first,
+    // matching frame never arrives. The pending deadline adopts the
+    // reported metrics *suppressed*; crossing the suppression deadline
+    // afterwards must still not restore the selection, and the late
+    // frame then verifies and restores it.
+    let mut c = core_scrollback0();
+    let snap = |c: &mut SurfaceCore, rows: &[&str]| {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        c.write(&data)
+    };
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    measure(&mut c);
+    c.host_scroll_changed(host_scroll(0, 4, 6));
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+    snap(&mut c, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+    let mut p = pointer(0, 5.0, 30.0, 2000.0);
+    c.pointer_down(&p, rect());
+    p.client_x = 195.0;
+    p.client_y = 70.0;
+    p.at = 2050.0;
+    c.pointer_move(&p, rect());
+    p.at = 2100.0;
+    c.pointer_up(&p, rect());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // report first: content still verifies the confirmed window, so
+    // the selection keeps answering while the candidate is pending
+    c.host_scroll_changed(host_scroll(4, 4, 6));
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+
+    // the frame never arrives: the pending deadline adopts the report
+    // suppressed, and the suppression deadline after it must not
+    // restore the selection either
+    let mut restored = false;
+    for _ in 0..170 {
+        let t = c.tick();
+        restored |= t.effects.iter().any(|e| {
+            matches!(e, SurfaceEffect::RenderSetSelection { range: Some(_) })
+                || matches!(e, SurfaceEffect::SelectionChange { text: Some(_) })
+        });
+    }
+    assert!(c.scroll_suppressed());
+    assert!(c.selection_range().is_some());
+    assert_eq!(c.get_selection_text().value.as_str(), Some(""));
+    assert!(!restored, "timeout path restored unverified overlays");
+
+    // the delayed frame lands: it verifies the adopted window and the
+    // kept selection resolves again
+    snap(&mut c, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+    assert!(!c.scroll_suppressed());
+    assert_eq!(c.get_selection_text().value.as_str(), Some("l5\nl6\nl7"));
+}

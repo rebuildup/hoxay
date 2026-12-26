@@ -1955,12 +1955,25 @@ export class SurfaceCore {
     }
     if (this.scrollSuppressed && !this.pendingScroll) {
       this.suppressedTicks += 1;
-      if (this.suppressedTicks >= SCROLL_SUPPRESS_MAX_TICKS) {
-        // no report is coming (e.g. a scrollback-cap prune shifted row
-        // identity without touching the reported metrics): re-anchor
-        // on the content actually present and restore the overlays
-        this.captureScrollProbes(effects);
+      if (
+        this.suppressedTicks >= SCROLL_SUPPRESS_MAX_TICKS &&
+        this.selection === null
+      ) {
+        // No scroll report ever arrived, so the reported metrics
+        // stand — the open question is only row identity, and that is
+        // settled by evidence (the strike path drops a selection whose
+        // cached rows contradict), never by tick count. While a
+        // selection still covers rows the binding stays suppressed:
+        // restoring it now could paint or copy whatever content
+        // drifted into its place, and a delayed report must still be
+        // able to restore the original selection verbatim. Once no
+        // selection remains, stale highlights are invalidated rather
+        // than repainted on the wrong rows, the anchors rebuild on the
+        // content actually present, and the suppression lifts
+        // (issue #1636 audit).
+        this.invalidateSelection(effects);
         this.clearScrollSuppressed(effects);
+        this.captureScrollProbes(effects);
       }
     }
   }

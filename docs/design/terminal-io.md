@@ -284,9 +284,16 @@ top は `max - offset` とする (issue #1636):
   来ないまま `SCROLL_PENDING_MAX_TICKS` (=90) tick 経過した場合も
   同じ fallback + suppression。`scrollSuppressed` 中は
   `write()` が毎回 `frameScroll` を再検証し、content が確認済み
-  window に戻れば即座に overlay を復帰、report が来ない drift が
-  `SCROLL_SUPPRESS_MAX_TICKS` (=60) tick 続けば probe を現在の
-  content で再捕捉して re-anchor する (有界な退避路)。
+  window に戻れば即座に overlay を復帰する。report が来ない drift が
+  `SCROLL_SUPPRESS_MAX_TICKS` (=60) tick 続いた場合の re-anchor は
+  **selection が残っていない時だけ**発火する: tick 数は行同一性の
+  証拠にならないため、selection が残る間は suppression を維持し、
+  遅れて届く report が来れば検証済み bind で元の selection を
+  verbatim に復帰できるようにする。残った selection の行同一性は
+  strike 経路 (下記) が evidence で解決し、selection が無くなった
+  時点で初めて probe を現在の content で再捕捉して suppression を
+  解除する (有界な退避路; highlight は復帰させず invalidate で
+  落とす)。
 - 検証の信頼度: scrollback probe (`logicalY < max`) は上流契約上
   immutable なので 1 件の矛盾で `Mismatch`、`Match` は scrollback
   probe 1 件以上または screen probe 2 件以上の一致を要求する
