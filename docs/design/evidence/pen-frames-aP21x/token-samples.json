@@ -1,0 +1,121 @@
+{
+ "canvas-bg": {
+  "pen": [
+   13,
+   13,
+   13
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 0,
+  "probe": [
+   400,
+   700
+  ]
+ },
+ "header-bg": {
+  "pen": [
+   19,
+   19,
+   19
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 19,
+  "probe": [
+   450,
+   32
+  ]
+ },
+ "toggle-bg": {
+  "pen": [
+   27,
+   27,
+   29
+  ],
+  "cap": [
+   27,
+   27,
+   29
+  ],
+  "maxChannelDelta": 0,
+  "probe": [
+   104,
+   26
+  ]
+ },
+ "breadcrumb-bg": {
+  "pen": [
+   19,
+   19,
+   19
+  ],
+  "cap": [
+   25,
+   25,
+   27
+  ],
+  "maxChannelDelta": 6,
+  "probe": [
+   195,
+   30
+  ]
+ },
+ "panel-header-band": {
+  "pen": [
+   32,
+   32,
+   32
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 19,
+  "probe": [
+   1250,
+   100
+  ]
+ },
+ "panel-body": {
+  "pen": [
+   21,
+   21,
+   21
+  ],
+  "cap": [
+   13,
+   13,
+   13
+  ],
+  "maxChannelDelta": 8,
+  "probe": [
+   1250,
+   450
+  ]
+ },
+ "h-divider": {
+  "pen": [
+   0,
+   0,
+   0
+  ],
+  "cap": [
+   0,
+   0,
+   0
+  ],
+  "maxChannelDelta": 0,
+  "probe": [
+   700,
+   475
+  ]
+ }
+}

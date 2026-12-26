@@ -1,0 +1,177 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "aP21x",
+   "exportSha256": "bd01831017a49ea733eb76b7ee648cb95052d35b184f3eab5e25e0e51ecd0c4d",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "ab4eb1d92e48c883847bf2f47e5a748f3717682c",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "sidebar-collapsed-thread-details",
+  "present": true,
+  "captureSha256": "d313128988ba45bf0476abeeec0cbaddf70da3728081a91b9ea1fc5169e0dfa2"
+ },
+ "evidence": [
+  {
+   "region": "traffic-lights",
+   "axis": "geometry",
+   "method": "edge-measure+review: three OS window-button circles top-left — pen dots x16-27/36-47/56-67 y20-31 (11px, pitch20); cap discs x~16-75 y19-32 same pitch/size (OS-owned, inactive-gray vs pen active-color — hue not covered by geometry axis)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-trigger",
+   "axis": "geometry",
+   "method": "edge-measure: toggle pill pen(90,12,28,28) vs cap(91,12,28,28) — 1px right shift, same size",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-trigger",
+   "axis": "token",
+   "method": "pixel-sample: toggle bg pen(27,27,29) vs cap(27,27,29) delta0 at (104,26)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-trigger",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini): circular sidebar-toggle button right of traffic lights, left of breadcrumb — same grammar both; NOTE reviewer flagged ordering ambiguity caused by header crowding, positions measured identical",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-60 both (content edge y60/61); lit content zone pen x~94-556 vs cap x~10-437 then black — cap header content ends ~119px earlier",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "header lit-content extent pen to ~x556 vs cap to ~x437; both go black thereafter but at different x"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg pen(19,19,19)@450,32 vs cap(0,0,0)@450,32 delta19 — cap header is black where pen still shows header surface",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "delta19 exceeds <=4 tolerance"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini): MISMATCH — top bar split by docked right panel; breadcrumb overlaps traffic lights visually; right-side header controls sit at canvas right edge (~x880) not window right (~x1400)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "breadcrumb",
+   "axis": "geometry",
+   "method": "edge-measure: 'Local / ui-a' text+pill starts x~128-130 both; pen text spans ~x130-235 on plain header bg, cap pill bg (25-27) spans ~x128-230 — positions match within ~5px",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "breadcrumb",
+   "axis": "token",
+   "method": "pixel-sample: breadcrumb surface pen(19,19,19)@195,30 vs cap(25,25,27) delta6 — cap renders a raised pill, pen text sits on header bg",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "delta6 exceeds <=4 tolerance; surface treatment differs"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: pen tab clusters x246-558 (dev/tests/git/shell + add); cap clusters x216-530 — cap strip shifted ~30-40px left, right edge ~28px short",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "strip origin delta ~30px"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: tab strip bg probes within delta<=4 in matched zones; selected dev pill present both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini): MATCH — dev (selected), tests, git, shell + add button, same order/state",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas top y60/61 both, bottom ~y891 both; right edge pen ~x1147 (panel card left) vs cap x891 (docked panel left) — cap canvas 256px narrower; left edge x8 both",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "canvas width pen ~1140 vs cap ~884; pen panel is floating card so canvas runs beneath it"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "independent vision review (agy/Gemini): MATCH — dark bg, rounded pane containers, thin borders, gutters, pane headers match; terminal text ignored per contract",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: h-divider y472-479 both; v-divider pen x860-867 vs cap x536-543 — cap divider at ~37% canvas width vs pen ~75% (canvas narrower + different split ratio)",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "v-divider x delta ~324px; h-divider matches"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "independent vision review (agy/Gemini): MISMATCH — same L topology (full-height left + right split) but divider position shifted left because docked panel narrows canvas",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "thread-details",
+   "axis": "material",
+   "method": "pixel-sample+review: pen floating glass card x1148-1428 y64-497 w280 h433 — header band (32,32,32)@y100, body (21,21,21)@y450, rounded elevated card; cap flat docked panel x900-1431 y64-891 w531 h828 — uniform (13,13,13) same as canvas, tab-style header, no card elevation/border",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "card vs dock; header band delta19, body delta8; size 280x433 vs 531x828",
+   "independentReview": true
+  },
+  {
+   "region": "thread-details",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini): MATCH — details panel visibly open showing agent-details content in both",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "thread-details-button",
+   "axis": "component-state",
+   "method": "independent vision review (agy/Gemini): MISMATCH — header toggle for the panel sits at canvas right edge (~x825-890) left of docked panel, not at window top-right (~x1360-1410) where pen places it; open-state affordance present both",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  }
+ ]
+}
