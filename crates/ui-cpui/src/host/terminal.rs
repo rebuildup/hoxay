@@ -3731,6 +3731,34 @@ mod tests {
     }
 
     #[test]
+    fn clipboard_yank_rejects_replaced_or_resized_snapshot() {
+        use terminal_surface::scrollback_mode::CopyKey;
+        for resize in [false, true] {
+            let mut env = selected_terminal(false);
+            assert_eq!(env.frame(), None);
+            let surface = &mut env.app.host.mounts.get_mut(&key("local", "w1:p1")).unwrap().attach.surface;
+            surface.enter_scrollback_mode().unwrap();
+            for ch in "kkkkkkkk/world".chars() {
+                surface.scrollback_key(&CopyKey::Char(ch)).unwrap();
+            }
+            surface.scrollback_key(&CopyKey::Named("Enter")).unwrap();
+            if resize {
+                surface.measure_host(MeasureInput {
+                    host_width: 216.0, host_height: 86.4, advance: 7.2,
+                    probe_line_height: 14.4, dpr: 1.0,
+                }).unwrap();
+            } else {
+                surface.write(b"\x1b[2J\x1b[Hhello WRONG\r\none\r\ntwo\r\nthree\r\nfour\r\nfive").unwrap();
+            }
+            surface.scrollback_key(&CopyKey::Char('y')).unwrap();
+            assert_eq!(env.frame(), None, "resize={resize}");
+            assert_eq!(env.frame(), None);
+            assert!(env.app.bridge.wire_log().unwrap().iter().all(|v|
+                v["type"] != "terminal_scroll" && v["method"] != "pane.scroll"));
+        }
+    }
+
+    #[test]
     fn clipboard_pending_commit_requires_input_owner() {
         for case in ["editor", "modal", "hidden", "switched", "closed"] {
             let mut env = selected_terminal(true);

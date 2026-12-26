@@ -1149,6 +1149,8 @@ export function copySnapshotJson(v: CopySnapshotView): CopySnapshotJson {
 }
 
 export class CopyModeHost {
+  // A snapshot repaint can replace text without moving the pinned row.
+  private snapshotYank: string | null = null;
   private mode: CopyModeState | null = null;
   private anchors: CopyRowAnchors | null = null;
   /** geometry the mode was entered under — any change invalidates the
@@ -1210,6 +1212,16 @@ export class CopyModeHost {
     if (this.anchors && this.anchors.reconcile(st, this.env(session, dims))) {
       changed = true;
     }
+    if (this.snapshotYank !== null) {
+      const env = this.env(session, dims);
+      const range = copyRange(st, env);
+      if (!range || session.textOf(range) !== this.snapshotYank) {
+        invalidateCopyState(st, env);
+        this.anchors?.sync(st);
+        this.snapshotYank = null;
+        changed = true;
+      }
+    }
     return changed;
   }
 
@@ -1217,6 +1229,7 @@ export class CopyModeHost {
    *  cursor's kept row, else the viewport's bottom row at col 0;
    *  `offsetFromBottom` mirrors the engine viewport exactly. */
   enter(session: CopyHostSession, dims: CopyModeDims): void {
+    this.snapshotYank = null;
     const h = session.history();
     const vtop = Math.min(h.viewportTop, h.scrollback);
     const offsetFromBottom = Math.max(0, h.scrollback - vtop);
@@ -1244,6 +1257,8 @@ export class CopyModeHost {
     if (!st) return events;
     const env = this.env(session, dims);
     const effect = copyModeKey(st, key, env);
+    const target = st.maxOffset === 0 && effect.type !== "exit" ? copyRange(st, env) : null;
+    this.snapshotYank = target ? session.textOf(target) : null;
     if (effect.type === "exit") {
       const yank = effect.copy ? copyRange(st, env) : null;
       const restore = st.entryOffsetFromBottom;

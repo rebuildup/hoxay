@@ -931,6 +931,26 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
 
   const L = (n: number) => `l${n}`;
 
+  it("does not yank replacement text from a reused snapshot row", async () => {
+    const { core, session } = await makeAttachCore();
+    try {
+      for (const line of ["hello world", "hello WRONG"]) {
+        const rows = ["hello world", "one", "two", "three", "four", "five"];
+        snapshot(core, rows);
+        core.enterScrollbackMode();
+        for (const ch of "/world") core.scrollbackKey({ kind: "char", ch });
+        core.scrollbackKey({ kind: "named", name: "Enter" });
+        snapshot(core, [line, ...rows.slice(1)]);
+        const out = core.scrollbackKey({ kind: "char", ch: "y" });
+        expect(out.effects.filter((e) => e.type === "scrollback_yank")).toEqual(
+          line === rows[0] ? [{ type: "scrollback_yank", text: "world" }] : [],
+        );
+      }
+    } finally {
+      session.dispose();
+    }
+  });
+
   it("copy returns the same text after the selected rows scroll out of the viewport", async () => {
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
