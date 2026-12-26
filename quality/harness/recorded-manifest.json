@@ -1,9 +1,9 @@
 {
   "format": "herdr-t3/recorded-manifest",
   "version": 1,
-  "recorded_at": "2026-12-25T10:58:08.159Z",
+  "recorded_at": "2026-12-26T00:02:17.895Z",
   "bun": "1.4.4",
-  "git": "56f4791fd0ffb39552b273fbccb6eb322bf21bcd",
+  "git": "3cd469bef131ab5f039b6f1748346c967d9ffbab",
   "scenarios": [
     {
       "id": "bridge.detach-releases-grants",
@@ -156,6 +156,11 @@
       "input_sha256": "c6fc3f3bd0b31b10efb41bca2eb56c864afef53a46f97d15cb933b7813e7f244"
     },
     {
+      "id": "terminal.surface-host-scroll-ordering",
+      "path": "scenarios/terminal/surface/scroll-ordering.json",
+      "input_sha256": "d6391a3d12aed19795c49f30178dcdb7066f5d886d5caf04c7bb1d4c0df7ef36"
+    },
+    {
       "id": "terminal.surface-host-scroll-snapshot",
       "path": "scenarios/terminal/surface/scroll-snapshot.json",
       "input_sha256": "9127b969f13ce622062dba329aef3b2ab55fe926e0a0bc4d75d301fc44ebb061"
@@ -176,6 +181,11 @@
       "input_sha256": "74b3bc7b6d6f7bb1af8a5548575b3de4b4f8881edb24952d86cb04ab5d8274d7"
     },
     {
+      "id": "terminal.surface-scroll-binding",
+      "path": "scenarios/terminal/surface/scroll-binding.json",
+      "input_sha256": "100951a629050e8b5d371b08bf56be8c43ab2f5514a280e535bd4f6d0cff7455"
+    },
+    {
       "id": "terminal.surface-scrollback-mode",
       "path": "scenarios/terminal/surface/scrollback-mode.json",
       "input_sha256": "719f90be3c63a13e3ea43b7487ec5171ac1aec9eb2b05d6276a8ca8d0c138a32"
@@ -194,11 +204,6 @@
       "id": "terminal.wide-chars",
       "path": "scenarios/terminal/wide-chars.json",
       "input_sha256": "6cbf34fea5bac97db276b6dbe590028ef412b87966562e7f5cfe177a9eb6b78e"
-    },
-    {
-      "id": "terminal.surface-host-scroll-ordering",
-      "path": "scenarios/terminal/surface/scroll-ordering.json",
-      "input_sha256": "99e59b5595b297862a2c0a7645932edea2f06e62c1e41c06c445432022b2773f"
     }
   ]
 }

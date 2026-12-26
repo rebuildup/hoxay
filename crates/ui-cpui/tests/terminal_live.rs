@@ -2022,11 +2022,16 @@ fn live_terminal_scroll_selection() {
             })
     });
     assert!(attached, "pane never attached");
-    rig.pump_until(30, "MARK-400 scrollback delivery", |_rig| {
-        pane_read(&env, &pane_id, 500)
-            .lines()
-            .any(|l| l.contains("V1636S-MARK-400"))
-    });
+    // A false here means the fixture never reached the surface — every
+    // leg below would be vacuous, so this is asserted, not recorded.
+    assert!(
+        rig.pump_until(30, "MARK-400 scrollback delivery", |_rig| {
+            pane_read(&env, &pane_id, 500)
+                .lines()
+                .any(|l| l.contains("V1636S-MARK-400"))
+        }),
+        "MARK-400 never arrived in the pane"
+    );
     rig.pump(10);
 
     // Click the pane center once — the real focus path — so wheel and
@@ -2079,10 +2084,37 @@ fn live_terminal_scroll_selection() {
             .collect()
     };
 
+    // MARK ids the band *should* select, derived from server-side row
+    // text — ground truth the selection is judged against, not just
+    // self-consistency across the scroll.
+    let expected_band_ids = |rig: &mut Rig, band: &[u16]| -> Vec<String> {
+        let Some(probe) = rig.probe(&pane_key) else {
+            return Vec::new();
+        };
+        band.iter()
+            .filter_map(|y| {
+                probe
+                    .visible_rows
+                    .iter()
+                    .find(|(vy, _)| vy == y)
+                    .map(|(_, t)| mark_ids(t))
+            })
+            .flatten()
+            .collect()
+    };
+
+    struct DragBand {
+        ids: Vec<String>,
+        text: String,
+        band: Vec<u16>,
+        expected: Vec<String>,
+    }
+
     // Drag a band across `count` consecutive visible MARK rows,
     // starting/ending mid-line so edge rows are partial like a real
-    // drag. Returns the ids the band covered.
-    let drag_band = |rig: &mut Rig, count: usize| -> Option<(Vec<String>, String)> {
+    // drag. Returns the ids the band covered, the committed text, the
+    // band rows and the ground-truth ids those rows hold.
+    let drag_band = |rig: &mut Rig, count: usize| -> Option<DragBand> {
         let probe = rig.probe(&pane_key)?;
         let rect = probe.rect?;
         let m = probe.metrics?;
@@ -2132,7 +2164,15 @@ fn live_terminal_scroll_selection() {
         rig.pump(4);
         let text = rig.probe(&pane_key)?.selection_text.clone()?;
         let ids = mark_ids(&text);
-        Some((ids, text))
+        // The first band row is x-clipped (prefix "V1" lost) so it can
+        // never yield an id; rows 1.. are full/edge width and must.
+        let expected = expected_band_ids(rig, &band[1..]);
+        Some(DragBand {
+            ids,
+            text,
+            band,
+            expected,
+        })
     };
 
     let sel_text_now = |rig: &mut Rig| -> Option<String> {
@@ -2144,53 +2184,200 @@ fn live_terminal_scroll_selection() {
 
     // Scroll up so the selection lands inside scrollback, then drag.
     wheel(&mut rig, -240.0, 6);
-    rig.pump_until(15, "scroll offset > 0", |_rig| {
-        pane_scroll_offset(&env, &pane_id).is_some_and(|o| o > 0)
-    });
+    assert!(
+        rig.pump_until(15, "scroll offset > 0", |_rig| {
+            pane_scroll_offset(&env, &pane_id).is_some_and(|o| o > 0)
+        }),
+        "wheel-up never moved the pane offset"
+    );
     rig.pump(6);
     let offset_sel = pane_scroll_offset(&env, &pane_id);
 
+    // The scroll report/frame pair must settle before the drag: while
+    // the binding is unverified the surface suppresses pointer and
+    // copy consumers by contract, so a drag started inside that window
+    // would measure the suppression, not the selection.
+    let settled_before_drag = rig.pump_until(80, "scroll binding settled", |rig| {
+        rig.pump(1);
+        rig.probe(&pane_key).is_some_and(|p| !p.scroll_suppressed)
+    });
+
     let band = drag_band(&mut rig, 5);
-    let (ids_before, text_before) = match band {
-        Some((ids, text)) if ids.len() >= 4 => (ids, text),
+    let (ids_before, text_before, _band_rows, expected_ids) = match band {
+        Some(b)
+            if b.ids.len() >= 4 && !b.expected.is_empty() && b.ids == b.expected =>
+        {
+            (b.ids, b.text, b.band, b.expected)
+        }
         other => {
-            record["leg1"] = json!({"result": "setup_failed", "band": other.map(|(i, _)| i)});
+            let diag = rig.probe(&pane_key).map(|p| {
+                json!({
+                    "visible_rows": p.visible_rows.iter().take(30).collect::<Vec<_>>(),
+                    "metrics": format!("{:?}", p.metrics),
+                    "selection": format!("{:?}", p.selection),
+                    "scroll_suppressed": p.scroll_suppressed,
+                    "settled_before_drag": settled_before_drag,
+                })
+            });
+            record["leg1"] = json!({
+                "result": "setup_failed",
+                "band": other.map(|b| json!({"ids": b.ids, "text": b.text.chars().take(200).collect::<String>(), "band": b.band, "expected": b.expected})),
+                "probe": diag,
+            });
+            let dir = evidence_dir();
+            std::fs::create_dir_all(&dir).ok();
+            std::fs::write(
+                dir.join("scroll-selection-1636.json"),
+                serde_json::to_string_pretty(&record).unwrap() + "\n",
+            )
+            .ok();
             panic!("selection band setup failed");
         }
     };
 
-    // Scroll the selection well out of the viewport, then back.
+    // MARK ids currently on screen — the viewport-exit check reads
+    // these, not the recorded offset alone.
+    let visible_mark_ids = |rig: &mut Rig| -> Vec<String> {
+        rig.probe(&pane_key)
+            .map(|p| {
+                p.visible_rows
+                    .iter()
+                    .flat_map(|(_, t)| mark_ids(t))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+
+    // Scroll the selection well out of the viewport (toward the live
+    // bottom), then prove it actually left: server offset moved down
+    // AND none of the selected MARK rows still render.
     wheel(&mut rig, 240.0, 10);
     rig.pump(8);
     let offset_away = pane_scroll_offset(&env, &pane_id);
+    let moved_out = offset_sel
+        .zip(offset_away)
+        .is_some_and(|(sel, away)| away < sel - 2);
+    let visible_away = visible_mark_ids(&mut rig);
+    let exited = moved_out && ids_before.iter().all(|id| !visible_away.contains(id));
+
     // Interleaved output leg: fresh PTY bytes land while the selection
     // is parked off-viewport — attach frames + scroll_changed race.
+    // Both the command result and the delivery wait are asserted.
     let out_marker = format!("V1636S-OUT-{}", std::process::id() % 100000);
-    let _ = Command::new("herdr")
+    let ran = Command::new("herdr")
         .arg("--session")
         .arg(&env.session)
         .args(["pane", "run", &pane_id, "echo", &out_marker])
-        .output();
-    rig.pump_until(10, "interleaved output delivery", |_rig| {
+        .output()
+        .expect("interleaved output command did not start");
+    assert!(ran.status.success(), "interleaved output command failed");
+    let output_arrived = rig.pump_until(10, "interleaved output delivery", |_rig| {
         pane_read(&env, &pane_id, 60).contains(&out_marker)
     });
-    wheel(&mut rig, -240.0, 10);
+    assert!(output_arrived, "interleaved PTY output never arrived");
+
+    // While away — after the scroll settled and output landed — the
+    // committed selection text must still be the full pre-scroll text.
+    // Transient suppression windows resolve once report+frame pair,
+    // so wait for convergence instead of sampling one paint.
+    let away_converged = rig.pump_until(20, "selection text while away", |rig| {
+        rig.pump(1);
+        rig.probe(&pane_key)
+            .and_then(|p| p.selection_text.clone())
+            .as_deref()
+            == Some(text_before.as_str())
+    });
+    let text_away = rig
+        .probe(&pane_key)
+        .and_then(|p| p.selection_text.clone())
+        .unwrap_or_default();
+    let suppressed_away = rig
+        .probe(&pane_key)
+        .map(|p| p.scroll_suppressed)
+        .unwrap_or(false);
+    let selection_away = rig
+        .probe(&pane_key)
+        .and_then(|p| p.selection)
+        .map(|r| format!("{:?}", r));
+
+    // Scroll back toward the selection's offset in small steps — a
+    // single large wheel burst overshoots (wheel deltas are not
+    // symmetric with the scroll-out leg), so approach the recorded
+    // offset instead of firing a fixed amount.
+    for _ in 0..25 {
+        let o = pane_scroll_offset(&env, &pane_id);
+        let close = o
+            .zip(offset_sel)
+            .is_some_and(|(o, sel)| (o - sel).abs() <= 3);
+        if close {
+            break;
+        }
+        wheel(&mut rig, -120.0, 1);
+        rig.pump(4);
+    }
     rig.pump(10);
     let offset_restored = pane_scroll_offset(&env, &pane_id);
+    let returned = offset_sel
+        .zip(offset_restored)
+        .is_some_and(|(sel, back)| (back - sel).abs() <= 3);
+    let visible_back = visible_mark_ids(&mut rig);
+    let reentered = ids_before.iter().all(|id| visible_back.contains(id));
 
-    let text_after = sel_text_now(&mut rig).unwrap_or_default();
-    let ids_after = mark_ids(&text_after);
-    let leg1_ok = !text_after.is_empty() && ids_after == ids_before;
+    let back_converged = rig.pump_until(20, "selection text after return", |rig| {
+        rig.pump(1);
+        rig.probe(&pane_key)
+            .and_then(|p| p.selection_text.clone())
+            .as_deref()
+            == Some(text_before.as_str())
+    });
+    let text_after = rig
+        .probe(&pane_key)
+        .and_then(|p| p.selection_text.clone())
+        .unwrap_or_default();
+
+    // Full-text equality — not just the MARK id set — at both the
+    // away point and after return. The old defect rewrote rows, so
+    // any drift fails here.
+    let leg1_ok = exited
+        && output_arrived
+        && away_converged
+        && text_away == text_before
+        && returned
+        && reentered
+        && back_converged
+        && text_after == text_before;
     record["leg1"] = json!({
         "result": if leg1_ok { "pass" } else { "fail" },
         "offset_at_selection": offset_sel,
         "offset_away": offset_away,
         "offset_restored": offset_restored,
+        "viewport_exit_observed": exited,
+        "offset_returned": returned,
+        "rows_reentered_viewport": reentered,
+        "pty_output_arrived": output_arrived,
+        "text_stable_while_away": away_converged && text_away == text_before,
+        "text_stable_after_return": back_converged && text_after == text_before,
+        "suppressed_while_away": suppressed_away,
+        "selection_while_away": selection_away,
+        "text_away_sample": text_away.chars().take(160).collect::<String>(),
+        "mark_ids_expected": expected_ids,
         "mark_ids_before": ids_before,
-        "mark_ids_after": ids_after,
+        "mark_ids_after": mark_ids(&text_after),
         "text_before_sample": text_before.chars().take(160).collect::<String>(),
         "text_after_sample": text_after.chars().take(160).collect::<String>(),
     });
+    // Persist before asserting — a failed leg must still leave its
+    // evidence for audit.
+    let dir = evidence_dir();
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join("scroll-selection-1636.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&record).unwrap() + "\n")
+        .expect("write evidence");
+    assert!(
+        leg1_ok,
+        "leg1 scroll-selection consistency failed — see {}",
+        path.display()
+    );
 
     /* ---- leg 2: edge auto-scroll during a held drag ---------------- */
 
@@ -2200,31 +2387,62 @@ fn live_terminal_scroll_selection() {
     wheel(&mut rig, -240.0, 30);
     rig.pump(10);
     let offset_top = pane_scroll_offset(&env, &pane_id);
+    // same settle contract as leg 1: the drag must start outside any
+    // unverified-binding suppression window
+    let settled_leg2 = rig.pump_until(80, "leg2 scroll binding settled", |rig| {
+        rig.pump(1);
+        rig.probe(&pane_key).is_some_and(|p| !p.scroll_suppressed)
+    });
+
+    // MARK-id integer for contiguity/ordering checks.
+    let mark_num = |id: &str| -> Option<u64> {
+        id.strip_prefix("MARK-")?.parse().ok()
+    };
 
     let edge = (|| {
         let probe = rig.probe(&pane_key)?;
         let rect = probe.rect?;
         let m = probe.metrics?;
-        // Anchor on the lowest visible MARK row; hold the pointer on
+        // Anchor on the topmost visible MARK row; hold the pointer on
         // the last viewport row so the edge detector arms "down".
-        let rows: Vec<u16> = probe
+        // x sits at column 0 so the anchor row keeps its full
+        // "V1636S-MARK-" prefix and yields its id in the selection.
+        let rows: Vec<(u16, String)> = probe
             .visible_rows
             .iter()
             .filter(|(_, t)| t.contains("V1636S-MARK"))
-            .map(|(y, _)| *y)
+            .cloned()
             .collect();
-        let anchor = *rows.first()?;
-        let x = f64::from(rect.x) + m.cell_w * 3.0;
-        let y_anchor = f64::from(rect.y) + f64::from(anchor) * m.cell_h + m.cell_h * 0.5;
+        let (anchor, anchor_text) = rows.first()?;
+        let anchor_id = mark_ids(anchor_text).into_iter().next()?;
+        // Newest MARK id on screen before the drag — the edge scroll
+        // must extend the selection past it.
+        let max_visible = rows
+            .iter()
+            .flat_map(|(_, t)| mark_ids(t))
+            .filter_map(|id| mark_num(&id))
+            .max()?;
+        let x = f64::from(rect.x) + m.cell_w * 0.5;
+        let y_anchor = f64::from(rect.y) + f64::from(*anchor) * m.cell_h + m.cell_h * 0.5;
         // Edge auto-scroll arms only at/past the last grid row
         // (`row >= rows - 1`); park the held pointer one row below the
         // surface — a captured drag still receives the moves.
         let y_edge = f64::from(rect.y) + f64::from(rect.h) + m.cell_h * 0.5;
-        Some((x as f32, y_anchor as f32, y_edge as f32))
+        Some((
+            x as f32,
+            y_anchor as f32,
+            y_edge as f32,
+            anchor_id,
+            max_visible,
+        ))
     })();
 
-    let mut leg2 = json!({"result": "setup_failed"});
-    if let Some((x, y_anchor, y_edge)) = edge {
+    let mut leg2 = json!({
+        "result": "setup_failed",
+        "settled_before_drag": settled_leg2,
+        "scroll_suppressed": rig.probe(&pane_key).map(|p| p.scroll_suppressed),
+    });
+    if let Some((x, y_anchor, y_edge, anchor_id, max_visible_before)) = edge {
         // Drag from the anchor row down to the bottom edge and hold.
         rig.frame(Some(&|i: &mut cpui::Input| {
             i.pointer = Some((x, y_anchor));
@@ -2257,15 +2475,40 @@ fn live_terminal_scroll_selection() {
             i.down = false;
         }));
         rig.pump(4);
+        // Wait for the committed text to converge — transient
+        // suppression windows resolve once report+frame pair.
+        let _ = rig.pump_until(20, "edge selection text", |rig| {
+            rig.pump(1);
+            rig.probe(&pane_key)
+                .and_then(|p| p.selection_text.clone())
+                .is_some_and(|t| !t.is_empty())
+        });
         let text_edge = sel_text_now(&mut rig).unwrap_or_default();
         let ids_edge = mark_ids(&text_edge);
+        // Contract: the anchor row keeps its id at the head, the range
+        // is contiguous MARK rows, and the tail reaches rows that were
+        // not visible before the edge scroll (extension, not just a
+        // non-empty read).
+        let nums: Vec<u64> = ids_edge.iter().filter_map(|id| mark_num(id)).collect();
+        let contiguous = nums.len() == ids_edge.len()
+            && nums.windows(2).all(|w| w[1] == w[0] + 1);
+        let anchor_kept = ids_edge.first() == Some(&anchor_id);
+        let extended = nums.last().is_some_and(|last| *last > max_visible_before);
+        let leg2_ok = scrolled && contiguous && anchor_kept && extended && nums.len() >= 3;
         leg2 = json!({
-            "result": if scrolled && !ids_edge.is_empty() { "pass" } else { "fail" },
+            "result": if leg2_ok { "pass" } else { "fail" },
             "offset_before": offset_top,
             "offset_after": pane_scroll_offset(&env, &pane_id),
             "edge_scroll_observed": scrolled,
+            "anchor_mark_id": anchor_id,
+            "max_visible_mark_before": max_visible_before,
             "mark_id_count": ids_edge.len(),
+            "mark_ids_head": ids_edge.iter().take(4).collect::<Vec<_>>(),
             "mark_ids_tail": ids_edge.iter().rev().take(8).collect::<Vec<_>>(),
+            "range_contiguous": contiguous,
+            "anchor_kept": anchor_kept,
+            "extended_past_pre_drag_viewport": extended,
+            "settled_before_drag": settled_leg2,
             "text_sample": text_edge.chars().take(160).collect::<String>(),
         });
     }

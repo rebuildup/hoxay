@@ -1404,6 +1404,12 @@ impl TerminalSurface {
         self.core.selection_range()
     }
 
+    /// whether display/pointer/copy consumers are suppressed while the
+    /// scroll binding is unverified — diagnostics/probes
+    pub fn scroll_suppressed(&self) -> bool {
+        self.core.scroll_suppressed()
+    }
+
     /// Whether a pointer gesture is in flight — diagnostics/probes.
     pub fn drag_active(&self) -> bool {
         self.core.drag_active()
@@ -2183,5 +2189,190 @@ mod tests {
         s.clear_search().expect("clear");
         assert_eq!(s.search("").expect("empty query"), 0);
         assert_eq!(s.search("alpha").expect("re-search"), 2);
+    }
+
+    // ---- issue #1636 audit: per-paint scroll consistency --------------------
+    //
+    // `pane.scroll_changed` (a `pane.get` poll on the events connection)
+    // and the attach `Terminal` frames have no transport ordering, and
+    // frames carry no scroll identity. The surface therefore keeps two
+    // metric sets: `host_scroll` (reported — scrollbar/requests only)
+    // and `frame_scroll` (content-verified — every display, pointer and
+    // copy consumer). These tests drive the REAL renderer: every
+    // assertion reads the `SceneFrame` the painter would draw, so a
+    // regression that pairs new characters with a stale selection wash
+    // fails here even when the core-level state looks right.
+
+    /// 20x6 snapshot-attach surface (engine scrollback = 0, the attach
+    /// stream's contract) measured to a real cell grid.
+    fn scroll_surface() -> TerminalSurface {
+        let mut s = TerminalSurface::new(
+            SessionOptions {
+                cols: 20,
+                rows: 6,
+                scrollback_lines: Some(0),
+                ..SessionOptions::default()
+            },
+            SurfaceConfig::default(),
+            &FontSet::default(),
+            FontKind::Mono,
+        )
+        .expect("surface");
+        s.measure_host(MeasureInput {
+            host_width: 144.0,
+            host_height: 86.4,
+            advance: 7.2,
+            probe_line_height: 14.4,
+            dpr: 1.0,
+        })
+        .expect("measure");
+        s
+    }
+
+    fn snap_rows(s: &mut TerminalSurface, rows: &[&str]) {
+        let mut data = b"\x1b[2J\x1b[H".to_vec();
+        data.extend(rows.join("\r\n").as_bytes());
+        s.write(&data).expect("snapshot write");
+    }
+
+    fn host_scroll(offset: i64, max: i64) -> HostScrollInfo {
+        HostScrollInfo {
+            offset_from_bottom: offset,
+            max_offset_from_bottom: max,
+            viewport_rows: 6,
+        }
+    }
+
+    /// Viewport rows carrying the selection wash in the last painted
+    /// frame — the selection colour is the scene default (the surface
+    /// never sets `options.selection`), one `FillRect` per covered row.
+    fn wash_rows(s: &TerminalSurface) -> Vec<u16> {
+        const CELL_H: f64 = 14.4;
+        let mut rows: Vec<u16> = s
+            .frame
+            .overlay
+            .iter()
+            .filter_map(|op| match op {
+                terminal_render::PaintOp::FillRect { rect, color, .. }
+                    if color == "rgba(120,160,255,0.28)" =>
+                {
+                    Some((rect.y / CELL_H).round() as u16)
+                }
+                _ => None,
+            })
+            .collect();
+        rows.sort_unstable();
+        rows.dedup();
+        rows
+    }
+
+    /// `(engine row, text)` for the rows the painter would draw —
+    /// snapshot engines keep engine rows == viewport rows.
+    fn painted_rows(s: &TerminalSurface) -> Vec<(u16, String)> {
+        s.visible_rows()
+    }
+
+    /// Drag-select viewport rows 1..=3 full width, then settle the
+    /// selection fx so the wash paints at full alpha.
+    fn select_viewport_rows_1_to_3(s: &mut TerminalSurface) {
+        let rect = SurfaceRect {
+            left: 0.0,
+            top: 0.0,
+        };
+        let mut p = PointerInput {
+            button: 0,
+            shift_key: false,
+            ctrl_key: false,
+            alt_key: false,
+            client_x: 5.0,
+            client_y: 21.0,
+            at: 2000.0,
+        };
+        s.pointer_down(p, rect).expect("pointer down");
+        p.client_x = 140.0;
+        p.client_y = 50.0;
+        p.at = 2050.0;
+        s.pointer_move(p, rect).expect("pointer move");
+        p.at = 2100.0;
+        s.pointer_up(p, rect).expect("pointer up");
+        s.tick_frame(0.0).expect("tick");
+        s.tick_frame(3000.0).expect("settle fx");
+    }
+
+    #[test]
+    fn scroll_notifications_paint_consistent_selection_both_orderings() {
+        let mut s = scroll_surface();
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        s.host_scroll_changed(host_scroll(0, 4)).expect("arm");
+        // quiet frames accumulate the content anchors binding
+        // verification needs (issue #1636 audit)
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+
+        // select l5..l7 — viewport rows 1..3, logical rows 5..7
+        select_viewport_rows_1_to_3(&mut s);
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+        assert_eq!(wash_rows(&s), vec![1, 2, 3]);
+
+        // --- report-first ordering: the poll lands while the old
+        // viewport frame is still the painted truth ---
+        s.host_scroll_changed(host_scroll(4, 4)).expect("report up");
+        s.tick_frame(3100.0).expect("tick");
+        // the confirmed binding still describes the painted content:
+        // the wash must stay on rows 1..3 over l5..l7, never jump to a
+        // window the engine has not received yet
+        assert_eq!(wash_rows(&s), vec![1, 2, 3]);
+        let painted = painted_rows(&s);
+        assert_eq!(painted[1].1.trim_end(), "l5");
+        assert_eq!(painted[2].1.trim_end(), "l6");
+        assert_eq!(painted[3].1.trim_end(), "l7");
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+
+        // the scrolled frame lands: content verifies the candidate and
+        // the binding moves — only l5 of the selection stays visible,
+        // washed on the bottom row over the l5 the painter draws there
+        snap_rows(&mut s, &["l0", "l1", "l2", "l3", "l4", "l5"]);
+        s.tick_frame(3200.0).expect("tick");
+        assert_eq!(wash_rows(&s), vec![5]);
+        let painted = painted_rows(&s);
+        assert_eq!(painted[5].1.trim_end(), "l5");
+        // copy still reports the kept selection's full text
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+
+        // --- frame-first ordering: the dominant transport order —
+        // the new viewport lands while the report is still in flight ---
+        snap_rows(&mut s, &["l4", "l5", "l6", "l7", "l8", "l9"]);
+        s.tick_frame(3300.0).expect("tick");
+        // content moved off the confirmed window: overlays suppress so
+        // NO paint pairs the new characters with a stale wash — the
+        // selection itself is kept, only its projection is hidden
+        assert!(
+            wash_rows(&s).is_empty(),
+            "stale wash painted over unverified content: {:?}",
+            wash_rows(&s)
+        );
+        assert!(s.selection_range().is_some(), "selection was dropped");
+        assert_eq!(s.get_selection_text().expect("copy"), "");
+
+        // the report arrives: content verifies the candidate window,
+        // the binding moves and the kept selection repaints on the
+        // same logical rows it always covered
+        s.host_scroll_changed(host_scroll(0, 4)).expect("report down");
+        s.tick_frame(3400.0).expect("tick");
+        assert_eq!(wash_rows(&s), vec![1, 2, 3]);
+        let painted = painted_rows(&s);
+        assert_eq!(painted[1].1.trim_end(), "l5");
+        assert_eq!(painted[2].1.trim_end(), "l6");
+        assert_eq!(painted[3].1.trim_end(), "l7");
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
+
+        // --- idle no-write stretch: with no further frames or reports
+        // the painted selection must not drift ---
+        for i in 0..30 {
+            s.tick_frame(3500.0 + i as f64 * 16.0).expect("idle tick");
+        }
+        assert_eq!(wash_rows(&s), vec![1, 2, 3]);
+        assert_eq!(s.get_selection_text().expect("copy"), "l5\nl6\nl7");
     }
 }

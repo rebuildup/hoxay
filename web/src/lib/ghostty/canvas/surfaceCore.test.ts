@@ -935,6 +935,11 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    // quiet frames accumulate the content anchors binding verification
+    // needs (issue #1636 audit)
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     // select l5..l7 (screen rows 1..3, full width)
     core.pointerDown(pointer(0, 25), RECT);
@@ -958,6 +963,9 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     core.pointerDown(pointer(0, 85), RECT);
     const { up } = drag(core, 0, 85, 19, 105, 2100);
@@ -974,6 +982,9 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     const all = core.selectAll().effects;
     expect(changes(all)).toEqual(["l4\nl5\nl6\nl7\nl8\nl9"]);
@@ -988,6 +999,9 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     // drag from l5 to the bottom edge and tick once so the edge
     // auto-scroll request arms the post-release settle (issue #639)
@@ -1008,15 +1022,19 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     session.dispose();
   });
 
-  it("adopts the reported viewport before its frame lands (dominant ordering)", async () => {
+  it("binds the reported viewport once content verifies (frame-first ordering)", async () => {
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     // `pane.scroll_changed` is a poll on a different connection than the
     // attach stream, and the post-scroll frame usually lands *first* —
-    // the ordering the #1636 audit flagged. Reported metrics must be
-    // usable immediately; no further frame may be required to correct.
+    // the ordering the #1636 audit flagged. The frame binding only
+    // moves once engine content proves the reported window; the report
+    // then binds on arrival and no further frame is required.
     snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
     core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
 
@@ -1030,6 +1048,9 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     core.pointerDown(pointer(0, 25), RECT);
     drag(core, 0, 25, 19, 65, 2100);
@@ -1048,6 +1069,42 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     session.dispose();
   });
 
+  it("suppresses selection text while a scroll report is unverified", async () => {
+    const { core, session } = await makeAttachCore();
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+
+    core.pointerDown(pointer(0, 25), RECT);
+    drag(core, 0, 25, 19, 65, 2100);
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // report first: content still sits on the confirmed window, so the
+    // kept selection keeps answering correctly while the matching
+    // frame is in flight — never a wrong-window text
+    core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+
+    // an intermediate frame contradicts both the pending candidate and
+    // the confirmed window — overlays suppress rather than answer from
+    // unverified rows
+    snapshot(core, [90, 91, 92, 93, 94, 95].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // verification cannot converge, so the bounded fallback adopts the
+    // report — an adopted-unverified window stays suppressed until
+    // content proves it
+    snapshot(core, [90, 91, 92, 93, 94, 95].map(L));
+    expect(core.getSelectionText().value).toBe("");
+
+    // the real post-scroll frame verifies the adopted window and the
+    // kept selection resolves again
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    expect(core.getSelectionText().value).toBe("l5\nl6\nl7");
+    session.dispose();
+  });
+
   it("drops the selection when scrollback rows shift under unchanged metrics", async () => {
     const { core, session } = await makeAttachCore();
     snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
@@ -1061,11 +1118,15 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
 
     // an append+prune at the scrollback cap leaves `max` unchanged and
     // emits no scroll report, yet every kept row shifted one position —
-    // the engine now shows l1..l6 under identical metrics. Three quiet
-    // frames let cache maintenance run twice and prove the shift (one
-    // mismatch can still be pre-scroll content; the break is trusted
-    // only when it persists).
+    // the engine now shows l1..l6 under identical metrics. The drift
+    // first suppresses overlays; strikes may only count once the
+    // scroll-report poll window has passed (SCROLL_STRIKE_MIN_TICKS) so
+    // in-flight scroll frames cannot fake an identity break. Two
+    // settled revalidations then prove the shift (one mismatch can
+    // still be pre-scroll content).
     snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
+    for (let i = 0; i < 16; i++) core.tick();
     snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
     const fx = snapshot(core, [1, 2, 3, 4, 5, 6].map(L));
 
@@ -1081,6 +1142,9 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
     core.hostScrollChanged({ offsetFromBottom: 4, maxOffsetFromBottom: 4, viewportRows: 6 });
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
+    snapshot(core, [0, 1, 2, 3, 4, 5].map(L));
 
     core.pointerDown(pointer(0, 5), RECT);
     drag(core, 0, 5, 19, 25, 2100);
@@ -1104,6 +1168,11 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
     core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+    // quiet frames accumulate the content anchors binding verification
+    // needs (issue #1636 audit)
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
+    snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
 
     // alternate both transport orderings the audit flagged: report
     // first vs frame first, with matching snapshots each step
@@ -1130,6 +1199,11 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
         snapshot(core, lines);
         scroll();
       }
+      // let the binding settle: a verified bind needs the matching
+      // frame, an unverified one the bounded fallback; quiet frames
+      // then re-capture anchors under the confirmed window
+      snapshot(core, lines);
+      snapshot(core, lines);
     }
 
     // final viewport: offset 2 -> logical top 2 -> displayed l2..l7
