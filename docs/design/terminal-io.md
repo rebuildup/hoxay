@@ -450,8 +450,9 @@ top は `max - offset` とする (issue #1636):
   clipboard write 経路へ届く。CPUI では両 frame に明示的な machine を要求し、
   標準 clipboard への端末書込みは表示中かつキーボードフォーカスを持つ
   生存中の pane に限る。BEL は非フォーカス pane でも当該 pane に表示する。
-  CPUI の出力は 1 frame に 1 件で、同一 frame でローカル選択の自動コピーと
-  端末書込みが競合した場合は端末の最終書込みを採用する。別 frame の
+  CPUI の出力は 1 frame に 1 件。出力時まで入力を所有する pane の
+  明示コピー・copy mode yank、端末の最終書込み、ローカル選択の自動コピー
+  （既定 OFF）の順に優先し、採用したローカル操作だけに FX を出す。別 frame の
   イベントは同一操作と推定しない。互換 fixture は実配送の証明ではない。
   非 attach の engine 直結経路では `onClipboardWrite` がそのまま機能する。
 - 構造化コピー (issue #429): pane コンテキストメニューの
