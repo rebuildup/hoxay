@@ -10,7 +10,7 @@
 //! `tests/attach.rs` and `tests/session.rs`.
 
 use herdr_bridge::attach::{AttachRequest, LinkFactory, OnReady, SnapshotDetail};
-use herdr_bridge::client_link::{LinkEvent, LinkHandlers, ScrollDirection, TerminalLink};
+use herdr_bridge::client_link::{decode_server_message, LinkEvent, LinkHandlers, ScrollDirection, TerminalLink};
 use herdr_bridge::client_session::{ClientSession, SessionHub};
 use herdr_bridge::io::Connector;
 use herdr_bridge::mem::{MemEnd, MemHubOwned};
@@ -377,6 +377,46 @@ fn start_session(
 }
 
 /* --------------------------------- tests --------------------------------- */
+
+#[test]
+fn clipboard_and_bell_follow_only_current_attach_slot_and_machine() {
+    for (machine, data, count) in [("local", "b25l", 2u8), ("remote", "dHdv", 3)] {
+        let fake = FakeHerdr::start();
+        fake.push_snapshot(snapshot());
+        let factory = Arc::new(FakeFactory::default());
+        let (frames, send) = collect();
+        let session = ClientSession::with_factory(
+            fake.connector_arc(), factory.clone(), machine.into(), SnapshotDetail::Full, send,
+        ).unwrap();
+        let subscribe = r#"{"type":"subscribe_terminal","paneId":"p1","cols":80,"rows":24,"writable":false}"#;
+        session.handle_json(subscribe).unwrap();
+        let old = factory.resolve_next();
+        session.handle_json(r#"{"type":"unsubscribe_terminal","paneId":"p1"}"#).unwrap();
+        assert!(old.is_closed());
+        let emit = |slot, payload: &str, bells| {
+            let mut bytes = vec![5, payload.len() as u8];
+            bytes.extend_from_slice(payload.as_bytes());
+            factory.emit(slot, decode_server_message(&bytes).unwrap().into());
+            factory.emit(slot, decode_server_message(&[9, bells]).unwrap().into());
+        };
+        emit(0, "b2xk", 7);
+        session.handle_json(subscribe).unwrap();
+        let _live = factory.resolve_next();
+        emit(0, "b2xk", 8);
+        emit(1, data, count);
+        wait_for(|| !of_type(&frames.lock().unwrap(), "terminal_bell").is_empty(), "bell");
+        {
+            let frames = frames.lock().unwrap();
+            assert_eq!(of_type(&frames, "terminal_clipboard"), vec![&json!({
+                "type":"terminal_clipboard", "machine":machine, "paneId":"p1", "data":data
+            })]);
+            assert_eq!(of_type(&frames, "terminal_bell"), vec![&json!({
+                "type":"terminal_bell", "machine":machine, "paneId":"p1", "count":count
+            })]);
+        }
+        session.close();
+    }
+}
 
 #[test]
 fn session_emits_ready_then_routes_subscribe_input_promote_demote_detach() {
