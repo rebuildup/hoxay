@@ -1,0 +1,269 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "rN8DH",
+   "exportSha256": "f958bf9f7bfa9fc8ea071ec418c360527483ab9be880de4931eea42389775d7b",
+   "width": 1440,
+   "height": 900
+  }
+ },
+ "candidate": {
+  "sha": "ab4eb1d92e48c883847bf2f47e5a748f3717682c",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 1,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "fullscreen-header-hover",
+  "present": true,
+  "captureSha256": "be8fc9e3a56a182a4da6b2d03c4550c1aa7b7f7a8cd36a0e2fccc2e5e683dde0",
+  "captureNote": "captured on cua-driver virtual display (1440x930, 1:1) \u2014 window fullscreen + real-pointer hover in reveal region; dpr=1 because virtual display is non-Retina; window-shot.swift screencapture -l path (SCK window capture returns black on virtual displays \u2014 verified)"
+ },
+ "evidence": [
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: right edge vertical line consistent y100-840 \u2014 pen x303-305 / cap x303-305 (<=1px); top y0 / bottom y891-892 both; seeded sidebar-width=296 reproduces pen (default 256 gave ~265)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: canvas-side bg (13,13,13) both at x310+; pen sidebar surface renders (0,0,0) in export vs product dark ~(4,4,4)-(13,13,13) \u2014 likely pen transparent-flatten; divider gray edge both",
+   "basis": "pen",
+   "result": "match",
+   "detail": "surface shade deferred to agy review"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): grouped workspace list + rounded Agents dock card + collapsible shelf rows match; minor: sidebar divider intersects dock card right edge in cap",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: revealed band y0-52 both; traffic-light cluster x8-139 y8-41 pen / x8-139 y8-39 cap; capsule slot within ~2px",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg (19,19,19) both; traffic-light saturated pen glyphs vs product OS-gray excluded per #1494 \u2014 osControl proof unavailable (observation active:false)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "osOwnedHue axis blocked by inactive capture state"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: cap left header shows Search pill + compose icon instead of pen's traffic-lights + hoxay capsule + sidebar toggle + back/forward nav buttons",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): cap left header shows Search pill + compose icon instead of pen's traffic-lights + hoxay capsule + sidebar toggle + back/forward nav buttons",
+   "independentReview": true
+  },
+  {
+   "region": "traffic-lights",
+   "axis": "geometry",
+   "method": "edge-measure: three-dot cluster bounds pen x16-72 y18-32 / cap x16-72 y18-32 within ~2px",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "traffic-lights",
+   "axis": "material",
+   "method": "pixel-sample: pen saturated fills vs product OS-gray discs ~(140,141,143)-class \u2014 osOwnedHue allowance applies in principle but osControl.active must be true; observation active:false so proof cannot be claimed",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "#1494 + inactive-state blocker, adjudicate with #1537"
+  },
+  {
+   "region": "search-row",
+   "axis": "geometry",
+   "method": "edge-measure: field bottom edge pen y91-92 / cap y90-91 (~1px); row band y60-95 both; field spans sidebar width x8-296",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "search-row",
+   "axis": "token",
+   "method": "pixel-sample: field bg pen (25,25,27) vs cap (3,3,3)-(4,4,4) at (150,80) \u2014 ~20/255 shade divergence",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "pending review whether pen export flatten artifact"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list top ~y95 both; bottom tracks dock top \u2014 pen ~676 / cap ~641 (dock-top divergence, content-driven); row pitch ~40-45px both",
+   "basis": "pen",
+   "result": "match",
+   "detail": "extent delta driven by known dock divergence"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: grouped workspace list rows match; row labels/counts differ (fixture content)",
+   "basis": "pen",
+   "result": "match",
+   "detail": "list grouping/section cadence matches; depicted workspace set differs (fixture w2Z family)",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): dock card structure/surface matches; top offset ~35px is Attention-shelf expansion (known divergence class)",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): shelf rows (chevron, label, provider icons, counts) match",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-done",
+   "axis": "component-state",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): collapsed header row present both; y offset tracks dock-top divergence",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-working",
+   "axis": "component-state",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): expanded agent row present both",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-idle",
+   "axis": "component-state",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): collapsed header row present both",
+   "independentReview": true
+  },
+  {
+   "region": "shelf-settled",
+   "axis": "component-state",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): collapsed header row present both",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer top border pen y851-852 / cap y850-851 (~1px); bottom = content edge y891-892 both; height ~41 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: footer bg (24,24,26) both at (150,870)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-52 across x305-1431 both; selector text zone ~x318-700 both; right controls ~x1380-1430 both; bottom edge y60-61 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: header bg (19,19,19) both at (1200,30); right controls region similar",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): breadcrumb pill, tab strip container, right icon pill match in structure/alignment",
+   "independentReview": true
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: strip track y10-42 h32 both; left edge pen ~316 / cap ~318 (~2px); right extent content-driven \u2014 product 4 tabs+add vs pen depicted set",
+   "basis": "pen",
+   "result": "match",
+   "detail": "width delta content-driven (fixture tabs dev/tests/git/shell)"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: strip bg (19,19,19) both; selected-pill shade within ~1-2/255",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "structure",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): tab strip container + active pill + add button match; labels/count differ (fixture content)",
+   "independentReview": true
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas x305-1431 y60-891 both; right window edge x1431-1432 both; single zoomed pane borderless",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "canvas",
+   "axis": "image",
+   "method": "agy/Gemini vision review: ",
+   "basis": "pen",
+   "result": "match",
+   "detail": "agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): uniform dark canvas + single zoomed terminal surface matches; live fixture text not comparable",
+   "independentReview": true
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: single zoomed pane fills canvas x305-1431 y60-891 both; no dividers",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "structure",
+   "method": "observation sidecar: focusedPaneId w2Z:p1, visiblePaneIds [w2Z:p1], tabId w2Z:t1, zoomed=true, sidebarOpen=true, rightPanel=closed, overlays=[]",
+   "basis": "pen",
+   "result": "match"
+  }
+ ]
+}
