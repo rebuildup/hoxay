@@ -3619,6 +3619,10 @@ mod tests {
     }
 
     fn selected_terminal(auto_copy: bool) -> ClipEnv {
+        selected_row(auto_copy, b"hello world\r\none\r\ntwo\r\nthree\r\nfour\r\nfive", 1, 7.0, 40.0, "hello")
+    }
+
+    fn selected_row(auto_copy: bool, data: &[u8], max: i64, y: f32, end: f32, text: &str) -> ClipEnv {
         let mut env = clip_env(&[("local", "w1:p1")]);
         env.app.focus = Some(("local".into(), "w1:p1".into()));
         let host = &mut env.app.host;
@@ -3633,28 +3637,28 @@ mod tests {
             probe_line_height: 14.4,
             dpr: 1.0,
         }).expect("measure");
-        attach.feed_data(b"hello world\r\none\r\ntwo\r\nthree\r\nfour\r\nfive").unwrap();
+        attach.feed_data(data).unwrap();
         attach.feed_host_scroll(HostScrollInfo {
             offset_from_bottom: 0,
-            max_offset_from_bottom: 1,
+            max_offset_from_bottom: max,
             viewport_rows: 6,
         }).unwrap();
 
-        // Local drag selection over "hello" (cells 0..5, row 0).
+        // Local drag on the displayed row.
         let rect = terminal_surface::SurfaceRect { left: 0.0, top: 0.0 };
         let mut inp = cpui::Input::default();
-        inp.pointer = Some((4.0, 7.0));
+        inp.pointer = Some((4.0, y));
         inp.pressed = true;
         inp.down = true;
         let s = &mut attach.surface;
         s.feed_pointer(&inp, rect).expect("press");
-        inp.pointer = Some((40.0, 7.0));
+        inp.pointer = Some((end, y));
         inp.pressed = false;
         s.feed_pointer(&inp, rect).expect("drag");
         inp.released = true;
         inp.down = false;
         s.feed_pointer(&inp, rect).expect("release");
-        assert_eq!(s.get_selection_text().unwrap(), "hello");
+        assert_eq!(s.get_selection_text().unwrap(), text);
         env
     }
 
@@ -3784,6 +3788,56 @@ mod tests {
             assert_eq!(env.frame_with(write.clone()).as_deref(), Some("repeat"));
             assert_eq!(env.frame_with(write).as_deref(), Some("repeat"));
             assert_eq!(env.frame(), None);
+        }
+    }
+
+    #[test]
+    fn clipboard_repeated_rows_follow_the_painted_target() {
+        use crate::terminal::surface::tests::wash_rows;
+        for first in [false, true] {
+            let mut env = selected_row(false, b"A\r\nA\r\nA\r\nTARGET\r\nOTHER\r\nZ", 4, 50.0, 48.0, "TARGET");
+            let check = |env: &mut ClipEnv, row: u16, suppressed: bool| {
+                let s = &mut env.app.host.mounts.get_mut(&key("local", "w1:p1")).unwrap().attach.surface;
+                s.tick_frame(3000.0).unwrap();
+                assert_eq!(s.visible_rows()[usize::from(row)].1.trim_end(), "TARGET");
+                assert_eq!(wash_rows(s), if suppressed { vec![] } else { vec![row] });
+                copy_shortcut_frame(env);
+                assert_eq!(env.frame().as_deref(), (!suppressed).then_some("TARGET"));
+                assert_eq!(env.frame(), None);
+            };
+            let write = |env: &mut ClipEnv| {
+                assert_eq!(env.frame_with(json!({
+                    "type":"terminal_data", "machine":"local", "paneId":"w1:p1",
+                    "data":herdr_bridge::base64_encode(b"\x1b[2J\x1b[HOLD\r\nA\r\nA\r\nA\r\nTARGET\r\nOUTPUT")
+                })), None);
+            };
+            assert_eq!(env.frame(), None);
+            check(&mut env, 3, false);
+            if first {
+                write(&mut env);
+                check(&mut env, 4, true);
+            }
+            for (offset, max) in [(1, 4), (1, 4), (2, 5)] {
+                assert_eq!(env.frame_with(json!({
+                    "type":"event", "machine":"local", "event":{"event":"pane.scroll_changed",
+                    "data":{"pane_id":"w1:p1","scroll":{"offset_from_bottom":offset,
+                    "max_offset_from_bottom":max,"viewport_rows":6}}}
+                })), None);
+                check(&mut env, if first { 4 } else { 3 }, false);
+            }
+            if !first {
+                write(&mut env);
+                check(&mut env, 4, false);
+            }
+            // A normal live repaint, then an append at a fixed top.
+            assert_eq!(env.frame_with(json!({
+                "type":"terminal_data", "machine":"local", "paneId":"w1:p1",
+                "data":herdr_bridge::base64_encode(b"\x1b[6;1HUPDATE")
+            })), None);
+            check(&mut env, 4, false);
+            env.app.bridge.note_pane_scroll_for_test("local", "w1:p1", 3, 6, 6);
+            assert_eq!(env.frame(), None);
+            check(&mut env, 4, false);
         }
     }
 

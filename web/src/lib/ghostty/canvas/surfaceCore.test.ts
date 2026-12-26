@@ -1184,6 +1184,61 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     session.dispose();
   });
 
+  it("does not commit pending same-top reports before the frame", async () => {
+    for (const [offset, max] of [[1, 4], [2, 5]] as const) {
+      const { core, session } = await makeAttachCore();
+      try {
+        snapshot(core, ["one", "two", "three", "TARGET", "OTHER", "Z"]);
+        core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+        core.pointerDown(pointer(0, 65), RECT);
+        drag(core, 0, 65, 195, 65, 2100);
+        for (const [o, m] of [[1, 4], [offset, max]] as const) {
+          const report = core.hostScrollChanged({ offsetFromBottom: o, maxOffsetFromBottom: m, viewportRows: 6 });
+          expect(report.effects.some(e => e.type === "render_set_viewport_shift")).toBe(false);
+          expect(core.getSelectionText().value).toBe("TARGET");
+        }
+        const frame = snapshot(core, ["OLD", "one", "two", "three", "TARGET", "OUTPUT"]);
+        expect(frame.effects).toContainEqual({ type: "render_set_viewport_shift", shift: -3 });
+        expect(core.getSelectionText().value).toBe("TARGET");
+      } finally {
+        session.dispose();
+      }
+    }
+  });
+
+  for (const frameFirst of [false, true]) {
+    it(`keeps repeated rows bound to the selected slice (frameFirst=${frameFirst})`, async () => {
+      const { core, session } = await makeAttachCore();
+      const next = ["OLD", "A", "A", "A", "TARGET", "OUTPUT"];
+      const report = (offset: number, max: number) =>
+        core.hostScrollChanged({ offsetFromBottom: offset, maxOffsetFromBottom: max, viewportRows: 6 });
+      const select = (y: number) => {
+        core.pointerDown(pointer(0, y), RECT);
+        drag(core, 0, y, 195, y, 2100);
+        expect(core.selectionRange?.start.y).toBe(7);
+        expect(core.getSelectionText().value).toBe("TARGET");
+      };
+      try {
+        snapshot(core, ["A", "A", "A", "TARGET", "OTHER", "Z"]);
+        report(0, 4);
+        select(65);
+        if (frameFirst) {
+          snapshot(core, next);
+          expect(core.getSelectionText().value).toBe("");
+        }
+        for (const [offset, max] of [[1, 4], [1, 4], [2, 5]] as const) {
+          report(offset, max);
+          select(frameFirst ? 85 : 65);
+        }
+        if (!frameFirst) snapshot(core, next);
+        expect(core.getSelectionText().value).toBe("TARGET");
+        select(85);
+      } finally {
+        session.dispose();
+      }
+    });
+  }
+
   it("stays consistent across interleaved reports and snapshots", async () => {
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
