@@ -55,6 +55,7 @@ import {
   EraserIcon,
   Info,
   Maximize2,
+  Mouse,
   MousePointerClick,
   Plus,
   RefreshCw,
@@ -74,6 +75,30 @@ import {
 /** Hit-strip thickness for split-boundary drags (issue #1264) —
  *  roughly one terminal cell, matching herdr's 1–2 cell hit_rect. */
 const SPLIT_DRAG_HIT_PX = 9;
+
+/*
+ * Client-tracked `pane.right_click_passthrough` per `machine`/`pane`
+ * (issue #1282). `pane.input.set` is one-way — socket-RPC `PaneInfo`
+ * does not expose the field (upstream herdrdev/herdr#6426) — so the
+ * pane context menu toggles from this map. Absent = herdr's
+ * `right_click: "herdr"` default; out-of-band changes (herdr TUI,
+ * another client, `pane.split`'s `right_click` param, server restart)
+ * leave entries stale until toggled here again.
+ */
+const rightClickPassthrough = new Map<string, boolean>();
+
+function paneRightClickPassthrough(machine: string, paneId: string): boolean {
+  return rightClickPassthrough.get(`${machine}\n${paneId}`) ?? false;
+}
+
+/** Record the value last requested through `pane.input.set`. */
+function setPaneRightClickPassthrough(
+  machine: string,
+  paneId: string,
+  on: boolean,
+): void {
+  rightClickPassthrough.set(`${machine}\n${paneId}`, on);
+}
 
 function PaneSurface({
   machine,
@@ -217,6 +242,30 @@ function PaneSurface({
           }}
         >
           <Maximize2 /> {zoomed ? "Unzoom" : "Zoom"}
+        </ContextMenuItem>
+        {/* Right-click passthrough (issue #1282) — herdr's pane-menu
+            toggle: `pane.input.set { right_click }` is absolute, and
+            `PaneInfo` has no read-back (upstream herdrdev/herdr#6426),
+            so the label tracks this client's last request via
+            `rightClickPassthrough` map above. */}
+        <ContextMenuItem
+          onSelect={() => {
+            const next = !paneRightClickPassthrough(machine, pane.pane_id);
+            void callRpc(machine, "pane.input.set", {
+              pane_id: pane.pane_id,
+              right_click: next ? "pane" : "herdr",
+            })
+              .then(() => {
+                setPaneRightClickPassthrough(machine, pane.pane_id, next);
+                setTimeout(() => focusPaneTerminal(), 0);
+              })
+              .catch(() => {});
+          }}
+        >
+          <Mouse />{" "}
+          {paneRightClickPassthrough(machine, pane.pane_id)
+            ? "Use Herdr right-click menu"
+            : "Send right-clicks to pane"}
         </ContextMenuItem>
         <ContextMenuItem onSelect={onDetails}>
           <Info /> Details…

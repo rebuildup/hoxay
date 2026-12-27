@@ -2713,6 +2713,22 @@ fn pane_context_menu(
     } else {
         (Action::Zoom, "Zoom", Icon::Maximize2)
     };
+    // Issue #1282: herdr's pane-menu passthrough toggle. The label
+    // mirrors upstream (`context_menu.rs`): "Send right-clicks to
+    // pane" while herdr owns right-clicks, "Use Herdr right-click
+    // menu" once passthrough is on. State is client-tracked on
+    // `TerminalHost` — `pane.input.set` has no snapshot read-back
+    // (upstream herdrdev/herdr#6426).
+    let right_click_passthrough = host
+        .right_click_passthrough
+        .get(&(menu.machine.clone(), menu.pane.clone()))
+        .copied()
+        .unwrap_or(false);
+    let passthrough_label = if right_click_passthrough {
+        "Use Herdr right-click menu"
+    } else {
+        "Send right-clicks to pane"
+    };
     ui.overlay(cpui::Place::Fill).children(|ui| {
         ui.column().w_fill().h_fill().children_with_response(|_| {});
     });
@@ -2723,6 +2739,7 @@ fn pane_context_menu(
             (Action::SplitRight, "Split right", Icon::Columns2),
             (Action::SplitDown, "Split down", Icon::Rows2),
             zoom,
+            (Action::ToggleRightClickPassthrough, passthrough_label, Icon::Mouse),
             (Action::Details, "Details…", Icon::Info),
             (Action::CopyOutput, "Copy output…", Icon::Copy),
             (Action::EditScrollback, "Edit scrollback", Icon::ScrollText),
@@ -2781,6 +2798,28 @@ fn pane_context_menu(
             );
         }
         Some(Action::Zoom | Action::Unzoom) => rpc("pane.zoom"),
+        Some(Action::ToggleRightClickPassthrough) => {
+            // `PaneInputSetParams.right_click` is absolute, not a
+            // toggle: `pane` hands right-clicks to the pane's mouse
+            // reporting, `herdr` restores the herdr context menu.
+            let passthrough = host
+                .right_click_passthrough
+                .get(&(machine.clone(), pane.clone()))
+                .copied()
+                .unwrap_or(false);
+            let right_click = if passthrough { "herdr" } else { "pane" };
+            if bridge
+                .rpc(
+                    machine,
+                    "pane.input.set",
+                    serde_json::json!({"pane_id": pane, "right_click": right_click}),
+                )
+                .is_ok()
+            {
+                host.right_click_passthrough
+                    .insert((machine.clone(), pane.clone()), !passthrough);
+            }
+        }
         Some(Action::Details) => {
             *bridge.open_surface.borrow_mut() = Some(RightPanelSurface::agent_details(pane));
         }
@@ -6983,6 +7022,7 @@ mod tests {
                 PaneMenuAction::SplitRight,
                 PaneMenuAction::SplitDown,
                 PaneMenuAction::Unzoom,
+                PaneMenuAction::ToggleRightClickPassthrough,
                 PaneMenuAction::Details,
                 PaneMenuAction::CopyOutput,
                 PaneMenuAction::EditScrollback,
@@ -7047,6 +7087,78 @@ mod tests {
         assert_eq!(splits(), [(Some("local".into()), Some(serde_json::from_value(json!({
             "direction": "right", "target_pane_id": "p2", "focus": true
         })).unwrap()))]);
+
+        // Issue #1282: the passthrough item dispatches `pane.input.set`
+        // with an absolute `right_click` value; the host client-tracks
+        // the flip so the next open toggles back to `herdr`.
+        let input_sets = || {
+            commands
+                .borrow()
+                .iter()
+                .filter_map(|frame| match frame {
+                    ClientFrame::Rpc { method, machine, params, .. }
+                        if method == "pane.input.set" =>
+                    {
+                        Some((machine.clone(), params.clone()))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let reopen_menu = |context: &mut cpui::Context,
+                           offscreen: &mut cpui::Offscreen,
+                           app: &mut FixtureApp| {
+            context.inject_input(|input| {
+                input.pointer = Some(pointer);
+                input.secondary = true;
+            });
+            context.frame(offscreen, app);
+        };
+        reopen_menu(&mut context, &mut offscreen, &mut app);
+        let items = pane_menu(&app).unwrap().pane_items.unwrap();
+        assert_eq!(items[4].action, PaneMenuAction::ToggleRightClickPassthrough);
+        // The menu opens with no highlight; the first Down selects
+        // index 0, so index 4 takes five Downs.
+        for _ in 0..5 {
+            context.inject_input(|input| input.keys.push(Key::Down));
+            context.frame(&mut offscreen, &mut app);
+        }
+        assert!(pane_menu(&app).unwrap().pane_items.unwrap()[4].highlighted);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
+        assert_eq!(
+            input_sets(),
+            [(
+                Some("local".into()),
+                Some(
+                    serde_json::from_value(json!({
+                        "pane_id": "p2", "right_click": "pane"
+                    }))
+                    .unwrap()
+                )
+            )]
+        );
+        reopen_menu(&mut context, &mut offscreen, &mut app);
+        for _ in 0..5 {
+            context.inject_input(|input| input.keys.push(Key::Down));
+            context.frame(&mut offscreen, &mut app);
+        }
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
+        assert_eq!(
+            input_sets()[1],
+            (
+                Some("local".into()),
+                Some(
+                    serde_json::from_value(json!({
+                        "pane_id": "p2", "right_click": "herdr"
+                    }))
+                    .unwrap()
+                )
+            )
+        );
     }
 
     fn tab_to(

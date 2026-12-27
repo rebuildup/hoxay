@@ -95,6 +95,16 @@ pub enum ContextMenuAction {
     /// opens the editor for the workspace's focused pane, so dispatch
     /// focuses the pane first.
     PaneEditScrollback { machine: String, pane_id: String },
+    /// Pane right-click "Send right-clicks to pane" / "Use Herdr
+    /// right-click menu" — `pane.input.set { pane_id, right_click }`
+    /// (issue #1282). `right_click` is the absolute wire target
+    /// resolved from the client-tracked toggle state: `PaneInfo` has
+    /// no read-back (upstream herdrdev/herdr#6426).
+    PaneRightClickPassthrough {
+        machine: String,
+        pane_id: String,
+        passthrough: bool,
+    },
     /// Topbar ⋯ "Rename pane…" — `RenameKind::Pane` → `pane.rename`
     /// (the TS `setRename({ kind: "pane", … })` row).
     RenamePane {
@@ -991,13 +1001,15 @@ pub fn pane_menu(
 /// Pane-surface right-click menu — `WorkspaceCanvas.tsx`
 /// `ContextMenuContent` inside `PaneSurface` (issue #863). This is a
 /// *different* item set from the topbar ⋯ overflow ([`pane_menu`]):
-/// Focus / Split right / Split down / — / Zoom / Details… / Copy
-/// output… / — / Close pane (destructive). Every row acts on the
+/// Focus / Split right / Split down / — / Zoom / right-click
+/// passthrough toggle / Details… / Copy output… / Edit scrollback /
+/// — / Clear pane / Close pane (destructive). Every row acts on the
 /// *clicked* pane (`pane.pane_id`), not the focused one; upstream has
 /// no disabled gating on this menu.
 pub fn pane_context_menu(
     content: &ContentModel,
     pane: &CanvasPane,
+    right_click_passthrough: bool,
 ) -> Vec<ContextMenuItem> {
     let machine = content.machine.clone();
     let pane_id = pane.pane_id.clone();
@@ -1051,6 +1063,25 @@ pub fn pane_context_menu(
                 },
             ),
             UiIcon::Maximize2,
+        ),
+        // Issue #1282 — herdr's pane-menu passthrough toggle; the label
+        // mirrors `context_menu.rs` upstream and the state is
+        // client-tracked (no `PaneInfo` read-back).
+        iconed(
+            item(
+                "pane.rc-right-click",
+                if right_click_passthrough {
+                    "Use Herdr right-click menu"
+                } else {
+                    "Send right-clicks to pane"
+                },
+                ContextMenuAction::PaneRightClickPassthrough {
+                    machine: machine.clone(),
+                    pane_id: pane_id.clone(),
+                    passthrough: !right_click_passthrough,
+                },
+            ),
+            UiIcon::Mouse,
         ),
         iconed(
             item(
@@ -1356,12 +1387,13 @@ mod tests {
     #[test]
     fn pane_context_menu_matches_workspacecanvas_order() {
         // `WorkspaceCanvas.tsx` `ContextMenuContent`: Focus / Split
-        // right / Split down / — / Zoom / Details… / Copy output… / — /
-        // Close pane (destructive) — every row acts on the clicked
-        // pane and upstream has no disabled gating.
+        // right / Split down / — / Zoom / right-click passthrough
+        // toggle / Details… / Copy output… / Edit scrollback / — /
+        // Clear pane / Close pane (destructive) — every row acts on
+        // the clicked pane and upstream has no disabled gating.
         let c = content(vec![tab("t1", true)]);
         let target = pane("p2", false, (0.5, 0.0, 0.5, 1.0));
-        let items = pane_context_menu(&c, &target);
+        let items = pane_context_menu(&c, &target, false);
         assert_eq!(
             ids(&items),
             vec![
@@ -1370,6 +1402,7 @@ mod tests {
                 "pane.rc-split-down",
                 "",
                 "pane.rc-zoom",
+                "pane.rc-right-click",
                 "pane.rc-details",
                 "pane.rc-copy",
                 "pane.rc-edit-scrollback",
@@ -1379,8 +1412,28 @@ mod tests {
             ]
         );
         assert_eq!(items[4].label, "Zoom");
-        assert!(items[9].destructive);
+        // Issue #1282: the toggle label mirrors herdr's pane menu and
+        // the action carries the absolute `right_click` target.
+        assert_eq!(items[5].label, "Send right-clicks to pane");
+        assert!(matches!(
+            items[5].action,
+            Some(ContextMenuAction::PaneRightClickPassthrough {
+                ref machine,
+                ref pane_id,
+                passthrough: true,
+            }) if machine == "local" && pane_id == "p2"
+        ));
+        let items_on = pane_context_menu(&c, &target, true);
+        assert_eq!(items_on[5].label, "Use Herdr right-click menu");
+        assert!(matches!(
+            items_on[5].action,
+            Some(ContextMenuAction::PaneRightClickPassthrough {
+                passthrough: false,
+                ..
+            })
+        ));
         assert!(items[10].destructive);
+        assert!(items[11].destructive);
         assert!(items.iter().all(|i| !i.disabled));
         // Actions target the clicked pane, not the focused one.
         for (i, dir) in [(1usize, "right"), (2, "down")] {
@@ -1391,28 +1444,28 @@ mod tests {
             ));
         }
         assert!(matches!(
-            items[5].action,
+            items[6].action,
             Some(ContextMenuAction::PaneDetails { ref pane_id }) if pane_id == "p2"
         ));
         assert!(matches!(
-            items[6].action,
+            items[7].action,
             Some(ContextMenuAction::PaneCopy { ref pane_id }) if pane_id == "p2"
         ));
         assert!(matches!(
-            items[7].action,
+            items[8].action,
             Some(ContextMenuAction::PaneEditScrollback { ref machine, ref pane_id })
                 if machine == "local" && pane_id == "p2"
         ));
         assert!(matches!(
-            items[9].action,
+            items[10].action,
             Some(ContextMenuAction::PaneClear { ref pane_id, .. }) if pane_id == "p2"
         ));
         assert!(matches!(
-            items[10].action,
+            items[11].action,
             Some(ContextMenuAction::PaneClose { ref pane_id, .. }) if pane_id == "p2"
         ));
         // Every non-separator row carries the upstream lucide glyph.
-        for i in [0usize, 1, 2, 4, 5, 6, 7, 9, 10] {
+        for i in [0usize, 1, 2, 4, 5, 6, 7, 8, 10, 11] {
             assert!(items[i].icon.is_some(), "row {} missing icon", items[i].id);
         }
     }
