@@ -1,0 +1,111 @@
+name: macos-artifact-check
+on:
+  push:
+    branches: ["1751"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  artifact-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: macos-15
+          - platform: macos-x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      TARGET_COMMIT: 8af2484c15ce1c54010328be319d4e849c5138cc
+      TARGET_TREE: 78e7166f5640403911c70f15be0a8520534cdae4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8af2484c15ce1c54010328be319d4e849c5138cc
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.1'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Verify exact target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Darwin
+          test "$(git rev-parse HEAD)" = "$TARGET_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
+          test "$(git diff --quiet HEAD; echo $?)" = 0
+          bun -e 'const p=JSON.parse(require("fs").readFileSync("package.json","utf8")); if(p.version!=="0.10.6"){console.error(`package.json version ${p.version}`);process.exit(1)}'
+          echo "platform=${{ matrix.platform }} runner=${{ matrix.runner }}"
+      - name: Report host resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -sm
+          sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
+          df -k "$RUNNER_TEMP"
+          sw_vers
+          cargo --version
+          rustc --version
+          zig version
+          bun --version
+      - name: Build CPUI release bundle
+        shell: bash
+        env:
+          HOXAY_NATIVE_BUILD_ATTEMPTS: '3'
+        run: |
+          set -euo pipefail
+          unset HOXAY_COMMIT HERDR_T3_COMMIT HOXAY_VERSION HOXAY_BUILD_TAG HERDR_T3_BUILD_TAG
+          test ! -e native-dist.noindex
+          test ! -e release-dist.noindex
+          bash scripts/ghostty-vt/build-native.sh
+          bun scripts/build/native.ts --ui cpui --release
+          bun scripts/release/package.ts --platform "${{ matrix.platform }}"
+          bun scripts/release/verify.ts --platform "${{ matrix.platform }}" --dist release-dist.noindex --version 0.10.6 --commit "$TARGET_COMMIT"
+      - name: Check packaged payload
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/extracted"
+          cd "$RUNNER_TEMP/extracted"
+          unzip -q "$GITHUB_WORKSPACE/release-dist.noindex/hoxay-$PLATFORM.zip"
+          app="$RUNNER_TEMP/extracted/hoxay.app"
+          test "$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")" = hoxay
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = com.github.rebuildup.herdr-t3.cpui
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = 0.10.6
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = "0.10.6.8af2484c"
+          archs=$(lipo -archs "$app/Contents/MacOS/hoxay")
+          echo "Executable architectures: $archs"
+          test "$PLATFORM" = "macos-arm64" && test "$archs" = arm64
+          test "$PLATFORM" = "macos-x64" && test "$archs" = x86_64
+          test ! -e "$app/Contents/Resources/hoxay-lifecycle/tests"
+          cd "$GITHUB_WORKSPACE"
+          diff -r -x tests "$app/Contents/Resources/hoxay-lifecycle" lifecycle
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/hoxay" --version
+          test "$(git rev-parse HEAD)" = "$TARGET_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
+          test "$(git diff --quiet HEAD; echo $?)" = 0
+          bun scripts/release/verify.ts --platform "$PLATFORM" --dist "$RUNNER_TEMP/extracted" --version 0.10.6 --commit "$TARGET_COMMIT"
+      - name: Print non-distributable evidence
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          cd release-dist.noindex
+          shasum -a 256 "hoxay-$PLATFORM.zip"
+          wc -c "hoxay-$PLATFORM.zip"
+          cat "hoxay-$PLATFORM.zip.sha256"
+          shasum -a 256 -c "hoxay-$PLATFORM.zip.sha256"
+          codesign -dv --verbose=2 "$RUNNER_TEMP/extracted/hoxay.app" 2>&1
