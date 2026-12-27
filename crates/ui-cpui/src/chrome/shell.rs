@@ -807,6 +807,9 @@ impl ShellView {
         host: &mut TerminalHost,
     ) -> Option<CaptureShell> {
         let dark = ui.theme().is_dark();
+        for (machine, reason) in bridge.settle_workspace_creates(router) {
+            self.toasts.push_error(&format!("Could not create workspace on {machine}"), Some(reason.to_owned()));
+        }
         // The tab and pane action menus use the panel context even when the panel is closed.
         self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
@@ -896,7 +899,7 @@ impl ShellView {
         // Managed-install update checks — TTL-gated inside the store;
         // a no-op on unmanaged/dev builds (issue #1606).
         self.update.sync();
-        let snapshot = bridge.snapshots.get(&machine);
+        let snapshot = if router.workspace_create_pending() { None } else { bridge.snapshots.get(&machine) };
         let focused_workspace = snapshot
             .and_then(|s| s.focused_workspace_id.clone())
             .unwrap_or_default();
@@ -1389,13 +1392,13 @@ impl ShellView {
             .map(|m| crate::settings::parse_terminal_settings(&m))
             .unwrap_or_else(|| crate::settings::TERMINAL_DEFAULTS.clone());
         host.set_terminal_settings(&terminal_settings);
-        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard;
+        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard || router.workspace_create_pending();
         // Keyboard-focus hint (issue #1225): the canvas's layout-focused
         // pane — `panel_focused_pane` is the same derivation the
         // right-panel `focusedPane` uses. `None` on the settings route
         // or when no pane holds layout focus, so terminal keys stay
         // unowned rather than landing on a stale mount.
-        let layout_focus = if is_settings {
+        let layout_focus = if is_settings || router.workspace_create_pending() {
             None
         } else {
             panel_focused_pane(snapshot, route_workspace.as_deref())
@@ -1760,6 +1763,7 @@ fn content_region(
     context_cards: &mut crate::context_card::ContextCardStore,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let snapshot = if router.workspace_create_pending() { None } else { snapshot };
     // `ContextCardTrigger` anchor rect — written by the header, read by
     // the card render below (the popover-mode anchor).
     let trigger_rect_cell = std::cell::Cell::new(None::<cpui::Rect>);
@@ -4087,6 +4091,13 @@ fn pane_grid(
         .find(|m| m.id.as_deref().unwrap_or("local") == machine)
         .and_then(|m| m.label.clone().or_else(|| m.id.clone()))
         .unwrap_or_else(|| machine.to_string());
+    if router.workspace_create_pending() {
+        if let Some(shell) = rendered {
+            shell.canvas = "pending-workspace";
+        }
+        canvas_status(ui, format!("Waiting for workspace on {machine_label}…"));
+        return;
+    }
     let machine_status = bridge
         .machines
         .iter()
@@ -4155,13 +4166,10 @@ fn pane_grid(
         Some(CanvasAction::OpenConnections) => {
             router.navigate(&Router::settings_hash(Some("connections")));
         }
-        Some(CanvasAction::NewWorkspace) => {
-            // Canonical `newWorkspace`: ensure-then-create with the
-            // deferred ordering `create_workspace` owns (issue #1604),
-            // then back to the default route so the herdr-focused
-            // workspace shows.
-            bridge.create_workspace(machine);
-            router.navigate("#/");
+        Some(CanvasAction::NewWorkspace)
+            if bridge.create_workspace(machine, router) =>
+        {
+            ui.request_rebuild();
         }
         _ => {}
     }
@@ -4187,9 +4195,8 @@ fn pane_grid(
             "No workspaces".into(),
             format!("{machine_label} has no workspaces in this herdr session."),
             Some(("New workspace", CanvasAction::NewWorkspace)),
-        ) {
-            bridge.create_workspace(machine);
-            router.navigate("#/");
+        ) && bridge.create_workspace(machine, router) {
+            ui.request_rebuild();
         }
         return;
     }
@@ -7034,6 +7041,170 @@ mod tests {
         }
     }
 
+    #[test]
+    fn workspace_create_keeps_the_remote_selected_while_connecting() {
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        assert_eq!(rig.app.terminal.focused(), Some(TerminalHost::pane_key("local", "p1").as_str()));
+        click_device_add(&mut rig, "Remote B");
+        if let Some(dir) = std::env::var_os("HOXAY_WORKSPACE_CREATE_EVIDENCE_DIR") {
+            let snapshot = rig.target.snapshot();
+            image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            })
+            .save(std::path::Path::new(&dir).join("remote-create.png"))
+            .unwrap();
+        }
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-b"));
+        assert_eq!(rig.app.shell.machine, "remote-b");
+        assert_eq!(rig.app.router.route(), &ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        });
+        assert!(rig.app.terminal.focused().is_none());
+        rig.frame(|input| input.text.push_str("must not go to an old pane"));
+        assert!(!frames.borrow().iter().any(|frame| matches!(
+            frame, protocol_codec::ClientFrame::TerminalInput { .. }
+        )));
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+    }
+
+    fn workspace_create_fixture() -> TabFixture {
+        use herdr_bridge::client_session::SessionHubOptions;
+        let mut rig = TabFixture::new();
+        let overlapping: SessionSnapshot = serde_json::from_value(fake_herdr_snapshot()).unwrap();
+        rig.app.shell.capture = Some(CaptureFrame::for_test());
+        rig.app.bridge = BridgeHost::with_fixture_hub(SessionHubOptions {
+            connect: Some(Arc::new(|_, _, _| Err(herdr_bridge::HerdrError {
+                code: "fixture_offline".into(),
+                message: "fixture does not install a live session".into(),
+                fields: None,
+            }))),
+            list_machines: Some(Arc::new(Vec::new)),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
+            ..Default::default()
+        });
+        rig.app.bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "remote-a", "label": "Remote A", "status": "online" },
+            { "id": "remote-b", "label": "Remote B", "status": "online" }
+        ])).unwrap();
+        for machine in ["local", "remote-a", "remote-b"] {
+            rig.app.bridge.snapshots.insert(machine.into(), overlapping.clone());
+        }
+        rig.app.router.navigate(&Router::workspace_hash("local", "w1"));
+        rig.settle();
+        rig
+    }
+
+    fn click_device_add(rig: &mut TabFixture, label: &str) {
+        let row = rig.bounds(Role::Button, label);
+        rig.frame(|input| input.pointer = Some((row.x + row.w / 2.0, row.y + row.h / 2.0)));
+        rig.frame(|_| {});
+        rig.click(&format!("New workspace on {label}"));
+    }
+
+    fn workspace_create_connects(frames: &[protocol_codec::ClientFrame]) -> Vec<String> {
+        frames.iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::MachineConnect { machine, .. } => Some(machine.clone()),
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn workspace_create_correlates_the_ack_and_snapshot_without_stealing_navigation() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let pending = ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        }.hash();
+        for (snapshot_first, detach) in [(true, false), (false, false), (true, true)] {
+            let mut rig = workspace_create_fixture();
+            if !snapshot_first {
+                rig.app.bridge.snapshots.insert("remote-b".into(), SessionSnapshot::default());
+            }
+            let frames = rig.app.bridge.record_client_frames();
+            let requests = || frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { id, machine, method, params, .. } if method == "workspace.create" => {
+                    Some((id.clone(), machine.clone(), params.as_ref().and_then(|p| p.get("focus")).cloned()))
+                }
+                _ => None,
+            }).collect::<Vec<_>>();
+            click_device_add(&mut rig, "Remote B");
+            assert!(requests().is_empty());
+            rig.app.bridge.install_fixture_session("remote-b", fake.connector(), Arc::new(NoAttach));
+            rig.app.bridge.poll();
+            let mut snapshot = fake_herdr_snapshot();
+            snapshot["workspaces"].as_array_mut().unwrap().insert(0, json!({"workspace_id": "someone-else"}));
+            let deliver_snapshot = |rig: &mut TabFixture, machine: &str, snapshot: &Value| {
+                rig.app.bridge.inject_server_frame_for_test(json!({
+                    "type": "snapshot", "machine": machine, "snapshot": snapshot,
+                }));
+                rig.settle();
+            };
+            deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            let sent = requests();
+            assert_eq!(sent.len(), 1);
+            assert_eq!(sent[0].1.as_deref(), Some("remote-b"));
+            assert_eq!(sent[0].2, Some(json!(true)));
+            assert_eq!(rig.app.router.current_hash(), pending);
+            let reply = |rig: &mut TabFixture, machine: &str, id: &str| {
+                rig.app.bridge.inject_server_frame_for_test(json!({
+                    "type": "rpc_result", "machine": machine, "id": id, "ok": true,
+                    "result": { "workspace": { "workspace_id": "actual" } },
+                }));
+                rig.settle();
+            };
+            snapshot["workspaces"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "active_tab_id": "tab-actual", "label": "Created fixture",
+            }));
+            snapshot["tabs"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual",
+            }));
+            snapshot["panes"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual", "pane_id": "pane-actual",
+            }));
+            snapshot["layouts"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual", "focused_pane_id": "pane-actual",
+                "panes": [{ "pane_id": "pane-actual", "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }));
+            deliver_snapshot(&mut rig, "remote-a", &snapshot);
+            if snapshot_first {
+                deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            }
+            reply(&mut rig, "remote-a", &sent[0].0);
+            reply(&mut rig, "remote-b", "workspace-create-stale");
+            assert_eq!(rig.app.router.current_hash(), pending);
+            if detach {
+                rig.app.router.navigate(&Router::workspace_hash("local", "w1"));
+                rig.app.router.navigate(&pending);
+            }
+            reply(&mut rig, "remote-b", &sent[0].0);
+            if !snapshot_first {
+                assert_eq!(rig.app.router.current_hash(), pending);
+                deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            }
+            let expected = if detach { pending.clone() } else { Router::workspace_hash("remote-b", "actual") };
+            assert_eq!(rig.app.router.current_hash(), expected);
+            if !detach {
+                let observation = rig.app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+                assert_eq!(observation.machine, "remote-b");
+                assert_eq!(observation.workspace_id.as_deref(), Some("actual"));
+                assert_eq!(observation.focused_pane_id.as_deref(), Some("pane-actual"));
+                assert_eq!(rig.app.terminal.focused(), Some(TerminalHost::pane_key("remote-b", "pane-actual").as_str()));
+            }
+            reply(&mut rig, "remote-b", &sent[0].0);
+            assert_eq!(rig.app.router.current_hash(), expected);
+            assert_eq!(requests(), sent);
+        }
+    }
+
     fn check_device_add_tooltip(dark: bool, scale: f32) {
         use cpui::accesskit::Role;
         use protocol_codec::ClientFrame;
@@ -7153,7 +7324,7 @@ mod tests {
         // `workspace.create` RPC defers until `remote` is live, which
         // `isolated_for_test` never reaches; the pending entry is the
         // observable contract here (the flush itself is covered by
-        // `sidebar_new_workspace_button_creates_and_returns_home`).
+        // `sidebar_new_workspace_button_waits_for_a_session`).
         assert_eq!(connects(), ["remote".to_string()]);
         assert!(
             app.bridge.has_pending_workspace_create("remote"),
@@ -8803,43 +8974,39 @@ mod tests {
     /// contract `herdr-bridge/tests/client/session.rs` scripts:
     /// `session.snapshot` answers per connection, `events.subscribe`
     /// stays open, every other RPC echoes a result.
-    #[cfg(unix)]
     struct FakeHerdr {
-        hub: herdr_bridge::mem::MemHubOwned,
-        shutdown: std::sync::atomic::AtomicBool,
-        thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+        hub: Arc<herdr_bridge::mem::MemHubOwned>,
+        shutdown: Arc<std::sync::atomic::AtomicBool>,
+        thread: Option<std::thread::JoinHandle<()>>,
     }
 
-    #[cfg(unix)]
     impl FakeHerdr {
-        fn start() -> Arc<Self> {
-            let fake = Arc::new(Self {
-                hub: herdr_bridge::mem::MemHubOwned::new(),
-                shutdown: std::sync::atomic::AtomicBool::new(false),
-                thread: std::sync::Mutex::new(None),
+        fn start() -> Self {
+            let hub = Arc::new(herdr_bridge::mem::MemHubOwned::new());
+            let shutdown = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let worker_hub = hub.clone();
+            let worker_shutdown = shutdown.clone();
+            let thread = std::thread::spawn(move || {
+                use std::sync::atomic::Ordering;
+                while !worker_shutdown.load(Ordering::SeqCst) {
+                    let Some(end) = worker_hub.accept(Duration::from_millis(50)) else {
+                        continue;
+                    };
+                    std::thread::spawn(move || Self::handle(end));
+                }
             });
-            let worker = fake.clone();
-            *fake.thread.lock().unwrap() =
-                Some(std::thread::spawn(move || worker.run()));
-            fake
+            Self {
+                hub,
+                shutdown,
+                thread: Some(thread),
+            }
         }
 
         fn connector(&self) -> Arc<dyn herdr_bridge::io::Connector> {
             Arc::new(self.hub.connector())
         }
 
-        fn run(self: &Arc<Self>) {
-            use std::sync::atomic::Ordering;
-            while !self.shutdown.load(Ordering::SeqCst) {
-                let Some(end) = self.hub.accept(Duration::from_millis(50)) else {
-                    continue;
-                };
-                let this = self.clone();
-                std::thread::spawn(move || this.handle(end));
-            }
-        }
-
-        fn handle(&self, mut end: herdr_bridge::mem::MemEnd) {
+        fn handle(mut end: herdr_bridge::mem::MemEnd) {
             use std::io::Read;
             let Some(request) = read_request_line(&mut end) else {
                 return;
@@ -8886,17 +9053,15 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     impl Drop for FakeHerdr {
         fn drop(&mut self) {
             self.shutdown.store(true, std::sync::atomic::Ordering::SeqCst);
-            if let Some(thread) = self.thread.lock().unwrap().take() {
+            if let Some(thread) = self.thread.take() {
                 let _ = thread.join();
             }
         }
     }
 
-    #[cfg(unix)]
     fn fake_herdr_snapshot() -> Value {
         json!({
             "protocol": 22,
@@ -8916,11 +9081,15 @@ mod tests {
                   "focused": true, "terminal_id": "term-1", "revision": 1 }
             ],
             "agents": [],
-            "layouts": []
+            "layouts": [{
+                "workspace_id": "w1", "tab_id": "t1", "focused_pane_id": "p1",
+                "panes": [{ "pane_id": "p1", "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }]
         })
     }
 
-    #[cfg(unix)]
     fn read_request_line(end: &mut herdr_bridge::mem::MemEnd) -> Option<Value> {
         use std::io::Read;
         let mut byte = [0u8; 1];
@@ -8941,7 +9110,6 @@ mod tests {
         serde_json::from_slice(&line).ok()
     }
 
-    #[cfg(unix)]
     fn write_json_line(end: &mut herdr_bridge::mem::MemEnd, frame: &Value) {
         use std::io::Write;
         let mut bytes = serde_json::to_vec(frame).unwrap();
@@ -8951,10 +9119,8 @@ mod tests {
     }
 
     /// The test never attaches a terminal — refuse link opens.
-    #[cfg(unix)]
     struct NoAttach;
 
-    #[cfg(unix)]
     impl herdr_bridge::attach::LinkFactory for NoAttach {
         fn open(
             &self,
@@ -8970,11 +9136,9 @@ mod tests {
     /// click must emit `machine_connect`, then `workspace.create
     /// {focus: true}` once the machine session lands — the canonical
     /// `newWorkspace` ordering (`connection.ts` awaits `ensureMachine`
-    /// first; the hub refuses RPCs while connecting) — and return the
-    /// route to `#/`.
-    #[cfg(unix)]
+    /// first; the hub refuses RPCs while connecting).
     #[test]
-    fn sidebar_new_workspace_button_creates_and_returns_home() {
+    fn sidebar_new_workspace_button_waits_for_a_session() {
         use cpui::accesskit::Role;
         use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
         use herdr_bridge::machines::SavedMachine;
@@ -9014,6 +9178,7 @@ mod tests {
         let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
             connect: Some(connect),
             list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
             refresh_interval: Some(Duration::from_secs(3600)),
             ..Default::default()
         });
@@ -9142,8 +9307,8 @@ mod tests {
         );
         assert_eq!(
             app.router.current_hash(),
-            "#/",
-            "create returns to the default route so the focused workspace shows"
+            ShellRoute::Workspace { machine: Some("local".into()), workspace_id: None }.hash(),
+            "create stays scoped to the selected machine"
         );
     }
 

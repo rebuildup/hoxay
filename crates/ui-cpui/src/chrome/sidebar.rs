@@ -236,11 +236,7 @@ pub struct SidebarView {
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
     /// #1015; shows immediately, no canonical open delay).
     hover_card: Option<(cpui::Rect, Value, String, String)>,
-    /// Hash a context-menu item asked to navigate to — drained by
-    /// `render` after the menu so the `&mut Router` stays out of the
-    /// `FnOnce` item closures. `Rc<RefCell>` lets the item closures
-    /// record the target without a `&mut` borrow chain.
-    pending_nav: Rc<RefCell<Option<String>>>,
+    pending_nav: Rc<RefCell<Option<SidebarNavigation>>>,
     /// `transition-colors` hover ease state (issue #1583): `row_hover`
     /// collects this frame's hovered workspace/agent row keys while
     /// `row_hover_prev` holds last frame's set — the same one-frame
@@ -448,10 +444,15 @@ impl SidebarView {
                 self.confirm_close.clone(),
             );
         }
-        // Drain a context-menu navigation request now that `router` is
-        // free (the item closures only record the target hash).
-        if let Some(hash) = self.pending_nav.borrow_mut().take() {
-            router.navigate(&hash);
+        // Sidebar action closures record their destination without borrowing the router.
+        match self.pending_nav.borrow_mut().take() {
+            Some(SidebarNavigation::Route(hash)) => router.navigate(&hash),
+            Some(SidebarNavigation::CreateWorkspace(machine))
+                if bridge.create_workspace(&machine, router) =>
+            {
+                ui.request_rebuild();
+            }
+            _ => {}
         }
     }
 
@@ -646,6 +647,11 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     }
 }
 
+enum SidebarNavigation {
+    Route(String),
+    CreateWorkspace(String),
+}
+
 /* ------------------------------- search row ---------------------------- */
 
 fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
@@ -716,8 +722,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        bridge.create_workspace(&m);
-                        *view.pending_nav.borrow_mut() = Some("#/".to_string());
+                        *view.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(m));
                     }
                 }
             });
@@ -914,7 +919,7 @@ fn body(
                     center_note(ui, "No workspaces found", tokens);
                 }
                 if !searching && total_workspaces == 0 && !snapshots_pending {
-                    empty_state(ui, bridge, &machines, tokens, view.pending_nav.clone());
+                    empty_state(ui, &machines, tokens, view.pending_nav.clone());
                 }
                 // Connection note — canonical `WorkspaceSidebar` status
                 // line (`px-2 py-2 text-center text-2xs
@@ -978,7 +983,7 @@ fn body(
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
                                     if let (true, Some(shell)) = (
                                         folder_header(
-                                            ui, view, bridge, m, wss.len(), collapsed,
+                                            ui, view, m, wss.len(), collapsed,
                                         ),
                                         rendered.as_deref_mut(),
                                     ) {
@@ -1263,10 +1268,9 @@ fn center_note(ui: &mut Ui<'_>, s: &str, t: crate::tokens::Tokens) {
 /// `No workspaces yet` + bordered "New workspace" CTA.
 fn empty_state(
     ui: &mut Ui<'_>,
-    bridge: &BridgeHost,
     machines: &[MachineInfo],
     t: crate::tokens::Tokens,
-    pending_nav: Rc<RefCell<Option<String>>>,
+    pending_nav: Rc<RefCell<Option<SidebarNavigation>>>,
 ) {
     let target = machines.first().map(|m| mid(m).to_string());
     ui.row()
@@ -1300,8 +1304,7 @@ fn empty_state(
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        bridge.create_workspace(&m);
-                        *pending_nav.borrow_mut() = Some("#/".to_string());
+                        *pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(m));
                     }
                 }
             });
@@ -1316,7 +1319,6 @@ fn empty_state(
 fn folder_header(
     ui: &mut Ui<'_>,
     view: &mut SidebarView,
-    bridge: &BridgeHost,
     machine: &MachineInfo,
     count: usize,
     collapsed: bool,
@@ -1440,8 +1442,7 @@ fn folder_header(
             ui.set_cursor(CursorIcon::Pointer);
         }
         if plus_clicked {
-            bridge.create_workspace(&id);
-            *view.pending_nav.borrow_mut() = Some("#/".to_string());
+            *view.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(id.clone()));
         } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
         }
@@ -1458,7 +1459,7 @@ fn folder_context_menu(
     bridge: &BridgeHost,
     menu: &mut DeviceMenu,
     tokens: crate::tokens::Tokens,
-    pending_nav: &RefCell<Option<String>>,
+    pending_nav: &RefCell<Option<SidebarNavigation>>,
     rendered: Option<&mut CaptureShell>,
 ) -> bool {
     let Some(machine) = bridge.machines.iter().find(|machine| mid(machine) == menu.machine) else {
@@ -1508,8 +1509,7 @@ fn folder_context_menu(
             bridge.machine_connect(device);
         }
     } else if new {
-        bridge.create_workspace(device);
-        *pending_nav.borrow_mut() = Some("#/".to_string());
+        *pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(device.to_owned()));
     }
     // Dispatch runs before the exit check: `open_t` can still read ~0
     // on a reopen whose fade-in has not stepped yet (#1586 ordering).
@@ -1790,7 +1790,7 @@ impl SidebarView {
         match selected {
             Some(Action::Focus) => {
                 bridge.select_workspace(machine, workspace, current_machine);
-                *self.pending_nav.borrow_mut() = Some(Router::workspace_hash(machine, workspace));
+                *self.pending_nav.borrow_mut() = Some(SidebarNavigation::Route(Router::workspace_hash(machine, workspace)));
             }
             Some(Action::Rename) => {
                 *bridge.rename.borrow_mut() = Some(RenameTarget {
@@ -1802,8 +1802,7 @@ impl SidebarView {
                 });
             }
             Some(Action::NewWorkspace) => {
-                bridge.create_workspace(machine);
-                *self.pending_nav.borrow_mut() = Some("#/".to_owned());
+                *self.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(machine.to_owned()));
             }
             Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),
             Some(Action::Close) => {
@@ -2441,7 +2440,7 @@ fn agent_context_menu(
     current_machine: &str,
     menu: &mut AgentMenuTarget,
     tokens: crate::tokens::Tokens,
-    pending_nav: &RefCell<Option<String>>,
+    pending_nav: &RefCell<Option<SidebarNavigation>>,
     inbox_actions: Rc<RefCell<Vec<InboxAction>>>,
     inbox: &InboxView,
 ) -> bool {
@@ -2582,7 +2581,7 @@ fn agent_context_menu(
     match selected {
         Some(Action::Focus) => {
             bridge.select_workspace(&menu.machine, &menu.workspace, current_machine);
-            *pending_nav.borrow_mut() = Some(Router::workspace_hash(&menu.machine, &menu.workspace));
+            *pending_nav.borrow_mut() = Some(SidebarNavigation::Route(Router::workspace_hash(&menu.machine, &menu.workspace)));
             if has_pane {
                 bridge.focus_pane(&menu.machine, &menu.pane);
             }

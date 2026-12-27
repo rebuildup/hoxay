@@ -43,10 +43,9 @@ impl ShellRoute {
                 machine,
                 workspace_id,
             } => match (machine, workspace_id) {
-                (Some(machine), Some(workspace_id)) => {
-                    format!("#/w/{}/{}", machine, workspace_id)
-                }
-                (_, Some(workspace_id)) => format!("#/w/{}", workspace_id),
+                (Some(machine), Some(workspace_id)) => Router::workspace_hash(machine, workspace_id),
+                (Some(machine), None) => format!("#/machine/{}", percent_encode(machine)),
+                (None, Some(workspace_id)) => format!("#/w/{}", percent_encode(workspace_id)),
                 _ => "#/".to_string(),
             },
             ShellRoute::Settings { section } => match section {
@@ -100,6 +99,10 @@ pub fn parse(hash: &str) -> ShellRoute {
         Some("settings") => ShellRoute::Settings {
             section: parts.get(1).map(|s| percent_decode(s)),
         },
+        Some("machine") if parts.len() == 2 => ShellRoute::Workspace {
+            machine: Some(percent_decode(parts[1])),
+            workspace_id: None,
+        },
         Some("w") => {
             let rest = &parts[1..];
             if rest.len() >= 2 {
@@ -128,6 +131,11 @@ pub fn parse(hash: &str) -> ShellRoute {
 /// `noteNavigate` hook — the host wires its diag channel here.
 type NavHook = Box<dyn FnMut(&str)>;
 
+struct WorkspaceCreateNavigation {
+    id: String,
+    follow_result: bool,
+}
+
 pub struct Router {
     entries: VecDeque<String>,
     index: usize,
@@ -135,6 +143,7 @@ pub struct Router {
     current_hash: String,
     last_main_hash: String,
     nav_hook: Option<NavHook>,
+    workspace_create: Option<WorkspaceCreateNavigation>,
 }
 
 impl Router {
@@ -160,6 +169,7 @@ impl Router {
             current_hash: hash,
             last_main_hash,
             nav_hook: None,
+            workspace_create: None,
         }
     }
 
@@ -205,6 +215,7 @@ impl Router {
     /// already current, only emit runs (parity with the TS early
     /// return).
     pub fn navigate(&mut self, to: &str) {
+        self.workspace_create = None;
         let hash = if to.starts_with('#') {
             to.to_string()
         } else {
@@ -232,6 +243,7 @@ impl Router {
             self.emit();
             return;
         }
+        self.workspace_create = None;
         if self.index > 0 && self.entries.get(self.index - 1).map(String::as_str) == Some(hash) {
             self.index -= 1;
         } else if self.index + 1 < self.entries.len()
@@ -268,6 +280,7 @@ impl Router {
             HistoryDirection::Forward if self.index + 1 < self.entries.len() => self.index += 1,
             _ => return,
         }
+        self.workspace_create = None;
         self.current_hash = self.entries[self.index].clone();
         self.emit();
     }
@@ -279,6 +292,31 @@ impl Router {
             percent_encode(machine),
             percent_encode(workspace_id)
         )
+    }
+
+    pub(crate) fn begin_workspace_create(&mut self, machine: &str, request_id: String) {
+        self.navigate(&ShellRoute::Workspace {
+            machine: Some(machine.to_owned()),
+            workspace_id: None,
+        }.hash());
+        self.workspace_create = Some(WorkspaceCreateNavigation { id: request_id, follow_result: true });
+    }
+
+    pub(crate) fn workspace_create_pending(&self) -> bool {
+        self.workspace_create.is_some()
+    }
+
+    pub(crate) fn detach_workspace_create_navigation(&mut self) {
+        if let Some(intent) = self.workspace_create.as_mut() {
+            intent.follow_result = false;
+        }
+    }
+
+    pub(crate) fn settle_workspace_create(&mut self, request_id: &str) -> bool {
+        if self.workspace_create.as_ref().is_none_or(|intent| intent.id != request_id) {
+            return false;
+        }
+        self.workspace_create.take().is_some_and(|intent| intent.follow_result)
     }
 
     /// `settingsHash`.
@@ -340,6 +378,31 @@ fn route_eq(a: &ShellRoute, b: &ShellRoute) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_create_scope_round_trips_and_navigation_releases_ownership() {
+        let mut router = Router::new_default();
+        router.begin_workspace_create("remote / 1", "request".into());
+        assert_eq!(router.current_hash(), "#/machine/remote%20%2F%201");
+        assert_eq!(router.route(), &ShellRoute::Workspace {
+            machine: Some("remote / 1".into()),
+            workspace_id: None,
+        });
+        let pending = router.current_hash().to_string();
+        router.navigate(&Router::settings_hash(None));
+        router.close_settings();
+        assert_eq!(router.current_hash(), pending);
+        assert!(!router.settle_workspace_create("request"));
+        assert_eq!(parse("#/w/remote%20%2F%201"), ShellRoute::Workspace {
+            machine: None,
+            workspace_id: Some("remote / 1".into()),
+        });
+        router.begin_workspace_create("remote / 1", "new-request".into());
+        router.detach_workspace_create_navigation();
+        assert!(router.workspace_create_pending());
+        assert!(!router.settle_workspace_create("new-request"));
+        assert!(!router.workspace_create_pending());
+    }
 
     #[test]
     fn parse_workspace_routes() {

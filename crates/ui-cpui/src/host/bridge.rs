@@ -34,6 +34,7 @@ use std::time::{Duration, Instant};
 
 use crate::bridge_status::BridgeStatus;
 use crate::forensics::Forensics;
+use crate::router::Router;
 use crate::startup;
 use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHub, SessionHubOptions};
 use herdr_bridge::io::Connector;
@@ -81,14 +82,29 @@ const TERMINAL_INBOUND_MAX_BYTES: usize = SLOT_QUEUE_MAX_BYTES;
 const FOCUS_RPC_PREFIX: &str = "focus-intent-";
 
 const PANE_MESSAGE_RPC_PREFIX: &str = "pane-message-";
+const WORKSPACE_CREATE_RPC_PREFIX: &str = "workspace-create-";
 const PANE_MESSAGE_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Upper bound on a deferred `workspace.create` waiting for its
-/// machine's session to come up — parity with the canonical
-/// `ENSURE_MACHINE_WAIT_MS` (45s, `src/shell/bridge/connection.ts`,
-/// issue #649). Past it the pending create is dropped like a failed
-/// `ensureMachine` fetch.
+/// Upper bound on a workspace creation, including connecting and confirmation.
 const PENDING_WORKSPACE_CREATE_TIMEOUT: Duration = Duration::from_secs(45);
+
+enum CreatePhase {
+    Connecting,
+    Sent { session: u64 },
+    AwaitingSnapshot { session: u64, workspace_id: String },
+}
+
+struct WorkspaceCreate {
+    id: String,
+    deadline: Instant,
+    phase: CreatePhase,
+}
+
+struct WorkspaceCreateOutcome {
+    machine: String,
+    id: String,
+    reason: &'static str,
+}
 
 /// Estimated queued bytes of one [`TerminalInbound`] — `Data` payloads
 /// dominate and are counted exactly; control frames are a few small
@@ -567,7 +583,8 @@ pub struct BridgeHost {
     /// cannot be two back-to-back frames. `poll` flushes each entry
     /// once `has_session` reports the connect landed, bounded by
     /// [`PENDING_WORKSPACE_CREATE_TIMEOUT`].
-    pending_workspace_create: Rc<RefCell<HashMap<String, Instant>>>,
+    pending_workspace_create: RefCell<HashMap<String, WorkspaceCreate>>,
+    workspace_create_outcomes: RefCell<Vec<WorkspaceCreateOutcome>>,
     /// Local focus intents + remote-truth stash (issue #1637) —
     /// `RefCell` because the focus APIs run from `&self` click
     /// handlers during render; the merge itself happens in `poll`
@@ -632,7 +649,8 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
-            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            pending_workspace_create: RefCell::new(HashMap::new()),
+            workspace_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -655,8 +673,15 @@ impl BridgeHost {
             .map(|log| log.lock().unwrap().clone())
     }
 
-    #[cfg(all(test, unix))]
+    #[cfg(test)]
     pub(crate) fn with_test_hub(options: SessionHubOptions) -> Self {
+        let bridge = Self::with_fixture_hub(options);
+        bridge.hub.start();
+        bridge
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_fixture_hub(options: SessionHubOptions) -> Self {
         let mut bridge = Self::isolated_for_test();
         let (tx, frames) = sync_channel(BRIDGE_FRAME_QUEUE_MAX);
         let dropped = bridge.frames_dropped.clone();
@@ -665,10 +690,25 @@ impl BridgeHost {
         });
         bridge.frames = frames;
         bridge.hub = Arc::new(SessionHub::with_options(send, options));
-        bridge.hub.start();
         bridge
     }
 
+    #[cfg(test)]
+    pub(crate) fn install_fixture_session(
+        &self,
+        machine: &str,
+        api: Arc<dyn Connector>,
+        attach: Arc<dyn herdr_bridge::attach::LinkFactory>,
+    ) {
+        let session = ClientSession::with_factory(
+            api,
+            attach,
+            machine.to_owned(),
+            herdr_bridge::attach::SnapshotDetail::Summary,
+            self.hub.session_send(machine),
+        ).expect("fixture session");
+        self.hub.add_session(machine.to_owned(), session);
+    }
 
     /// Create the host and start the hub on a worker thread: the
     /// initial registry refresh (endpoints.json + ssh-metadata reads,
@@ -790,7 +830,8 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
-            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            pending_workspace_create: RefCell::new(HashMap::new()),
+            workspace_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -881,7 +922,7 @@ impl BridgeHost {
         // next-frame local feedback would wait for an unrelated
         // inbound frame (issue #1637 audit).
         changed |= self.reconcile_focus_intents();
-        self.flush_pending_workspace_create();
+        changed |= self.advance_workspace_creates(Instant::now());
         changed
     }
 
@@ -1081,29 +1122,113 @@ impl BridgeHost {
         self.rpc_results.drain(..).collect()
     }
 
-    /// Flush deferred `workspace.create` requests whose machine session
-    /// is now live — the `ensureMachine`-then-create ordering the
-    /// canonical `newWorkspace` awaits (issue #1604). Entries older
-    /// than [`PENDING_WORKSPACE_CREATE_TIMEOUT`] are dropped like a
-    /// failed `ensureMachine` fetch.
-    fn flush_pending_workspace_create(&self) {
-        let ready = {
-            let mut pending = self.pending_workspace_create.borrow_mut();
-            let now = Instant::now();
-            pending.retain(|_, at| now.duration_since(*at) < PENDING_WORKSPACE_CREATE_TIMEOUT);
-            let ready: Vec<String> = pending
-                .iter()
-                .filter(|(machine, _)| self.hub.has_session(machine))
-                .map(|(machine, _)| machine.clone())
-                .collect();
-            for machine in &ready {
-                pending.remove(machine);
+    fn advance_workspace_creates(&self, now: Instant) -> bool {
+        let mut changed = false;
+        self.pending_workspace_create.borrow_mut().retain(|machine, request| {
+            let session = self.hub.session_generation(machine);
+            let reason = if now >= request.deadline {
+                Some("Workspace creation was not confirmed. Check the workspace list before retrying.")
+            } else {
+                match (&request.phase, session) {
+                    (CreatePhase::Connecting, Some(session)) => {
+                        request.phase = CreatePhase::Sent { session };
+                        changed = true;
+                        self.rpc_with_id(machine, "workspace.create", json!({ "focus": true }), &request.id)
+                            .err().map(|_| "The workspace request could not be sent.")
+                    }
+                    (CreatePhase::Sent { session: expected }
+                    | CreatePhase::AwaitingSnapshot { session: expected, .. }, session)
+                        if session != Some(*expected) =>
+                    {
+                        Some("The machine session changed. Check the workspace list before retrying.")
+                    }
+                    _ => None,
+                }
+            };
+            if let Some(reason) = reason {
+                self.workspace_create_outcomes.borrow_mut().push(WorkspaceCreateOutcome {
+                    machine: machine.clone(),
+                    id: request.id.clone(),
+                    reason,
+                });
+                changed = true;
+                false
+            } else {
+                true
             }
-            ready
+        });
+        changed
+    }
+
+    fn interrupt_workspace_create(&self, machine: &str, reason: &'static str) -> bool {
+        let Some(request) = self.pending_workspace_create.borrow_mut().remove(machine) else {
+            return false;
         };
-        for machine in ready {
-            let _ = self.rpc(&machine, "workspace.create", json!({ "focus": true }));
+        self.workspace_create_outcomes.borrow_mut().push(WorkspaceCreateOutcome {
+            machine: machine.to_owned(),
+            id: request.id,
+            reason,
+        });
+        true
+    }
+
+    fn handle_workspace_create_result(&self, id: &str, machine: &str, frame: &Value) -> bool {
+        let now = Instant::now();
+        let mut pending = self.pending_workspace_create.borrow_mut();
+        let Some(request) = pending.get_mut(machine).filter(|request| request.id == id) else {
+            return false;
+        };
+        let CreatePhase::Sent { session } = request.phase else {
+            return false;
+        };
+        if now >= request.deadline || self.hub.session_generation(machine) != Some(session) {
+            drop(pending);
+            return self.advance_workspace_creates(now);
         }
+        let workspace_id = frame.pointer("/result/workspace/workspace_id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.trim().is_empty());
+        if let (Some(true), Some(workspace_id)) = (frame.get("ok").and_then(Value::as_bool), workspace_id) {
+            request.phase = CreatePhase::AwaitingSnapshot { session, workspace_id: workspace_id.to_owned() };
+            true
+        } else {
+            drop(pending);
+            self.interrupt_workspace_create(machine, "Workspace creation was not confirmed. Check the workspace list before retrying.")
+        }
+    }
+
+    pub(crate) fn settle_workspace_creates(&self, router: &mut Router) -> Vec<(String, &'static str)> {
+        let outcomes = std::mem::take(&mut *self.workspace_create_outcomes.borrow_mut());
+        let mut errors = Vec::new();
+        for WorkspaceCreateOutcome { machine, id, reason } in outcomes {
+            router.settle_workspace_create(&id);
+            errors.push((machine, reason));
+        }
+
+        let mut destination = None;
+        let now = Instant::now();
+        self.pending_workspace_create.borrow_mut().retain(|machine, request| {
+            let CreatePhase::AwaitingSnapshot { session, workspace_id } = &request.phase else {
+                return true;
+            };
+            let confirmed = now < request.deadline
+                && self.hub.session_generation(machine) == Some(*session)
+                && self.snapshots.get(machine).and_then(|snapshot| snapshot.workspaces.as_deref())
+                    .is_some_and(|workspaces| workspaces.iter().any(|ws| {
+                        ws.workspace_id.as_deref() == Some(workspace_id.as_str())
+                    }));
+            if !confirmed {
+                return true;
+            }
+            if router.settle_workspace_create(&request.id) {
+                destination = Some((machine.clone(), workspace_id.clone()));
+            }
+            false
+        });
+        if let Some((machine, workspace_id)) = destination {
+            router.navigate(&Router::workspace_hash(&machine, &workspace_id));
+        }
+        errors
     }
 
     pub(crate) fn take_rpc_result(&mut self, id: &str, machine: &str) -> Option<RpcResultFrame> {
@@ -1170,7 +1295,9 @@ impl BridgeHost {
     /// tracked selection so redundant `machine_select` frames are not
     /// sent for same-machine clicks.
     pub fn select_workspace(&self, machine: &str, workspace_id: &str, current_machine: &str) {
-        if machine != current_machine {
+        if machine != current_machine
+            || (machine != LOCAL_MACHINE && self.selected_machine().as_deref() != Some(machine))
+        {
             let _ = self.send_client_frame(json!({
                 "type": "machine_select",
                 "machine": machine,
@@ -1219,15 +1346,25 @@ impl BridgeHost {
     /// session gets the RPC directly (no pointless reconnect); a cold
     /// one gets `machine_connect` plus a deferred create that `poll`
     /// flushes once the session lands.
-    pub(crate) fn create_workspace(&self, machine: &str) {
-        if self.hub.has_session(machine) {
-            let _ = self.rpc(machine, "workspace.create", json!({ "focus": true }));
-            return;
+    pub(crate) fn create_workspace(&self, machine: &str, router: &mut Router) -> bool {
+        let mut pending = self.pending_workspace_create.borrow_mut();
+        if pending.contains_key(machine) {
+            return false;
         }
-        self.machine_connect(machine);
-        self.pending_workspace_create
-            .borrow_mut()
-            .insert(machine.to_string(), Instant::now());
+        let now = Instant::now();
+        let id = format!("{WORKSPACE_CREATE_RPC_PREFIX}{}", uuidish());
+        pending.insert(machine.to_owned(), WorkspaceCreate {
+            id: id.clone(),
+            deadline: now + PENDING_WORKSPACE_CREATE_TIMEOUT,
+            phase: CreatePhase::Connecting,
+        });
+        drop(pending);
+        router.begin_workspace_create(machine, id);
+        if !self.hub.has_session(machine) {
+            self.machine_connect(machine);
+        }
+        self.advance_workspace_creates(now);
+        true
     }
 
     /// Test hook (issue #1604): whether a `workspace.create` is
@@ -1245,6 +1382,7 @@ impl BridgeHost {
     /// machine's session and summary snapshot.
     pub fn machine_disconnect(&self, machine: &str) {
         self.interrupt_message(machine, None);
+        self.interrupt_workspace_create(machine, "The machine disconnected. Check the workspace list before retrying.");
         let _ = self.send_client_frame(json!({
             "type": "machine_disconnect",
             "machine": machine,
@@ -1278,6 +1416,7 @@ impl BridgeHost {
     /// sessions disconnect, panes are not killed.
     pub fn machine_remove(&self, machine: &str) {
         self.interrupt_message(machine, None);
+        self.interrupt_workspace_create(machine, "The machine was removed.");
         let _ = self.send_client_frame(json!({
             "type": "machine_remove",
             "id": format!("ui-{}", uuidish()),
@@ -1576,7 +1715,8 @@ impl BridgeHost {
             open_surface: Rc::new(RefCell::new(None)),
             copy_pane: Rc::new(RefCell::new(None)),
             copy_session: Rc::new(RefCell::new(None)),
-            pending_workspace_create: Rc::new(RefCell::new(HashMap::new())),
+            pending_workspace_create: RefCell::new(HashMap::new()),
+            workspace_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -1766,6 +1906,12 @@ impl BridgeHost {
                         .filter_map(|m| serde_json::from_value(m.clone()).ok())
                         .collect();
                     self.machines = merge_machines(&parsed);
+                    let removed = self.pending_workspace_create.borrow().keys().filter(|id| {
+                        !self.machines.iter().any(|info| info.id.as_deref() == Some(id.as_str()))
+                    }).cloned().collect::<Vec<_>>();
+                    for machine in removed {
+                        self.interrupt_workspace_create(&machine, "The machine is no longer available.");
+                    }
                     if let Some(message) = self.message.borrow_mut().as_mut() {
                         if !self.message_machine_online(&message.machine) {
                             message.interrupt();
@@ -1793,6 +1939,9 @@ impl BridgeHost {
                             .and_then(|m| m.status.as_deref())
                             == Some("online");
                         let now_online = info.status.as_deref() == Some("online");
+                        if !matches!(info.status.as_deref(), Some("online" | "connecting" | "reconnecting")) {
+                            self.interrupt_workspace_create(&id, "The machine is not connected. Check the workspace list before retrying.");
+                        }
                         upsert_machine(&mut self.machines, info, &id);
                         if !now_online {
                             self.interrupt_message(&id, None);
@@ -1826,6 +1975,9 @@ impl BridgeHost {
                 }
                 if id.starts_with(PANE_MESSAGE_RPC_PREFIX) {
                     return self.handle_message_result(&id, sender, v);
+                }
+                if id.starts_with(WORKSPACE_CREATE_RPC_PREFIX) {
+                    return sender.is_some_and(|machine| self.handle_workspace_create_result(&id, machine, v));
                 }
                 self.rpc_results.push_back(RpcResultFrame {
                     id: id.clone(),
@@ -2280,6 +2432,31 @@ mod tests {
 
     fn host() -> BridgeHost {
         BridgeHost::for_test()
+    }
+
+    #[test]
+    fn workspace_create_times_out_without_retrying_or_navigating_elsewhere() {
+        let mut bridge = BridgeHost::with_fixture_hub(SessionHubOptions {
+            list_machines: Some(Arc::new(Vec::new)),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
+            ..Default::default()
+        });
+        let frames = bridge.record_client_frames();
+        let mut router = Router::new_default();
+        assert!(bridge.create_workspace("remote", &mut router));
+        assert!(!bridge.create_workspace("remote", &mut router));
+        let scoped_hash = router.current_hash().to_string();
+        let deadline = bridge.pending_workspace_create.borrow()["remote"].deadline;
+        assert!(bridge.advance_workspace_creates(deadline));
+        assert_eq!(bridge.settle_workspace_creates(&mut router).len(), 1);
+        assert_eq!(router.current_hash(), scoped_hash);
+        assert!(!router.workspace_create_pending());
+        assert!(!bridge.has_pending_workspace_create("remote"));
+        assert_eq!(frames.borrow().len(), 1);
+        assert!(matches!(&frames.borrow()[0], ClientFrame::MachineConnect { machine, .. } if machine == "remote"));
+        assert!(bridge.create_workspace("remote", &mut router));
+        assert!(router.workspace_create_pending());
+        assert_eq!(frames.borrow().len(), 2);
     }
 
     fn snapshot_frame(detail: Option<&str>) -> Value {
