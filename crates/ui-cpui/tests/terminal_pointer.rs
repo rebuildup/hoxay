@@ -164,6 +164,59 @@ fn focused_button_owns_ime_input_instead_of_terminal() {
         "clicking the terminal restores its input");
 }
 
+#[test]
+fn switching_panes_cancels_the_previous_ime_without_committing() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    rig.focus(PANE_A);
+    rig.frame(Some(&|i| i.preedit.push_str("old composition")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("old composition"));
+    assert!(rig.probe(PANE_A).ime_anchor.is_some());
+
+    rig.app.focus = Some(("local".into(), "p2".into()));
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text, None);
+    assert_eq!(rig.probe(PANE_A).ime_anchor, None);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, 0);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, 0);
+
+    rig.frame(Some(&|i| i.text.push_str("fresh")));
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, 0);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, b"fresh".len());
+}
+
+#[test]
+fn hiding_the_focused_pane_cancels_ime_and_blocks_stale_focus_input() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_A);
+    rig.pump_metrics(PANE_B);
+    rig.focus(PANE_A);
+    rig.frame(Some(&|i| i.preedit.push_str("old composition")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text.as_deref(), Some("old composition"));
+    assert!(rig.probe(PANE_A).ime_anchor.is_some());
+
+    rig.app.shown = vec![PANE_B.into()];
+    rig.frame(Some(&|i| i.preedit.clear()));
+    rig.frame(Some(&|i| i.text.push_str("hidden")));
+    rig.pump(2);
+    assert_eq!(rig.probe(PANE_A).ime_text, None);
+    assert_eq!(rig.probe(PANE_A).ime_anchor, None);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, 0);
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, 0);
+
+    rig.app.shown = vec![PANE_A.into(), PANE_B.into()];
+    rig.pump(2);
+    rig.frame(Some(&|i| i.text.push_str("fresh")));
+    rig.pump(3);
+    assert_eq!(rig.probe(PANE_A).egress_pending_bytes, b"fresh".len());
+    assert_eq!(rig.probe(PANE_B).egress_pending_bytes, 0);
+}
+
 /// Issue #1638: the marked-text mirror is painted by the host outside
 /// the scene's dirty-row tracking, so the #1236 banded-damage
 /// declarations cannot see it. While a composition overlay is latched
