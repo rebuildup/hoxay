@@ -485,10 +485,14 @@ fn session_emits_ready_then_routes_subscribe_input_promote_demote_detach() {
 
     // operator_intent promotes the live slot to writable WITHOUT an
     // extra subscribe ref: a second attach opens, the observe link is
-    // superseded.
+    // superseded. The re-attach announces the RESIZED grid (120x40),
+    // not the subscribe-time 100x30 — `terminal_resize` keeps the
+    // stored params current (#1764).
     session.operator_intent("p1");
     assert_eq!(factory.count(), 2);
     assert!(factory.reqs()[1].writable);
+    assert_eq!(factory.reqs()[1].cols, 120);
+    assert_eq!(factory.reqs()[1].rows, 40);
     assert!(observe.is_closed());
     let writable = factory.resolve_next();
 
@@ -503,6 +507,8 @@ fn session_emits_ready_then_routes_subscribe_input_promote_demote_detach() {
     session.focus_changed(Some("p2"));
     assert_eq!(factory.count(), 3);
     assert!(!factory.reqs()[2].writable);
+    assert_eq!(factory.reqs()[2].cols, 120);
+    assert_eq!(factory.reqs()[2].rows, 40);
     assert!(writable.is_closed());
     let observe2 = factory.resolve_next();
     assert!(!observe2.writable());

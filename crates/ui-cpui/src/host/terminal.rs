@@ -2724,10 +2724,16 @@ impl TerminalHost {
         false
     }
 
-    /// Click-to-focus + bridge focus for a pane cell.
+    /// Click-to-focus + bridge focus for a pane cell. A click is
+    /// explicit operating intent (issue #584, the TS pane-wrapper
+    /// `onClick={onOperator}` parity): it also grants the operator
+    /// role so the writable attach — and with it the PTY size —
+    /// converges on the announced grid instead of leaving the pane
+    /// cropped on ObserveTerminal (#1764).
     pub fn activate(&mut self, bridge: &BridgeHost, machine: &str, pane_id: &str) {
         let pane_key = key(machine, pane_id);
         self.focused = Some(pane_key);
+        bridge.hub().operator_intent(machine, pane_id);
         bridge.focus_pane(machine, pane_id);
     }
 
