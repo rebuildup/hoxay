@@ -31,6 +31,406 @@ use ui_cpui::story_app::cpui_theme;
 use ui_cpui::terminal_host::TerminalHost;
 use ui_cpui::window_state::PRODUCT_TOPBAR_HEIGHT;
 
+mod panel_coverage {
+    //! #1767: inventory and product verdict are separate. Run the strict probe
+    //! explicitly with an isolated socket and no herdr on PATH: the isolated
+    //! hub still does plugin discovery, but does not deliver replies to the UI.
+    use super::*;
+    use cpui::accesskit::Role;
+    use serde_json::Value;
+    use std::time::{Duration, Instant};
+    use ui_cpui::right_panel::RightPanelSurface;
+
+    // Independent of product titles, action order, factories and persisted IDs.
+    const CASES: &[(&str, &str)] = &[
+        ("git", "Source Control"),
+        ("agent-details", "Agent details"),
+        ("projects", "Projects"),
+        ("scripts", "Project Scripts"),
+        ("checkpoints", "Checkpoints"),
+        ("worktrees", "Worktrees"),
+        ("automations", "Automations"),
+        ("conversations", "Conversations"),
+        ("usage", "Usage"),
+        ("artifacts", "Artifacts"),
+        ("handoffs", "Handoffs"),
+        ("sessions", "Sessions"),
+        ("controls", "Controls"),
+        ("textgen", "Text Generation"),
+        ("secrets", "Secrets"),
+        ("machines", "Machines"),
+        ("mcp", "MCP"),
+    ];
+
+    fn inventory(mut actual: Vec<&str>, mut expected: Vec<&str>) {
+        actual.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(
+            actual, expected,
+            "unclassified, missing or duplicate registration"
+        );
+    }
+
+    #[test]
+    fn palette_inventory() {
+        inventory(
+            RightPanelSurface::openable_kinds().to_vec(),
+            CASES
+                .iter()
+                .map(|c| c.0)
+                .filter(|k| !matches!(*k, "git" | "agent-details"))
+                .collect(),
+        );
+        for &kind in RightPanelSurface::openable_kinds() {
+            assert_eq!(RightPanelSurface::for_kind(kind).unwrap().kind(), kind);
+        }
+    }
+
+    #[derive(Debug, PartialEq, Eq)]
+    enum Body {
+        Unknown,
+        Explanation,
+        Snapshot,
+        Loading,
+        AbsentPlugin,
+        Empty,
+        Data,
+        Failure,
+    }
+
+    #[derive(Debug, PartialEq, Eq)]
+    enum Readback {
+        Unverified,
+        Disconnected,
+        Failed,
+        AbsentPlugin,
+        Empty,
+        Operated,
+    }
+
+    // Discovery is not a data read, and a missing CLI is not an absent plugin.
+    fn discovery(kind: &str, reply: &Value) -> Readback {
+        if reply["type"] != "rpc_result" || reply["machine"] != "local" {
+            return Readback::Unverified;
+        }
+        if reply["ok"] == false {
+            return if reply["error"]["code"] == "machine_unavailable" {
+                Readback::Disconnected
+            } else {
+                Readback::Failed
+            };
+        }
+        if reply["ok"] == true && matches!(kind, "sessions" | "machines") {
+            if let Some(entries) = reply["result"]["plugins"].as_array() {
+                let target = format!("rebuildup.{kind}");
+                if entries.iter().all(|e| {
+                    e["plugin_id"]
+                        .as_str()
+                        .is_some_and(|id| !id.is_empty() && id != target)
+                }) {
+                    return Readback::AbsentPlugin;
+                }
+            }
+        }
+        Readback::Unverified
+    }
+
+    // A controlled refresh must reveal a new, known row in both the reply and
+    // the panel. No such row is planted in the product or the isolated bridge.
+    const ROW: &str = "panel-probe-1767";
+
+    fn refresh_result(kind: &str, reply: &Value) -> Readback {
+        let (prefix, contract, id) = match kind {
+            "sessions" => (
+                "surf-sessions-list-",
+                "herdr-plugins.session/v1",
+                "/sessions/0/id",
+            ),
+            "machines" => (
+                "surf-machines-list2-",
+                "herdr-plugins.machines/v1",
+                "/machines/0/machine/id",
+            ),
+            _ => return Readback::Unverified,
+        };
+        if reply["type"] != "rpc_result"
+            || reply["machine"] != "local"
+            || !reply["id"].as_str().is_some_and(|v| v.starts_with(prefix))
+        {
+            return Readback::Unverified;
+        }
+        if reply["ok"] == false {
+            return Readback::Failed;
+        }
+        let doc = &reply["result"];
+        if reply["ok"] != true || doc["contract"] != contract {
+            return Readback::Unverified;
+        }
+        match (doc["total"].as_u64(), doc[kind].as_array().map(Vec::len)) {
+            (Some(0), Some(0)) => Readback::Empty,
+            (Some(1), Some(1)) if doc.pointer(id).and_then(Value::as_str) == Some(ROW) => {
+                Readback::Operated
+            }
+            _ => Readback::Failed,
+        }
+    }
+
+    fn reconcile(body: Body, evidence: Readback) -> Readback {
+        match (body, evidence) {
+            (Body::Data, Readback::Operated) => Readback::Operated,
+            (Body::Empty, Readback::Empty) => Readback::Empty,
+            (Body::AbsentPlugin, Readback::AbsentPlugin) => Readback::AbsentPlugin,
+            (_, Readback::Disconnected) => Readback::Disconnected,
+            (Body::Unknown | Body::Failure, _) | (_, Readback::Failed) => Readback::Failed,
+            _ => Readback::Unverified,
+        }
+    }
+
+    fn body(kind: &str, text: &[String]) -> Body {
+        let has = |s: &str| text.iter().any(|t| t == s);
+        if has(&format!(
+            "{kind} surface — plugin data wiring lands with the remaining #1006 slices."
+        )) {
+            return Body::Explanation;
+        }
+        match kind {
+            "agent-details" if has("Pane details") && has("p1") && has("shell") => Body::Snapshot,
+            "machines" | "sessions" if has(&format!("loading {kind}…")) => Body::Loading,
+            "machines" | "sessions" if has(&format!("{kind} plugin not installed")) => {
+                Body::AbsentPlugin
+            }
+            "machines" | "sessions" if has(&format!("{kind} unavailable")) => Body::Failure,
+            "machines" if has("no saved machines — add them with herdr machine add …") => {
+                Body::Empty
+            }
+            "sessions" if has("no logical sessions recorded on this host") => Body::Empty,
+            "machines" | "sessions" if has(ROW) => Body::Data,
+            _ => Body::Unknown,
+        }
+    }
+
+    fn click(rig: &mut ShellRig, role: Role, label: &str) {
+        let rect = rig
+            .ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, n)| {
+                (n.role() == role && n.label() == Some(label))
+                    .then(|| n.bounds())
+                    .flatten()
+            })
+            .unwrap_or_else(|| panic!("missing {role:?}: {label}"));
+        rig.click(
+            ((rect.x0 + rect.x1) / 2.) as f32,
+            ((rect.y0 + rect.y1) / 2.) as f32,
+        );
+    }
+
+    fn body_text(rig: &ShellRig) -> Vec<String> {
+        let edge = f64::from(rig.panel_splitter_x().expect("docked panel"));
+        rig.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .filter_map(|(_, n)| {
+                let r = n.bounds()?;
+                (n.role() == Role::Label
+                    && r.x0 > edge
+                    && r.y0 >= 52.
+                    && r.x0 < f64::from(WIN_W)
+                    && r.y0 < f64::from(WIN_H)
+                    && r.x1 > r.x0
+                    && r.y1 > r.y0)
+                    .then(|| n.value().map(str::to_owned))
+                    .flatten()
+            })
+            .collect()
+    }
+
+    fn observe(rig: &ShellRig, kind: &str) -> Readback {
+        let prefix = match kind {
+            "agent-details" => "surf-ad-",
+            "machines" => "surf-machines-list-",
+            "sessions" => "surf-sessions-list-",
+            _ => return Readback::Unverified,
+        };
+        let start = Instant::now();
+        loop {
+            if let Some(frame) = rig
+                .app
+                .bridge
+                .wire_log()
+                .unwrap()
+                .iter()
+                .find(|f| f["id"].as_str().is_some_and(|id| id.starts_with(prefix)))
+            {
+                return discovery(kind, frame);
+            }
+            if start.elapsed() > Duration::from_millis(500) {
+                return Readback::Unverified;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    #[ignore = "strict #1084 product probe; isolated HERDR_SOCKET and no herdr executable required"]
+    fn right_panel_product() {
+        assert!(std::env::var_os("HERDR_SOCKET").is_some_and(|p| !p.is_empty()));
+        for dir in std::env::split_paths(&std::env::var_os("PATH").unwrap()) {
+            assert!(!dir
+                .join(format!("herdr{}", std::env::consts::EXE_SUFFIX))
+                .exists());
+        }
+        palette_inventory();
+        eprintln!(
+            "offscreen synthetic snapshot {} {}",
+            std::env::consts::OS,
+            ui_cpui::identity::current()["commit"]
+        );
+        let mut gaps = vec![];
+        for &(kind, label) in CASES {
+            let start = Instant::now();
+            let mut rig = ShellRig::new();
+            rig.pump(8);
+            click(&mut rig, Role::Button, "Toggle right panel");
+            rig.click_panel_button("Add surface");
+            let tree = rig.ctx.accessibility();
+            assert!(tree
+                .nodes
+                .iter()
+                .any(|(_, n)| n.role() == Role::Menu && n.label() == Some("Add surface")));
+            inventory(
+                tree.nodes
+                    .iter()
+                    .filter(|(_, n)| n.role() == Role::MenuItem)
+                    .map(|(_, n)| n.label().unwrap())
+                    .collect(),
+                CASES.iter().map(|c| c.1).chain(["Settings…"]).collect(),
+            );
+            click(&mut rig, Role::MenuItem, label);
+            let state = scope_state(&rig);
+            let expected_id = match kind {
+                "git" | "agent-details" => format!("{kind}:p1"),
+                _ => kind.to_owned(),
+            };
+            assert_eq!(
+                state.active_surface_id.as_deref(),
+                Some(expected_id.as_str()),
+                "{label}"
+            );
+            assert!(!rig
+                .ctx
+                .accessibility()
+                .nodes
+                .iter()
+                .any(|(_, n)| n.role() == Role::Menu));
+            let text = body_text(&rig);
+            let mut display = body(kind, &text);
+            let mut wire = observe(&rig, kind);
+            eprintln!("frame={} t={:?} Add surface → {label} expected=Operated display={display:?} mount_wire={wire:?}", rig.frame_number, start.elapsed());
+            if display == Body::Unknown {
+                eprintln!("unclassified body: {} text nodes", text.len());
+            }
+            if matches!(kind, "sessions" | "machines") {
+                let refresh = format!("Refresh {kind}");
+                let enabled = rig
+                    .ctx
+                    .accessibility()
+                    .nodes
+                    .iter()
+                    .find(|(_, n)| n.role() == Role::Button && n.label() == Some(refresh.as_str()))
+                    .map(|(_, n)| !n.is_disabled());
+                eprintln!("{refresh}: enabled={enabled:?}");
+                if enabled == Some(true) {
+                    let offset = rig.app.bridge.wire_log().unwrap().len();
+                    click(&mut rig, Role::Button, &refresh);
+                    wire = rig.app.bridge.wire_log().unwrap()[offset..]
+                        .iter()
+                        .map(|r| refresh_result(kind, r))
+                        .find(|r| *r != Readback::Unverified)
+                        .unwrap_or(Readback::Unverified);
+                    display = body(kind, &body_text(&rig));
+                    if text.iter().any(|s| s == ROW) {
+                        wire = Readback::Unverified;
+                    }
+                    eprintln!(
+                        "frame={} t={:?} {refresh} display={display:?} refresh_wire={wire:?}",
+                        rig.frame_number,
+                        start.elapsed()
+                    );
+                }
+            }
+            let verdict = reconcile(display, wire);
+            if verdict != Readback::Operated {
+                gaps.push((kind, verdict));
+            }
+        }
+        assert!(gaps.is_empty(), "no verified operation/readback: {gaps:?}");
+    }
+
+    #[test]
+    #[should_panic(expected = "unclassified")]
+    fn unregistered_menu_item_is_detected() {
+        inventory(vec!["Machines", "New"], vec!["Machines"]);
+    }
+
+    #[test]
+    fn negative_controls() {
+        use serde_json::json;
+        let reply = |plugins: Value| json!({"type":"rpc_result","machine":"local","ok":true,"result":{"plugins":plugins}});
+        assert_eq!(
+            discovery("machines", &reply(json!([]))),
+            Readback::AbsentPlugin
+        );
+        assert_eq!(
+            discovery("machines", &reply(json!([{}]))),
+            Readback::Unverified
+        );
+        assert_eq!(
+            discovery(
+                "machines",
+                &reply(json!([{"plugin_id":"rebuildup.machines"}]))
+            ),
+            Readback::Unverified
+        );
+        assert_eq!(body("git", &["Source Control".into()]), Body::Unknown);
+        let mut list = json!({"type":"rpc_result","machine":"local","ok":true,"id":"surf-sessions-list-9",
+            "result":{"contract":"herdr-plugins.session/v1","sessions":[],"total":0}});
+        assert_eq!(refresh_result("sessions", &list), Readback::Empty);
+        list["result"]["total"] = json!(1);
+        assert_eq!(refresh_result("sessions", &list), Readback::Failed);
+        list["result"]["sessions"] = json!([{"id":"wrong"}]);
+        assert_eq!(refresh_result("sessions", &list), Readback::Failed);
+        list["result"]["sessions"] = json!([{"id":"panel-probe-1767"}]);
+        assert_eq!(refresh_result("sessions", &list), Readback::Operated);
+        list["machine"] = json!("other");
+        assert_eq!(refresh_result("sessions", &list), Readback::Unverified);
+        assert_eq!(reconcile(Body::Empty, Readback::Empty), Readback::Empty);
+        assert_eq!(
+            reconcile(Body::Empty, Readback::Unverified),
+            Readback::Unverified
+        );
+        assert_eq!(
+            reconcile(Body::Data, Readback::Operated),
+            Readback::Operated
+        );
+        assert_ne!(reconcile(Body::Data, Readback::Failed), Readback::Operated);
+        for display in [
+            Body::Unknown,
+            Body::Explanation,
+            Body::Loading,
+            Body::Snapshot,
+            Body::AbsentPlugin,
+            Body::Empty,
+            Body::Failure,
+        ] {
+            assert_ne!(reconcile(display, Readback::Operated), Readback::Operated);
+        }
+    }
+}
+
 const WIN_W: f32 = 1200.0;
 const WIN_H: f32 = 800.0;
 const SCALE: f32 = 1.0;
@@ -108,6 +508,7 @@ struct ShellApp {
 }
 
 struct ShellRig {
+    frame_number: usize,
     ctx: Context,
     off: Offscreen,
     app: ShellApp,
@@ -123,6 +524,7 @@ impl ShellRig {
         let mut bridge = BridgeHost::isolated_for_test();
         seed_snapshot(&mut bridge);
         ShellRig {
+            frame_number: 0,
             ctx: Context::new({
                 let mut theme = cpui_theme(true);
                 theme.motion = 0.0;
@@ -144,6 +546,7 @@ impl ShellRig {
             self.ctx.inject_input(|input| f(input));
         }
         self.ctx.frame(&mut self.off, &mut self.app);
+        self.frame_number += 1;
     }
 
     fn pump(&mut self, n: usize) {

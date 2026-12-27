@@ -330,6 +330,122 @@ fn evidence_dir() -> PathBuf {
         .join("../../docs/design/evidence/938-live")
 }
 
+// Compare the same glyphs on an interior row and the command line.
+// Never derive the expected bottom edge from the host's own grid.
+fn marker_bands(pixels: &[u32], width: u32) -> Vec<(usize, usize)> {
+    let mut bands = Vec::new();
+    let mut start = None;
+    for (y, line) in pixels.chunks_exact(width as usize).enumerate() {
+        let marker = line.iter().filter(|&&pixel| pixel & 0xffffff == 0xd71dae).count() >= 16;
+        match (marker, start) {
+            (true, None) => start = Some(y),
+            (false, Some(top)) => {
+                bands.push((top, y));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(top) = start {
+        bands.push((top, pixels.len() / width as usize));
+    }
+    bands
+}
+
+fn complete_marker_pair(bands: &[(usize, usize)]) -> bool {
+    let &[(top, end), (last, bottom)] = bands else { return false };
+    let height = end - top;
+    // Rounding adjacent logical edges to device pixels can differ by one.
+    height > 1 && last > end + height && (bottom - last).abs_diff(height) <= 1
+}
+
+#[test]
+fn last_row_oracle_rejects_missing_and_clipped_paint() {
+    let mut frame = vec![0; 32 * 60];
+    for row in [3..15, 48..60] {
+        frame[row.start * 32..row.end * 32].fill(0xffd71dae);
+    }
+    assert!(complete_marker_pair(&marker_bands(&frame, 32)));
+    assert!(!complete_marker_pair(&marker_bands(&frame[..58 * 32], 32)));
+    assert!(!complete_marker_pair(&marker_bands(&frame[..48 * 32], 32)));
+}
+
+#[test]
+#[ignore = "requires an isolated herdr fixture, Neovim and a dedicated evidence directory"]
+fn live_terminal_last_row() {
+    let env = live_env().expect("isolated HERDR_UI_LIVE_SESSION required");
+    let dir = std::env::var_os("HERDR_UI_LIVE_EVIDENCE_DIR")
+        .filter(|path| !path.is_empty()).map(PathBuf::from).expect("evidence directory required");
+    std::fs::create_dir_all(&dir).unwrap();
+    let created = herdr_json(&env, &["workspace", "create", "--label", "last-row", "--no-focus"]);
+    let ws = created.pointer("/result/workspace/workspace_id").and_then(Value::as_str).unwrap();
+    let pane = created.pointer("/result/root_pane/pane_id").and_then(Value::as_str).unwrap();
+    let key = format!("local\u{1f}{pane}");
+    let mut rig = Rig::new();
+    rig.app.router_mut().navigate(&ui_cpui::router::Router::workspace_hash("local", ws));
+    assert!(rig.pump_until(45, "last-row fixture attach", |rig| {
+        rig.probe(&key).is_some_and(|p| p.subscribed && p.focused)
+    }));
+    // A real TUI reports its own rows and columns. Its top winbar and
+    // bottom command area share one distinctive background color.
+    let command = concat!(
+        "nvim -u NONE -i NONE -n --noplugin ",
+        "-c \"set termguicolors laststatus=2 noshowcmd noruler cmdheight=1\" ",
+        "-c \"highlight WinBar guibg=#d71dae guifg=#ffffff\" ",
+        "-c \"highlight MsgArea guibg=#d71dae guifg=#ffffff\" ",
+        "-c \"set winbar=HXTOP_gypq\" ",
+        "-c \"set statusline=HXGRID:%{&lines}x%{&columns}\""
+    );
+    assert!(herdr_command(&env, &["pane", "run", pane, command]).status.success());
+    // Neovim may block on its colour-query prompt before drawing the
+    // shell — same fixture flow as quality/terminal-parity/tasks.ts.
+    std::thread::sleep(Duration::from_millis(2500));
+    let _ = herdr_command(&env, &["pane", "send-keys", pane, "Enter"]);
+    rig.pump(10);
+    let grid = |env: &LiveEnv| {
+        let screen = pane_read(env, pane, 120);
+        screen.lines().filter_map(|line| line.trim().strip_prefix("HXGRID:"))
+            .find_map(|text| {
+                let (rows, cols) = text.split_once('x')?;
+                Some((rows.parse::<u32>().ok()?, cols.trim().parse::<u32>().ok()?))
+            })
+    };
+    if !rig.pump_until(30, "Neovim status line", |_| grid(&env).is_some()) {
+        eprintln!("last-row: pane tail\n{}", pane_read(&env, pane, 40));
+        panic!("Neovim status line never appeared");
+    }
+    for (step, (w, h)) in [(1000.0, 700.0), (809.0, 493.5), (1051.0, 749.0)].into_iter().enumerate() {
+        if step != 0 {
+            rig.off = Offscreen::with_fonts(w, h, SCALE, &rig.fonts).unwrap();
+        }
+        rig.pump(4);
+        if !rig.pump_until(15, "TUI and client resize agreement", |rig| {
+            let Some((rows, cols)) = grid(&env) else { return false };
+            rig.probe(&key).and_then(|p| p.metrics).is_some_and(|m| (m.rows, m.cols) == (rows, cols))
+        }) {
+            let tui = grid(&env);
+            let client = rig.probe(&key).and_then(|p| p.metrics).map(|m| (m.rows, m.cols));
+            eprintln!("last-row step {step}: tui={tui:?} client={client:?} tail\n{}", pane_read(&env, pane, 20));
+            panic!("TUI and client grid never agreed");
+        }
+        // The command line is the bottom row: text must reach it and be
+        // echoed by the TUI for the edit to count as last-row input.
+        let typed = format!(":HXROW{step}");
+        rig.frame(Some(&|input| input.text.push_str(&typed)));
+        let expected = typed;
+        assert!(rig.pump_until(8, "last-row edit echoed by Neovim", |_| {
+            pane_read(&env, pane, 6).contains(&expected)
+        }));
+        rig.pump(4);
+        let snap = rig.off.snapshot();
+        let bands = marker_bands(&snap.pixels, snap.width);
+        write_png(&dir.join(format!("last-row-{step}.png")), &snap.pixels, snap.width, snap.height);
+        eprintln!("last-row: frame={} viewport={w}x{h} grid={:?} bands={bands:?} input={expected}",
+            rig.frames, grid(&env));
+        assert!(complete_marker_pair(&bands), "step {step}: {bands:?}");
+    }
+}
+
 /// Run the real product and PTY path without creating a native window.
 #[test]
 #[ignore = "requires an isolated herdr fixture and runs a sustained workload"]
