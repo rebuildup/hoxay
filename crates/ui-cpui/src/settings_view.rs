@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Place, Sizing, Style, Ui};
+use cpui::{IconName, Key, Place, Sizing, Style, Ui};
 use protocol_codec::MachineInfo;
 use serde_json::{json, Value};
 
@@ -111,6 +111,11 @@ impl MachineDialog {
         d.machine_target = machine.target.clone();
         d.label = d.machine_label.clone();
         d
+    }
+
+    fn rename_update(&self) -> Option<(&str, &str)> {
+        let label = self.label.trim();
+        (!label.is_empty() && label != self.machine_label).then_some((&self.machine, label))
     }
 }
 
@@ -669,24 +674,30 @@ impl SettingsView {
     /// the row buttons, cleared by Cancel/submit/Escape-scrim); the
     /// dialog registry reports the actual open state each frame.
     fn render_machine_dialog(&mut self, ui: &mut Ui<'_>, bridge: &BridgeHost) {
-        if self.machine_dialog.is_none() {
-            if ui.is_dialog_open(MACHINE_DIALOG_KEY) {
+        match self.draw_machine_dialog(ui) {
+            DialogAction::Cancel => {
+                self.machine_dialog_open = false;
                 ui.close_dialog(MACHINE_DIALOG_KEY);
             }
-            return;
+            DialogAction::Submit => self.submit_machine_dialog(bridge, ui),
+            DialogAction::None => {}
         }
-        if self.machine_dialog_open && !ui.is_dialog_open(MACHINE_DIALOG_KEY) {
-            ui.open_dialog(MACHINE_DIALOG_KEY);
-        }
+    }
+
+    fn draw_machine_dialog(&mut self, ui: &mut Ui<'_>) -> DialogAction {
         if !self.machine_dialog_open {
-            // Dismissed — the registry entry is already gone (or close
-            // it if the dismissal landed between frames); drop the
-            // dialog state.
+            self.machine_dialog = None;
+        }
+        let Some(dialog) = self.machine_dialog.as_mut() else {
+            // A dismissal between frames can leave the registry entry open.
             if ui.is_dialog_open(MACHINE_DIALOG_KEY) {
                 ui.close_dialog(MACHINE_DIALOG_KEY);
             }
-            self.machine_dialog = None;
-            return;
+            return DialogAction::None;
+        };
+        let opening = !ui.is_dialog_open(MACHINE_DIALOG_KEY);
+        if opening {
+            ui.open_dialog(MACHINE_DIALOG_KEY);
         }
         let theme = ui.theme();
         let open_t = ui.fade("settings-machine-dialog", true);
@@ -699,23 +710,22 @@ impl SettingsView {
             .shadow(12.0, 4.0, t.overlay_shadow)
             .opacity(open_t)
             .offset(0.0, (1.0 - open_t) * 8.0);
-        let (title, description) = match self.machine_dialog.as_ref().map(|d| d.mode) {
-            Some(MachineDialogMode::Add) => (
+        let (title, description) = match dialog.mode {
+            MachineDialogMode::Add => (
                 "Add machine",
                 "Save an SSH endpoint in herdr's machine registry. \
                  herdr machine add may ask for approval in your terminal.",
             ),
-            Some(MachineDialogMode::Rename) => (
+            MachineDialogMode::Rename => (
                 "Rename machine",
                 "The label shown in the sidebar and settings.",
             ),
-            Some(MachineDialogMode::Remove) => (
+            MachineDialogMode::Remove => (
                 "Remove machine",
                 "Removes the saved SSH endpoint from herdr's registry. \
                  Running sessions are disconnected; panes on that \
                  machine are not killed.",
             ),
-            None => ("", ""),
         };
         let result = ui.dialog_content(
             MACHINE_DIALOG_KEY,
@@ -724,7 +734,6 @@ impl SettingsView {
             style,
             t.scrim.alpha(t.scrim.a * open_t),
             |ui| {
-                let dialog = self.machine_dialog.as_mut()?;
                 let mut action = DialogAction::None;
                 let muted = ui.theme().muted_foreground;
                 let foreground = ui.theme().foreground;
@@ -735,10 +744,15 @@ impl SettingsView {
                         .text_color(muted);
                     match dialog.mode {
                         MachineDialogMode::Add => {
-                            ui.text_input(&mut dialog.label)
+                            let label_response = ui
+                                .text_input(&mut dialog.label)
                                 .w_fill()
                                 .placeholder("Label (e.g. Workstation)")
-                                .aria_label("Machine label");
+                                .aria_label("Machine label")
+                                .response();
+                            if opening {
+                                ui.focus_and_select_all(&label_response);
+                            }
                             ui.text_input(&mut dialog.target)
                                 .w_fill()
                                 .placeholder("Target (user@host or ssh alias)")
@@ -749,9 +763,18 @@ impl SettingsView {
                                 .aria_label("Remote herdr session");
                         }
                         MachineDialogMode::Rename => {
-                            ui.text_input(&mut dialog.label)
+                            let label_response = ui
+                                .text_input(&mut dialog.label)
                                 .w_fill()
-                                .aria_label("Machine label");
+                                .aria_label("Machine label")
+                                .response();
+                            if opening {
+                                ui.focus_and_select_all(&label_response);
+                            } else if label_response.focused()
+                                && ui.input().keys.contains(&Key::Enter)
+                            {
+                                action = DialogAction::Submit;
+                            }
                         }
                         MachineDialogMode::Remove => {
                             let target_hint = dialog
@@ -791,24 +814,11 @@ impl SettingsView {
                         }
                     });
                 });
-                Some(action)
+                action
             },
         );
-        // The registry dropped the key this frame (Escape/scrim) —
-        // clear the open intent; state drops next frame.
-        if !ui.is_dialog_open(MACHINE_DIALOG_KEY) {
-            self.machine_dialog_open = false;
-        }
-        match result {
-            Some(Some(DialogAction::Cancel)) => {
-                self.machine_dialog_open = false;
-                ui.close_dialog(MACHINE_DIALOG_KEY);
-            }
-            Some(Some(DialogAction::Submit)) => {
-                self.submit_machine_dialog(bridge, ui);
-            }
-            _ => {}
-        }
+        // Escape/scrim dismissal skips the content closure.
+        result.unwrap_or(DialogAction::Cancel)
     }
 
     /// Dialog submit — `MachineDialog.submit` parity: validate, send
@@ -829,14 +839,9 @@ impl SettingsView {
                 bridge.machine_add(&label, &target, (!session.is_empty()).then_some(session.as_str()));
             }
             MachineDialogMode::Rename => {
-                let label = dialog.label.trim().to_string();
-                if label.is_empty() || label == dialog.machine_label {
-                    ui.close_dialog(MACHINE_DIALOG_KEY);
-                    self.machine_dialog = None;
-                    self.machine_dialog_open = false;
-                    return;
+                if let Some((machine, label)) = dialog.rename_update() {
+                    bridge.machine_update(machine, Some(label), None);
                 }
-                bridge.machine_update(&dialog.machine, Some(&label), None);
             }
             MachineDialogMode::Remove => {
                 bridge.machine_remove(&dialog.machine);
@@ -2196,6 +2201,125 @@ mod tests {
         assert_eq!(d.mode, MachineDialogMode::Add);
         assert!(d.machine.is_empty());
         assert!(d.error.is_none());
+    }
+
+    // Stop at the drawing boundary: registry mutations must never reach herdr.
+    struct MachineDialogFixture {
+        view: SettingsView,
+        actions: Vec<DialogAction>,
+    }
+
+    impl cpui::App for MachineDialogFixture {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            let action = self.view.draw_machine_dialog(ui);
+            if action != DialogAction::None {
+                self.actions.push(action);
+                self.view.machine_dialog_open = false;
+                ui.close_dialog(MACHINE_DIALOG_KEY);
+            }
+        }
+    }
+
+    fn machine_dialog_fixture(
+        mode: MachineDialogMode,
+    ) -> (cpui::Context, cpui::Offscreen, MachineDialogFixture) {
+        let machine = MachineInfo {
+            id: Some("fixture-id".into()),
+            label: Some("Original".into()),
+            ..MachineInfo::default()
+        };
+        let dialog = match mode {
+            MachineDialogMode::Add => MachineDialog::add(),
+            _ => MachineDialog::for_machine(mode, &machine),
+        };
+        let mut app = MachineDialogFixture {
+            view: SettingsView {
+                machine_dialog: Some(dialog),
+                machine_dialog_open: true,
+                ..SettingsView::default()
+            },
+            actions: Vec::new(),
+        };
+        let mut theme = crate::story_app::cpui_theme(true);
+        theme.motion = 0.0;
+        let mut context = cpui::Context::new(theme);
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(640.0, 480.0, 1.0, &fonts).unwrap();
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert!(app.actions.is_empty(), "opening Enter must not confirm");
+        if mode != MachineDialogMode::Remove {
+            let tree = context.accessibility();
+            let (_, node) = tree.nodes.iter().find(|(id, _)| *id == tree.focus).unwrap();
+            assert_eq!(node.role(), Role::TextInput);
+            assert_eq!(node.label(), Some("Machine label"));
+        }
+        (context, target, app)
+    }
+
+    #[test]
+    fn machine_dialog_rename_replaces_once_and_submits_trimmed_change() {
+        let (mut context, mut target, mut app) = machine_dialog_fixture(MachineDialogMode::Rename);
+        let dialog = app.view.machine_dialog.as_ref().unwrap();
+        assert_eq!(dialog.label, "Original");
+        assert_eq!(dialog.rename_update(), None);
+        for (typed, expected) in [("  ", "  "), ("New", "  New"), (" name  ", "  New name  ")] {
+            context.inject_input(|input| input.text.push_str(typed));
+            context.frame(&mut target, &mut app);
+            assert_eq!(app.view.machine_dialog.as_ref().unwrap().label, expected);
+        }
+        assert_eq!(
+            app.view.machine_dialog.as_ref().unwrap().rename_update(),
+            Some(("fixture-id", "New name"))
+        );
+        assert!(app.actions.is_empty());
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.actions, [DialogAction::Submit]);
+    }
+
+    #[test]
+    fn machine_dialog_rename_skips_blank_and_unchanged_labels() {
+        for label in ["   ", " Original "] {
+            let (mut context, mut target, mut app) = machine_dialog_fixture(MachineDialogMode::Rename);
+            context.inject_input(|input| input.text.push_str(label));
+            context.frame(&mut target, &mut app);
+            assert_eq!(app.view.machine_dialog.as_ref().unwrap().rename_update(), None);
+        }
+    }
+
+    #[test]
+    fn machine_dialog_rename_enter_on_cancel_does_not_submit() {
+        let (mut context, mut target, mut app) = machine_dialog_fixture(MachineDialogMode::Rename);
+        context.inject_input(|input| input.text.push_str("Changed"));
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Tab));
+        context.frame(&mut target, &mut app);
+        context.frame(&mut target, &mut app);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut target, &mut app);
+        assert_eq!(app.actions, [DialogAction::Cancel]);
+    }
+
+    #[test]
+    fn machine_dialog_escape_cancels_and_add_label_enter_does_not_submit() {
+        for mode in [
+            MachineDialogMode::Rename,
+            MachineDialogMode::Add,
+            MachineDialogMode::Remove,
+        ] {
+            let (mut context, mut target, mut app) = machine_dialog_fixture(mode);
+            if mode == MachineDialogMode::Add {
+                context.inject_input(|input| input.keys.push(Key::Enter));
+                context.frame(&mut target, &mut app);
+                assert!(app.actions.is_empty());
+            }
+            context.inject_input(|input| input.keys.push(Key::Escape));
+            context.frame(&mut target, &mut app);
+            assert_eq!(app.actions, [DialogAction::Cancel]);
+        }
     }
 
     #[test]
