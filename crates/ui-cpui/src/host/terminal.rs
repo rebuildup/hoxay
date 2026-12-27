@@ -1640,8 +1640,22 @@ impl TerminalHost {
         // the owning session — `handleFrame` parity with the GPUI
         // `PaneLink::send` path.
         let send_hub = Arc::clone(&hub);
+        let send_machine = m.clone();
         let send = Arc::new(move |frame: Value| {
             if let Ok(decoded) = decode_client_frame(&frame) {
+                // Teardown for a machine with no live session must not
+                // demand-connect it: `route()` treats every frame as
+                // connect intent, so an `unsubscribe_terminal` emitted
+                // while the mount drops would resurrect the session the
+                // user just disconnected (issue #1404). The server-side
+                // subscription died with the session anyway.
+                if matches!(
+                    decoded,
+                    protocol_codec::ClientFrame::UnsubscribeTerminal { .. }
+                ) && !send_hub.has_session(&send_machine)
+                {
+                    return;
+                }
                 send_hub.handle_frame(&decoded);
             }
         });

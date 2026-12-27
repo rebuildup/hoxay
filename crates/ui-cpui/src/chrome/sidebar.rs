@@ -1506,10 +1506,21 @@ fn folder_context_menu(
     // Fade in on open, out on `closing` (issue #1589); reduce-motion
     // snaps via theme.motion = 0.
     let open_t = ui.fade("device-menu", !menu.closing);
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), &menu.trigger, |ui| {
+    // The exit fade keeps the panel mounted but must not keep eating
+    // presses: skip the light-dismiss layer once `closing` starts so the
+    // first click after a choice reaches the UI beneath (the Web
+    // `data-ending-style:pointer-events-none` contract). `dismissed`
+    // still unmounts the menu on that press.
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts: the exit fade still
+    // paints, but neither the panel nor its items may claim the press —
+    // the first click after a choice reaches the UI beneath (issue
+    // #1404, Web `data-ending-style:pointer-events-none`).
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), &menu.trigger, !menu.closing, |ui| {
         let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, connection_enabled, false);
         let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
         let items = [
@@ -1827,13 +1838,19 @@ impl SidebarView {
         // Fade in on open, out on `closing` (issue #1589); reduce-motion
         // snaps via theme.motion = 0.
         let open_t = ui.fade("workspace-menu", !menu.closing);
-        ui.overlay(cpui::Place::Fill).children(|ui| {
-            ui.column().w_fill().h_fill().children_with_response(|_| {});
-        });
+        // Skip the light-dismiss layer during the exit fade so the first
+        // press after a choice reaches the UI beneath (see
+        // `folder_context_menu`).
+        if !menu.closing {
+            ui.overlay(cpui::Place::Fill).children(|ui| {
+                ui.column().w_fill().h_fill().children_with_response(|_| {});
+            });
+        }
         let popup = ui.context_menu_content(
             menu.place,
             context_menu_style(tokens).opacity(open_t),
             &menu.trigger,
+            !menu.closing,
             |ui| {
                 let mut selected = None;
                 let items = [
@@ -2552,10 +2569,16 @@ fn agent_context_menu(
     // Fade in on open, out on `closing` (issue #1589); reduce-motion
     // snaps via theme.motion = 0.
     let open_t = ui.fade("agent-menu", !menu.closing);
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), trigger, |ui| {
+    // Skip the light-dismiss layer during the exit fade so the first
+    // press after a choice reaches the UI beneath (see
+    // `folder_context_menu`).
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts — see `folder_context_menu`.
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), trigger, !menu.closing, |ui| {
         let mut selected = None;
         if context_action(ui, tokens, "Focus", Icon::MousePointerClick, true, false)
             .0

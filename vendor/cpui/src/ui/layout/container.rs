@@ -52,6 +52,9 @@ pub struct Container<'u, 'a> {
     /// A primary press on the container's own area moves the OS window.
     window_drag: bool,
     keyboard_button: bool,
+    /// The overlay still paints but takes no pointer or focus input —
+    /// for an exit fade (hoxay #1404).
+    inert: bool,
     /// How it is described to assistive technology; not at all unless one of these is set.
     /// hoxay #1162 patch.
     role: Option<accesskit::Role>,
@@ -95,6 +98,7 @@ impl<'u, 'a> Container<'u, 'a> {
             focus: Look::default(),
             window_drag: false,
             keyboard_button: false,
+            inert: false,
             role: None,
             label: None,
             value: None,
@@ -430,6 +434,24 @@ impl<'u, 'a> Container<'u, 'a> {
         self
     }
 
+    /// Leaves an [`Ui::overlay`] painting but pointer- and focus-
+    /// transparent, its contents counting as disabled — the exit-fade
+    /// counterpart of `data-ending-style:pointer-events-none`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.overlay(cpui::Place::Fill).inert(true).children(|ui| {
+    ///     ui.text("Fading out");
+    /// });
+    /// # });
+    /// ```
+    pub fn inert(mut self, inert: bool) -> Self {
+        self.inert |= inert;
+        self
+    }
+
     /// Applies `f` when `condition` is true.
     ///
     /// # Examples
@@ -683,7 +705,7 @@ impl<'u, 'a> Container<'u, 'a> {
         self.placed = true;
         let ui = &mut *self.ui;
         let outer = (ui.disabled, ui.text_color, ui.text_size);
-        ui.disabled |= self.disabled;
+        ui.disabled |= self.disabled || self.inert;
         ui.text_color = self.text_color.or(ui.text_color);
         ui.text_size = self.text_size.or(ui.text_size);
         let states = !(self.hover.is_empty() && self.active.is_empty() && self.focus.is_empty());
@@ -760,7 +782,7 @@ impl<'u, 'a> Container<'u, 'a> {
                 (ui.scroll_area_as(id, self.style, f), response)
             }
             Mode::Overlay(place) => {
-                let (result, id, _) = ui.float_layer(place, self.style, true, f);
+                let (result, id, _) = ui.float_layer(place, self.style, !self.inert, f);
                 (result, ui.respond(id))
             }
         };

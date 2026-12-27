@@ -107,6 +107,14 @@ impl WorktreeIndex {
         }
 
         for (machine, snapshot) in snapshots {
+            // A held snapshot outlives its session: routing a
+            // `worktree.list` for a disconnected machine would make the
+            // hub's demand-connect resurrect it — Disconnect must stick
+            // (issue #1404). The next live snapshot bumps `snapshot_seq`
+            // and this sync retries.
+            if !bridge.has_session(machine) {
+                continue;
+            }
             let workspaces = snapshot.workspaces.as_deref().unwrap_or(&[]);
             // Collect this machine's fetches first — `self.fetch` needs
             // `&mut self`, so the `repos` borrow cannot stay live.

@@ -914,11 +914,14 @@ impl<'a> Ui<'a> {
 
     /// A floating panel with a scrolling body, at least `margin` from the window's top and bottom.
     /// Padding goes inside the scroll area, whose clip would otherwise cut focus rings.
+    /// `interactive` false leaves the panel and its contents pointer- and
+    /// focus-transparent — for an overlay still painting its exit fade.
     pub(crate) fn panel_layer<R>(
         &mut self,
         place: Place,
         style: Style,
         margin: f32,
+        interactive: bool,
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, Id, u32) {
         let (_, window) = self.renderer.logical_size();
@@ -933,7 +936,7 @@ impl<'a> Ui<'a> {
             padding: Default::default(),
             ..style
         };
-        self.float_layer(place, panel, true, |ui| ui.scroll_area(body, f))
+        self.float_layer(place, panel, interactive, |ui| ui.scroll_area(body, f))
     }
 
     /// Returns the content width of the current container, to choose a layout by available space.
