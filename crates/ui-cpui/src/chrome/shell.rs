@@ -7205,6 +7205,422 @@ mod tests {
         }
     }
 
+    /// One-machine snapshot for the cross-machine rig — every id is
+    /// distinct per machine so a frame routed to the wrong endpoint is
+    /// observable on the wire.
+    fn cross_machine_snapshot(
+        workspace: &str,
+        tab: &str,
+        pane: &str,
+        terminal: &str,
+        label: &str,
+    ) -> Value {
+        json!({
+            "protocol": 22,
+            "version": "test",
+            "focused_workspace_id": workspace,
+            "focused_pane_id": pane,
+            "workspaces": [
+                { "workspace_id": workspace, "label": label,
+                  "active_tab_id": tab, "focused": true,
+                  "tab_count": 1, "pane_count": 1 }
+            ],
+            "tabs": [
+                { "tab_id": tab, "workspace_id": workspace, "focused": true,
+                  "label": "", "number": 1, "pane_count": 1 }
+            ],
+            "panes": [
+                { "pane_id": pane, "tab_id": tab, "workspace_id": workspace,
+                  "focused": true, "terminal_id": terminal, "revision": 1 }
+            ],
+            "agents": [],
+            "layouts": [{
+                "workspace_id": workspace, "tab_id": tab,
+                "focused_pane_id": pane,
+                "panes": [{ "pane_id": pane, "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }]
+        })
+    }
+
+    /// remote-b truth after `workspace.create` confirms: the pre-existing
+    /// `w-rb` workspace plus the new `w-new`/`t-new`/`p-new` triple.
+    fn remote_b_created_snapshot() -> Value {
+        let mut snap = cross_machine_snapshot("w-rb", "t-rb", "p-rb", "term-rb", "Remote base");
+        snap["workspaces"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "label": "Created remote", "active_tab_id": "t-new",
+            "focused": true, "tab_count": 1, "pane_count": 1,
+        }));
+        snap["tabs"].as_array_mut().unwrap().push(json!({
+            "tab_id": "t-new", "workspace_id": "w-new", "focused": true,
+            "label": "", "number": 1, "pane_count": 1,
+        }));
+        snap["panes"].as_array_mut().unwrap().push(json!({
+            "pane_id": "p-new", "tab_id": "t-new", "workspace_id": "w-new",
+            "focused": true, "terminal_id": "term-new", "revision": 1,
+        }));
+        snap["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "tab_id": "t-new", "focused_pane_id": "p-new",
+            "panes": [{ "pane_id": "p-new", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        snap["focused_workspace_id"] = json!("w-new");
+        snap["focused_pane_id"] = json!("p-new");
+        snap
+    }
+
+    /// remote-b truth after `tab.create` on `w-new`: `t-new2`/`p-new2`
+    /// becomes the workspace's active tab and focused pane.
+    fn remote_b_tabbed_snapshot() -> Value {
+        let mut snap = remote_b_created_snapshot();
+        snap["tabs"].as_array_mut().unwrap().push(json!({
+            "tab_id": "t-new2", "workspace_id": "w-new", "focused": true,
+            "label": "", "number": 2, "pane_count": 1,
+        }));
+        snap["panes"].as_array_mut().unwrap().push(json!({
+            "pane_id": "p-new2", "tab_id": "t-new2", "workspace_id": "w-new",
+            "focused": true, "terminal_id": "term-new2", "revision": 1,
+        }));
+        snap["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "tab_id": "t-new2", "focused_pane_id": "p-new2",
+            "panes": [{ "pane_id": "p-new2", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        snap["workspaces"].as_array_mut().unwrap().iter_mut()
+            .find(|ws| ws["workspace_id"] == "w-new")
+            .unwrap()["active_tab_id"] = json!("t-new2");
+        snap["workspaces"].as_array_mut().unwrap().iter_mut()
+            .find(|ws| ws["workspace_id"] == "w-new")
+            .unwrap()["tab_count"] = json!(2);
+        snap["focused_pane_id"] = json!("p-new2");
+        snap
+    }
+
+    /// Cross-machine rig (issue #1767): local + two remotes with
+    /// distinct workspace/pane ids; the user sits on the local
+    /// workspace while workspace/tab creation and pane input run
+    /// against remote-b.
+    fn cross_machine_fixture() -> TabFixture {
+        let mut rig = workspace_create_fixture();
+        let parse = |snapshot: Value| -> SessionSnapshot {
+            serde_json::from_value(snapshot).unwrap()
+        };
+        rig.app.bridge.snapshots.insert(
+            "local".into(),
+            parse(cross_machine_snapshot("w-local", "t-local", "p-local", "term-local", "Local ws")),
+        );
+        rig.app.bridge.snapshots.insert(
+            "remote-a".into(),
+            parse(cross_machine_snapshot("w-ra", "t-ra", "p-ra", "term-ra", "Remote A ws")),
+        );
+        rig.app.bridge.snapshots.insert(
+            "remote-b".into(),
+            parse(cross_machine_snapshot("w-rb", "t-rb", "p-rb", "term-rb", "Remote B ws")),
+        );
+        rig.app.router.navigate(&Router::workspace_hash("local", "w-local"));
+        rig.settle();
+        rig
+    }
+
+    /// `workspace.create` RPCs observed on the wire, as
+    /// `(request_id, machine)`.
+    fn workspace_create_requests(
+        frames: &[protocol_codec::ClientFrame],
+    ) -> Vec<(String, Option<String>)> {
+        frames.iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::Rpc { id, machine, method, .. }
+                if method == "workspace.create" =>
+            {
+                Some((id.clone(), machine.clone()))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    fn inject_rpc_result(rig: &mut TabFixture, machine: &str, id: &str, workspace_id: &str) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": machine, "id": id, "ok": true,
+            "result": { "workspace": { "workspace_id": workspace_id } },
+        }));
+        rig.settle();
+    }
+
+    fn inject_snapshot(rig: &mut TabFixture, machine: &str, snapshot: &Value) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": machine, "snapshot": snapshot,
+        }));
+        rig.settle();
+    }
+
+    /// `(terminal_id, bytes)` ledger shared by the link factory and
+    /// its resolved links.
+    type LinkWrites = Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
+
+    /// Attach-link fake for the terminal leg: resolves every open with
+    /// a link whose `writable()` mirrors the request, and records each
+    /// `write` so the test can prove input reached the remote session's
+    /// link — not just the client-side outbox.
+    struct RecordingLinkFactory {
+        opens: Arc<std::sync::Mutex<Vec<(String, bool)>>>,
+        writes: LinkWrites,
+    }
+
+    impl RecordingLinkFactory {
+        fn new() -> Self {
+            Self {
+                opens: Arc::new(std::sync::Mutex::new(Vec::new())),
+                writes: Arc::new(std::sync::Mutex::new(Vec::new())),
+            }
+        }
+    }
+
+    struct FixtureLink {
+        writable: bool,
+        terminal_id: String,
+        writes: LinkWrites,
+    }
+
+    impl herdr_bridge::client_link::TerminalLink for FixtureLink {
+        fn writable(&self) -> bool {
+            self.writable
+        }
+        fn write(&self, data: &[u8]) {
+            self.writes
+                .lock()
+                .unwrap()
+                .push((self.terminal_id.clone(), data.to_vec()));
+        }
+        fn resize(&self, _cols: u16, _rows: u16, _w: u32, _h: u32) {}
+        fn scroll(
+            &self,
+            _direction: herdr_bridge::client_link::ScrollDirection,
+            _lines: u16,
+            _column: Option<u16>,
+            _row: Option<u16>,
+            _modifiers: u8,
+        ) {
+        }
+        fn mouse(
+            &self,
+            _action: herdr_bridge::client_link::MouseAction,
+            _button: Option<herdr_bridge::client_link::MouseButton>,
+            _column: u16,
+            _row: u16,
+            _modifiers: u8,
+        ) {
+        }
+        fn close(&self) {}
+    }
+
+    impl herdr_bridge::attach::LinkFactory for RecordingLinkFactory {
+        fn open(
+            &self,
+            req: herdr_bridge::attach::AttachRequest,
+            _handlers: herdr_bridge::client_link::LinkHandlers,
+            on_ready: herdr_bridge::attach::OnReady,
+        ) {
+            self.opens
+                .lock()
+                .unwrap()
+                .push((req.terminal_id.clone(), req.writable));
+            on_ready(Ok(Arc::new(FixtureLink {
+                writable: req.writable,
+                terminal_id: req.terminal_id.clone(),
+                writes: self.writes.clone(),
+            })));
+        }
+    }
+
+    /// Issue #1767 cross-scenario leg: remote workspace creation → tab
+    /// creation → pane input routing, with the workspace.create
+    /// `rpc_result` and its confirming snapshot delivered delayed and
+    /// independently, plus seeded misrouting faults.
+    ///
+    /// Leg 1 (detector sensitivity, remote-a): a `rpc_result` stamped
+    /// for the wrong machine and one carrying a `workspace_id` that
+    /// only exists in *another* machine's snapshot must never navigate
+    /// or select; a delayed duplicate must not double-send.
+    ///
+    /// Leg 2 (full chain, remote-b): confirm → tab strip → `tab.create`
+    /// on the remote workspace → `terminal_input` routed to the remote
+    /// machine's new pane and nowhere else.
+    #[test]
+    fn workspace_create_tab_and_pane_input_stay_on_the_remote_machine() {
+        use protocol_codec::ClientFrame;
+
+        let fake_a = FakeHerdr::start();
+        fake_a.set_snapshot(cross_machine_snapshot("w-ra", "t-ra", "p-ra", "term-ra", "Remote A ws"));
+        let fake_b = FakeHerdr::start();
+        fake_b.set_snapshot(remote_b_created_snapshot());
+        let links = RecordingLinkFactory::new();
+        let link_writes = links.writes.clone();
+        let link_opens = links.opens.clone();
+
+        let mut rig = cross_machine_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        let pending_a = ShellRoute::Workspace {
+            machine: Some("remote-a".into()),
+            workspace_id: None,
+        }.hash();
+        let pending_b = ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        }.hash();
+        let confirmed_b = Router::workspace_hash("remote-b", "w-new");
+
+        // ---- Leg 1: seeded faults on remote-a -------------------------
+        click_device_add(&mut rig, "Remote A");
+        rig.app.bridge.install_fixture_session("remote-a", fake_a.connector(), Arc::new(NoAttach));
+        rig.app.bridge.poll();
+        rig.settle();
+        let sent_a = workspace_create_requests(&frames.borrow())
+            .into_iter()
+            .filter(|(_, machine)| machine.as_deref() == Some("remote-a"))
+            .collect::<Vec<_>>();
+        assert_eq!(sent_a.len(), 1, "exactly one workspace.create to remote-a");
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+
+        // rpc_result stamped for a different machine: no pending
+        // remote-b create exists, so it must be ignored entirely.
+        inject_rpc_result(&mut rig, "remote-b", &sent_a[0].0, "w-new");
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-a"));
+
+        // rpc_result carrying a workspace_id that only exists in
+        // remote-b's snapshot — plus remote-b's snapshot itself
+        // arriving early. Neither may confirm or navigate remote-a.
+        inject_rpc_result(&mut rig, "remote-a", &sent_a[0].0, "w-new");
+        inject_snapshot(&mut rig, "remote-b", &remote_b_created_snapshot());
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-a"));
+
+        // Delayed duplicate of the same rpc_result: still one create,
+        // still no navigation.
+        inject_rpc_result(&mut rig, "remote-a", &sent_a[0].0, "w-new");
+        assert_eq!(
+            workspace_create_requests(&frames.borrow())
+                .into_iter()
+                .filter(|(_, machine)| machine.as_deref() == Some("remote-a"))
+                .count(),
+            1,
+            "duplicate rpc_result must not re-send workspace.create"
+        );
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+
+        // ---- Leg 2: full chain on remote-b ----------------------------
+        click_device_add(&mut rig, "Remote B");
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake_b.connector(),
+            Arc::new(links),
+        );
+        rig.app.bridge.poll();
+        rig.settle();
+        // The fixture session's `ready` push is summary-stripped
+        // (layouts removed); re-deliver the full confirming snapshot so
+        // the canvas has the new workspace's pane geometry again.
+        inject_snapshot(&mut rig, "remote-b", &remote_b_created_snapshot());
+        let sent_b = workspace_create_requests(&frames.borrow())
+            .into_iter()
+            .filter(|(_, machine)| machine.as_deref() == Some("remote-b"))
+            .collect::<Vec<_>>();
+        assert_eq!(sent_b.len(), 1, "exactly one workspace.create to remote-b");
+        assert_eq!(rig.app.router.current_hash(), pending_b);
+
+        // Delayed ACK: the confirming snapshot for remote-b already
+        // landed during leg 1's misroute probe, so the ACK alone
+        // completes the correlation and navigates.
+        inject_rpc_result(&mut rig, "remote-b", &sent_b[0].0, "w-new");
+        assert_eq!(rig.app.router.current_hash(), confirmed_b);
+        // The new workspace's tab strip is on screen.
+        rig.bounds(Role::Button, "New tab");
+        assert_eq!(
+            rig.app.terminal.focused(),
+            Some(TerminalHost::pane_key("remote-b", "p-new").as_str())
+        );
+
+        // User creates a tab on the remote workspace — the RPC must
+        // carry remote-b's machine and the new workspace id.
+        rig.click("New tab");
+        let tab_creates = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { machine, method, params, .. }
+                if method == "tab.create" =>
+            {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(tab_creates().len(), 1, "exactly one tab.create");
+        assert_eq!(tab_creates()[0].0.as_deref(), Some("remote-b"));
+        assert_eq!(
+            tab_creates()[0].1.as_ref().and_then(|p| p.get("workspace_id")),
+            Some(&json!("w-new"))
+        );
+
+        // Remote truth moves forward: the new tab/pane become active.
+        fake_b.set_snapshot(remote_b_tabbed_snapshot());
+        inject_snapshot(&mut rig, "remote-b", &remote_b_tabbed_snapshot());
+        rig.settle();
+        assert_eq!(
+            rig.app.terminal.focused(),
+            Some(TerminalHost::pane_key("remote-b", "p-new2").as_str()),
+            "the new remote pane must hold keyboard focus"
+        );
+
+        // Pane input: one keystroke must produce exactly one
+        // terminal_input, addressed to remote-b's new pane — never a
+        // stale local or remote-a pane.
+        rig.frame(|input| input.text.push('x'));
+        rig.settle();
+
+        let mut inputs = Vec::new();
+        for key in rig.app.terminal.mounted_pane_keys() {
+            let Some(probe) = rig.app.terminal.probe(&key) else { continue };
+            for frame in &probe.outbox {
+                if frame["type"] == "terminal_input" {
+                    inputs.push((
+                        key.clone(),
+                        frame["machine"].as_str().unwrap_or("").to_string(),
+                        frame["paneId"].as_str().unwrap_or("").to_string(),
+                        herdr_bridge::base64_decode(frame["data"].as_str().unwrap_or(""))
+                            .unwrap_or_default(),
+                    ));
+                }
+            }
+        }
+        assert_eq!(inputs.len(), 1, "exactly one terminal_input on the wire: {inputs:?}");
+        assert_eq!(inputs[0].1, "remote-b");
+        assert_eq!(inputs[0].2, "p-new2");
+        assert_eq!(inputs[0].3, b"x".to_vec());
+        assert!(
+            inputs.iter().all(|(_, machine, pane, _)| {
+                machine != "local" && pane != "p-local" && pane != "p-ra"
+            }),
+            "no input may reach a stale local/remote-a pane: {inputs:?}"
+        );
+
+        // The remote session's attach link saw the same bytes on the
+        // pane's own terminal — delivery went through remote-b's
+        // session, not a shared/local channel.
+        let opens = link_opens.lock().unwrap();
+        assert!(
+            opens.iter().any(|(terminal, _)| terminal.as_str() == "term-new2"),
+            "remote-b attach opened for the new pane's terminal: {opens:?}"
+        );
+        drop(opens);
+        let writes = link_writes.lock().unwrap();
+        assert!(!writes.is_empty(), "the remote link received pane input");
+        assert!(
+            writes.iter().all(|(terminal, _)| terminal == "term-new2"),
+            "every delivered byte targets the new pane's terminal: {writes:?}"
+        );
+        let delivered: Vec<u8> = writes.iter().flat_map(|(_, data)| data.iter().copied()).collect();
+        assert_eq!(delivered, b"x".to_vec());
+    }
+
     fn check_device_add_tooltip(dark: bool, scale: f32) {
         use cpui::accesskit::Role;
         use protocol_codec::ClientFrame;
@@ -8978,35 +9394,51 @@ mod tests {
         hub: Arc<herdr_bridge::mem::MemHubOwned>,
         shutdown: Arc<std::sync::atomic::AtomicBool>,
         thread: Option<std::thread::JoinHandle<()>>,
+        /// `session.snapshot` payload — mutable so a test can move the
+        /// fake's remote truth forward (workspace/tab/pane creation)
+        /// between steps without rebuilding the rig.
+        snapshot: Arc<std::sync::Mutex<Value>>,
     }
 
     impl FakeHerdr {
         fn start() -> Self {
             let hub = Arc::new(herdr_bridge::mem::MemHubOwned::new());
             let shutdown = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let snapshot = Arc::new(std::sync::Mutex::new(fake_herdr_snapshot()));
             let worker_hub = hub.clone();
             let worker_shutdown = shutdown.clone();
+            let worker_snapshot = snapshot.clone();
             let thread = std::thread::spawn(move || {
                 use std::sync::atomic::Ordering;
                 while !worker_shutdown.load(Ordering::SeqCst) {
                     let Some(end) = worker_hub.accept(Duration::from_millis(50)) else {
                         continue;
                     };
-                    std::thread::spawn(move || Self::handle(end));
+                    let snapshot = worker_snapshot.clone();
+                    std::thread::spawn(move || Self::handle(end, snapshot));
                 }
             });
             Self {
                 hub,
                 shutdown,
                 thread: Some(thread),
+                snapshot,
             }
+        }
+
+        /// Replace the snapshot `session.snapshot` answers with.
+        fn set_snapshot(&self, snapshot: Value) {
+            *self.snapshot.lock().unwrap() = snapshot;
         }
 
         fn connector(&self) -> Arc<dyn herdr_bridge::io::Connector> {
             Arc::new(self.hub.connector())
         }
 
-        fn handle(mut end: herdr_bridge::mem::MemEnd) {
+        fn handle(
+            mut end: herdr_bridge::mem::MemEnd,
+            snapshot: Arc<std::sync::Mutex<Value>>,
+        ) {
             use std::io::Read;
             let Some(request) = read_request_line(&mut end) else {
                 return;
@@ -9017,7 +9449,7 @@ mod tests {
                         &mut end,
                         &json!({
                             "id": request["id"],
-                            "result": { "snapshot": fake_herdr_snapshot() },
+                            "result": { "snapshot": snapshot.lock().unwrap().clone() },
                         }),
                     );
                     end.close();
