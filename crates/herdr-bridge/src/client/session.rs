@@ -1135,6 +1135,13 @@ impl SessionHub {
         self.ctx.inner.lock().unwrap().sessions.contains_key(machine)
     }
 
+    /// Identifies the currently installed session, not an in-flight connect attempt.
+    pub fn session_generation(&self, machine: &str) -> Option<u64> {
+        let inner = self.ctx.inner.lock().unwrap();
+        inner.sessions.contains_key(machine)
+            .then(|| inner.generations.get(machine).copied().unwrap_or_default())
+    }
+
     /// Open a session if needed without selecting it or restarting a live one.
     pub fn ensure_session(&self, machine: &str) {
         self.ctx.ensure_connect(machine);
