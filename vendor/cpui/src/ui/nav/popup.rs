@@ -658,7 +658,7 @@ impl<'a> Ui<'a> {
         let outer = std::mem::replace(&mut self.in_modal, true);
         // With a margin the panel scrolls what does not fit; without, it is a plain column.
         let (result, id, node) = match margin {
-            Some(margin) => self.panel_layer(place, style, margin, body),
+            Some(margin) => self.panel_layer(place, style, margin, true, body),
             None => self.float_layer(place, style, true, body),
         };
         self.in_modal = outer;
@@ -797,7 +797,7 @@ impl<'a> Popover<'_, 'a> {
             align: self.align,
         gap: FLOAT_GAP,
         };
-        let (result, panel, node) = ui.panel_layer(place, style, FLOAT_GAP, f);
+        let (result, panel, node) = ui.panel_layer(place, style, FLOAT_GAP, true, f);
         if ui.chosen {
             ui.ctx.popups.remove(&id);
         }

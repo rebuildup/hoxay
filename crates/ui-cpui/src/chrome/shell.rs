@@ -2152,23 +2152,32 @@ fn pane_actions_menu(
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
-    // the canonical `DropdownMenu` light-dismiss behavior.
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            if let Some(slot) = cx.pane_menu.borrow_mut().as_mut() {
-                slot.closing = true;
+    // the canonical `DropdownMenu` light-dismiss behavior. During the
+    // exit fade the layer is skipped so that press reaches the UI
+    // beneath (the Web `data-ending-style:pointer-events-none` contract);
+    // the fading panel itself still owns its bounds.
+    if !closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+            if r.clicked() {
+                if let Some(slot) = cx.pane_menu.borrow_mut().as_mut() {
+                    slot.closing = true;
+                }
             }
-        }
-    });
+        });
+    }
     // Pen `dropdown-glass` elevation: the float carries the material so
     // the scroll clip cannot cut the shadow (`floating_glass_style`).
+    // `inert` during the exit fade: the panel still paints but takes no
+    // pointer or focus input, so the press after a choice reaches the UI
+    // beneath (issue #1404).
     ui.overlay(cpui::Place::Anchored {
         anchor: anchor.rect,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
         gap: cpui::FLOAT_GAP,
     })
+    .inert(closing)
     .style(
         cpui::Style::column()
             .rounded(8.0)
@@ -2633,7 +2642,9 @@ fn tab_context_menu(
         (TabMenuAction::Close, "Close tab", Icon::X, true),
     ];
     let mut items = Vec::new();
-    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, |ui| {
+    // The tab menu unmounts on close — no exit fade — so the panel
+    // stays interactive for its whole lifetime.
+    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, true, |ui| {
         let mut chosen = None;
         for (action, label, glyph, enabled) in actions {
             let destructive = action == TabMenuAction::Close;
@@ -2729,10 +2740,17 @@ fn pane_context_menu(
     } else {
         "Send right-clicks to pane"
     };
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(t).opacity(open_t), &menu.trigger, |ui| {
+    // Skip the light-dismiss layer during the exit fade so the first
+    // press after a choice reaches the UI beneath (`dismissed` still
+    // unmounts the menu on that press).
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts — see the sidebar's
+    // `folder_context_menu` (issue #1404).
+    let popup = ui.context_menu_content(menu.place, context_menu_style(t).opacity(open_t), &menu.trigger, !menu.closing, |ui| {
         let mut selected = None;
         let items = [
             (Action::Focus, "Focus", Icon::MousePointerClick),
@@ -9258,6 +9276,173 @@ mod tests {
         assert_eq!(context.accessibility().focus, trigger);
     }
 
+    /// Issue #1404: once a menu choice starts the exit fade, the
+    /// light-dismiss layer must stop covering the window — the next
+    /// press belongs to the UI beneath (the Web
+    /// `data-ending-style:pointer-events-none` contract), not to the
+    /// fading overlay.
+    #[test]
+    fn workspace_menu_exit_fade_lets_the_next_press_reach_the_row() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [
+                    { "workspace_id": "w1", "label": "First fixture", "pane_count": 1 },
+                    { "workspace_id": "w2", "label": "Second fixture", "pane_count": 1 },
+                    { "workspace_id": "w3", "label": "Third fixture", "pane_count": 1 }
+                ]
+            }))
+            .unwrap(),
+        );
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        let row_center = |context: &cpui::Context, prefix: &str| {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Button
+                        && node.label().is_some_and(|label| label.starts_with(prefix)))
+                    .then(|| node.bounds())
+                    .flatten()
+                })
+                .map(|bounds| {
+                    (
+                        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+                    )
+                })
+                .unwrap_or_else(|| panic!("missing workspace row {prefix}"))
+        };
+        let press_at = |context: &mut cpui::Context, point: (f32, f32)| {
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.secondary = false;
+                input.pressed = true;
+                input.down = true;
+            });
+        };
+        let release_at = |context: &mut cpui::Context, point: (f32, f32)| {
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.released = true;
+                input.down = false;
+            });
+        };
+
+        // Right-click the first row: the menu opens at the press point
+        // and its panel hangs over the rows below it.
+        let first = row_center(&context, "First fixture —");
+        context.inject_input(|input| {
+            input.pointer = Some(first);
+            input.secondary = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+
+        // Choose "Focus": the action dispatches and the exit fade starts.
+        let focus_item = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::MenuItem && node.label() == Some("Focus"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .map(|bounds| {
+                (
+                    ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                    ((bounds.y0 + bounds.y1) / 2.0) as f32,
+                )
+            })
+            .expect("Focus menu item");
+        press_at(&mut context, focus_item);
+        pump(&mut context, &mut offscreen, &mut app);
+        release_at(&mut context, focus_item);
+        pump(&mut context, &mut offscreen, &mut app);
+        assert!(
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .any(|(_, node)| node.role() == Role::Menu),
+            "menu must stay mounted mid-exit-fade"
+        );
+
+        // The next press lands on the second workspace row — underneath
+        // the still-fading panel — and must reach the row.
+        let menu_bounds = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::Menu).then(|| node.bounds()).flatten()
+            })
+            .expect("fading menu bounds");
+        let second = row_center(&context, "Second fixture —");
+        let inside_panel = second.0 >= menu_bounds.x0 as f32
+            && second.0 <= menu_bounds.x1 as f32
+            && second.1 >= menu_bounds.y0 as f32
+            && second.1 <= menu_bounds.y1 as f32;
+        assert!(
+            inside_panel,
+            "the press must land inside the fading panel to cover the inert path"
+        );
+        press_at(&mut context, second);
+        pump(&mut context, &mut offscreen, &mut app);
+        release_at(&mut context, second);
+        pump(&mut context, &mut offscreen, &mut app);
+
+        let focused: Vec<String> = frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    method, params, ..
+                } if method == "workspace.focus" => params
+                    .as_ref()
+                    .and_then(|params| params.get("workspace_id"))
+                    .and_then(|id| id.as_str())
+                    .map(str::to_owned),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            focused.last().map(String::as_str),
+            Some("w2"),
+            "the press during the exit fade must reach the second workspace row"
+        );
+    }
+
     #[test]
     fn capture_binds_the_tab_menu_variants_through_pointer_and_keyboard() {
         for dark in [true, false] {
@@ -9626,6 +9811,7 @@ mod tests {
                         crate::tokens::tokens(ui.theme().is_dark()),
                     ),
                     &trigger,
+                    true,
                     |ui| {
                         for i in 0..60 {
                             ui.menu_item(format!("item {i}"));
