@@ -1,0 +1,8 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "sidebar-header/structure: agy/Gemini vision review: cap left header shows Search pill + compose icon instead of pen's traffic-lights + hoxay capsule + sidebar toggle + back/forward nav buttons mismatch (agy/Gemini independent vision review (rev-header/sidebar/wshead crops, cap10 vs rN8DH.png): cap left header shows Search pill + compose icon instead of pen's traffic-lights + hoxay capsule + sidebar toggle + back/forward nav buttons)",
+    "traffic-lights/material: pixel-sample: pen saturated fills vs product OS-gray discs ~(140,141,143)-class — osOwnedHue allowance applies in principle but osControl.active must be true; observation active:false so proof cannot be claimed mismatch (#1494 + inactive-state blocker, adjudicate with #1537)",
+    "search-row/token: pixel-sample: field bg pen (25,25,27) vs cap (3,3,3)-(4,4,4) at (150,80) — ~20/255 shade divergence mismatch (pending review whether pen export flatten artifact)"
+  ]
+}

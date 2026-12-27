@@ -1,0 +1,227 @@
+{
+ "sidebar": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 304,
+   "h": 900
+  },
+  "cap": {
+   "x": 0,
+   "y": 0,
+   "w": 305,
+   "h": 900
+  },
+  "note": "right edge pen x303-305 / cap x303-305 (vertical edge consistent y100-840); seeded herdr-t3:sidebar-width=296 reproduces pen geometry (default 256 gave edge ~265)"
+ },
+ "sidebar-header": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 304,
+   "h": 52
+  },
+  "cap": {
+   "x": 0,
+   "y": 0,
+   "w": 305,
+   "h": 52
+  },
+  "note": "revealed header band y0-52 both; content top edge y60-61 both; traffic-light cluster x8-139 y8-41 pen / x8-139 y8-39 cap"
+ },
+ "traffic-lights": {
+  "pen": {
+   "x": 16,
+   "y": 18,
+   "w": 56,
+   "h": 14
+  },
+  "cap": {
+   "x": 16,
+   "y": 18,
+   "w": 56,
+   "h": 14
+  },
+  "note": "dot cluster positions within ~2px; hue is OS-owned gray on macOS 27 (#1494) \u2014 osOwnedHue axis, proof blocked by active:false"
+ },
+ "search-row": {
+  "pen": {
+   "x": 8,
+   "y": 60,
+   "w": 288,
+   "h": 34
+  },
+  "cap": {
+   "x": 8,
+   "y": 60,
+   "w": 288,
+   "h": 33
+  },
+  "note": "field bottom edge pen y91-92 / cap y90-91 (~1px); field spans sidebar width"
+ },
+ "workspace-list": {
+  "pen": {
+   "x": 8,
+   "y": 95,
+   "w": 288,
+   "h": 580
+  },
+  "cap": {
+   "x": 8,
+   "y": 95,
+   "w": 288,
+   "h": 545
+  },
+  "note": "list top ~y95 both; bottom follows dock top \u2014 pen dock ~676 / cap ~641, content-driven (fixture census vs pen depicted set)"
+ },
+ "agents-dock": {
+  "pen": {
+   "x": 8,
+   "y": 676,
+   "w": 288,
+   "h": 172
+  },
+  "cap": {
+   "x": 8,
+   "y": 641,
+   "w": 288,
+   "h": 207
+  },
+  "note": "card top diverges ~35px \u2014 product Attention shelf expansion (same known divergence class as u67fpV); bottom meets footer ~y850 both"
+ },
+ "sidebar-footer": {
+  "pen": {
+   "x": 8,
+   "y": 851,
+   "w": 288,
+   "h": 41
+  },
+  "cap": {
+   "x": 8,
+   "y": 850,
+   "w": 288,
+   "h": 42
+  },
+  "note": "top border pen y851-852 / cap y850-851 (~1px); bottom = content edge y891 both"
+ },
+ "workspace-header": {
+  "pen": {
+   "x": 305,
+   "y": 0,
+   "w": 1135,
+   "h": 52
+  },
+  "cap": {
+   "x": 305,
+   "y": 0,
+   "w": 1134,
+   "h": 52
+  },
+  "note": "header band y0-52 across canvas width; selector text zone x~318-700 both; right controls ~x1380-1430 both"
+ },
+ "tab-strip": {
+  "pen": {
+   "x": 316,
+   "y": 10,
+   "w": 355,
+   "h": 32
+  },
+  "cap": {
+   "x": 318,
+   "y": 10,
+   "w": 415,
+   "h": 32
+  },
+  "note": "strip track y10-42 h32 both; left edge ~316-318 both; product wider \u2014 4 fixture tabs (dev/tests/git/shell)+add vs pen's depicted tab set (content-driven)"
+ },
+ "canvas": {
+  "pen": {
+   "x": 305,
+   "y": 60,
+   "w": 1126,
+   "h": 831
+  },
+  "cap": {
+   "x": 305,
+   "y": 60,
+   "w": 1126,
+   "h": 831
+  },
+  "note": "canvas x305-1431 y60-891 both; right window edge x1431-1432 both; uniform dark surface, single zoomed pane"
+ },
+ "pane-grid": {
+  "pen": {
+   "x": 305,
+   "y": 60,
+   "w": 1126,
+   "h": 831
+  },
+  "cap": {
+   "x": 305,
+   "y": 60,
+   "w": 1126,
+   "h": 831
+  },
+  "note": "single zoomed pane fills canvas borderless; sidecar visiblePaneIds [w2Z:p1] zoomed=true"
+ },
+ "shelf-done": {
+  "pen": {
+   "x": 8,
+   "y": 690,
+   "w": 288,
+   "h": 30
+  },
+  "cap": {
+   "x": 8,
+   "y": 655,
+   "w": 288,
+   "h": 30
+  },
+  "note": "follows dock-top divergence; collapsed header both"
+ },
+ "shelf-working": {
+  "pen": {
+   "x": 8,
+   "y": 725,
+   "w": 288,
+   "h": 40
+  },
+  "cap": {
+   "x": 8,
+   "y": 690,
+   "w": 288,
+   "h": 40
+  },
+  "note": "expanded agent row both; y offset tracks dock-top divergence"
+ },
+ "shelf-idle": {
+  "pen": {
+   "x": 8,
+   "y": 780,
+   "w": 288,
+   "h": 30
+  },
+  "cap": {
+   "x": 8,
+   "y": 725,
+   "w": 288,
+   "h": 30
+  },
+  "note": "collapsed header both; y offset tracks divergence"
+ },
+ "shelf-settled": {
+  "pen": {
+   "x": 8,
+   "y": 815,
+   "w": 288,
+   "h": 30
+  },
+  "cap": {
+   "x": 8,
+   "y": 760,
+   "w": 288,
+   "h": 30
+  },
+  "note": "collapsed header both; y offset tracks divergence"
+ }
+}

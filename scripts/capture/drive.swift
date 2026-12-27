@@ -66,6 +66,14 @@ guard windowBounds() != nil else {
     exit(2)
 }
 
+// Key equivalents (menu shortcuts like ctrl+cmd+F) only fire while the
+// target app is active — cpui.sh's AX raise can be revoked during the
+// ready-wait, so re-assert activation before posting any events.
+if let app = NSRunningApplication(processIdentifier: pid) {
+    app.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+}
+
 let source = CGEventSource(stateID: .combinedSessionState)
 func post(_ ev: CGEvent?) { ev?.post(tap: .cghidEventTap) }
 
@@ -201,6 +209,19 @@ for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
             usleep(useconds_t(16_000))
         }
         mouse(.leftMouseUp, to)
+    case "axfull":
+        // Toggle native fullscreen through the window's AXFullScreen
+        // attribute — bare executables have no NSMenu, so the
+        // ctrl+cmd+F key equivalent has no target (#1474 rN8DH).
+        let appAX = AXUIElementCreateApplication(pid)
+        var winRef: CFTypeRef?
+        let axErr = AXUIElementCopyAttributeValue(appAX, kAXWindowsAttribute as CFString, &winRef)
+        guard axErr == .success, let win = (winRef as? [AXUIElement])?.first else {
+            FileHandle.standardError.write("drive.swift:\(lineNo): no AX window for pid \(pid) (axErr=\(axErr.rawValue))\n".data(using: .utf8)!)
+            exit(2)
+        }
+        let setErr = AXUIElementSetAttributeValue(win, "AXFullScreen" as CFString, true as CFTypeRef)
+        FileHandle.standardError.write("drive.swift: axfull setErr=\(setErr.rawValue)\n".data(using: .utf8)!)
     case "draghold":
         guard let x1 = num(1), let y1 = num(2), let x2 = num(3), let y2 = num(4),
               let holdMs = num(5) else {
