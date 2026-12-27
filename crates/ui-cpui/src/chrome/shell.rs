@@ -25,7 +25,7 @@ use state_projections::{
     workspace_title,
 };
 
-use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
+use crate::bridge_host::{BridgeHost, PaneMessage, RenameTarget, WT_ID_PREFIX};
 use crate::components::menu::{context_action, context_menu_place, context_menu_separator, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{
@@ -1287,12 +1287,16 @@ impl ShellView {
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
-        let message_target = bridge.message.borrow().clone();
-        if let Some((pane_id, is_agent, agent, machine)) = message_target {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::PaneMessage, Some(&machine), Some(&pane_id));
+        {
+            let mut slot = bridge.message.borrow_mut();
+            if let Some(message) = slot.as_mut() {
+                if let Some(shell) = &mut rendered {
+                    shell.overlay(CaptureOverlayKind::PaneMessage, Some(&message.machine), Some(&message.pane_id));
+                }
+                if pane_message_dialog(ui, bridge, message) {
+                    *slot = None;
+                }
             }
-            pane_message_dialog(ui, bridge, &pane_id, is_agent, &agent, &machine);
         }
         // PaneCopyDialog — `bridge.copy_pane` request (context-menu
         // "Copy output…") drains into a live session: bounded transcript
@@ -2398,11 +2402,7 @@ fn pane_actions_menu(
                         // "Send text to pane…".
                         let is_agent = agent.as_deref().is_some_and(|a| !a.is_empty());
                         let msg = bridge.message.clone();
-                        let (pid3, agent_name, mm) = (
-                            pid.clone(),
-                            agent.clone().unwrap_or_default(),
-                            m.clone(),
-                        );
+                        let (pid, agent, machine) = (pid.clone(), agent.clone(), m.clone());
                         (
                             if is_agent {
                                 "Prompt agent…"
@@ -2410,7 +2410,7 @@ fn pane_actions_menu(
                                 "Send text to pane…"
                             },
                             Some(Box::new(move || {
-                                *msg.borrow_mut() = Some((pid3, is_agent, agent_name, mm));
+                                PaneMessage::open(&msg, pid, agent, machine);
                             }) as Box<dyn FnOnce()>),
                         )
                     }
@@ -2912,18 +2912,22 @@ fn rename_dialog(
 fn pane_message_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    pane_id: &str,
-    is_agent: bool,
-    agent: &str,
-    machine: &str,
-) {
+    message: &mut PaneMessage,
+) -> bool {
     let t = crate::tokens::tokens(ui.theme().is_dark());
+    let now = ui.input().time.unwrap_or_else(Instant::now);
+    message.expire(now);
+    if let Some(deadline) = message.deadline() {
+        ui.request_repaint_after(deadline.saturating_duration_since(now));
+    }
+    let pane_id = &message.pane_id;
+    let is_agent = message.agent.is_some();
     let title = if is_agent {
         "Prompt agent"
     } else {
         "Send text"
     };
-    let desc = if is_agent {
+    let desc = if let Some(agent) = &message.agent {
         format!("Submitted through agent.prompt to {agent} in {pane_id}.")
     } else {
         format!("Typed into {pane_id} through pane.send_text + enter.")
@@ -2933,9 +2937,13 @@ fn pane_message_dialog(
     } else {
         "Text to type into the pane…"
     };
-    let send_label = if is_agent { "Send prompt" } else { "Send" };
-    let m = machine.to_string();
-    let pid = pane_id.to_string();
+    let send_label = if message.retry_enter() {
+        "Retry Enter"
+    } else if is_agent {
+        "Send prompt"
+    } else {
+        "Send"
+    };
     let open_t = ui.fade("pane-message-dialog", true);
 
     ui.overlay(cpui::Place::Fill).children(|ui| {
@@ -2946,119 +2954,80 @@ fn pane_message_dialog(
             .justify_center()
             .bg(t.background.alpha(0.6 * open_t))
             .children(|ui| {
-                let mut sent = false;
-                let mut cancelled = false;
-                aria_surface(ui, Role::Dialog, title, true, false, |ui| {
-                    ui.column()
-                        .w(380.0)
-                        .rounded(10.0)
-                        .border(1.0, t.border)
-                        .bg(t.popover)
-                        .opacity(open_t)
-                        .offset(0.0, (1.0 - open_t) * 8.0)
-                        .p(16.0)
-                        .gap(10.0)
-                        .children(|ui| {
-                            ui.text(title)
-                                .text_size(15.0)
-                                .font_medium()
-                                .text_color(t.foreground);
-                            ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
-                            // Editable draft via message_text RefCell — same
-                            // scoped borrow_mut + drop pattern as
-                            // `git_surface::area_input` (the input persists
-                            // through MountCx ordinal state).
-                            {
-                                let mut value = bridge.message_text.borrow_mut();
-                                let el = ui
-                                    .textarea(&mut value)
-                                    .placeholder(placeholder)
-                                    .w_fill()
-                                    .min_h(96.0);
-                                drop(el);
-                            }
-                            // Cmd/Ctrl+Enter submits, Escape cancels.
-                            let pressed = ui.input().keys.clone();
-                            let cmd = ui.input().command || ui.input().ctrl;
-                            if pressed.contains(&Key::Enter) && cmd {
-                                sent = true;
-                            }
-                            if pressed.contains(&Key::Escape) {
-                                cancelled = true;
-                            }
-                            ui.row().justify_end().gap(8.0).children(|ui| {
-                                let mut btn =
-                                    |ui: &mut Ui<'_>, label: &str, primary: bool, is_send: bool| {
-                                        let enabled = !is_send
-                                            || !bridge.message_text.borrow().trim().is_empty();
-                                        let (_, r) = aria_row(ui, Role::Button, label)
-                                            .h(30.0)
-                                            .px(12.0)
-                                            .items_center()
-                                            .rounded(6.0)
-                                            .when(primary, |x| x.bg(t.primary))
-                                            .when(!primary, |x| {
-                                                x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                            })
-                                            .when(!enabled, |x| x.opacity(0.5))
-                                            .disabled(!enabled)
-                                            .children_with_response(|ui| {
-                                                ui.text(label.to_string())
-                                                    .text_size(13.0)
-                                                    .text_color(if primary {
-                                                        t.primary_foreground
-                                                    } else {
-                                                        t.foreground
-                                                    });
-                                            });
-                                        if enabled && r.hovered() {
-                                            ui.set_cursor(CursorIcon::Pointer);
-                                        }
-                                        if enabled && r.clicked() {
-                                            if is_send {
-                                                sent = true;
-                                            } else {
-                                                cancelled = true;
-                                            }
-                                        }
-                                    };
-                                btn(ui, "Cancel", false, false);
-                                btn(ui, send_label, true, true);
-                            });
-                        });
-                });
-                let close = |b: &BridgeHost| {
-                    *b.message.borrow_mut() = None;
-                    *b.message_text.borrow_mut() = String::new();
-                };
-                if sent {
-                    let value = bridge.message_text.borrow().trim().to_string();
-                    if !value.is_empty() {
-                        if is_agent {
-                            let _ = bridge.rpc(
-                                &m,
-                                "agent.prompt",
-                                serde_json::json!({"target": pid, "text": value}),
-                            );
-                        } else {
-                            let _ = bridge.rpc(
-                                &m,
-                                "pane.send_text",
-                                serde_json::json!({"pane_id": pid, "text": value}),
-                            );
-                            let _ = bridge.rpc(
-                                &m,
-                                "pane.send_keys",
-                                serde_json::json!({"pane_id": pid, "keys": ["enter"]}),
-                            );
+                let (submit, cancel) = ui.column()
+                    .w(380.0)
+                    .rounded(10.0)
+                    .border(1.0, t.border)
+                    .bg(t.popover)
+                    .opacity(open_t)
+                    .offset(0.0, (1.0 - open_t) * 8.0)
+                    .p(16.0)
+                    .gap(10.0)
+                    .aria_role(Role::Dialog)
+                    .aria_label(title)
+                    .children(|ui| {
+                        ui.text(title)
+                            .text_size(15.0)
+                            .font_medium()
+                            .text_color(t.foreground);
+                        ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
+                        let submit = (ui.input().command || ui.input().ctrl)
+                            && !ui.take_key_presses(&[Key::Enter]).is_empty()
+                            && message.accepts_submit_chord();
+                        let cancel = !ui.take_key_presses(&[Key::Escape]).is_empty();
+                        let read_only = message.read_only();
+                        ui.textarea(&mut message.text)
+                            .autofocus()
+                            .when(read_only, |input| input.read_only())
+                            .placeholder(placeholder)
+                            .w_fill()
+                            .min_h(96.0);
+                        if let Some((status, failed)) = message.status() {
+                            ui.text(status).text_size(12.0)
+                                .text_color(if failed { t.destructive } else { t.muted_foreground });
                         }
-                    }
-                    close(bridge);
-                } else if cancelled {
-                    close(bridge);
+                        ui.row().justify_end().gap(8.0).children(|ui| {
+                            let button = |ui: &mut Ui<'_>, label: &str, primary: bool, enabled: bool| {
+                                let (_, response) = aria_row(ui, Role::Button, label)
+                                    .keyboard_button()
+                                    .h(30.0)
+                                    .px(12.0)
+                                    .items_center()
+                                    .rounded(6.0)
+                                    .when(primary, |x| x.bg(t.primary))
+                                    .when(!primary, |x| {
+                                        x.border(1.0, t.border).hover(|s| s.bg(t.muted))
+                                    })
+                                    .when(!enabled, |x| x.opacity(0.5))
+                                    .disabled(!enabled)
+                                    .children_with_response(|ui| {
+                                        ui.text(label)
+                                            .text_size(13.0)
+                                            .text_color(if primary {
+                                                t.primary_foreground
+                                            } else {
+                                                t.foreground
+                                            });
+                                    });
+                                if enabled && response.hovered() {
+                                    ui.set_cursor(CursorIcon::Pointer);
+                                }
+                                enabled && response.clicked()
+                            };
+                            let cancel_clicked = button(ui, "Cancel", false, true);
+                            let submit_clicked = button(ui, send_label, true, message.can_submit());
+                            (submit || submit_clicked, cancel || cancel_clicked)
+                        })
+                    });
+                if cancel {
+                    ui.request_rebuild();
+                } else if submit && message.can_submit() {
+                    message.submit(bridge, now);
+                    ui.request_rebuild();
                 }
-            });
-    });
+                cancel
+            })
+    })
 }
 
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
@@ -10456,6 +10425,258 @@ mod tests {
         fn snapshot(&mut self) -> &mut SessionSnapshot {
             self.app.bridge.snapshots.get_mut("local").unwrap()
         }
+    }
+
+    fn pane_message_fixture(
+        agent: Option<&str>,
+        text: &str,
+    ) -> (TabFixture, std::rc::Rc<std::cell::RefCell<Vec<protocol_codec::ClientFrame>>>) {
+        let mut rig = TabFixture::new();
+        let bridge = &mut rig.app.bridge;
+        bridge.machines[0].status = Some("online".into());
+        let frames = bridge.record_client_frames();
+        PaneMessage::open(&bridge.message, "p1".into(), agent.map(str::to_owned), "local".into());
+        bridge.message.borrow_mut().as_mut().unwrap().text = text.into();
+        rig.settle();
+        (rig, frames)
+    }
+
+    fn pane_message_requests(frames: &[protocol_codec::ClientFrame]) -> Vec<(String, String, serde_json::Value)> {
+        use protocol_codec::ClientFrame;
+        frames.iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { id, machine, method, params, .. }
+                if matches!(method.as_str(), "pane.send_text" | "pane.send_keys" | "agent.prompt") =>
+            {
+                assert_eq!(machine.as_deref(), Some("local"));
+                Some((id.clone(), method.clone(), json!(params)))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    fn pane_message_chord(rig: &mut TabFixture) {
+        rig.frame(|input| {
+            input.ctrl = true;
+            input.keys.push(Key::Enter);
+        });
+        rig.frame(|input| input.ctrl = false);
+    }
+
+    fn pane_message_result(rig: &mut TabFixture, id: &str, ok: bool) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "id": id, "machine": "local", "ok": ok,
+        }));
+        rig.settle();
+    }
+
+    #[test]
+    fn pane_message_waits_for_text_ack_before_sending_enter() {
+        let (mut rig, frames) = pane_message_fixture(None, "first line\nsecond line");
+        let requests = || pane_message_requests(&frames.borrow());
+        rig.click("Send");
+        let sent = requests();
+        assert_eq!(
+            sent.iter().map(|(_, method, _)| method.as_str()).collect::<Vec<_>>(),
+            ["pane.send_text"],
+            "Enter must wait for an acknowledgment of the text",
+        );
+        assert_eq!(sent[0].2, json!({ "pane_id": "p1", "text": "first line\nsecond line" }));
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_chord(&mut rig);
+        for frame in [
+            json!({"type":"rpc_result", "id":sent[0].0, "machine":"remote", "ok":true}),
+            json!({"type":"rpc_result", "id":sent[0].0, "ok":true}),
+            json!({"type":"rpc_result", "id":"pane-message-old", "machine":"local", "ok":true}),
+        ] {
+            rig.app.bridge.inject_server_frame_for_test(frame);
+        }
+        assert_eq!(requests(), sent);
+        pane_message_result(&mut rig, &sent[0].0, true);
+        let sent = requests();
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[1].1, "pane.send_keys");
+        assert_eq!(sent[1].2, json!({ "pane_id": "p1", "keys": ["enter"] }));
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[1].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(requests(), sent);
+    }
+
+    #[test]
+    fn pane_message_failed_enter_retries_only_enter() {
+        let draft = "  first\n\nsecond  ";
+        let (mut rig, frames) = pane_message_fixture(None, draft);
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        let text_id = requests()[0].0.clone();
+        pane_message_result(&mut rig, &text_id, true);
+        let enter_id = requests()[1].0.clone();
+        pane_message_result(&mut rig, &enter_id, false);
+        pane_message_chord(&mut rig);
+        assert_eq!(requests().len(), 2);
+        PaneMessage::open(&rig.app.bridge.message, "p2".into(), Some("agent".into()), "remote".into());
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!((&*message.pane_id, &*message.machine, &*message.text), ("p1", "local", draft));
+            assert!(message.retry_enter() && message.read_only());
+        }
+        if let Some(file) = std::env::var_os("HOXAY_PANE_MESSAGE_EVIDENCE_FILE") {
+            let frame = rig.target.snapshot();
+            image::RgbaImage::from_fn(frame.width, frame.height, |x, y| {
+                let [a, r, g, b] = frame.pixels[(y * frame.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            }).save(file).unwrap();
+        }
+        let dialog = rig.bounds(Role::Dialog, "Send text");
+        assert!((dialog.x + dialog.w / 2.0 - 600.0).abs() <= 1.0, "{dialog:?}");
+        rig.click("Retry Enter");
+        let sent = requests();
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[2].1, "pane.send_keys");
+        assert_eq!(sent[2].2, sent[1].2);
+        assert_ne!(sent[2].0, enter_id);
+        pane_message_result(&mut rig, &enter_id, true);
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[2].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+    }
+
+    #[test]
+    fn pane_message_does_not_advance_after_failure_or_session_change() {
+        for interruption in [
+            "rejected", "malformed", "disconnect", "remove", "status", "registry", "ready", "closed",
+        ] {
+            let (mut rig, frames) = pane_message_fixture(None, "keep this\n");
+            let requests = || pane_message_requests(&frames.borrow());
+            pane_message_chord(&mut rig);
+            let id = requests()[0].0.clone();
+            match interruption {
+                "rejected" => pane_message_result(&mut rig, &id, false),
+                "disconnect" => rig.app.bridge.machine_disconnect("local"),
+                "remove" => rig.app.bridge.machine_remove("local"),
+                kind => {
+                    let frame = match kind {
+                        "malformed" => json!({"type":"rpc_result", "id":id, "machine":"local", "ok":"true"}),
+                        "status" => json!({"type":"machine_status", "machine":{"id":"local","status":"offline"}}),
+                        "registry" => json!({"type":"machines","machines":[{"id":"local","status":"reconnecting"}]}),
+                        "ready" => {
+                            let snapshot = rig.snapshot().clone();
+                            json!({"type":"ready","machine":"local","snapshot":snapshot})
+                        }
+                        "closed" => json!({"type":"terminal_closed","machine":"local","paneId":"p1"}),
+                        _ => unreachable!(),
+                    };
+                    rig.app.bridge.inject_server_frame_for_test(frame);
+                }
+            }
+            rig.app.bridge.inject_server_frame_for_test(json!({
+                "type":"machine_status", "machine":{"id":"local","status":"online"},
+            }));
+            pane_message_result(&mut rig, &id, true);
+            assert_eq!(requests().len(), 1, "{interruption}");
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "keep this\n", "{interruption}");
+            assert!(matches!(message.status(), Some((_, true))), "{interruption}");
+        }
+    }
+
+    #[test]
+    fn pane_message_cannot_retry_enter_after_reconnect() {
+        let (mut rig, frames) = pane_message_fixture(None, "keep draft");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        pane_message_result(&mut rig, &requests()[0].0, true);
+        let enter_id = requests()[1].0.clone();
+        pane_message_result(&mut rig, &enter_id, false);
+        let snapshot = rig.snapshot().clone();
+        rig.app.bridge.machine_disconnect("local");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type":"ready","machine":"local","snapshot":snapshot,
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type":"machine_status","machine":{"id":"local","status":"online"},
+        }));
+        pane_message_chord(&mut rig);
+        pane_message_result(&mut rig, &enter_id, true);
+        assert_eq!(requests().len(), 2);
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "keep draft");
+            assert!(!message.can_submit());
+        }
+        rig.click("Cancel");
+        assert!(rig.app.bridge.message.borrow().is_none());
+    }
+
+    #[test]
+    fn pane_message_blank_chord_preserves_draft_and_prompt_is_single_rpc() {
+        let (mut rig, frames) = pane_message_fixture(Some("agent"), "  ");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        assert!(requests().is_empty());
+        assert_eq!(rig.app.bridge.message.borrow().as_ref().unwrap().text, "  ");
+        let tree = rig.context.accessibility();
+        assert!(tree.nodes.iter().any(|(id, node)| {
+            *id == tree.focus && node.role() == Role::MultilineTextInput
+        }));
+        rig.frame(|input| input.text.push_str("first\nsecond"));
+        pane_message_chord(&mut rig);
+        pane_message_chord(&mut rig);
+        rig.frame(|input| input.text.push('x'));
+        let sent = requests();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1, "agent.prompt");
+        assert_eq!(sent[0].2, json!({"target":"p1","text":"first\nsecond"}));
+        assert_eq!(rig.app.bridge.message.borrow().as_ref().unwrap().text, "  first\nsecond");
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(requests(), sent);
+    }
+
+    #[test]
+    fn pane_message_timeout_and_cancel_drop_stale_ack_without_sending_enter() {
+        let (mut rig, frames) = pane_message_fixture(None, "draft");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        let timed_out = requests()[0].0.clone();
+        rig.now += Duration::from_secs(31);
+        rig.frame(|_| {});
+        pane_message_result(&mut rig, &timed_out, true);
+        assert_eq!(requests().len(), 1);
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "draft");
+            assert!(matches!(message.status(), Some(("No confirmation arrived. Check the pane before retrying.", true))));
+        }
+        pane_message_chord(&mut rig);
+        assert_eq!(requests().len(), 1);
+        rig.click("Send");
+        let cancelled = requests()[1].0.clone();
+        rig.frame(|input| {
+            input.ctrl = true;
+            input.keys.extend([Key::Enter, Key::Escape]);
+        });
+        assert!(rig.app.bridge.message.borrow().is_none());
+        pane_message_result(&mut rig, &cancelled, true);
+        assert_eq!(requests().len(), 2);
+    }
+
+    #[test]
+    fn pane_message_offline_submit_keeps_draft_without_dispatching() {
+        let (mut rig, frames) = pane_message_fixture(None, "keep draft");
+        rig.app.bridge.machines[0].status = Some("offline".into());
+        pane_message_chord(&mut rig);
+        assert!(pane_message_requests(&frames.borrow()).is_empty());
+        let slot = rig.app.bridge.message.borrow();
+        let message = slot.as_ref().unwrap();
+        assert_eq!(message.text, "keep draft");
+        assert!(matches!(message.status(), Some(("The target machine is offline. Your draft was kept.", true))));
     }
 
     #[test]
