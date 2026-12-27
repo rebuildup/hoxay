@@ -214,14 +214,6 @@ pub struct PanelState {
     panel_width: f32,
     panel_width_saved: f32,
     panel_drag: Option<PanelDrag>,
-    /// Tab-strip scroll tracking (issue #417 parity — canonical
-    /// `tabScrollState`): last frame's chip rects by surface id, the
-    /// pending scroll-into-view target, and the previous active id +
-    /// overflow edge that drive the reveal effect.
-    panel_tab_rects: std::collections::HashMap<String, cpui::Rect>,
-    panel_scroll_reveal: Option<String>,
-    panel_last_active: Option<String>,
-    panel_had_overflow: bool,
     /// Last frame's hovered chip surface id — canonical `group-hover`
     /// × reveal on inactive panel tabs (`opacity-0
     /// group-hover:opacity-100`); one-frame lag, same as
@@ -237,6 +229,8 @@ pub struct PanelState {
     /// origin + surface id; `active` once the pointer passes the 4px
     /// threshold, `drop` is the live insert index.
     panel_chip_drag: Option<PanelChipDrag>,
+    #[cfg(test)]
+    panel_chip_activations: usize,
 }
 
 /// In-flight right-panel chip drag: surface id + press origin,
@@ -316,14 +310,12 @@ impl PanelState {
             panel_width,
             panel_width_saved: panel_width,
             panel_drag: None,
-            panel_tab_rects: std::collections::HashMap::new(),
-            panel_scroll_reveal: None,
-            panel_last_active: None,
-            panel_had_overflow: false,
             panel_chip_hover: None,
             panel_handle_hover: false,
             panel_handle_focus: false,
             panel_chip_drag: None,
+            #[cfg(test)]
+            panel_chip_activations: 0,
         };
         // §2.6 capture hook — `hoxay-cpui:capture-action` names an
         // interaction state the matrix legs photograph (menus/dialogs
@@ -1621,21 +1613,23 @@ pub(crate) fn surface_icon(kind: &str) -> Icon {
 /// (`git`, `agent-details`) suffix the pane's `paneTitle`, falling
 /// back to the raw pane id when the pane is not in the snapshot.
 fn surface_tab_title(surface: &RightPanelSurface, snapshot: Option<&SessionSnapshot>) -> String {
-    let title = surface.title();
-    if !matches!(surface.kind(), "git" | "agent-details") {
-        return title.to_string();
+    match surface_tab_scope(surface, snapshot) {
+        Some(pane) => format!("{} · {pane}", surface.title()),
+        None => surface.title().into(),
     }
-    let pane_label = surface
-        .pane_id()
-        .map(|pid| {
-            snapshot
-                .and_then(|s| s.panes.as_ref())
-                .and_then(|panes| panes.iter().find(|p| p.pane_id.as_deref() == Some(pid)))
-                .map(pane_title)
-                .unwrap_or_else(|| pid.to_string())
-        })
-        .unwrap_or_default();
-    format!("{title} · {pane_label}")
+}
+
+fn surface_tab_scope(surface: &RightPanelSurface, snapshot: Option<&SessionSnapshot>) -> Option<String> {
+    if !matches!(surface.kind(), "git" | "agent-details") {
+        return None;
+    }
+    surface.pane_id().map(|pid| {
+        snapshot
+            .and_then(|s| s.panes.as_ref())
+            .and_then(|panes| panes.iter().find(|p| p.pane_id.as_deref() == Some(pid)))
+            .map(pane_title)
+            .unwrap_or_else(|| pid.to_string())
+    })
 }
 
 /// One `AddAction` — a `PanelEmptyState`/`MenuItem` row: label, icon,
@@ -1789,6 +1783,7 @@ fn content_region(
                 context_cards,
                 panel,
                 scope,
+                frame_area_w + 2.0 * CANVAS_PAD,
                 caption_t > 0.0 && !docked_panel,
                 caption_t,
                 &trigger_rect_cell,
@@ -1951,6 +1946,7 @@ fn workspace_header(
     context_cards: &mut crate::context_card::ContextCardStore,
     panel: &mut PanelState,
     scope: &str,
+    header_w: f32,
     caption_visible: bool,
     caption_t: f32,
     trigger_rect_out: &std::cell::Cell<Option<cpui::Rect>>,
@@ -1991,11 +1987,15 @@ fn workspace_header(
                 let ws_id = ws.workspace_id.as_deref().unwrap_or("");
                 let branch = worktrees.branch(machine, ws_id);
                 let ws_display = workspace_title(ws, branch);
-                ui.row()
+                let caption_slot = if caption_visible { 138.0 + 12.0 } else { CANVAS_PAD };
+                let header_budget = (header_w - CANVAS_PAD - 60.0 - 24.0 - caption_slot).max(0.0);
+                let breadcrumb_cap = (header_budget - 148.0)
+                    .clamp(0.0, if win_w >= 768.0 { 256.0 } else { 144.0 });
+                let breadcrumb_w = ui.row()
                     .h(32.0)
                     .px(12.0)
                     .gap(8.0)
-                    .max_w(if win_w >= 768.0 { 256.0 } else { 144.0 })
+                    .max_w(breadcrumb_cap)
                     .items_center()
                     .rounded(16.0)
                     .bg(t.control_bg)
@@ -2015,11 +2015,12 @@ fn workspace_header(
                             .text_size(13.0)
                             .font_medium()
                             .text_color(theme.foreground);
+                        (ui.available_width() + 24.0).min(breadcrumb_cap)
                     });
 
-                // Keep the switch content-fit inside the flexible header slot.
-                ui.row().w_fill().min_w(0.0).items_center().children(|ui| {
-                    tab_strip(ui, bridge, machine, ws_id, &view, cx);
+                let tabs_w = (header_budget - breadcrumb_w).max(0.0);
+                ui.row().w(tabs_w).items_center().children(|ui| {
+                    tab_strip(ui, bridge, machine, ws_id, &view, cx, tabs_w);
                 });
 
                 ui.row()
@@ -3138,13 +3139,6 @@ fn new_tab_button(
     ui.tooltip(&response, label);
 }
 
-/// `TabStrip` — scrollable Pen tab switch:
-/// `AgentIdentityIcon sm` + label, selected = accent fill + medium +
-/// ring, hover-reveal close ×, trailing "+" new-tab button.
-/// Drag-reorder, inline rename (double-click), context menus and
-/// overflow fade/chevrons are recorded gaps; the × close reveals on
-/// the active tab always and on hover for inactive tabs via
-/// `MountCx::tab_hover` (one-frame lag, recorded approximation).
 fn pane_icon_status(has_agent: bool, status: Option<&str>) -> Option<&str> {
     (has_agent || matches!(status, Some("blocked" | "working" | "done")))
         .then_some(status.unwrap_or("idle"))
@@ -3224,6 +3218,170 @@ fn tab_agent_glyph(
     }
 }
 
+#[derive(Default)]
+struct TabReveal {
+    selection: Option<(String, String, String)>,
+    viewport: f32,
+    pending: bool,
+}
+
+impl TabReveal {
+    #[allow(clippy::too_many_arguments)]
+    fn update(
+        ui: &mut Ui<'_>,
+        selection: Option<(&str, &str, &str)>,
+        strip: &TabViewport,
+        chip: Option<cpui::Rect>,
+        first: Option<cpui::Rect>,
+        held_drag: bool,
+        layout_changing: bool,
+        opening_close: bool,
+    ) {
+        let (Some(selection), Some(chip)) = (selection, chip) else {
+            ui.local_mut("tab-reveal", Self::default, |reveal| {
+                reveal.selection = None;
+                reveal.pending = false;
+            });
+            return;
+        };
+        let Some(m) = strip.metrics else {
+            ui.request_repaint();
+            return;
+        };
+        let rect = strip.rect;
+        // Closing a chip can clamp the stored offset before the next
+        // layout has applied it. The first chip marks the offset that
+        // actually produced these rectangles.
+        let scroll_in_sync = first.is_some_and(|first| {
+            first.w > 0.0 && (rect.x - first.x - m.offset).abs() < 1.0
+        });
+        let keep_close_visible = opening_close && !held_drag && scroll_in_sync
+            && chip.x >= rect.x - 0.5 && chip.right() <= rect.right() + 0.5;
+        let (pending, stale) = ui.local_mut("tab-reveal", Self::default, |reveal| {
+            let changed = reveal.selection.as_ref().map(|(m, w, id)| {
+                (m.as_str(), w.as_str(), id.as_str())
+            }) != Some(selection);
+            if changed {
+                let (machine, workspace, id) = selection;
+                reveal.selection = Some((machine.into(), workspace.into(), id.into()));
+            }
+            let valid = m.viewport > 0.0 && (m.viewport - rect.w).abs() < 1.0;
+            let resized = valid && (m.viewport - reveal.viewport).abs() > 0.5;
+            reveal.pending |= changed || keep_close_visible
+                || (valid && (reveal.viewport == 0.0 || m.viewport < reveal.viewport - 0.5));
+            if valid {
+                reveal.viewport = m.viewport;
+            }
+            (reveal.pending, !valid || !scroll_in_sync || changed || resized)
+        });
+        if !pending || held_drag {
+            return;
+        }
+        if chip.w <= 0.0 || chip.h <= 0.0 || stale || layout_changing {
+            if rect.w > 0.0 {
+                ui.request_repaint();
+            }
+            return;
+        }
+        let delta = if chip.x < rect.x || chip.w > rect.w {
+            chip.x - rect.x
+        } else {
+            (chip.x + chip.w - rect.x - rect.w).max(0.0)
+        };
+        let offset = (m.offset + delta).clamp(0.0, (m.extent - m.viewport).max(0.0));
+        if (offset - m.offset).abs() > 0.5 {
+            ui.set_scroll_offset(strip.handle, offset);
+            ui.request_repaint();
+        } else {
+            ui.local_mut("tab-reveal", Self::default, |reveal| reveal.pending = false);
+        }
+    }
+}
+
+struct TabViewport {
+    handle: cpui::ScrollHandle,
+    rect: cpui::Rect,
+    metrics: Option<cpui::ScrollMetrics>,
+}
+
+fn tracked_tab_strip<R>(
+    ui: &mut Ui<'_>,
+    label: &str,
+    max_w: f32,
+    build: impl FnOnce(&mut Ui<'_>, f32) -> R,
+) -> (R, TabViewport) {
+    // Scroll responses do not register a hit rect in CPUI. The fitted
+    // List is the same size as its only child, the scroll viewport.
+    let ((result, handle, metrics), bounds) = aria_row(ui, Role::List, label)
+        .w(Sizing::Fit)
+        .max_w(max_w)
+        .h(26.0)
+        .children_with_response(|ui| {
+            let handle = ui.scroll_handle();
+            let metrics = ui.scroll_metrics(handle);
+            let viewport = metrics
+                .filter(|m| m.overflow && m.viewport > 0.0)
+                .map_or(max_w, |m| m.viewport.min(max_w));
+            let (result, _) = ui.scroll_tracked(handle)
+                .flex_row()
+                .w(Sizing::Fit)
+                .max_w(max_w)
+                .h(26.0)
+                .items_center()
+                .gap(2.0)
+                .children_with_response(|ui| build(ui, viewport));
+            (result, handle, metrics)
+        });
+    (result, TabViewport { handle, rect: bounds.rect(), metrics })
+}
+
+const TAB_LABEL_SIZE: f32 = 13.0;
+
+fn tab_label(ui: &mut Ui<'_>, text: &str, width: f32, selected: bool) {
+    if width < TAB_LABEL_SIZE {
+        return;
+    }
+    let theme = ui.theme();
+    ui.row().max_w(width).children(|ui| {
+        ui.text(text)
+            .truncate()
+            .text_size(TAB_LABEL_SIZE)
+            .when(selected, |x| x.font_medium())
+            .text_color(if selected { theme.foreground } else { theme.muted_foreground });
+    });
+}
+
+fn tab_label_with_suffix(ui: &mut Ui<'_>, title: &str, suffix: &str, width: f32, selected: bool) {
+    ui.row().max_w(width).children(|ui| {
+        tab_label(ui, title, width, selected);
+        if width >= 2.0 * TAB_LABEL_SIZE {
+            ui.row().layout_priority(1.0).children(|ui| {
+                tab_label(ui, suffix, (width * 0.38).max(TAB_LABEL_SIZE), selected);
+            });
+        }
+    });
+}
+
+fn tab_end_fade(ui: &mut Ui<'_>, strip: &TabViewport, active: Option<cpui::Rect>, color: cpui::Color) {
+    let Some(metrics) = strip.metrics else { return };
+    if metrics.offset + metrics.viewport >= metrics.extent - 1.0 {
+        return;
+    }
+    let rect = strip.rect;
+    let fade_w = active
+        .filter(|chip| chip.x < rect.right() && chip.right() > rect.x)
+        .map_or(24.0, |chip| (rect.right() - chip.right()).clamp(0.0, 24.0))
+        .min(rect.w);
+    if fade_w > 0.0 {
+        ui.row().w(0.0).h(26.0).offset(-fade_w, 0.0).children(|ui| {
+            for i in 0..8 {
+                ui.row().w(fade_w / 8.0).h_fill()
+                    .bg(color.alpha((i as f32 + 0.5) / 8.0));
+            }
+        });
+    }
+}
+
 fn tab_strip(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -3231,6 +3389,7 @@ fn tab_strip(
     workspace_id: &str,
     view: &state_projections::WorkspaceView<'_>,
     cx: &mut MountCx,
+    slot_w: f32,
 ) {
     let theme = ui.theme();
     // `ui.theme().accent` is mapped to `primary` for framework widgets;
@@ -3263,10 +3422,9 @@ fn tab_strip(
     // equivalent) — `take` resets so a pointer leaving all pills
     // clears it; each pill re-publishes below when hovered.
     let hovered_tab = cx.tab_hover.take();
-    let slot_w = ui.available_width();
     ui.row()
         .w(Sizing::Fit)
-        .min_w(32.0)
+        .min_w(32.0_f32.min(slot_w))
         .max_w(slot_w)
         .h(32.0)
         .p(2.0)
@@ -3277,18 +3435,8 @@ fn tab_strip(
         .border(1.0, t.border)
         .overflow_hidden()
         .children(|ui| {
-            // Canonical `overflow-x-auto` scroller (hidden scrollbar +
-            // right-edge fade): cpui scroll areas scroll horizontally
-            // after `.flex_row()`; `scroll_tracked` exposes the offset
-            // metrics the canonical `scrollWidth > clientWidth + 1`
-            // overflow check reads. The "+" stays outside as a fixed
-            // sibling. scrollIntoView stays unported (canonical
-            // TabStrip has none — only RightPanel does). The scroller
-            // is content-fit up to the row remainder (canonical
-            // `flex-0 1 auto` + `min-w-0`), so "+" follows the tabs
-            // instead of pinning to the strip's right edge.
-            let tabs_max_w = (slot_w - 36.0).max(0.0);
-            let tabs_handle = ui.scroll_handle();
+            let tabs_max_w = (slot_w - 32.0).max(0.0);
+            let build_tabs = |ui: &mut Ui<'_>| {
             // Drag-reorder render state (canonical `TabStrip` HTML5
             // drag): dragged pill at `opacity-50`, 2px primary insert
             // bar at the live insert index. `drop` is already the
@@ -3298,15 +3446,10 @@ fn tab_strip(
                 .tab_drag
                 .as_ref()
                 .and_then(|d| if d.active { Some((d.id.clone(), d.drop)) } else { None });
-            let mut rects: Vec<(String, cpui::Rect)> = Vec::new();
-            ui.scroll_tracked(tabs_handle)
-                .flex_row()
-                .w(Sizing::Fit)
-                .max_w(tabs_max_w)
-                .h(26.0)
-                .items_center()
-                .gap(2.0)
-                .children(|ui| {
+            let mut close_animating = false;
+            let mut active_close_opening = false;
+            let (rects, strip) = tracked_tab_strip(ui, "Workspace tabs", tabs_max_w, |ui, viewport| {
+                    let mut rects = Vec::new();
                     // Visible-pill counter — insert indexes count
                     // rendered pills only (empty-id tabs skip).
                     let mut vidx = 0usize;
@@ -3356,6 +3499,7 @@ fn tab_strip(
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
                         let pill_label = label.clone();
+                        ui.key((machine, workspace_id, &tab_id), |ui| {
                         aria_surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
                         // The activate region and the close affordance are
                         // sibling buttons: a Button node speaks for its
@@ -3377,9 +3521,10 @@ fn tab_strip(
                         if !selected && pill_hover_t > 0.0 {
                             pill = pill.bg(t.bg_clear.mix(theme.muted, pill_hover_t));
                         }
-                        let mut pill_hovered = false;
-                        let (pill_response, pill_hit) = pill.children_with_response(|ui| {
+                        let ((pill_response, close), pill_hit) = pill.children_with_response(|ui| {
+                        let close_focused = ui.local("close-focused", || false);
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
+                            .when(!is_renaming, |row| row.keyboard_button())
                             .items_center()
                             .gap(6.0)
                             .min_w(0.0)
@@ -3461,14 +3606,21 @@ fn tab_strip(
                                     return;
                                 }
                                 pane_icon(ui, pane_count, status, selected);
-                                ui.text(label.as_str())
-                                    .text_size(13.0)
-                                    .when(selected, |x| x.font_medium())
-                                    .text_color(if selected {
-                                        theme.foreground
-                                    } else {
-                                        theme.muted_foreground
-                                    });
+                                let icon_w = 16.0 + 4.0 * (pane_count.clamp(1, 3) - 1) as f32;
+                                let label_w = (viewport - 20.0 - icon_w - 6.0 - 20.0).clamp(0.0, 160.0);
+                                let display_label = label.trim_end();
+                                let suffix = display_label.rsplit_once(" · ").or_else(|| {
+                                    display_label.rsplit_once(' ').filter(|(_, number)| {
+                                        !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())
+                                    })
+                                });
+                                if let Some((title, _)) = suffix {
+                                    tab_label_with_suffix(
+                                        ui, title, &display_label[title.len()..], label_w, selected,
+                                    );
+                                } else {
+                                    tab_label(ui, display_label, label_w, selected);
+                                }
                             });
                         // Pen's hovered pill adds the separate close
                         // button; the reveal eases width+opacity through
@@ -3476,17 +3628,16 @@ fn tab_strip(
                         // the pill's layout. Mounted only while the
                         // eased fraction is non-zero so the strip's
                         // `gap` leaves no residue at rest.
-                        let close_t = ui.animate(
-                            ("tab-close", tab_id.as_str()),
-                            if hovered_tab.as_deref() == Some(tab_id.as_str()) {
-                                1.0
-                            } else {
-                                0.0
-                            },
-                        );
-                        if close_t > 0.0 {
+                        let show_close = hovered_tab.as_deref() == Some(tab_id.as_str())
+                            || pill_response.focused() || close_focused;
+                        let close_goal = if show_close { 1.0 } else { 0.0 };
+                        let close_t = ui.animate("tab-close", close_goal);
+                        close_animating |= close_t != close_goal;
+                        active_close_opening |= selected && show_close && close_t < 1.0;
+                        let close = (close_t > 0.0).then(|| {
                             let close_label = format!("Close {label}");
                             let (_, close) = aria_row(ui, Role::Button, &close_label)
+                                .keyboard_button()
                                 .w(14.0 * close_t)
                                 .h(14.0)
                                 .items_center()
@@ -3507,64 +3658,26 @@ fn tab_strip(
                                     serde_json::json!({ "tab_id": tid }),
                                 );
                             }
+                            close
+                        });
+                        if ui.local_mut("close-focused", || false, |focused| {
+                            let next = close.is_some_and(|close| close.focused());
+                            let changed = *focused != next;
+                            *focused = next;
+                            changed
+                        }) {
+                            ui.request_repaint();
                         }
-                        if pill_response.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        // Press begins a potential drag (canonical
-                        // `draggable` — suppressed while renaming);
-                        // the click-focus below is suppressed once
-                        // the drag passes its threshold.
-                        if pill_response.pressed() && ui.input().pressed && !is_renaming {
-                            if let Some((x, _)) = ui.input().pointer {
-                                cx.tab_drag = Some(crate::mount::TabDragState {
-                                    id: tab_id.clone(),
-                                    start_x: x,
-                                    active: false,
-                                    drop: None,
-                                });
-                            }
-                        }
-                        let dragging = cx
-                            .tab_drag
-                            .as_ref()
-                            .map(|d| d.active)
-                            .unwrap_or(false);
-                        if pill_response.clicked() && !dragging {
-                            bridge.focus_tab(machine, &tab_id);
-                        }
-                        // `ContextMenuTrigger` — right-click opens the
-                        // tab context menu anchored at the pill (issue
-                        // #152 parity). `tab_id` rides along for the
-                        // items' RPC dispatch.
-                        if let Some(place) = context_menu_place(ui, &pill_response) {
-                            cx.tab_menu = Some(TabMenu {
-                                machine: machine.to_owned(),
-                                tab: tab_id.clone(),
-                                place,
-                                trigger: pill_response,
-                            });
-                        }
-                        // `onDoubleClick` → inline rename: seed the draft
-                        // from the current label and mark this tab.
-                        if pill_response.double_clicked() {
-                            *bridge.tab_rename_draft.borrow_mut() = label.clone();
-                            *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
-                        }
-                        pill_hovered = pill_response.hovered();
-                        pill_response
+                        (pill_response, close)
                         });
                         // `pill_hit` covers the pill's padding and the
                         // close slot; `pill_response` the label region.
-                        if pill_hovered || pill_hit.hovered() {
-                            cx.tab_hover = Some(tab_id.clone());
-                        }
                         if pill_hit.hovered() {
+                            cx.tab_hover = Some(tab_id.clone());
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        // Padding/close-slot presses start the same
-                        // potential drag the label region does.
-                        if pill_hit.pressed() && ui.input().pressed && !is_renaming {
+                        let close_pressed = close.is_some_and(|close| close.pressed());
+                        if pill_hit.pressed() && ui.input().pressed && !is_renaming && !close_pressed {
                             if let Some((x, _)) = ui.input().pointer {
                                 cx.tab_drag = Some(crate::mount::TabDragState {
                                     id: tab_id.clone(),
@@ -3579,10 +3692,15 @@ fn tab_strip(
                             .as_ref()
                             .map(|d| d.active)
                             .unwrap_or(false);
-                        if pill_hit.clicked() && !tab_dragging {
+                        if (pill_hit.clicked() || pill_response.clicked())
+                            && !tab_dragging && !is_renaming
+                            && !close.is_some_and(|close| close.clicked())
+                        {
                             bridge.focus_tab(machine, &tab_id);
                         }
-                        if let Some(place) = context_menu_place(ui, &pill_hit) {
+                        if let Some(place) = context_menu_place(ui, &pill_response)
+                            .or_else(|| context_menu_place(ui, &pill_hit))
+                        {
                             cx.tab_menu = Some(TabMenu {
                                 machine: machine.to_owned(),
                                 tab: tab_id.clone(),
@@ -3590,7 +3708,7 @@ fn tab_strip(
                                 trigger: pill_response,
                             });
                         }
-                        if pill_hit.double_clicked() {
+                        if !is_renaming && (pill_hit.double_clicked() || pill_response.double_clicked()) {
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
@@ -3598,6 +3716,7 @@ fn tab_strip(
                         // `pill_hit` covers padding + close slot, the
                         // union the canonical `draggable` row occupies.
                         rects.push((tab_id.clone(), pill_hit.rect()));
+                        });
                         });
                     }
                     // Strip-end insert bar (insert == visible count —
@@ -3622,6 +3741,7 @@ fn tab_strip(
                                 .children(|_| {});
                             });
                     }
+                    rects
                 });
             // Tab drag state machine — one pass per frame: 4px
             // threshold activation, live insert index from the
@@ -3634,7 +3754,7 @@ fn tab_strip(
             let mut held_tab_drag = cx.tab_drag.take();
             if let Some(drag) = held_tab_drag.as_mut() {
                 if ui.input().down {
-                    if let Some((x, _)) = ui.input().pointer {
+                    if let Some((x, y)) = ui.input().pointer {
                         if !drag.active && (x - drag.start_x).abs() > 4.0 {
                             drag.active = true;
                         }
@@ -3643,7 +3763,7 @@ fn tab_strip(
                                 if *id == drag.id {
                                     continue;
                                 }
-                                if x >= r.x && x < r.x + r.w {
+                                if strip.rect.contains(x, y) && r.contains(x, y) {
                                     drag.drop = Some(
                                         if x < r.x + r.w / 2.0 { idx } else { idx + 1 },
                                     );
@@ -3663,10 +3783,9 @@ fn tab_strip(
                         let over_target = ui
                             .input()
                             .pointer
-                            .map(|(x, _)| {
-                                rects.iter().any(|(id, r)| {
-                                    *id != drag_id && x >= r.x && x < r.x + r.w
-                                })
+                            .map(|(x, y)| {
+                                strip.rect.contains(x, y)
+                                    && rects.iter().any(|(id, r)| *id != drag_id && r.contains(x, y))
                             })
                             .unwrap_or(false);
                         if let (Some(to), true) = (drop, over_target) {
@@ -3689,33 +3808,18 @@ fn tab_strip(
                 }
             }
             cx.tab_drag = held_tab_drag;
-            // Canonical scroll-edge fade (`mask-image` last 2rem →
-            // transparent when `scrollWidth > clientWidth + 1`): cpui
-            // has no mask, so stepped `background`-alpha strips paint
-            // the same ramp over the scroller's right edge. The
-            // zero-width slot + negative offset overlays without
-            // taking layout space (clip defaults off).
-            let tabs_overflow = ui
-                .scroll_metrics(tabs_handle)
-                .map(|m| m.overflow)
-                .unwrap_or(false);
-            ui.row()
-                .w(0.0)
-                .h(26.0)
-                .offset(-24.0, 0.0)
-                .children(|ui| {
-                    if tabs_overflow {
-                        for i in 0..8 {
-                            ui.container(
-                                cpui::Style::default()
-                                    .w(3.0)
-                                    .h(cpui::Sizing::FILL),
-                            )
-                            .bg(t.control_bg.alpha((i as f32 + 0.5) / 8.0))
-                            .children(|_| {});
-                        }
-                    }
-                });
+            let selected = (!active_tab_id.is_empty()).then_some((machine, workspace_id, active_tab_id));
+            let chip = rects.iter().find_map(|(id, rect)| (id == active_tab_id).then_some(*rect));
+            let was_animating = ui.local_mut("tab-close-animating", || false, |prev| {
+                std::mem::replace(prev, close_animating)
+            });
+            TabReveal::update(
+                ui, selected, &strip, chip, rects.first().map(|(_, rect)| *rect),
+                cx.tab_drag.is_some(), close_animating || was_animating, active_close_opening,
+            );
+            tab_end_fade(ui, &strip, chip, t.control_bg);
+            };
+            ui.row().max_w(tabs_max_w).items_center().children(build_tabs);
             // `HeaderIconButton` "New tab" — `tab.create` on the routed
             // workspace.
             if !workspace_id.is_empty() {
@@ -5299,9 +5403,7 @@ fn right_panel(
     }
     panel.ensure_cx(dark);
     let theme = ui.theme();
-    // See `tab_strip`: canonical accent surfaces use the T3 token,
-    // not the engine `accent` (= primary).
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
+    let t = tokens(dark);
     // Canonical `bg-primary` drop-insert bar — the real T3 primary.
     let primary = crate::tokens::tokens(ui.theme().is_dark()).primary;
     let active_id = state
@@ -5411,12 +5513,6 @@ fn right_panel(
                                 });
                             ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
                         }
-                        // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                        // border-b border-border/60): scrollable chip tabs (surface
-                        // icon + title, active accent+ring, hover ×), "+" add
-                        // `Menu`, "Hide panel" button. On Electron the inline panel
-                        // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
-                        // CPUI window's drag regions mark the same strip.
                         ui.row()
                             .w_fill()
                             .h(52.0)
@@ -5427,22 +5523,24 @@ fn right_panel(
                             .overflow_hidden()
                             .window_drag()
                             .children(|ui| {
-                                // Canonical `ScrollArea` + chevron group (issue
-                                // #417): the chip strip scrolls horizontally; while
-                                // it overflows, ghost icon-xs chevrons page it by
-                                // `max(120, viewport * 0.75)` and the active chip
-                                // stays scrolled into view (`scrollIntoView`
-                                // nearest). `scroll_tracked` exposes the offset
-                                // metrics the canonical `tabScrollState` reads.
-                                let tabs_handle = ui.scroll_handle();
-                                let (chip_rects, strip) = ui
-                                    .scroll_tracked(tabs_handle)
-                                    .flex_row()
-                                    .w_fill()
-                                    .h(28.0)
+                                let caption_slot = if caption_visible { 142.0 } else { 0.0 };
+                                let capsule_w = (panel_w - 15.0 - 28.0 - caption_slot).max(0.0);
+                                ui.row()
+                                    .w(Sizing::Fit)
+                                    .max_w(capsule_w)
+                                    .h(32.0)
+                                    .p(2.0)
+                                    .border(1.0, t.border)
+                                    .rounded(16.0)
+                                    .bg(t.control_bg)
+                                    .gap(2.0)
                                     .items_center()
-                                    .gap(4.0)
-                                    .children_with_response(|ui| {
+                                    .overflow_hidden()
+                                    .children(|ui| {
+                                let tabs_w = (capsule_w - 32.0).max(0.0);
+                                let chevrons = ui.local("panel-tab-overflow", || false);
+                                let tabs_max_w = (tabs_w - if chevrons { 52.0 } else { 0.0 }).max(0.0);
+                                let (chip_rects, strip) = tracked_tab_strip(ui, "Panel tabs", tabs_max_w, |ui, viewport| {
                                         let mut rects = Vec::new();
                                         // Drag-reorder render state (canonical HTML5 drag):
                                         // dragged chip at `opacity-50`, 2px primary insert
@@ -5468,8 +5566,13 @@ fn right_panel(
                                                 .and_then(|(_, d)| *d)
                                                 .map(|d| d == index)
                                                 .unwrap_or(false);
-                                            let title = surface_tab_title(surface, snapshot);
-                                            let chip_label = title.clone();
+                                            let title = surface.title();
+                                            let pane = surface_tab_scope(surface, snapshot);
+                                            let chip_label = pane.as_ref().map_or_else(
+                                                || title.to_string(),
+                                                |pane| format!("{title} · {pane}"),
+                                            );
+                                            ui.key((scope, &sid), |ui| {
                                             aria_surface(
                                                 ui,
                                                 Role::ListItem,
@@ -5477,37 +5580,23 @@ fn right_panel(
                                                 false,
                                                 false,
                                                 |ui| {
-                                                    // Chip — canonical `h-6 min-w-0 shrink-0
-                                                    // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                                    // text-xs`: active = `bg-accent` + inset-ring
-                                                    // (1px border approx) + foreground; inactive =
-                                                    // muted, `hover:bg-accent/60`. Activate
-                                                    // region and close are sibling buttons — a
-                                                    // Button node speaks for its children, so a
-                                                    // nested close would be unreachable (#1162).
                                                     let chip = ui
                                                         .row()
-                                                        .h(24.0)
+                                                        .style(if is_active {
+                                                            Raised::Tab.surface(cpui::Style::row(), t)
+                                                        } else {
+                                                            cpui::Style::row().border(1.0, t.bg_clear)
+                                                        })
+                                                        .h(26.0)
                                                         .items_center()
-                                                        .gap(2.0)
-                                                        .pl(4.0)
-                                                        .pr(6.0)
-                                                        .rounded(6.0)
-                                                        .border(
-                                                            1.0,
-                                                            if is_active {
-                                                                theme.border
-                                                            } else {
-                                                                theme.border.alpha(0.0)
-                                                            },
-                                                        )
-                                                        .when(is_active, |r| r.bg(accent))
+                                                        .gap(6.0)
+                                                        .px(9.0)
+                                                        .rounded(13.0)
                                                         .when(!is_active, |r| {
-                                                            r.hover(|s| s.bg(accent.alpha(0.6)))
+                                                            r.hover(|s| s.bg(theme.muted))
                                                         })
                                                         .when(is_dragged, |r| r.opacity(0.5));
-                                                    let mut chip_hovered = false;
-                                                    let (_, chip_hit) = chip
+                                                    let ((chip_resp, close), chip_hit) = chip
                                                         .children_with_response(|ui| {
                                                             let (_, chip_resp) =
                                                                 aria_row(
@@ -5515,9 +5604,9 @@ fn right_panel(
                                                                     Role::Button,
                                                                     &chip_label,
                                                                 )
-                                                                .h(24.0)
+                                                                .keyboard_button()
                                                                 .items_center()
-                                                                .gap(2.0)
+                                                                .gap(6.0)
                                                                 .min_w(0.0)
                                                                 .children_with_response(|ui| {
                                                                     // Drop-insert indicator — canonical
@@ -5538,70 +5627,37 @@ fn right_panel(
                                                             .w(2.0)
                                                             .h(cpui::Sizing::FILL),
                                                     )
-                                                    .offset(-7.0, 0.0)
+                                                    .offset(-11.0, 0.0)
                                                     .bg(primary)
                                                     .children(|_| {});
                                                                             });
                                                                     }
-                                                                    // Inner tab `<button>` — `flex
-                                                                    // min-w-0 items-center gap-1.5 px-1.5
-                                                                    // py-0.5`: icon size-3.5 + `max-w-36
-                                                                    // truncate` text-xs label.
-                                                                    ui.row()
-                                                                        .items_center()
-                                                                        .gap(6.0)
-                                                                        .px(6.0)
-                                                                        .py(2.0)
-                                                                        .children(|ui| {
-                                                                            icon(
-                                                    ui,
-                                                    surface_icon(surface.kind()),
-                                                    14.0,
-                                                    theme.muted_foreground,
-                                                );
-                                                                            // `max-w-36 truncate` — cpui
-                                                                            // text has no max-width; the
-                                                                            // wrapper row clamps layout
-                                                                            // and clips (ellipsis is the
-                                                                            // recorded diff, same as
-                                                                            // tab_strip's max-w-40).
-                                                                            ui.row()
-                                                                                .max_w(144.0)
-                                                                                .overflow_hidden()
-                                                                                .children(|ui| {
-                                                                                    drop(
-                                                            ui.text(title.clone())
-                                                                .text_size(12.0)
-                                                                .truncate()
-                                                                .text_color(if is_active {
-                                                                    theme.foreground
-                                                                } else {
-                                                                    theme.muted_foreground
-                                                                }),
-                                                        );
-                                                                                });
-                                                                        });
+                                                                    icon(ui, surface_icon(surface.kind()), 16.0, theme.muted_foreground);
+                                                                    let label_w = (viewport - 62.0).clamp(0.0, 160.0);
+                                                                    if let Some(pane) = pane.as_ref() {
+                                                                        tab_label_with_suffix(
+                                                                            ui, title, &format!(" · {pane}"), label_w, is_active,
+                                                                        );
+                                                                    } else {
+                                                                        tab_label(ui, title, label_w, is_active);
+                                                                    }
                                                                 });
-                                                            // Close `Button size="icon-xs" variant=
-                                                            // "ghost"` — 24px box, `XIcon size-3`,
-                                                            // `mr-1` wrapper spacing; canonical
-                                                            // `opacity-0 group-hover:opacity-100`
-                                                            // on inactive chips (active always
-                                                            // visible), 24px slot stays mounted so
-                                                            // chip width doesn't jump.
+                                                            let close_focused = ui.local("close-focused", || false);
                                                             let show_close = is_active
+                                                                || chip_resp.focused() || close_focused
                                                                 || hovered_chip.as_deref()
                                                                     == Some(sid.as_str());
-                                                            if show_close {
+                                                            let close = if show_close {
                                                                 let close_label =
-                                                                    format!("Close {title}");
+                                                                    format!("Close {chip_label}");
                                                                 let (_, x) = aria_row(
                                                                     ui,
                                                                     Role::Button,
                                                                     &close_label,
                                                                 )
-                                                                .w(24.0)
-                                                                .h(24.0)
+                                                                .keyboard_button()
+                                                                .w(14.0)
+                                                                .h(14.0)
                                                                 .items_center()
                                                                 .justify_center()
                                                                 .rounded(4.0)
@@ -5624,59 +5680,28 @@ fn right_panel(
                                                                         .store
                                                                         .close_surface(scope, &sid);
                                                                 }
+                                                                Some(x)
                                                             } else {
-                                                                ui.row().w(24.0).h(24.0);
+                                                                ui.row().w(14.0).h(14.0);
+                                                                None
+                                                            };
+                                                            if ui.local_mut("close-focused", || false, |focused| {
+                                                                let next = close.is_some_and(|close| close.focused());
+                                                                let changed = *focused != next;
+                                                                *focused = next;
+                                                                changed
+                                                            }) {
+                                                                ui.request_repaint();
                                                             }
-                                                            // `mr-1` on the close wrapper.
-                                                            ui.container(
-                                                                cpui::Style::default().w(4.0),
-                                                            )
-                                                            .children(|_| {});
-                                                            if chip_resp.hovered() {
-                                                                ui.set_cursor(CursorIcon::Pointer);
-                                                            }
-                                                            // Press begins a potential drag; the click
-                                                            // activate below is suppressed once the drag
-                                                            // passes its threshold.
-                                                            if chip_resp.pressed() {
-                                                                if let Some((x, _)) =
-                                                                    ui.input().pointer
-                                                                {
-                                                                    panel.panel_chip_drag =
-                                                                        Some(PanelChipDrag {
-                                                                            id: sid.clone(),
-                                                                            start_x: x,
-                                                                            active: false,
-                                                                            drop: None,
-                                                                        });
-                                                                }
-                                                            }
-                                                            let dragging = panel
-                                                                .panel_chip_drag
-                                                                .as_ref()
-                                                                .map(|d| d.active)
-                                                                .unwrap_or(false);
-                                                            if chip_resp.clicked() && !dragging {
-                                                                panel
-                                                                    .store
-                                                                    .activate_surface(scope, &sid);
-                                                            }
-                                                            chip_hovered = chip_resp.hovered();
+                                                            (chip_resp, close)
                                                         });
-                                                    // Publish this frame's chip hover for next
-                                                    // frame's × reveal (see `hovered_chip`).
-                                                    // `chip_hit` covers the chip's padding and
-                                                    // close slot; `chip_resp` the label region.
-                                                    if chip_hovered || chip_hit.hovered() {
-                                                        panel.panel_chip_hover = Some(sid.clone());
-                                                    }
                                                     if chip_hit.hovered() {
+                                                        panel.panel_chip_hover = Some(sid.clone());
                                                         ui.set_cursor(CursorIcon::Pointer);
                                                     }
-                                                    // Padding/close-slot presses start the
-                                                    // same potential drag the label region
-                                                    // does.
-                                                    if chip_hit.pressed() {
+                                                    if chip_hit.pressed() && ui.input().pressed
+                                                        && !close.is_some_and(|close| close.pressed())
+                                                    {
                                                         if let Some((x, _)) = ui.input().pointer {
                                                             panel.panel_chip_drag =
                                                                 Some(PanelChipDrag {
@@ -5692,7 +5717,14 @@ fn right_panel(
                                                         .as_ref()
                                                         .map(|d| d.active)
                                                         .unwrap_or(false);
-                                                    if chip_hit.clicked() && !chip_dragging {
+                                                    if (chip_hit.clicked() || chip_resp.clicked())
+                                                        && !chip_dragging
+                                                        && !close.is_some_and(|close| close.clicked())
+                                                    {
+                                                        #[cfg(test)]
+                                                        {
+                                                            panel.panel_chip_activations += 1;
+                                                        }
                                                         panel.store.activate_surface(scope, &sid);
                                                     }
                                                     // Full-chip rect for the drag state
@@ -5702,6 +5734,7 @@ fn right_panel(
                                                     rects.push((sid.clone(), chip_hit.rect()));
                                                 },
                                             );
+                                            });
                                         }
                                         // Strip-end insert bar (`insertAfter` on the last
                                         // chip has no next sibling to coincide with).
@@ -5724,18 +5757,20 @@ fn right_panel(
                                         }
                                         rects
                                     });
-                                let strip_rect = strip.rect();
-                                let metrics = ui.scroll_metrics(tabs_handle);
+                                let metrics = strip.metrics;
                                 let (overflow, can_left, can_right) = metrics
                                     .map(|m| {
                                         (
-                                            m.overflow,
+                                            m.extent > tabs_w + 0.5,
                                             m.offset > 1.0,
                                             m.offset < (m.extent - m.viewport) - 1.0,
                                         )
                                     })
                                     .unwrap_or((false, false, false));
-                                panel.panel_tab_rects = chip_rects.into_iter().collect();
+                                if chevrons != overflow {
+                                    ui.local_mut("panel-tab-overflow", || false, |value| *value = overflow);
+                                    ui.request_repaint();
+                                }
                                 // Chip drag state machine — one pass per frame:
                                 // 4px threshold activation, live insert index from
                                 // the pointer's chip (canonical midpoint rule; no
@@ -5747,7 +5782,7 @@ fn right_panel(
                                 let mut held_drag = panel.panel_chip_drag.take();
                                 if let Some(drag) = held_drag.as_mut() {
                                     if ui.input().down {
-                                        if let Some((x, _)) = ui.input().pointer {
+                                        if let Some((x, y)) = ui.input().pointer {
                                             if !drag.active && (x - drag.start_x).abs() > 4.0 {
                                                 drag.active = true;
                                             }
@@ -5755,13 +5790,13 @@ fn right_panel(
                                                 for (idx, surface) in
                                                     state.surfaces.iter().enumerate()
                                                 {
-                                                    let id = surface.id().to_string();
+                                                    let id = surface.id();
                                                     if id == drag.id {
                                                         continue;
                                                     }
-                                                    if let Some(r) = panel.panel_tab_rects.get(&id)
+                                                    if let Some((_, r)) = chip_rects.iter().find(|(tab, _)| tab == id)
                                                     {
-                                                        if x >= r.x && x < r.x + r.w {
+                                                        if strip.rect.contains(x, y) && r.contains(x, y) {
                                                             drag.drop =
                                                                 Some(if x < r.x + r.w / 2.0 {
                                                                     idx
@@ -5786,9 +5821,9 @@ fn right_panel(
                                             let over_target = ui
                                                 .input()
                                                 .pointer
-                                                .map(|(x, _)| {
-                                                    panel.panel_tab_rects.iter().any(|(id, r)| {
-                                                        *id != drag_id && x >= r.x && x < r.x + r.w
+                                                .map(|(x, y)| {
+                                                    strip.rect.contains(x, y) && chip_rects.iter().any(|(id, r)| {
+                                                        *id != drag_id && r.contains(x, y)
                                                     })
                                                 })
                                                 .unwrap_or(false);
@@ -5812,47 +5847,20 @@ fn right_panel(
                                     }
                                 }
                                 panel.panel_chip_drag = held_drag;
-                                // `scrollIntoView` nearest — the canonical effect
-                                // re-runs on `activeSurfaceId` change and when the
-                                // strip starts overflowing; last frame's chip rects
-                                // + metrics give the minimal delta.
-                                if active_id != panel.panel_last_active
-                                    || (overflow && !panel.panel_had_overflow)
-                                {
-                                    panel.panel_scroll_reveal = active_id.clone();
-                                }
-                                panel.panel_last_active = active_id.clone();
-                                panel.panel_had_overflow = overflow;
-                                if let Some(aid) = panel.panel_scroll_reveal.clone() {
-                                    if let (Some(m), Some(chip)) =
-                                        (metrics, panel.panel_tab_rects.get(&aid).copied())
-                                    {
-                                        let before = chip.x - strip_rect.x;
-                                        let after =
-                                            (chip.x + chip.w) - (strip_rect.x + strip_rect.w);
-                                        let delta = if before < 0.0 {
-                                            before
-                                        } else if after > 0.0 {
-                                            after
-                                        } else {
-                                            0.0
-                                        };
-                                        if delta != 0.0 {
-                                            let max = (m.extent - m.viewport).max(0.0);
-                                            ui.set_scroll_offset(
-                                                tabs_handle,
-                                                (m.offset + delta).clamp(0.0, max),
-                                            );
-                                        }
-                                        panel.panel_scroll_reveal = None;
-                                    }
-                                }
+                                let selection = active_id.as_deref().map(|id| (machine, workspace_id.unwrap_or(""), id));
+                                let chip = active_id.as_ref().and_then(|id| {
+                                    chip_rects.iter().find_map(|(tab, rect)| (tab == id).then_some(*rect))
+                                });
+                                TabReveal::update(
+                                    ui, selection, &strip, chip, chip_rects.first().map(|(_, rect)| *rect),
+                                    panel.panel_chip_drag.is_some(), chevrons != overflow, false,
+                                );
                                 // Overflow chevron group — canonical renders it
                                 // only while the strip overflows; each ghost
                                 // icon-xs button pages `max(120, viewport * 0.75)`
                                 // and disables at its edge (`TAB_SCROLL_EDGE_
                                 // TOLERANCE = 1`).
-                                if overflow {
+                                if chevrons {
                                     for (dir, enabled, glyph, chev_label) in [
                                         (-1.0_f32, can_left, Icon::ChevronLeft, "Scroll tabs left"),
                                         (
@@ -5862,8 +5870,9 @@ fn right_panel(
                                             "Scroll tabs right",
                                         ),
                                     ] {
-                                        let (_, chev) = ui
-                                            .row()
+                                        let (_, chev) = aria_row(ui, Role::Button, chev_label)
+                                            .keyboard_button()
+                                            .disabled(!enabled)
                                             .w(24.0)
                                             .h(24.0)
                                             .items_center()
@@ -5890,9 +5899,10 @@ fn right_panel(
                                                 let step = (m.viewport * 0.75).max(120.0) * dir;
                                                 let max = (m.extent - m.viewport).max(0.0);
                                                 ui.set_scroll_offset(
-                                                    tabs_handle,
+                                                    strip.handle,
                                                     (m.offset + step).clamp(0.0, max),
                                                 );
+                                                ui.request_repaint();
                                             }
                                         }
                                         ui.tooltip(&chev, chev_label);
@@ -5935,9 +5945,11 @@ fn right_panel(
                                         *panel.cx.capture_action.borrow_mut() = None;
                                     }
                                 }
+                                    });
                                 // "Hide panel" — `setPanelOpen(scope, false)` keeps
                                 // surfaces for reopen.
                                 let (_, hide) = aria_row(ui, Role::Button, "Hide panel")
+                                    .keyboard_button()
                                     .w(24.0)
                                     .h(24.0)
                                     .items_center()
@@ -5967,7 +5979,6 @@ fn right_panel(
                                     caption_buttons(ui, caption_t);
                                 }
                             });
-                        ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
 
                         // `PanelEmptyState` — zero surfaces: centered "Open a
                         // surface" launcher listing the same `AddAction`s as the
@@ -6090,6 +6101,10 @@ fn right_panel(
                 panel_resize_handle(ui, panel, max_w);
             }
         });
+
+    if panel.panel_chip_hover != hovered_chip {
+        ui.request_repaint();
+    }
 
     // Drain component click events — route by the active surface kind:
     // machines Refresh/Probe and sessions row/dialog/binding actions
@@ -6273,7 +6288,7 @@ fn panel_add_menu(
     let place = cpui::Place::Anchored {
         anchor: trigger.rect(),
         side: cpui::Side::Bottom,
-        align: cpui::Align::End,
+        align: cpui::Align::Start,
         gap: 6.0,
     };
     let mut choice = None;
@@ -10194,6 +10209,376 @@ mod tests {
             (settled - windowed_top).abs() < 1.0,
             "settled reveal restores the windowed offset: {settled} vs {windowed_top}"
         );
+    }
+
+    fn overflowing_tabs_fixture(dark: bool) -> (cpui::Context, cpui::Offscreen, FixtureApp) {
+        let tabs: Vec<_> = (0..9)
+            .map(|n| json!({
+                "workspace_id": "w1", "tab_id": format!("t{n}"), "label": format!("Workspace tab {n}")
+            }))
+            .collect();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha", "active_tab_id": "t8" }],
+            "tabs": tabs,
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines[0].status = Some("offline".into());
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        let scope = scope_key("local", "w1");
+        for surface in [
+            RightPanelSurface::Projects { id: "projects".into() },
+            RightPanelSurface::Scripts { id: "scripts".into() },
+            RightPanelSurface::Worktrees { id: "worktrees".into() },
+            RightPanelSurface::Artifacts { id: "artifacts".into() },
+            RightPanelSurface::Handoffs { id: "handoffs".into() },
+            RightPanelSurface::Textgen { id: "textgen".into() },
+        ] {
+            shell.panel.store.open_surface(&scope, surface);
+        }
+        let fonts = crate::tokens::product_fonts();
+        (
+            cpui::Context::new(crate::story_app::cpui_theme(dark)),
+            cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap(),
+            FixtureApp {
+                shell,
+                bridge,
+                router: Router::new_default(),
+                terminal: TerminalHost::new(fonts),
+            },
+        )
+    }
+
+    fn tab_bounds(context: &cpui::Context, role: Role, label: &str) -> Option<cpui::Rect> {
+        context.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.role() == role && node.label() == Some(label))
+                .then(|| node.bounds())
+                .flatten()
+                .map(|b| cpui::Rect::new(b.x0 as f32, b.y0 as f32, b.width() as f32, b.height() as f32))
+        })
+    }
+
+    #[test]
+    fn tab_overflow_fixture_capture() {
+        for (dark, theme) in [(true, "dark"), (false, "light")] {
+            let (mut context, mut target, mut app) = overflowing_tabs_fixture(dark);
+            let start = Instant::now();
+            for frame in 0..24 {
+                context.inject_input(|input| input.time = Some(start + Duration::from_millis(frame * 16)));
+                context.frame(&mut target, &mut app);
+            }
+            let mut geometry = String::new();
+            for (role, label) in [
+                (Role::List, "Workspace tabs"),
+                (Role::ListItem, "Workspace tab 8"),
+                (Role::Button, "New tab"),
+                (Role::List, "Panel tabs"),
+                (Role::ListItem, "Text Generation"),
+                (Role::Button, "Close Text Generation"),
+                (Role::Button, "Add surface"),
+                (Role::Button, "Hide panel"),
+            ] {
+                let bounds = tab_bounds(&context, role, label);
+                geometry.push_str(&format!("{role:?} {label}: {bounds:?}\n"));
+            }
+            assert!(tab_bounds(&context, Role::Button, "Add surface").is_some());
+            if let Some(dir) = std::env::var_os("HOXAY_TAB_EVIDENCE_DIR") {
+                let dir = std::path::Path::new(&dir);
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(dir.join(format!("{theme}.png"))).unwrap();
+                std::fs::write(dir.join(format!("{theme}-rects.txt")), geometry).unwrap();
+            }
+        }
+    }
+
+    struct TabFixture {
+        context: cpui::Context,
+        target: cpui::Offscreen,
+        app: FixtureApp,
+        now: Instant,
+    }
+
+    impl TabFixture {
+        fn new() -> Self {
+            let (context, target, app) = overflowing_tabs_fixture(true);
+            Self { context, target, app, now: Instant::now() }
+        }
+
+        fn frame(&mut self, input: impl FnOnce(&mut cpui::Input)) {
+            self.now += Duration::from_millis(16);
+            self.context.inject_input(|i| {
+                i.time = Some(self.now);
+                input(i);
+            });
+            self.context.frame(&mut self.target, &mut self.app);
+        }
+
+        fn settle(&mut self) {
+            for _ in 0..18 {
+                self.frame(|_| {});
+            }
+        }
+
+        fn bounds(&self, role: Role, label: &str) -> cpui::Rect {
+            tab_bounds(&self.context, role, label)
+                .unwrap_or_else(|| panic!("missing {role:?} {label}"))
+        }
+
+        fn assert_revealed(&self, strip: &str, role: Role, label: &str) {
+            let viewport = self.bounds(Role::List, strip);
+            let chip = self.bounds(role, label);
+            assert!(
+                chip.w > 0.0 && chip.x >= viewport.x - 1.0
+                    && chip.x + chip.w <= viewport.x + viewport.w + 1.0,
+                "{label}: {chip:?} not inside {strip}: {viewport:?}",
+            );
+        }
+
+        fn click(&mut self, label: &str) {
+            let r = self.bounds(Role::Button, label);
+            let point = Some((r.x + r.w / 2.0, r.y + r.h / 2.0));
+            self.frame(|i| { i.pointer = point; i.pressed = true; i.down = true; });
+            self.frame(|i| { i.pointer = point; i.released = true; i.down = false; });
+            self.frame(|i| i.pointer = None);
+            self.settle();
+        }
+
+        fn focus_button(&mut self, label: &str) {
+            use cpui::accesskit::{Action, ActionRequest, TreeId};
+            let id = self.context.accessibility().nodes.iter().find_map(|(id, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then_some(*id)
+            }).unwrap_or_else(|| panic!("missing button {label}"));
+            assert!(self.context.accessibility_action(ActionRequest {
+                action: Action::Focus,
+                target_tree: TreeId::ROOT,
+                target_node: id,
+                data: None,
+            }));
+            self.frame(|_| {});
+            assert_eq!(self.context.accessibility().focus, id);
+        }
+
+        fn assert_left_overflow(&self, strip: &str, chip: &str) {
+            let viewport = self.bounds(Role::List, strip);
+            let first = self.bounds(Role::ListItem, chip);
+            assert!(first.x < viewport.x - 1.0, "{first:?} does not overflow {viewport:?}");
+        }
+
+        fn select_tab(&mut self, id: &str) {
+            self.snapshot().workspaces.as_mut().unwrap()[0].active_tab_id = Some(id.into());
+        }
+
+        fn snapshot(&mut self) -> &mut SessionSnapshot {
+            self.app.bridge.snapshots.get_mut("local").unwrap()
+        }
+    }
+
+    #[test]
+    fn tab_workspace_reveal_defers_drag_and_fits_long_new_selection() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Workspace tabs";
+        const FIRST: &str = "Workspace tab 0";
+        const LAST: &str = "Workspace tab 8";
+        rig.app.shell.panel.panel_width = 390.0;
+        rig.select_tab("t0");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, FIRST);
+        let first = rig.bounds(Role::Button, FIRST);
+        let viewport = rig.bounds(Role::List, STRIP);
+        let (x, y) = (first.x + first.w / 2.0, first.y + first.h / 2.0);
+        rig.frame(|i| { i.pointer = Some((x, y)); i.pressed = true; i.down = true; });
+        rig.frame(|i| { i.pointer = Some((x + 8.0, y)); i.down = true; });
+        assert!(rig.app.shell.panel.cx.tab_drag.as_ref().is_some_and(|drag| drag.active));
+        rig.select_tab("t8");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, FIRST);
+        let last = rig.bounds(Role::ListItem, LAST);
+        assert!(last.x >= viewport.x + viewport.w);
+        rig.frame(|i| { i.pointer = Some((x, y + 80.0)); i.released = true; i.down = false; });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+
+        let label = format!("New workspace tab {}", "long descriptive name ".repeat(16));
+        rig.snapshot().tabs.as_mut().unwrap().push(protocol_codec::TabInfo {
+            workspace_id: Some("w1".into()),
+            tab_id: Some("t9".into()),
+            label: Some(label.clone()),
+            ..Default::default()
+        });
+        rig.select_tab("t9");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, &label);
+        rig.assert_revealed(STRIP, Role::Button, &label);
+
+        let wide = rig.bounds(Role::List, STRIP).w;
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.app.shell.panel.panel_width = 540.0;
+        rig.settle();
+        let narrow = rig.bounds(Role::List, STRIP);
+        assert!(narrow.w < wide - 20.0);
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.assert_revealed(STRIP, Role::ListItem, &label);
+
+        let active = rig.bounds(Role::Button, &label);
+        rig.frame(|i| i.pointer = Some((active.x + active.w / 2.0, active.y + active.h / 2.0)));
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::Button, &format!("Close {label}"));
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+
+        rig.frame(|i| {
+            i.pointer = Some((narrow.x + narrow.w / 2.0, narrow.y + narrow.h / 2.0));
+            i.scroll_x = -90.0;
+        });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+        let scrolled = rig.bounds(Role::ListItem, &label);
+        assert!(scrolled.x + scrolled.w > narrow.x + narrow.w + 20.0);
+        rig.settle();
+        assert_eq!(rig.bounds(Role::ListItem, &label), scrolled);
+
+        rig.snapshot().tabs.as_mut().unwrap().pop();
+        rig.select_tab("t8");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+
+        rig.snapshot().workspaces.as_mut().unwrap()[0].label = Some("long workspace ".repeat(8));
+        rig.app.shell.panel.panel_width = 1200.0;
+        rig.settle();
+        let viewport = rig.bounds(Role::List, STRIP);
+        assert!(viewport.w >= 100.0, "long breadcrumb crowds tabs: {viewport:?}");
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+        let new_tab = rig.bounds(Role::Button, "New tab");
+        let context = rig.bounds(Role::Button, "Context");
+        assert!(new_tab.w >= 23.0 && new_tab.x >= viewport.right()
+            && new_tab.right() <= context.x, "clipped New tab: {new_tab:?}");
+    }
+
+    #[test]
+    fn tab_workspace_keyboard_switch_reveals_confirmed_selection_once() {
+        use protocol_codec::ClientFrame;
+
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Workspace tabs";
+        const LAST: &str = "Workspace tab 8";
+        rig.select_tab("t0");
+        let frames = rig.app.bridge.record_client_frames();
+        rig.settle();
+        assert!(rig.bounds(Role::ListItem, LAST).x >= rig.bounds(Role::List, STRIP).right());
+        rig.focus_button(LAST);
+        rig.frame(|i| i.keys.push(Key::Enter));
+        let requests = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { id, machine, method, params, .. } if method == "tab.focus" => {
+                    assert_eq!(machine.as_deref(), Some("local"));
+                    assert_eq!(params.as_ref().and_then(|p| p.get("tab_id")), Some(&json!("t8")));
+                    Some(id.clone())
+                }
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
+        let ids = requests();
+        assert_eq!(ids.len(), 1);
+        let mut snapshot = rig.snapshot().clone();
+        snapshot.focused_tab_id = Some("t8".into());
+        snapshot.workspaces.as_mut().unwrap()[0].active_tab_id = Some("t8".into());
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "id": ids[0], "machine": "local", "ok": true, "result": {},
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "local", "snapshot": snapshot,
+        }));
+        rig.settle();
+        assert_eq!(rig.snapshot().focused_tab_id.as_deref(), Some("t8"));
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+        assert_eq!(requests(), ids);
+    }
+
+    #[test]
+    fn tab_panel_keyboard_switch_reveals_chip_and_replaces_body_once() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Panel tabs";
+        const LABEL: &str = "Projects";
+        let scope = scope_key("local", "w1");
+        rig.app.shell.panel.panel_width = 360.0;
+        rig.settle();
+        let before = rig.app.shell.panel.store.get(&scope);
+        assert_eq!(before.active_surface_id.as_deref(), Some("textgen"));
+        assert!(rig.bounds(Role::ListItem, LABEL).right() <= rig.bounds(Role::List, STRIP).x);
+        rig.focus_button(LABEL);
+        assert_eq!(rig.app.shell.panel.store.get(&scope), before);
+        rig.frame(|i| i.keys.push(Key::Enter));
+        rig.settle();
+
+        let after = rig.app.shell.panel.store.get(&scope);
+        assert_eq!(after.active_surface_id.as_deref(), Some("projects"));
+        assert_eq!(after.surfaces, before.surfaces);
+        assert_eq!(rig.app.shell.panel.panel_chip_activations, 1);
+        rig.assert_revealed(STRIP, Role::ListItem, LABEL);
+        rig.assert_revealed(STRIP, Role::Button, "Close Projects");
+        let tree = rig.context.accessibility();
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("projects surface"))
+        }));
+        assert!(!tree.nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("textgen surface"))
+        }));
+    }
+
+    #[test]
+    fn tab_panel_reveal_keeps_overflow_actions_and_selected_body_in_sync() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Panel tabs";
+        let scope = scope_key("local", "w1");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.assert_revealed(STRIP, Role::Button, "Close Text Generation");
+        rig.assert_left_overflow(STRIP, "Projects");
+        let wide = rig.bounds(Role::List, STRIP).w;
+        rig.app.shell.panel.panel_width = 360.0;
+        rig.settle();
+        let narrow = rig.bounds(Role::List, STRIP);
+        assert!(narrow.w < wide - 20.0);
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.assert_left_overflow(STRIP, "Projects");
+
+        rig.click("Scroll tabs left");
+        let scrolled = rig.bounds(Role::ListItem, "Text Generation");
+        assert!(scrolled.x + scrolled.w > narrow.x + narrow.w + 20.0);
+        rig.settle();
+        assert_eq!(rig.bounds(Role::ListItem, "Text Generation"), scrolled);
+        rig.click("Scroll tabs right");
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.click("Close Text Generation");
+        assert_eq!(rig.app.shell.panel.store.get(&scope).active_surface_id.as_deref(), Some("handoffs"));
+        rig.assert_revealed(STRIP, Role::ListItem, "Handoffs");
+        assert!(rig.context.accessibility().nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("handoffs surface"))
+        }));
+
+        let pane = "feature-pane-with-a-long-branch-name-".repeat(8);
+        rig.app.shell.panel.store.open_surface(&scope, RightPanelSurface::git(&pane));
+        rig.settle();
+        let name = format!("Source Control · {pane}");
+        rig.assert_revealed(STRIP, Role::ListItem, &name);
+        rig.assert_revealed(STRIP, Role::Button, &format!("Close {name}"));
+
+        rig.click("Add surface");
+        assert!(rig.app.shell.panel.cx.panel_add_menu.borrow().is_some());
+        rig.frame(|i| i.keys.push(Key::Escape));
+        rig.settle();
+        rig.click("Hide panel");
+        let state = rig.app.shell.panel.store.get(&scope);
+        assert!(!state.is_open);
+        assert_eq!(state.active_surface_id.as_deref(), Some(format!("git:{pane}").as_str()));
     }
 
     /// The tab pill's × reveal eases width+opacity through `ui.animate`
