@@ -295,21 +295,24 @@ fn stored_bool(rig: &ShellRig, key: &str) -> Option<bool> {
     rig.app.shell.panel.store.storage().get_json(key)?.as_bool()
 }
 
-/// Find the panel's one-pixel rule ending at the window edge. Workspace
-/// chrome may also paint at the topbar edge, so require a continuous edge run and
-/// contrast with both adjacent rows.
-fn panel_separator_left(rig: &ShellRig) -> Option<usize> {
+/// Find the painted dock divider near the measured splitter, not the splitter
+/// hit target itself. Use the same search after hiding, when AX is unavailable.
+fn painted_panel_divider(rig: &ShellRig, splitter_x: usize) -> Option<usize> {
+    (splitter_x.saturating_sub(8).max(1)..=(splitter_x + 8).min(WIN_W as usize - 2))
+        .find(|&x| {
+            let divider = rig.rgb(x, 2);
+            (2..=70).all(|y| {
+                rig.rgb(x, y) == divider
+                    && rig.rgb(x - 1, y) != divider
+                    && rig.rgb(x + 1, y) != divider
+            })
+        })
+}
+
+fn assert_panel_header_has_no_bottom_rule(rig: &ShellRig) {
     let edge = WIN_W as usize - 1;
-    // The dock has its own 52px tab bar, independent of the Windows titlebar.
-    let y = 52;
-    let rule = rig.rgb(edge, y);
-    if rule == rig.rgb(edge, y - 1) || rule == rig.rgb(edge, y + 1) {
-        return None;
-    }
-    (400..=edge)
-        .rev()
-        .take_while(|&x| rig.rgb(x, y) == rule)
-        .last()
+    assert_eq!(rig.rgb(edge, 52), rig.rgb(edge, 51));
+    assert_eq!(rig.rgb(edge, 52), rig.rgb(edge, 53));
 }
 
 /* ------------------------------ scenarios ---------------------------- */
@@ -337,19 +340,19 @@ fn panel_dock_open_hide_reopen() {
         st.surfaces.iter().map(|s| s.kind()).collect::<Vec<_>>()
     );
 
-    // Painted chrome: the tab-bar separator must span from the panel's
-    // left edge to the window edge (default width 540 → ~x660).
-    let sep = panel_separator_left(&rig).expect("panel separator missing");
+    let splitter_x = rig.panel_splitter_x().expect("panel splitter missing").round() as usize;
+    let divider = painted_panel_divider(&rig, splitter_x).expect("panel divider missing");
     assert!(
-        (630..=690).contains(&sep),
-        "panel separator starts at x={sep}, expected ~660"
+        (630..=690).contains(&divider),
+        "panel divider at x={divider}, expected ~660"
     );
+    assert_panel_header_has_no_bottom_rule(&rig);
 
     rig.click_panel_button("Hide panel");
     assert!(!panel_is_open(&rig), "Hide panel click did not close");
     assert!(
-        panel_separator_left(&rig).is_none(),
-        "panel separator survived close"
+        painted_panel_divider(&rig, splitter_x).is_none(),
+        "panel divider survived close"
     );
 
     // Reopen from workspace chrome without discarding the docked surface.
@@ -362,7 +365,8 @@ fn panel_dock_open_hide_reopen() {
     rig.click(((button.x0 + button.x1) / 2.0) as f32, ((button.y0 + button.y1) / 2.0) as f32);
     assert!(panel_is_open(&rig), "panel did not reopen");
     assert_eq!(scope_state(&rig).surfaces.len(), 1);
-    assert!(panel_separator_left(&rig).is_some());
+    assert_eq!(painted_panel_divider(&rig, splitter_x), Some(divider));
+    assert_panel_header_has_no_bottom_rule(&rig);
 }
 
 /// "+" add-menu opens on click and light-dismisses on an outside
@@ -378,34 +382,36 @@ fn panel_add_menu_open_and_dismiss() {
     rig.pump(4);
     assert!(panel_is_open(&rig));
 
-    // Region under the "+" button (popup opens downward from the
-    // 52px tab bar): sample a patch right of the button where menu
-    // rows paint text/icons.
-    let probe = |rig: &ShellRig| -> u64 {
-        let mut lit = 0u64;
-        for y in 60..300usize {
-            for x in (WIN_W as usize - 320)..(WIN_W as usize - 40) {
-                let (r, g, b) = rig.rgb(x, y);
-                if r as u32 + g as u32 + b as u32 > 240 {
-                    lit += 1;
-                }
-            }
-        }
-        lit
-    };
-    let before = probe(&rig);
-
+    let launcher = rig.button("Add surface");
+    let before_pixels = rig.off.snapshot().pixels.clone();
     rig.click_panel_button("Add surface");
-    let during = probe(&rig);
-    assert!(
-        during > before + 200,
-        "add-surface menu did not paint (lit {before} -> {during})"
-    );
     let menu = rig.ctx.accessibility().nodes.into_iter().find_map(|(_, node)| {
         (node.role() == cpui::accesskit::Role::Menu && node.label() == Some("Add surface"))
             .then(|| node.bounds()).flatten()
     }).expect("real add-surface menu bounds");
     assert_eq!(menu.x1 - menu.x0, 180.0, "Pen akjEC has a 180 px popup");
+    assert_eq!(menu.x0, launcher.x0, "the popup starts at the launcher");
+    assert_eq!(menu.y0, launcher.y1 + 6.0, "the popup sits below the launcher");
+    let (w, h, pixels) = rig.pixels();
+    assert!(menu.x0 >= 0.0 && menu.x1 <= f64::from(w));
+    assert!(menu.y0 >= 0.0 && menu.y1 <= f64::from(h));
+    let probe = |pixels: &[u32]| -> usize {
+        let xs = menu.x0.ceil() as usize..menu.x1.ceil() as usize;
+        let ys = menu.y0.ceil() as usize..menu.y1.min(menu.y0 + 240.0).ceil() as usize;
+        ys.map(|y| {
+            let row = y * w as usize;
+            pixels[row + xs.start..row + xs.end].iter().filter(|&&pixel| {
+                let [_, r, g, b] = pixel.to_be_bytes();
+                u32::from(r) + u32::from(g) + u32::from(b) > 240
+            }).count()
+        }).sum()
+    };
+    let before = probe(&before_pixels);
+    let during = probe(pixels);
+    assert!(
+        during > before + 200,
+        "add-surface menu did not paint (lit {before} -> {during})"
+    );
     let x = menu.x0.round() as usize;
     let y = (menu.y0 + 18.0).round() as usize;
     let stroke = ui_cpui::tokens::tokens(true).overlay_border;
@@ -414,7 +420,7 @@ fn panel_add_menu_open_and_dismiss() {
         let expected = under + (stroke.r * 255.0 - under) * stroke.a / 2.0;
         let actual = f32::from(rig.rgb(edge, y).0);
         assert!((actual - expected).abs() <= 3.0,
-            "add-surface stroke at x={edge}: expected {expected}, got {actual}");
+            "add-surface stroke at ({edge}, {y}), menu {menu:?}: expected {expected}, got {actual}");
     }
     if let Some(dir) = std::env::var_os("HOXAY_PALETTE_EVIDENCE_DIR") {
         let snapshot = rig.off.snapshot();
@@ -429,10 +435,9 @@ fn panel_add_menu_open_and_dismiss() {
         image.save(std::path::Path::new(&dir).join("dark-1x-add-surface.png"))
             .expect("save add-surface capture");
     }
-
     // Outside press on the canvas dismisses (canonical light-dismiss).
     rig.click(500.0, 400.0);
-    let after = probe(&rig);
+    let after = probe(rig.pixels().2);
     assert!(
         after < during,
         "outside press did not dismiss the menu (lit {during} -> {after})"
@@ -488,14 +493,17 @@ fn short_add_surface_menu_reveals_keyboard_selection() {
     *rig.app.bridge.open_surface.borrow_mut() =
         Some(ui_cpui::right_panel::RightPanelSurface::Machines { id: "machines".into() });
     rig.pump(4);
-    assert!(panel_separator_left(&rig).is_some());
+    let splitter_x = rig.panel_splitter_x().expect("panel splitter missing").round() as usize;
+    let divider = painted_panel_divider(&rig, splitter_x).expect("panel divider missing");
+    assert_panel_header_has_no_bottom_rule(&rig);
     rig.click_panel_button("Hide panel");
     assert!(!panel_is_open(&rig));
-    assert!(panel_separator_left(&rig).is_none());
+    assert!(painted_panel_divider(&rig, splitter_x).is_none());
     let toggle = rig.button("Toggle right panel");
     rig.click(((toggle.x0 + toggle.x1) / 2.0) as f32, ((toggle.y0 + toggle.y1) / 2.0) as f32);
     assert!(panel_is_open(&rig));
-    assert!(panel_separator_left(&rig).is_some());
+    assert_eq!(painted_panel_divider(&rig, splitter_x), Some(divider));
+    assert_panel_header_has_no_bottom_rule(&rig);
     rig.click_panel_button("Add surface");
     let tree = rig.ctx.accessibility();
     let menu = tree.nodes.iter().find_map(|(_, node)| {

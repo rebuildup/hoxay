@@ -6288,7 +6288,7 @@ fn panel_add_menu(
     let place = cpui::Place::Anchored {
         anchor: trigger.rect(),
         side: cpui::Side::Bottom,
-        align: cpui::Align::End,
+        align: cpui::Align::Start,
         gap: 6.0,
     };
     let mut choice = None;
