@@ -386,6 +386,23 @@ fn live_terminal_last_row() {
     assert!(rig.pump_until(45, "last-row fixture attach", |rig| {
         rig.probe(&key).is_some_and(|p| p.subscribed && p.focused)
     }));
+    // A primary click on the pane frame is operator intent (TS parity,
+    // #1764): it promotes the attach and resizes the PTY to the client
+    // grid. Without it the pane legitimately stays observe-sized and
+    // the TUI/client grids can never agree.
+    if let Some((cx, cy)) = rig.probe(&key).and_then(|p| p.rect).map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0)) {
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((cx, cy));
+            input.pressed = true;
+            input.down = true;
+        }));
+        rig.frame(Some(&|input: &mut cpui::Input| {
+            input.pointer = Some((cx, cy));
+            input.released = true;
+            input.down = false;
+        }));
+        rig.pump(10);
+    }
     // A real TUI reports its own rows and columns. Its top winbar and
     // bottom command area share one distinctive background color.
     let command = concat!(
