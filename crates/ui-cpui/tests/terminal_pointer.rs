@@ -446,20 +446,7 @@ fn check_rendered_wide_drag(reverse: bool) {
     rig.pump(4);
     let w = rig.off.snapshot().width as usize;
     let before = rig.off.snapshot().pixels.to_vec();
-    let marker = |rgb| {
-        let mut xs = Vec::new();
-        let mut ys = Vec::new();
-        for (i, pixel) in before.iter().enumerate() {
-            if pixel & 0xffffff == rgb {
-                xs.push(i % w);
-                ys.push(i / w);
-            }
-        }
-        let l = *xs.iter().min().expect("marker not painted");
-        let r = *xs.iter().max().unwrap() + 1;
-        let y = (ys.iter().min().unwrap() + ys.iter().max().unwrap()) / 2;
-        (l, r, y)
-    };
+    let marker = |rgb| marker_extent(&before, w, rgb);
     let (l, r, y) = marker(0xff00ff);
     let (b, end, by) = marker(0x00ffff);
     assert_eq!(y, by);
@@ -508,6 +495,369 @@ fn check_rendered_wide_drag(reverse: bool) {
     eprintln!("drag {start_point:?} -> {end_point:?}, markers {l}..{r}, {b}..{end}, wash {painted:?}, copied {copied:?}");
     assert_eq!(copied.as_deref(), Some("界a文"));
     assert_eq!(painted, [false, true, true, true, true, true, false]);
+}
+
+/* -------- #1763 residual matrix: rendered-pixel edge/reverse drags -------- */
+//
+// The cases below extend `rendered_wide_drag_*` across the rest of the
+// #1763 matrix that is deterministic offscreen: wide glyphs anchored on
+// each of the four grid edges, bottom-to-top (reverse) drags, rows
+// mixing narrow and wide cells, and wide glyphs flush against the
+// selection boundary. Every drag endpoint is derived from the painted
+// framebuffer (a uniquely coloured cell background), and every expected
+// clipboard string is built from the bytes this test fed — never from
+// the product's own cell/selection reporting (issue #1767 contract).
+//
+// Deliberately excluded as non-deterministic or non-offscreen:
+//   - drag during scroll: edge auto-scroll is clock-driven
+//     (`tick_drag_selection(now_ms)` accumulates real frame deltas), so
+//     a parked-past-the-edge drag does not produce a reproducible
+//     viewport here;
+//   - split/resize and display scale: the rig's pane geometry and the
+//     `Offscreen` scale are fixed constants — covering them needs the
+//     live/native legs;
+//   - native real input and the v0.10.6 comparison: manual evidence on
+//     the issue, not unit-test material.
+
+/// Painted extent of a solid cell-background colour in the
+/// framebuffer — `(left, right_exclusive, mid_y)` in window pixels.
+/// Returns the same triple the inline `marker` closure in
+/// `check_rendered_wide_drag` used to compute.
+fn marker_extent(pixels: &[u32], width: usize, rgb: u32) -> (usize, usize, usize) {
+    let mut xs = Vec::new();
+    let mut ys = Vec::new();
+    for (i, pixel) in pixels.iter().enumerate() {
+        if pixel & 0xffffff == rgb {
+            xs.push(i % width);
+            ys.push(i / width);
+        }
+    }
+    let l = *xs.iter().min().expect("marker colour not painted");
+    let r = *xs.iter().max().unwrap() + 1;
+    let y = (ys.iter().min().unwrap() + ys.iter().max().unwrap()) / 2;
+    (l, r, y)
+}
+
+/// The `f`-fraction point inside a marker's painted x-extent, at the
+/// marker's mid-height — `0.25`/`0.75` land in the left/right half of a
+/// wide glyph, `0.5` centres a narrow cell.
+fn mark_point(l: usize, r: usize, y: usize, f: f32) -> (f32, f32) {
+    (l as f32 + (r - l) as f32 * f, y as f32)
+}
+
+/// Pixel `(x, y)` differs between the before/after snapshots.
+fn px_changed(before: &[u32], after: &[u32], w: usize, x: usize, y: usize) -> bool {
+    before[y * w + x] != after[y * w + x]
+}
+
+/// One select drag: press at `start`, drag to `end`, release. Returns
+/// the clipboard payload the release committed (`None` when
+/// copy-on-select is off or nothing was selected).
+fn drag_commit(rig: &mut Rig, start: (f32, f32), end: (f32, f32)) -> Option<String> {
+    rig.frame(Some(&|i| {
+        i.pointer = Some(start);
+        i.pressed = true;
+        i.down = true;
+    }));
+    rig.frame(Some(&|i| {
+        i.pointer = Some(end);
+        i.down = true;
+    }));
+    rig.ctx.inject_input(|i| {
+        i.pointer = Some(end);
+        i.released = true;
+        i.down = false;
+    });
+    rig.ctx.frame(&mut rig.off, &mut rig.app).clipboard
+}
+
+/// Feed `segments` onto grid `row` (1-based) starting at column 1.
+/// A segment with `Some(rgb)` (`0xRRGGBB`) paints that background
+/// across its whole cell span so the framebuffer reports the segment's
+/// painted extent; `None` leaves the theme background (used for
+/// unmarked filler whose text still counts toward copied content).
+fn feed_marked_row(rig: &mut Rig, pane_key: &str, row: u32, segments: &[(&str, Option<u32>)]) {
+    let mut data = format!("\x1b[?25l\x1b[{row};1H").into_bytes();
+    for (text, rgb) in segments {
+        match rgb {
+            Some(rgb) => data.extend_from_slice(
+                format!(
+                    "\x1b[48;2;{};{};{}m{text}\x1b[0m",
+                    (rgb >> 16) & 0xff,
+                    (rgb >> 8) & 0xff,
+                    rgb & 0xff
+                )
+                .as_bytes(),
+            ),
+            None => data.extend_from_slice(text.as_bytes()),
+        }
+    }
+    rig.app
+        .host
+        .feed_pane_data(pane_key, &data)
+        .expect("feed marked row");
+    rig.pump(4);
+}
+
+/// #1763 matrix — top edge: the drag anchors inside the left half of a
+/// wide glyph on the first grid row and runs down two rows. The glyph
+/// must copy and wash whole even though the anchor lands on its head
+/// cell at the viewport's top boundary.
+#[test]
+fn rendered_wide_drag_top_edge_copies_full_glyph() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    feed_marked_row(&mut rig, PANE_B, 1, &[
+        ("界", Some(0xff00ff)),
+        ("b", Some(0xff8000)),
+    ]);
+    feed_marked_row(&mut rig, PANE_B, 2, &[
+        ("c", Some(0x00ff00)),
+        ("d", Some(0x0000ff)),
+        ("e", Some(0xffff00)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (dl, dr, dy) = marker_extent(&before, w, 0x0000ff);
+    // Anchor inside 界's left half (head side); end inside 'd' — 'e' on
+    // the same row stays outside the selection as the negative control.
+    let start = mark_point(l, r, y, 0.25);
+    let end = mark_point(dl, dr, dy, 0.6);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    let lines: Vec<&str> = copied.lines().collect();
+    eprintln!("top-edge drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(lines, ["界b", "cd"], "top-edge wide-glyph drag copied wrong span");
+    // Both halves of 界 washed; the unselected 'e' cell untouched.
+    let (el, er2, ey3) = marker_extent(&before, w, 0xffff00);
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    assert!(!px_changed(&before, &after.pixels, w, (el + er2) / 2, ey3));
+}
+
+/// #1763 matrix — bottom edge + bottom-to-top reverse drag: the press
+/// anchors inside the right half (tail side) of a wide glyph on the
+/// last grid row and the drag runs upward. The glyph must copy and
+/// wash whole; the narrow cell after it stays outside.
+#[test]
+fn rendered_wide_drag_bottom_edge_reverse_copies() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    let rows = rig.probe(PANE_B).metrics.expect("metrics").rows;
+    rig.app.host.set_copy_on_select(true);
+    feed_marked_row(&mut rig, PANE_B, rows - 1, &[
+        ("p", Some(0x00ff00)),
+        ("q", Some(0x0000ff)),
+        ("s", Some(0xffff00)),
+    ]);
+    feed_marked_row(&mut rig, PANE_B, rows, &[
+        ("界", Some(0xff00ff)),
+        ("z", Some(0xff8000)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (pl, pr, py) = marker_extent(&before, w, 0x00ff00);
+    // Anchor on 界's tail half; drag up into 'p' on the row above.
+    let start = mark_point(l, r, y, 0.75);
+    let end = mark_point(pl, pr, py, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("bottom-edge reverse drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(
+        copied.lines().collect::<Vec<_>>(),
+        ["pqs", "界"],
+        "bottom-edge reverse wide-glyph drag copied wrong span"
+    );
+    // Both halves of 界 washed; 'z' (after the glyph) untouched.
+    let (zl, zr, zy) = marker_extent(&before, w, 0xff8000);
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    assert!(!px_changed(&before, &after.pixels, w, (zl + zr) / 2, zy));
+}
+
+/// #1763 matrix — left edge: the drag anchors inside the left half of a
+/// wide glyph in column 0 and runs right across narrow cells. The
+/// glyph must copy and wash whole; the narrow cell past the drag end
+/// stays outside.
+#[test]
+fn rendered_wide_drag_left_edge_copies_full_glyph() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    feed_marked_row(&mut rig, PANE_B, 5, &[
+        ("界", Some(0xff00ff)),
+        ("m", Some(0x00ff00)),
+        ("n", Some(0x0000ff)),
+        ("o", Some(0xffff00)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (nl, nr, ny) = marker_extent(&before, w, 0x0000ff);
+    // Anchor inside 界's left half; end inside 'n' — 'o' stays outside.
+    let start = mark_point(l, r, y, 0.25);
+    let end = mark_point(nl, nr, ny, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("left-edge drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(copied.as_str(), "界mn", "left-edge wide-glyph drag copied wrong span");
+    let (ol, or, oy) = marker_extent(&before, w, 0xffff00);
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    assert!(!px_changed(&before, &after.pixels, w, (ol + or) / 2, oy));
+}
+
+/// #1763 matrix — right edge + right-to-left reverse drag: the press
+/// anchors inside the right half of a wide glyph whose head sits on the
+/// grid's last-but-one column, and the drag runs left across a long run
+/// of narrow filler cells. The glyph must copy and wash whole even
+/// though the anchor lands on its tail cell at the right boundary.
+#[test]
+fn rendered_wide_drag_right_edge_reverse_copies() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    let cols = rig.probe(PANE_B).metrics.expect("metrics").cols as usize;
+    assert!(cols > 8, "grid too narrow for the right-edge layout: {cols}");
+    rig.app.host.set_copy_on_select(true);
+    // 界 occupies the last two columns; 'b'/'d' mark cells 1 and 3 so
+    // the drag endpoints and the excluded left neighbour are painted.
+    let filler = "a".repeat(cols - 6);
+    feed_marked_row(&mut rig, PANE_B, 5, &[
+        ("a", None),
+        ("b", Some(0x0000ff)),
+        ("a", None),
+        ("d", Some(0x00ff00)),
+        (filler.as_str(), None),
+        ("界", Some(0xff00ff)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (dl, dr, dy) = marker_extent(&before, w, 0x00ff00);
+    // Anchor on 界's tail half at the right edge; drag left into 'd'.
+    let start = mark_point(l, r, y, 0.75);
+    let end = mark_point(dl, dr, dy, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    let expected = format!("d{}界", "a".repeat(cols - 6));
+    eprintln!("right-edge reverse drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(copied.as_str(), expected.as_str(), "right-edge wide-glyph drag copied wrong span");
+    // Both halves of 界 washed; 'b' (left of the drag end) untouched.
+    let (bl, br, by) = marker_extent(&before, w, 0x0000ff);
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    assert!(!px_changed(&before, &after.pixels, w, (bl + br) / 2, by));
+}
+
+/// #1763 matrix — mixed narrow/wide row: a drag from inside 界's left
+/// half across ASCII cells and a second wide glyph (文) to an ASCII
+/// endpoint must copy exactly the touched span — 界 whole, the narrow
+/// cells between, 文 whole — while the narrow cells outside the drag
+/// stay unselected.
+#[test]
+fn rendered_mixed_ascii_wide_drag_copies_exact_span() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    // cols: a=0, 界=1-2, b=3, 文=4-5, c=6, d=7
+    feed_marked_row(&mut rig, PANE_B, 4, &[
+        ("a", Some(0xff0000)),
+        ("界", Some(0xff00ff)),
+        ("b", Some(0x00ff00)),
+        ("文", Some(0x00ffff)),
+        ("c", Some(0xffff00)),
+        ("d", Some(0xff8000)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (wl, wr, wy) = marker_extent(&before, w, 0x00ffff);
+    let (cl, cr, cy) = marker_extent(&before, w, 0xffff00);
+    // 界's left half → inside 'c': covers 界,b,文,c → "界b文c".
+    let start = mark_point(l, r, y, 0.25);
+    let end = mark_point(cl, cr, cy, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("mixed drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(copied.as_str(), "界b文c", "mixed ASCII/wide drag copied wrong span");
+    // 'a' and 'd' — the narrow cells flush against both selection
+    // boundaries — stay unwashed; every touched cell changes.
+    let (al, ar, ay) = marker_extent(&before, w, 0xff0000);
+    let (dl, dr, dy) = marker_extent(&before, w, 0xff8000);
+    for (l, r, yy) in [(l, r, y), (wl, wr, wy)] {
+        assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, yy, 0.25).0 as usize, yy));
+        assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, yy, 0.75).0 as usize, yy));
+    }
+    assert!(!px_changed(&before, &after.pixels, w, (al + ar) / 2, ay));
+    assert!(!px_changed(&before, &after.pixels, w, (dl + dr) / 2, dy));
+}
+
+/// #1763 matrix — wide glyph flush against the selection boundary on
+/// both sides: three drags over `x 界 y` prove the glyph copies whole
+/// whether the gesture touches its head half, its tail half, or spans
+/// the whole row, while the outer narrow cells drop out exactly at the
+/// boundary.
+#[test]
+fn rendered_wide_drag_adjacent_ascii_boundaries() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    // cols: x=0, 界=1-2, y=3
+    feed_marked_row(&mut rig, PANE_B, 6, &[
+        ("x", Some(0xff0000)),
+        ("界", Some(0xff00ff)),
+        ("y", Some(0x00ff00)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (xl, xr, xy) = marker_extent(&before, w, 0xff0000);
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (yl, yr, yy) = marker_extent(&before, w, 0x00ff00);
+
+    // Drag A — reverse into the glyph's head half: covered span is
+    // x + 界 → "x界".
+    let copied = drag_commit(
+        &mut rig,
+        mark_point(l, r, y, 0.25),
+        mark_point(xl, xr, xy, 0.5),
+    )
+    .expect("copy-on-select A");
+    eprintln!("boundary drag A copied {copied:?}");
+    assert_eq!(copied.as_str(), "x界", "head-side boundary drag copied wrong span");
+
+    // Drag B — forward out of the glyph's tail half: covered span is
+    // 界 + y → "界y"; 'x' stays outside.
+    let copied = drag_commit(
+        &mut rig,
+        mark_point(l, r, y, 0.75),
+        mark_point(yl, yr, yy, 0.5),
+    )
+    .expect("copy-on-select B");
+    eprintln!("boundary drag B copied {copied:?}");
+    assert_eq!(copied.as_str(), "界y", "tail-side boundary drag copied wrong span");
+
+    // Drag C — full span across the row: "x界y".
+    let copied = drag_commit(
+        &mut rig,
+        mark_point(xl, xr, xy, 0.5),
+        mark_point(yl, yr, yy, 0.5),
+    )
+    .expect("copy-on-select C");
+    eprintln!("boundary drag C copied {copied:?}");
+    assert_eq!(copied.as_str(), "x界y", "full-span boundary drag copied wrong span");
+
+    // After drag C every marked cell is washed; snapshot deltas are
+    // taken against the pre-drag frame so all three cells changed.
+    let after = rig.off.snapshot();
+    for (l, r, yy) in [(xl, xr, xy), (l, r, y), (yl, yr, yy)] {
+        assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, yy, 0.5).0 as usize, yy));
+    }
+    // Both halves of 界 changed too — the wash covers the whole glyph.
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
 }
 
 /// Contract 1+2: click, drag-select, release commits once, hover after
