@@ -80,6 +80,9 @@ const TERMINAL_INBOUND_MAX_BYTES: usize = SLOT_QUEUE_MAX_BYTES;
 /// ids (`terminal/attach.rs`) and the palette's `palette-focus-*`.
 const FOCUS_RPC_PREFIX: &str = "focus-intent-";
 
+const PANE_MESSAGE_RPC_PREFIX: &str = "pane-message-";
+const PANE_MESSAGE_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Upper bound on a deferred `workspace.create` waiting for its
 /// machine's session to come up — parity with the canonical
 /// `ENSURE_MACHINE_WAIT_MS` (45s, `src/shell/bridge/connection.ts`,
@@ -315,9 +318,146 @@ struct FocusEntry {
     rpc_ok: bool,
 }
 
-/// Active pane-message target — `(pane_id, is_agent, agent, machine)`
-/// for the `PaneMessageDialog` port (#1015).
-pub type PaneMessageTarget = (String, bool, String, String);
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MessageStep {
+    Text,
+    Enter,
+    Prompt,
+}
+
+enum MessageState {
+    Editing,
+    Pending { id: String, step: MessageStep, deadline: Instant },
+    Failed { step: MessageStep, reason: &'static str },
+    Interrupted,
+}
+
+pub struct PaneMessage {
+    pub pane_id: String,
+    pub agent: Option<String>,
+    pub machine: String,
+    pub text: String,
+    state: MessageState,
+}
+
+impl PaneMessage {
+    pub(crate) fn open(
+        slot: &RefCell<Option<Self>>,
+        pane_id: String,
+        agent: Option<String>,
+        machine: String,
+    ) {
+        slot.borrow_mut().get_or_insert_with(|| Self {
+            pane_id,
+            agent: agent.filter(|name| !name.is_empty()),
+            machine,
+            text: String::new(),
+            state: MessageState::Editing,
+        });
+    }
+
+    pub(crate) fn retry_enter(&self) -> bool {
+        matches!(self.state, MessageState::Failed { step: MessageStep::Enter, .. })
+    }
+
+    pub(crate) fn read_only(&self) -> bool {
+        self.retry_enter() || matches!(self.state, MessageState::Pending { .. } | MessageState::Interrupted)
+    }
+
+    pub(crate) fn can_submit(&self) -> bool {
+        self.retry_enter() || (!self.read_only() && !self.text.trim().is_empty())
+    }
+
+    pub(crate) fn accepts_submit_chord(&self) -> bool {
+        matches!(self.state, MessageState::Editing)
+    }
+
+    pub(crate) fn status(&self) -> Option<(&'static str, bool)> {
+        match self.state {
+            MessageState::Editing => None,
+            MessageState::Pending { step, .. } => Some((match step {
+                MessageStep::Text => "Sending text…",
+                MessageStep::Enter => "Text sent. Sending Enter…",
+                MessageStep::Prompt => "Sending prompt…",
+            }, false)),
+            MessageState::Failed { reason, .. } => Some((reason, true)),
+            MessageState::Interrupted => Some(("The pane connection changed. Inspect the pane before sending anything else.", true)),
+        }
+    }
+
+    pub(crate) fn deadline(&self) -> Option<Instant> {
+        match self.state {
+            MessageState::Pending { deadline, .. } => Some(deadline),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn expire(&mut self, now: Instant) -> bool {
+        if let MessageState::Pending { step, deadline, .. } = self.state {
+            if now >= deadline {
+                self.fail(step, "No confirmation arrived. Check the pane before retrying.");
+                return true;
+            }
+        }
+        false
+    }
+
+    pub(crate) fn submit(&mut self, bridge: &BridgeHost, now: Instant) {
+        if !self.can_submit() {
+            return;
+        }
+        let step = if self.retry_enter() {
+            MessageStep::Enter
+        } else if self.agent.is_some() {
+            MessageStep::Prompt
+        } else {
+            MessageStep::Text
+        };
+        self.dispatch(bridge, step, now);
+    }
+
+    fn fail(&mut self, step: MessageStep, reason: &'static str) {
+        self.state = MessageState::Failed { step, reason };
+    }
+
+    fn interrupt(&mut self) -> bool {
+        match self.state {
+            MessageState::Pending { step: MessageStep::Enter, .. }
+            | MessageState::Failed { step: MessageStep::Enter, .. } => {
+                self.state = MessageState::Interrupted;
+                true
+            }
+            MessageState::Pending { step, .. } => {
+                self.fail(step, "The pane connection changed. Check the pane before retrying.");
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn dispatch(&mut self, bridge: &BridgeHost, step: MessageStep, now: Instant) {
+        if !bridge.message_machine_online(&self.machine) {
+            if step == MessageStep::Enter {
+                self.state = MessageState::Interrupted;
+            } else {
+                self.fail(step, "The target machine is offline. Your draft was kept.");
+            }
+            return;
+        }
+        let text = self.text.trim();
+        let (method, params) = match step {
+            MessageStep::Text => ("pane.send_text", json!({"pane_id": self.pane_id, "text": text})),
+            MessageStep::Enter => ("pane.send_keys", json!({"pane_id": self.pane_id, "keys": ["enter"]})),
+            MessageStep::Prompt => ("agent.prompt", json!({"target": self.pane_id, "text": text})),
+        };
+        let id = format!("{PANE_MESSAGE_RPC_PREFIX}{}", uuidish());
+        if bridge.rpc_with_id(&self.machine, method, params, &id).is_ok() {
+            self.state = MessageState::Pending { id, step, deadline: now + PANE_MESSAGE_TIMEOUT };
+        } else {
+            self.fail(step, "Could not send the request. Your draft was kept.");
+        }
+    }
+}
 
 pub struct BridgeHost {
     hub: Arc<SessionHub>,
@@ -397,12 +537,8 @@ pub struct BridgeHost {
     snapshot_seq: u64,
     /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
-    /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
-    /// for the `PaneMessageDialog` port (#1015). Set by the ⋯ menu's
-    /// Prompt agent…/Send text to pane… item; cleared on send/cancel.
-    pub message: Rc<RefCell<Option<PaneMessageTarget>>>,
-    /// Editable draft for the message dialog's `ui.textarea`.
-    pub message_text: Rc<RefCell<String>>,
+    /// The active pane message, retained until delivery is confirmed or the user cancels.
+    pub message: Rc<RefCell<Option<PaneMessage>>>,
     /// Inline tab-rename target — `tab_id` while a `TabStrip` pill's
     /// label is swapped for a `ui.text_input` (the canonical
     /// double-click rename, issue #1015). `None` = no inline rename.
@@ -491,7 +627,6 @@ impl BridgeHost {
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
             message: Rc::new(RefCell::new(None)),
-            message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
             tab_rename_draft: Rc::new(RefCell::new(String::new())),
             open_surface: Rc::new(RefCell::new(None)),
@@ -650,7 +785,6 @@ impl BridgeHost {
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
             message: Rc::new(RefCell::new(None)),
-            message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
             tab_rename_draft: Rc::new(RefCell::new(String::new())),
             open_surface: Rc::new(RefCell::new(None)),
@@ -852,6 +986,52 @@ impl BridgeHost {
         frame.insert("params".into(), params);
         frame.insert("machine".into(), json!(machine));
         self.send_client_frame(Value::Object(frame))
+    }
+
+    fn message_machine_online(&self, machine: &str) -> bool {
+        self.machines.iter().any(|info| {
+            info.id.as_deref() == Some(machine) && info.status.as_deref() == Some("online")
+        })
+    }
+
+    fn interrupt_message(&self, machine: &str, pane: Option<&str>) -> bool {
+        self.message.borrow_mut().as_mut().is_some_and(|message| {
+            message.machine == machine
+                && pane.is_none_or(|pane| message.pane_id == pane)
+                && message.interrupt()
+        })
+    }
+
+    fn handle_message_result(&self, id: &str, sender: Option<&str>, frame: &Value) -> bool {
+        let mut slot = self.message.borrow_mut();
+        let Some(message) = slot.as_mut() else { return false };
+        let MessageState::Pending { id: pending_id, step, .. } = &message.state else {
+            return false;
+        };
+        if sender != Some(message.machine.as_str()) || id != pending_id {
+            return false;
+        }
+        let step = *step;
+        let now = Instant::now();
+        if message.expire(now) {
+            return true;
+        }
+        let ok = frame.get("ok").and_then(Value::as_bool);
+        let connection_error = matches!(
+            frame.pointer("/error/code").and_then(Value::as_str),
+            Some("machine_unavailable" | "machine_connecting")
+        );
+        if !self.message_machine_online(&message.machine) || connection_error {
+            return message.interrupt();
+        }
+        match ok {
+            Some(true) if step == MessageStep::Text => {
+                message.dispatch(self, MessageStep::Enter, now);
+            }
+            Some(true) => *slot = None,
+            _ => message.fail(step, "The request was not confirmed. Check the pane before retrying."),
+        }
+        true
     }
 
     /// `plugin_call` client frame (ADR-0011) — one plugin contract
@@ -1064,6 +1244,7 @@ impl BridgeHost {
     /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.
     pub fn machine_disconnect(&self, machine: &str) {
+        self.interrupt_message(machine, None);
         let _ = self.send_client_frame(json!({
             "type": "machine_disconnect",
             "machine": machine,
@@ -1096,6 +1277,7 @@ impl BridgeHost {
     /// registry entry leaves herdr's `endpoints.json`, running
     /// sessions disconnect, panes are not killed.
     pub fn machine_remove(&self, machine: &str) {
+        self.interrupt_message(machine, None);
         let _ = self.send_client_frame(json!({
             "type": "machine_remove",
             "id": format!("ui-{}", uuidish()),
@@ -1389,7 +1571,6 @@ impl BridgeHost {
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
             message: Rc::new(RefCell::new(None)),
-            message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
             tab_rename_draft: Rc::new(RefCell::new(String::new())),
             open_surface: Rc::new(RefCell::new(None)),
@@ -1478,11 +1659,14 @@ impl BridgeHost {
                 // connection are dropped and the fresh snapshot is
                 // authoritative again (no stale intent may outlive
                 // the session it was issued against).
-                if ty == "ready" {
+                let message_changed = if ty == "ready" {
                     let mut st = self.focus.borrow_mut();
                     st.intents.remove(&machine);
                     st.raw.remove(&machine);
-                }
+                    self.interrupt_message(&machine, None)
+                } else {
+                    false
+                };
                 if let Some(forensics) = &self.forensics {
                     forensics.lock().unwrap().note_snapshot_push(&machine);
                 }
@@ -1494,7 +1678,7 @@ impl BridgeHost {
                     startup::mark("bridge.ready");
                 }
                 let Some(snap_v) = v.get("snapshot") else {
-                    return false;
+                    return message_changed;
                 };
                 // A reachability probe (#212) or summary session (#585)
                 // has workspace data but no live terminal stream.
@@ -1582,6 +1766,11 @@ impl BridgeHost {
                         .filter_map(|m| serde_json::from_value(m.clone()).ok())
                         .collect();
                     self.machines = merge_machines(&parsed);
+                    if let Some(message) = self.message.borrow_mut().as_mut() {
+                        if !self.message_machine_online(&message.machine) {
+                            message.interrupt();
+                        }
+                    }
                     return true;
                 }
                 false
@@ -1605,6 +1794,9 @@ impl BridgeHost {
                             == Some("online");
                         let now_online = info.status.as_deref() == Some("online");
                         upsert_machine(&mut self.machines, info, &id);
+                        if !now_online {
+                            self.interrupt_message(&id, None);
+                        }
                         if now_online && !was_online {
                             self.closed_panes.remove(&id);
                         }
@@ -1631,6 +1823,9 @@ impl BridgeHost {
                     let mut f = forensics.lock().unwrap();
                     f.note_rpc_result();
                     f.note_rpc_settled(&id);
+                }
+                if id.starts_with(PANE_MESSAGE_RPC_PREFIX) {
+                    return self.handle_message_result(&id, sender, v);
                 }
                 self.rpc_results.push_back(RpcResultFrame {
                     id: id.clone(),
@@ -1749,6 +1944,7 @@ impl BridgeHost {
             "terminal_closed" => {
                 let pane = v.get("paneId").and_then(Value::as_str);
                 if let Some(pane) = pane {
+                    self.interrupt_message(&machine, Some(pane));
                     let reason = v
                         .get("reason")
                         .and_then(Value::as_str)
