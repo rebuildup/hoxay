@@ -67,7 +67,9 @@ focus 表現は ring ではなく **Ghostty 本家の `unfocused-split-opacity`
 
 - **workspace** (sidebar): row の drag で並び替え。insert indicator +
   drop target highlight。`workspace.move {workspace_id, insert_index}`。
-  複数選択時は `workspace.move_block`。
+  同一 worktree (`repo_key`) の workspace 群はブロックとして
+  `workspace.move_block {workspace_ids, before_workspace_id}` で
+  一括移動する (issue #1283、herdr `client/shell/mouse.rs` 準拠)。
 - **tab** (tab strip): tab の drag で並び替え。`tab.move {tab_id,
   insert_index}`。herdr TUI と同じく insert 位置を明示する。
 - **pane** (canvas): pane の drag で tab 間移動・split 内 swap。
