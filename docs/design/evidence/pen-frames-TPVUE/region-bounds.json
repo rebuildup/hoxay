@@ -1,0 +1,162 @@
+{
+ "scrim": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900
+  }
+ },
+ "sidebar": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 900
+  }
+ },
+ "sidebar-header": {
+  "pen": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 52
+  }
+ },
+ "header-capsule": {
+  "pen": {
+   "x": 8,
+   "y": 10,
+   "w": 123,
+   "h": 32
+  }
+ },
+ "workspace-list": {
+  "pen": {
+   "x": 0,
+   "y": 100,
+   "w": 256,
+   "h": 542
+  }
+ },
+ "agents-dock": {
+  "pen": {
+   "x": 8,
+   "y": 642,
+   "w": 240,
+   "h": 210
+  }
+ },
+ "sidebar-footer": {
+  "pen": {
+   "x": 0,
+   "y": 860,
+   "w": 256,
+   "h": 40
+  }
+ },
+ "workspace-header": {
+  "pen": {
+   "x": 256,
+   "y": 0,
+   "w": 1184,
+   "h": 52
+  }
+ },
+ "tab-strip": {
+  "pen": {
+   "x": 380,
+   "y": 10,
+   "w": 312,
+   "h": 32
+  }
+ },
+ "canvas": {
+  "pen": {
+   "x": 256,
+   "y": 52,
+   "w": 1184,
+   "h": 848
+  }
+ },
+ "pane-grid": {
+  "pen": {
+   "x": 256,
+   "y": 52,
+   "w": 1184,
+   "h": 848
+  }
+ },
+ "settings-modal": {
+  "pen": {
+   "x": 144,
+   "y": 40,
+   "w": 1152,
+   "h": 820
+  }
+ },
+ "settings-nav": {
+  "pen": {
+   "x": 144,
+   "y": 40,
+   "w": 240,
+   "h": 820
+  }
+ },
+ "nav-divider": {
+  "pen": {
+   "x": 384,
+   "y": 40,
+   "w": 1,
+   "h": 820
+  }
+ },
+ "settings-content": {
+  "pen": {
+   "x": 385,
+   "y": 40,
+   "w": 911,
+   "h": 820
+  }
+ },
+ "settings-content-header": {
+  "pen": {
+   "x": 385,
+   "y": 40,
+   "w": 911,
+   "h": 96
+  }
+ },
+ "settings-header-divider": {
+  "pen": {
+   "x": 385,
+   "y": 136,
+   "w": 911,
+   "h": 1
+  }
+ },
+ "settings-section": {
+  "pen": {
+   "x": 385,
+   "y": 137,
+   "w": 911,
+   "h": 723
+  }
+ },
+ "_m": {
+  "pen": {
+   "modalLeft": 144,
+   "modalRight": 1296,
+   "modalTop": 40,
+   "modalBottom": 860,
+   "navDividerX": 384
+  },
+  "cap": {
+   "modalLeft": null,
+   "modalRight": null,
+   "modalTop": null,
+   "modalBottom": null,
+   "navDividerX": null
+  }
+ }
+}

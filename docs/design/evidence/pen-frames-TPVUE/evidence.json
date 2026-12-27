@@ -1,0 +1,276 @@
+{
+ "binding": {
+  "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+  "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+  "frame": {
+   "nodeId": "TPVUE",
+   "exportSha256": "a277a8e7d6bd7cda98d73ccafadab748798bdb8a04627dc097625879f45c7661",
+   "width": 1440,
+   "height": 924
+  }
+ },
+ "candidate": {
+  "sha": "f84efa582937df4664652996f066d6d96e62f108",
+  "tool": "scripts/capture22/cpui.sh",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "dpr": 2,
+  "theme": "dark",
+  "fixture": "ht3pen",
+  "state": "settings",
+  "present": true,
+  "captureSha256": "76a483d02fa06d12a8df780ad3d29c4be0de442856d33df6c4c507963f223dfb"
+ },
+ "evidence": [
+  {
+   "region": "scrim",
+   "axis": "geometry",
+   "method": "pixel-scan+review: no scrim layer rendered \u2014 shell stays at full brightness; pen dims entire 1440x900 under modal",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "cap renders placeholder settings route with no overlay dim"
+  },
+  {
+   "region": "scrim",
+   "axis": "token",
+   "method": "pixel-sample: pen scrim dims shell bg to ~0; cap shell bg undimmed ~2-5 \u2014 dim token absent",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "sidebar",
+   "axis": "geometry",
+   "method": "edge-measure: sidebar bounds 256x900 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar",
+   "axis": "token",
+   "method": "pixel-sample: pen sidebar dimmed under scrim; cap undimmed \u2014 scrim token absent",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "sidebar",
+   "axis": "structure",
+   "method": "independent vision review: sidebar composition matches but is un-dimmed (scrim absent) \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-52 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-header",
+   "axis": "token",
+   "method": "pixel-sample: pen dimmed vs cap undimmed",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "geometry",
+   "method": "edge-measure: list region bounds match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-list",
+   "axis": "structure",
+   "method": "independent vision review: workspace rows match under missing scrim \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "material",
+   "method": "pixel-sample+review: pen dock dimmed; cap undimmed \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "agents-dock",
+   "axis": "structure",
+   "method": "independent vision review: dock shelves match but un-dimmed \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "match",
+   "independentReview": true
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "geometry",
+   "method": "edge-measure: footer band y860-900 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "sidebar-footer",
+   "axis": "token",
+   "method": "pixel-sample: pen dimmed vs cap undimmed",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "geometry",
+   "method": "edge-measure: header band y0-52 x256-1440 both",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "workspace-header",
+   "axis": "token",
+   "method": "pixel-sample: pen dimmed vs cap undimmed",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "geometry",
+   "method": "edge-measure: tab strip bounds match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "tab-strip",
+   "axis": "token",
+   "method": "pixel-sample: pen dimmed vs cap undimmed",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "canvas",
+   "axis": "geometry",
+   "method": "edge-measure: canvas region bounds match (placeholder content differs \u2014 see settings-*)",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "pane-grid",
+   "axis": "geometry",
+   "method": "edge-measure: pane grid bounds match",
+   "basis": "pen",
+   "result": "match"
+  },
+  {
+   "region": "settings-modal",
+   "axis": "geometry",
+   "method": "pixel-scan: no centered 1152x820 modal card; route renders inline placeholder text",
+   "basis": "pen",
+   "result": "mismatch",
+   "detail": "shell.rs settings_panel placeholder: \"Settings sections are ported as surfaces (#939)\u2026 #1006 settings commit\""
+  },
+  {
+   "region": "settings-modal",
+   "axis": "token",
+   "method": "pixel-sample: no modal surface/card tokens present",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-modal",
+   "axis": "structure",
+   "method": "independent vision review: no modal overlay exists \u2014 placeholder route instead \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "settings-nav",
+   "axis": "geometry",
+   "method": "pixel-scan: no 240px nav column",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-nav",
+   "axis": "token",
+   "method": "pixel-sample: no nav surface",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-nav",
+   "axis": "structure",
+   "method": "independent vision review: nav items (Search/General/Appearance/Connections/Terminal/Diagnostics/About) absent \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "nav-divider",
+   "axis": "geometry",
+   "method": "pixel-scan: no 1px divider at x384",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-content",
+   "axis": "geometry",
+   "method": "pixel-scan: no content pane",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-content",
+   "axis": "token",
+   "method": "pixel-sample: no content surface",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-content",
+   "axis": "structure",
+   "method": "independent vision review: content header/dividers/form rows absent \u2014 placeholder line only \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  },
+  {
+   "region": "settings-content-header",
+   "axis": "geometry",
+   "method": "pixel-scan: no content header band",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-content-header",
+   "axis": "token",
+   "method": "pixel-sample: no header tokens",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-header-divider",
+   "axis": "geometry",
+   "method": "pixel-scan: no header divider",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-section",
+   "axis": "geometry",
+   "method": "pixel-scan: no section content",
+   "basis": "pen",
+   "result": "mismatch"
+  },
+  {
+   "region": "settings-section",
+   "axis": "structure",
+   "method": "independent vision review: section rows absent \u2014 agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17)",
+   "basis": "pen",
+   "result": "mismatch",
+   "independentReview": true
+  }
+ ]
+}

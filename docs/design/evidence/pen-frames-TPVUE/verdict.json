@@ -1,0 +1,28 @@
+{
+  "verdict": "reject-mismatch",
+  "reasons": [
+    "scrim/geometry: pixel-scan+review: no scrim layer rendered — shell stays at full brightness; pen dims entire 1440x900 under modal mismatch (cap renders placeholder settings route with no overlay dim)",
+    "scrim/token: pixel-sample: pen scrim dims shell bg to ~0; cap shell bg undimmed ~2-5 — dim token absent mismatch",
+    "sidebar/token: pixel-sample: pen sidebar dimmed under scrim; cap undimmed — scrim token absent mismatch",
+    "sidebar-header/token: pixel-sample: pen dimmed vs cap undimmed mismatch",
+    "agents-dock/material: pixel-sample+review: pen dock dimmed; cap undimmed — agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17) mismatch",
+    "sidebar-footer/token: pixel-sample: pen dimmed vs cap undimmed mismatch",
+    "workspace-header/token: pixel-sample: pen dimmed vs cap undimmed mismatch",
+    "tab-strip/token: pixel-sample: pen dimmed vs cap undimmed mismatch",
+    "settings-modal/geometry: pixel-scan: no centered 1152x820 modal card; route renders inline placeholder text mismatch (shell.rs settings_panel placeholder: \"Settings sections are ported as surfaces (#939)… #1006 settings commit\")",
+    "settings-modal/token: pixel-sample: no modal surface/card tokens present mismatch",
+    "settings-modal/structure: independent vision review: no modal overlay exists — placeholder route instead — agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17) mismatch",
+    "settings-nav/geometry: pixel-scan: no 240px nav column mismatch",
+    "settings-nav/token: pixel-sample: no nav surface mismatch",
+    "settings-nav/structure: independent vision review: nav items (Search/General/Appearance/Connections/Terminal/Diagnostics/About) absent — agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17) mismatch",
+    "nav-divider/geometry: pixel-scan: no 1px divider at x384 mismatch",
+    "settings-content/geometry: pixel-scan: no content pane mismatch",
+    "settings-content/token: pixel-sample: no content surface mismatch",
+    "settings-content/structure: independent vision review: content header/dividers/form rows absent — placeholder line only — agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17) mismatch",
+    "settings-content-header/geometry: pixel-scan: no content header band mismatch",
+    "settings-content-header/token: pixel-sample: no header tokens mismatch",
+    "settings-header-divider/geometry: pixel-scan: no header divider mismatch",
+    "settings-section/geometry: pixel-scan: no section content mismatch",
+    "settings-section/structure: independent vision review: section rows absent — agy/Gemini 09147401-0360-46ff-b974-824e1db91830 (2026-12-17) mismatch"
+  ]
+}

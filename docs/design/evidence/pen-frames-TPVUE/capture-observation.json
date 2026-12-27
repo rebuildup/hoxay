@@ -1,0 +1,30 @@
+{
+ "tool": "scripts/capture22/cpui.sh",
+ "sha": "f84efa582937df4664652996f066d6d96e62f108",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "dpr": 2,
+ "present": true,
+ "captureSha256": "76a483d02fa06d12a8df780ad3d29c4be0de442856d33df6c4c507963f223dfb",
+ "fixture": {
+  "session": "ht3pen",
+  "sha256": "df35b6fa9bf4b185ab4f064d7003709740f9c1a2e6a38eeb3ee0c4675f31808d"
+ },
+ "theme": "dark",
+ "shell": {
+  "machine": "local",
+  "canvas": "settings",
+  "workspaceId": null,
+  "tabId": null,
+  "focusedPaneId": null,
+  "visiblePaneIds": [],
+  "zoomed": false,
+  "sidebarOpen": true,
+  "rightPanel": "closed",
+  "overlays": []
+ },
+ "osBuild": "26B131",
+ "active": true
+}
