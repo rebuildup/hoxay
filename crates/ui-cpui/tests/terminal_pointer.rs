@@ -9,9 +9,9 @@
 //! Unlike `terminal_live.rs` (which needs a live herdr session), this
 //! rig needs nothing external: mounts are created through the real
 //! `ensure` path, cell content is fed through the real
-//! `TerminalInbound::Data` handler (`feed_pane_data`), and every
-//! assertion reads `MountProbe` — the same diagnostics the live leg
-//! uses. The sequences below reproduce the reported failure modes:
+//! `TerminalInbound::Data` handler (`feed_pane_data`). The pixel
+//! regression uses the offscreen framebuffer and copy sink; other
+//! scenarios use the live leg's `MountProbe` diagnostics:
 //! a release outside the window, a right-click's capture latch, a
 //! release-then-press coalesced into one frame, and a tab switch
 //! mid-gesture.
@@ -422,6 +422,93 @@ fn seed_text(rig: &mut Rig, pane_key: &str) {
 }
 
 /* ------------------------------ scenarios ----------------------------- */
+
+/// #1763: the two halves of a wide glyph represent a single character.
+/// Locate its painted background, not the host's idea of its position.
+#[test]
+fn rendered_wide_drag_copies_on_release() {
+    check_rendered_wide_drag(false);
+}
+
+#[test]
+fn rendered_wide_drag_reverse_copies_on_shortcut() {
+    check_rendered_wide_drag(true);
+}
+
+fn check_rendered_wide_drag(reverse: bool) {
+    let mut rig = Rig::new();
+    rig.pump(4);
+    rig.app.host.set_copy_on_select(!reverse);
+    rig.app.host.feed_pane_data(
+        PANE_B,
+        "\x1b[?25l\x1b[8;17H|\x1b[48;2;255;0;255m界\x1b[0ma\x1b[48;2;0;255;255m文\x1b[0m|".as_bytes(),
+    ).unwrap();
+    rig.pump(4);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let marker = |rgb| {
+        let mut xs = Vec::new();
+        let mut ys = Vec::new();
+        for (i, pixel) in before.iter().enumerate() {
+            if pixel & 0xffffff == rgb {
+                xs.push(i % w);
+                ys.push(i / w);
+            }
+        }
+        let l = *xs.iter().min().expect("marker not painted");
+        let r = *xs.iter().max().unwrap() + 1;
+        let y = (ys.iter().min().unwrap() + ys.iter().max().unwrap()) / 2;
+        (l, r, y)
+    };
+    let (l, r, y) = marker(0xff00ff);
+    let (b, end, by) = marker(0x00ffff);
+    assert_eq!(y, by);
+    assert!(l < r && r < b && b < end);
+    // Press/release inside the inner halves, not on cell boundaries.
+    let tail = ((l + 3 * r) as f32 / 4.0, y as f32);
+    let head = ((3 * b + end) as f32 / 4.0, by as f32);
+    let (start_point, end_point) = if reverse { (head, tail) } else { (tail, head) };
+    rig.frame(Some(&|i| {
+        i.pointer = Some(start_point);
+        i.pressed = true;
+        i.down = true;
+    }));
+    rig.frame(Some(&|i| {
+        i.pointer = Some(end_point);
+        i.down = true;
+    }));
+    rig.ctx.inject_input(|i| {
+        i.pointer = Some(end_point);
+        i.down = false;
+        i.released = true;
+    });
+    let mut copied = rig.ctx.frame(&mut rig.off, &mut rig.app).clipboard;
+    if reverse {
+        assert_eq!(copied, None, "auto-copy disabled");
+        let apple = cfg!(target_os = "macos");
+        rig.ctx.inject_input(|i| {
+            i.shortcuts.push(cpui::Shortcut {
+                key: cpui::KeyCode::Char('c'),
+                mods: cpui::Mods {
+                    cmd: apple,
+                    ctrl: !apple,
+                    shift: !apple,
+                    ..Default::default()
+                },
+            });
+        });
+        copied = rig.ctx.frame(&mut rig.off, &mut rig.app).clipboard;
+    }
+    let after = rig.off.snapshot();
+    let changed = |x: usize| before[y * w + x] != after.pixels[y * w + x];
+    let painted = [
+        l - 3, (3 * l + r) / 4, (l + 3 * r) / 4, (r + b) / 2,
+        (3 * b + end) / 4, (b + 3 * end) / 4, end + 3,
+    ].map(changed);
+    eprintln!("drag {start_point:?} -> {end_point:?}, markers {l}..{r}, {b}..{end}, wash {painted:?}, copied {copied:?}");
+    assert_eq!(copied.as_deref(), Some("界a文"));
+    assert_eq!(painted, [false, true, true, true, true, true, false]);
+}
 
 /// Contract 1+2: click, drag-select, release commits once, hover after
 /// release does not move the selection, next click starts clean.
