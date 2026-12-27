@@ -1,0 +1,22 @@
+{
+  "panel-tab-bar": {
+    "bar-bg-edge": {
+      "pen": "#0D0D0D (13,13,13)",
+      "cap": "(13,13,13)",
+      "match": true
+    },
+    "pill-control-bg": {
+      "pen": "#131313 (19,19,19) region x~257-388 y8-48",
+      "cap": "absent — flat bar (13,13,13)",
+      "match": false,
+      "note": "#1537"
+    }
+  },
+  "surface-host": {
+    "host-bg": {
+      "pen": "#0D0D0D (13,13,13)",
+      "cap": "(13,13,13)",
+      "match": true
+    }
+  }
+}
