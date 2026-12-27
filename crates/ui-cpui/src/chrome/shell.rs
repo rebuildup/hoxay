@@ -810,6 +810,11 @@ impl ShellView {
         for (machine, reason) in bridge.settle_workspace_creates(router) {
             self.toasts.push_error(&format!("Could not create workspace on {machine}"), Some(reason.to_owned()));
         }
+        // Pending `tab.create` failures land here too (issue #1766) —
+        // the strip's "creating" pill disappears the same frame.
+        for (machine, reason) in bridge.settle_tab_creates() {
+            self.toasts.push_error(&format!("Could not create tab on {machine}"), Some(reason.to_owned()));
+        }
         // The tab and pane action menus use the panel context even when the panel is closed.
         self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
@@ -3640,6 +3645,40 @@ fn tab_strip(
                         });
                         });
                     }
+                    // Pending `tab.create` pill (issue #1766): the
+                    // bridge's correlated pending entry renders an
+                    // identifiable non-interactive "New tab…" slot in
+                    // the frame after the request — no fake tab, no
+                    // click/drag/menu target, gone once the
+                    // confirming snapshot lands or the request fails.
+                    if let Some(pending) = bridge.pending_tab_create(machine, workspace_id) {
+                        use crate::bridge_host::PendingTabCreatePhase as TabPhase;
+                        let status = match pending.phase {
+                            TabPhase::Sent => "creating",
+                            TabPhase::AwaitingSnapshot => "confirming",
+                        };
+                        let pill_aria = format!("New tab — {status}");
+                        aria_surface(
+                            ui,
+                            Role::ListItem,
+                            &pill_aria,
+                            false,
+                            false,
+                            |ui| {
+                                ui.row()
+                                    .style(cpui::Style::row().border(1.0, t.bg_clear))
+                                    .items_center()
+                                    .px(9.0)
+                                    .h(26.0)
+                                    .rounded(13.0)
+                                    .children(|ui| {
+                                        ui.text("New tab…")
+                                            .text_size(TAB_LABEL_SIZE)
+                                            .text_color(theme.muted_foreground);
+                                    });
+                            },
+                        );
+                    }
                     // Strip-end insert bar (insert == visible count —
                     // the after-half of the last pill).
                     if drag_render
@@ -3741,17 +3780,15 @@ fn tab_strip(
             tab_end_fade(ui, &strip, chip, t.control_bg);
             };
             ui.row().max_w(tabs_max_w).items_center().children(build_tabs);
-            // `HeaderIconButton` "New tab" — `tab.create` on the routed
-            // workspace.
+            // `HeaderIconButton` "New tab" — correlated `tab.create`
+            // on the routed workspace (issue #1766): the pending pill
+            // in the strip shows the request next frame and a second
+            // click while pending is a no-op.
             if !workspace_id.is_empty() {
                 let ws = workspace_id.to_string();
                 let m = machine.to_string();
                 new_tab_button(ui, move || {
-                    let _ = bridge.rpc(
-                        &m,
-                        "tab.create",
-                        serde_json::json!({ "workspace_id": ws, "focus": true }),
-                    );
+                    let _ = bridge.create_tab(&m, &ws);
                 });
             }
         });
@@ -7619,6 +7656,370 @@ mod tests {
         );
         let delivered: Vec<u8> = writes.iter().flat_map(|(_, data)| data.iter().copied()).collect();
         assert_eq!(delivered, b"x".to_vec());
+    }
+
+    /// Accessibility nodes matching `pred` on their label — used to
+    /// pick one machine's row out of several identical workspace
+    /// titles (the fixture gives every machine the same `w1`/`alpha`).
+    fn labeled_bounds(
+        context: &cpui::Context,
+        role: Role,
+        pred: impl Fn(&str) -> bool,
+    ) -> Vec<cpui::Rect> {
+        context
+            .accessibility()
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| {
+                if node.role() != role {
+                    return None;
+                }
+                let label = node.label()?;
+                if !pred(label) {
+                    return None;
+                }
+                node.bounds().map(|b| {
+                    cpui::Rect::new(
+                        b.x0 as f32,
+                        b.y0 as f32,
+                        b.width() as f32,
+                        b.height() as f32,
+                    )
+                })
+            })
+            .collect()
+    }
+
+    fn pointer_click(rig: &mut TabFixture, rect: cpui::Rect) {
+        let point = Some((rect.x + rect.w / 2.0, rect.y + rect.h / 2.0));
+        rig.frame(|i| {
+            i.pointer = point;
+            i.pressed = true;
+            i.down = true;
+        });
+        rig.frame(|i| {
+            i.pointer = point;
+            i.released = true;
+            i.down = false;
+        });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+    }
+
+    #[test]
+    fn workspace_create_pending_row_tracks_phases_and_other_machine_navigation() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        // No creating entry before the request.
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        click_device_add(&mut rig, "Remote B");
+        // The frame after the request already lists the identifiable
+        // per-machine creating entry (Connecting — no session yet).
+        let pending = rig.app.bridge.pending_workspace_creates();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].machine, "remote-b");
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Connecting… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // A duplicate request while pending is a no-op.
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(rig.app.bridge.pending_workspace_creates().len(), 1);
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+        // Other-machine navigation stays usable during the pending
+        // create: the Remote A `alpha` row sits between the Remote A
+        // and Remote B folder headers.
+        let header_y = |label: &str| rig.bounds(Role::Button, label).y;
+        let remote_a_row = labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("alpha —")
+        })
+        .into_iter()
+        .find(|r| r.y > header_y("Remote A") && r.y < header_y("Remote B"))
+        .expect("Remote A workspace row");
+        pointer_click(&mut rig, remote_a_row);
+        assert_eq!(
+            rig.app.router.current_hash(),
+            Router::workspace_hash("remote-a", "w1")
+        );
+        // Navigation released the router's follow intent, but the
+        // bridge-tracked create still shows its pending row — and the
+        // canvas is no longer the pending placeholder.
+        assert!(!rig.app.router.workspace_create_pending());
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l.starts_with("New workspace —")
+            })
+            .len(),
+            1
+        );
+        let observation = rig.app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+        assert_ne!(observation.canvas, "pending-workspace");
+        // Back on a workspace route the row persists; installing the
+        // session moves the phase to Sent ("Creating…").
+        rig.app
+            .router
+            .navigate(&Router::workspace_hash("remote-b", "w1"));
+        rig.settle();
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.app.bridge.poll();
+        rig.frame(|_| {});
+        let creates: Vec<String> = frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "workspace.create" && machine.as_deref() == Some("remote-b") => {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(creates.len(), 1, "duplicate click must not resend");
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Creating… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // Ack → Confirming phase carries the eventual workspace id.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "remote-b", "id": creates[0],
+            "ok": true, "result": { "workspace": { "workspace_id": "actual" } },
+        }));
+        rig.frame(|_| {});
+        let pending = rig.app.bridge.pending_workspace_creates();
+        assert_eq!(pending[0].workspace_id.as_deref(), Some("actual"));
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Confirming… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // The confirming snapshot lands the real workspace and the
+        // pending row disappears.
+        let mut snapshot = fake_herdr_snapshot();
+        snapshot["workspaces"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "active_tab_id": "tab-actual",
+            "label": "Created fixture",
+        }));
+        snapshot["tabs"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+        }));
+        snapshot["panes"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+            "pane_id": "pane-actual",
+        }));
+        snapshot["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+            "focused_pane_id": "pane-actual",
+            "panes": [{ "pane_id": "pane-actual", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "remote-b", "snapshot": snapshot,
+        }));
+        rig.settle();
+        assert!(rig.app.bridge.pending_workspace_creates().is_empty());
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        // The earlier navigation detached the follow intent, so the
+        // confirmed create does not steal the route — the real
+        // workspace row is what lands instead (no focus steal).
+        assert_eq!(
+            rig.app.router.current_hash(),
+            Router::workspace_hash("remote-b", "w1")
+        );
+        assert!(!labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("Created fixture")
+        })
+        .is_empty());
+    }
+
+    #[test]
+    fn workspace_create_failure_toasts_and_clears_the_pending_row() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        click_device_add(&mut rig, "Remote B");
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.app.bridge.poll();
+        let id = frames
+            .borrow()
+            .iter()
+            .find_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "workspace.create" && machine.as_deref() == Some("remote-b") => {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .expect("workspace.create was sent");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "remote-b", "id": id,
+            "ok": false, "error": { "code": "workspace_failed", "message": "denied" },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_workspace_creates().is_empty());
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        assert!(rig.app.shell.toasts.manager.toasts().iter().any(|toast| {
+            toast.title.contains("Could not create workspace")
+        }));
+        // The safe retry path stays open: a fresh request queues again.
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(rig.app.bridge.pending_workspace_creates().len(), 1);
+    }
+
+    fn tab_create_rig() -> (TabFixture, Rc<RefCell<Vec<protocol_codec::ClientFrame>>>) {
+        let fake = FakeHerdr::start();
+        let mut rig = TabFixture::new();
+        let frames = rig.app.bridge.record_client_frames();
+        rig.app.bridge.install_fixture_session(
+            "local",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.settle();
+        (rig, frames)
+    }
+
+    fn tab_create_ids(
+        frames: &Rc<RefCell<Vec<protocol_codec::ClientFrame>>>,
+    ) -> Vec<String> {
+        frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                protocol_codec::ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "tab.create" && machine.as_deref() == Some("local") => Some(id.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tab_create_pending_pill_dedups_and_clears_on_the_confirming_snapshot() {
+        let (mut rig, frames) = tab_create_rig();
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The frame after the click already shows the identifiable
+        // pending entry in the tab strip.
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
+        // A second click while pending is a no-op — no duplicate RPC.
+        rig.click("New tab");
+        assert_eq!(tab_create_ids(&frames).len(), 1);
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_some());
+        // Ack alone does not clear the pill — the confirming snapshot
+        // must list the tab the ack named (`t9`).
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // An unrelated snapshot still does not confirm it.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "local",
+            "snapshot": fake_herdr_snapshot(),
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The ack named `t9`, so a concurrent client's new tab in the
+        // same workspace cannot satisfy this request's confirm.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("other-client-tab".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The real tab lands in the snapshot → pill gone, no toast.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .all(|toast| !toast.title.contains("Could not create tab")));
+    }
+
+    #[test]
+    fn tab_create_failure_toasts_and_clears_the_pending_pill() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": false, "error": { "code": "tab_failed", "message": "denied" },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // Safe retry: a fresh click queues a new correlated request.
+        rig.click("New tab");
+        assert_eq!(tab_create_ids(&frames).len(), 2);
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
     }
 
     fn check_device_add_tooltip(dark: bool, scale: f32) {

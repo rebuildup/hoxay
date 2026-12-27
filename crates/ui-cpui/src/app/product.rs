@@ -341,11 +341,9 @@ impl ProductApp {
         match action_id {
             "tab.create" => {
                 if let Some(ws) = view.workspace.and_then(|w| w.workspace_id.as_deref()) {
-                    let _ = bridge.rpc(
-                        &machine,
-                        "tab.create",
-                        json!({ "workspace_id": ws, "focus": true }),
-                    );
+                    // Correlated pending create (issue #1766) — the
+                    // strip pill and dedup guard live in the bridge.
+                    let _ = bridge.create_tab(&machine, ws);
                 }
             }
             "tab.close" => {

@@ -106,6 +106,90 @@ struct WorkspaceCreateOutcome {
     reason: &'static str,
 }
 
+const TAB_CREATE_RPC_PREFIX: &str = "tab-create-";
+/// Upper bound on a tab creation, including the snapshot confirm —
+/// same shape as [`PENDING_WORKSPACE_CREATE_TIMEOUT`].
+const PENDING_TAB_CREATE_TIMEOUT: Duration = Duration::from_secs(45);
+
+#[derive(Clone)]
+enum TabCreatePhase {
+    /// `tab.create` sent on the recorded session generation; awaiting
+    /// the correlated `rpc_result`.
+    Sent { session: u64 },
+    /// Ack received; awaiting a snapshot that lists the created tab
+    /// for the workspace. `tab_id` is the id herdr's ack named, when
+    /// the response shape provides one — the confirm then waits for
+    /// that exact tab so a concurrent client-side create cannot
+    /// satisfy it early. Without an ack id the send-time `baseline`
+    /// decides: any workspace tab outside it confirms.
+    AwaitingSnapshot { session: u64, tab_id: Option<String> },
+}
+
+/// One in-flight `tab.create` (issue #1766) — keyed by
+/// `(machine, workspace)` so a second click while pending is a no-op
+/// instead of a duplicate RPC. `baseline` is the workspace's tab-id
+/// set at send time; the AwaitingSnapshot confirm waits for an id
+/// outside it.
+struct TabCreate {
+    id: String,
+    machine: String,
+    workspace_id: String,
+    baseline: HashSet<String>,
+    deadline: Instant,
+    phase: TabCreatePhase,
+}
+
+struct TabCreateOutcome {
+    machine: String,
+    reason: &'static str,
+}
+
+/// Sidebar read model for one in-flight `workspace.create` (issue
+/// #1766): the machine key, the lifecycle phase and — once herdr acks
+/// — the confirmed workspace id. Correlation stays internal: the
+/// private request keeps the RPC id and session generation.
+#[derive(Clone, Debug)]
+pub(crate) struct PendingWorkspaceCreate {
+    pub machine: String,
+    pub phase: PendingWorkspaceCreatePhase,
+    /// The id herdr's ack named — `Some` only while Confirming. The
+    /// sidebar renders the phase, not the raw id; the field stays so
+    /// callers/tests can correlate the pending row with the workspace
+    /// that is about to land.
+    #[allow(dead_code)]
+    pub workspace_id: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PendingWorkspaceCreatePhase {
+    /// `machine_connect` still in flight — the RPC has not been sent.
+    Connecting,
+    /// `workspace.create` sent on a live session; awaiting the ack.
+    Sent,
+    /// Ack received; awaiting the confirming snapshot.
+    Confirming,
+}
+
+/// Tab-strip read model for one in-flight `tab.create` (issue #1766).
+#[derive(Clone, Debug)]
+pub(crate) struct PendingTabCreate {
+    pub phase: PendingTabCreatePhase,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PendingTabCreatePhase {
+    /// RPC sent; awaiting the correlated ack.
+    Sent,
+    /// Ack received; awaiting the confirming snapshot.
+    AwaitingSnapshot,
+}
+
+/// Pending-map key for `tab.create` — one in-flight create per
+/// `(machine, workspace)` pair.
+fn tab_create_key(machine: &str, workspace_id: &str) -> String {
+    format!("{machine}\u{1f}{workspace_id}")
+}
+
 /// Estimated queued bytes of one [`TerminalInbound`] — `Data` payloads
 /// dominate and are counted exactly; control frames are a few small
 /// strings, so the enum's inline size is a fair charge.
@@ -585,6 +669,12 @@ pub struct BridgeHost {
     /// [`PENDING_WORKSPACE_CREATE_TIMEOUT`].
     pending_workspace_create: RefCell<HashMap<String, WorkspaceCreate>>,
     workspace_create_outcomes: RefCell<Vec<WorkspaceCreateOutcome>>,
+    /// `tab.create` requests awaiting ack/snapshot confirmation
+    /// (issue #1766) — `(machine, workspace)` → request. The tab
+    /// strip's pending pill and the dedup guard both read this map;
+    /// outcomes drain through [`Self::settle_tab_creates`].
+    pending_tab_create: RefCell<HashMap<String, TabCreate>>,
+    tab_create_outcomes: RefCell<Vec<TabCreateOutcome>>,
     /// Local focus intents + remote-truth stash (issue #1637) —
     /// `RefCell` because the focus APIs run from `&self` click
     /// handlers during render; the merge itself happens in `poll`
@@ -651,6 +741,8 @@ impl BridgeHost {
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: RefCell::new(HashMap::new()),
             workspace_create_outcomes: RefCell::new(Vec::new()),
+            pending_tab_create: RefCell::new(HashMap::new()),
+            tab_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -832,6 +924,8 @@ impl BridgeHost {
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: RefCell::new(HashMap::new()),
             workspace_create_outcomes: RefCell::new(Vec::new()),
+            pending_tab_create: RefCell::new(HashMap::new()),
+            tab_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -1377,12 +1471,258 @@ impl BridgeHost {
             .contains_key(machine)
     }
 
+    /// In-flight `workspace.create` requests for the sidebar's
+    /// pending rows (issue #1766): one entry per machine — the map
+    /// keys on machine, so a second create on the same machine is
+    /// already a no-op in [`Self::create_workspace`]. `workspace_id`
+    /// is `Some` only in the Confirming phase, once herdr's ack named
+    /// the created workspace.
+    pub(crate) fn pending_workspace_creates(&self) -> Vec<PendingWorkspaceCreate> {
+        self.pending_workspace_create
+            .borrow()
+            .iter()
+            .map(|(machine, request)| {
+                let (phase, workspace_id) = match &request.phase {
+                    CreatePhase::Connecting => (PendingWorkspaceCreatePhase::Connecting, None),
+                    CreatePhase::Sent { .. } => (PendingWorkspaceCreatePhase::Sent, None),
+                    CreatePhase::AwaitingSnapshot { workspace_id, .. } => (
+                        PendingWorkspaceCreatePhase::Confirming,
+                        Some(workspace_id.clone()),
+                    ),
+                };
+                PendingWorkspaceCreate {
+                    machine: machine.clone(),
+                    phase,
+                    workspace_id,
+                }
+            })
+            .collect()
+    }
+
+    /// `tab.create` with pending-state correlation (issue #1766): the
+    /// strip's "creating" pill reads [`Self::pending_tab_create`], a
+    /// second click while pending is a no-op, and failures surface
+    /// through [`Self::settle_tab_creates`]. Unlike `workspace.create`
+    /// the machine session must already be live — the affordance only
+    /// exists on a resolved canvas — so there is no deferred-connect
+    /// phase; a missing session is an immediate outcome.
+    pub(crate) fn create_tab(&self, machine: &str, workspace_id: &str) -> bool {
+        let key = tab_create_key(machine, workspace_id);
+        if self.pending_tab_create.borrow().contains_key(&key) {
+            return false;
+        }
+        let Some(session) = self.hub.session_generation(machine) else {
+            self.tab_create_outcomes.borrow_mut().push(TabCreateOutcome {
+                machine: machine.to_owned(),
+                reason: "The machine is not connected. Check the tab list before retrying.",
+            });
+            return false;
+        };
+        let baseline: HashSet<String> = self
+            .snapshots
+            .get(machine)
+            .and_then(|snapshot| snapshot.tabs.as_deref())
+            .unwrap_or(&[])
+            .iter()
+            .filter(|tab| tab.workspace_id.as_deref() == Some(workspace_id))
+            .filter_map(|tab| tab.tab_id.clone())
+            .collect();
+        let id = format!("{TAB_CREATE_RPC_PREFIX}{}", uuidish());
+        self.pending_tab_create.borrow_mut().insert(
+            key.clone(),
+            TabCreate {
+                id: id.clone(),
+                machine: machine.to_owned(),
+                workspace_id: workspace_id.to_owned(),
+                baseline,
+                deadline: Instant::now() + PENDING_TAB_CREATE_TIMEOUT,
+                phase: TabCreatePhase::Sent { session },
+            },
+        );
+        if self
+            .rpc_with_id(
+                machine,
+                "tab.create",
+                json!({ "workspace_id": workspace_id, "focus": true }),
+                &id,
+            )
+            .is_err()
+        {
+            self.pending_tab_create.borrow_mut().remove(&key);
+            self.tab_create_outcomes.borrow_mut().push(TabCreateOutcome {
+                machine: machine.to_owned(),
+                reason: "The tab request could not be sent.",
+            });
+            return false;
+        }
+        true
+    }
+
+    /// Read model for the tab strip's pending pill (issue #1766) —
+    /// `None` once the create confirmed, failed or was interrupted.
+    pub(crate) fn pending_tab_create(
+        &self,
+        machine: &str,
+        workspace_id: &str,
+    ) -> Option<PendingTabCreate> {
+        self.pending_tab_create
+            .borrow()
+            .get(&tab_create_key(machine, workspace_id))
+            .map(|request| PendingTabCreate {
+                phase: match &request.phase {
+                    TabCreatePhase::Sent { .. } => PendingTabCreatePhase::Sent,
+                    TabCreatePhase::AwaitingSnapshot { .. } => {
+                        PendingTabCreatePhase::AwaitingSnapshot
+                    }
+                },
+            })
+    }
+
+    /// Whether the machine's latest snapshot lists the created tab
+    /// for `request`'s workspace — the AwaitingSnapshot confirm
+    /// (issue #1766). When the ack named a tab id the confirm waits
+    /// for that exact tab; otherwise any workspace tab outside the
+    /// send-time baseline confirms.
+    fn snapshot_has_new_tab(&self, request: &TabCreate) -> bool {
+        let expected = match &request.phase {
+            TabCreatePhase::AwaitingSnapshot { tab_id, .. } => tab_id.as_deref(),
+            TabCreatePhase::Sent { .. } => return false,
+        };
+        self.snapshots
+            .get(&request.machine)
+            .and_then(|snapshot| snapshot.tabs.as_deref())
+            .unwrap_or(&[])
+            .iter()
+            .any(|tab| {
+                tab.workspace_id.as_deref() == Some(request.workspace_id.as_str())
+                    && tab.tab_id.as_deref().is_some_and(|id| match expected {
+                        Some(expected) => id == expected,
+                        None => !request.baseline.contains(id),
+                    })
+            })
+    }
+
+    /// Advance + drain pending `tab.create` state — called once per
+    /// rendered frame by the shell beside `settle_workspace_creates`.
+    /// Session-change and deadline failures become `(machine, reason)`
+    /// outcomes for the toast pipeline; an AwaitingSnapshot request
+    /// confirms (removes silently — herdr already acked) when the
+    /// snapshot shows the new tab. Returns the frame's failures.
+    pub(crate) fn settle_tab_creates(&self) -> Vec<(String, &'static str)> {
+        let now = Instant::now();
+        let mut errors: Vec<(String, &'static str)> = std::mem::take(
+            &mut *self.tab_create_outcomes.borrow_mut(),
+        )
+        .into_iter()
+        .map(|outcome| (outcome.machine, outcome.reason))
+        .collect();
+        self.pending_tab_create.borrow_mut().retain(|_, request| {
+            let session = match &request.phase {
+                TabCreatePhase::Sent { session }
+                | TabCreatePhase::AwaitingSnapshot { session, .. } => *session,
+            };
+            let live = self.hub.session_generation(&request.machine) == Some(session);
+            let confirmed = live
+                && matches!(&request.phase, TabCreatePhase::AwaitingSnapshot { .. })
+                && self.snapshot_has_new_tab(request);
+            if confirmed {
+                return false;
+            }
+            let reason = if now >= request.deadline {
+                Some("Tab creation was not confirmed. Check the tab list before retrying.")
+            } else if !live {
+                Some("The machine session changed. Check the tab list before retrying.")
+            } else {
+                None
+            };
+            match reason {
+                Some(reason) => {
+                    errors.push((request.machine.clone(), reason));
+                    false
+                }
+                None => true,
+            }
+        });
+        errors
+    }
+
+    fn interrupt_tab_creates(&self, machine: &str, reason: &'static str) -> bool {
+        {
+            let mut pending = self.pending_tab_create.borrow_mut();
+            let keys: Vec<String> = pending
+                .iter()
+                .filter(|(_, request)| request.machine == machine)
+                .map(|(key, _)| key.clone())
+                .collect();
+            if keys.is_empty() {
+                return false;
+            }
+            for key in &keys {
+                pending.remove(key);
+            }
+        }
+        self.tab_create_outcomes.borrow_mut().push(TabCreateOutcome {
+            machine: machine.to_owned(),
+            reason,
+        });
+        true
+    }
+
+    fn handle_tab_create_result(&self, id: &str, machine: &str, frame: &Value) -> bool {
+        let key = self
+            .pending_tab_create
+            .borrow()
+            .iter()
+            .find(|(_, request)| request.id == id && request.machine == machine)
+            .map(|(key, _)| key.clone());
+        let Some(key) = key else {
+            return false;
+        };
+        let mut pending = self.pending_tab_create.borrow_mut();
+        let Some(request) = pending.get_mut(&key) else {
+            return false;
+        };
+        let session = match &request.phase {
+            TabCreatePhase::Sent { session } => *session,
+            // Duplicate/late ack for an already-confirming request.
+            TabCreatePhase::AwaitingSnapshot { .. } => return true,
+        };
+        if self.hub.session_generation(machine) != Some(session) {
+            // Stale ack — `settle_tab_creates` reports the session
+            // change on the next frame.
+            return true;
+        }
+        if frame.get("ok").and_then(Value::as_bool) == Some(true) {
+            // Correlate the confirmed id when the ack names one —
+            // `/result/tab/tab_id` by analogy with
+            // `workspace.create`'s `/result/workspace/workspace_id`;
+            // fall back to the send-time baseline when the shape
+            // does not carry it.
+            let tab_id = frame
+                .pointer("/result/tab/tab_id")
+                .or_else(|| frame.pointer("/result/tab_id"))
+                .and_then(Value::as_str)
+                .filter(|id| !id.trim().is_empty())
+                .map(str::to_owned);
+            request.phase = TabCreatePhase::AwaitingSnapshot { session, tab_id };
+        } else {
+            pending.remove(&key);
+            drop(pending);
+            self.tab_create_outcomes.borrow_mut().push(TabCreateOutcome {
+                machine: machine.to_owned(),
+                reason: "Tab creation was not confirmed. Check the tab list before retrying.",
+            });
+        }
+        true
+    }
+
     /// `machine_disconnect` client frame — canonical
     /// `machineDisconnect` (`src/lib/client/api.ts`); the hub drops the
     /// machine's session and summary snapshot.
     pub fn machine_disconnect(&self, machine: &str) {
         self.interrupt_message(machine, None);
         self.interrupt_workspace_create(machine, "The machine disconnected. Check the workspace list before retrying.");
+        self.interrupt_tab_creates(machine, "The machine disconnected. Check the tab list before retrying.");
         let _ = self.send_client_frame(json!({
             "type": "machine_disconnect",
             "machine": machine,
@@ -1417,6 +1757,7 @@ impl BridgeHost {
     pub fn machine_remove(&self, machine: &str) {
         self.interrupt_message(machine, None);
         self.interrupt_workspace_create(machine, "The machine was removed.");
+        self.interrupt_tab_creates(machine, "The machine was removed. Check the tab list before retrying.");
         let _ = self.send_client_frame(json!({
             "type": "machine_remove",
             "id": format!("ui-{}", uuidish()),
@@ -1717,6 +2058,8 @@ impl BridgeHost {
             copy_session: Rc::new(RefCell::new(None)),
             pending_workspace_create: RefCell::new(HashMap::new()),
             workspace_create_outcomes: RefCell::new(Vec::new()),
+            pending_tab_create: RefCell::new(HashMap::new()),
+            tab_create_outcomes: RefCell::new(Vec::new()),
             focus: RefCell::new(FocusState::default()),
             focus_errors: VecDeque::new(),
         }
@@ -1906,11 +2249,29 @@ impl BridgeHost {
                         .filter_map(|m| serde_json::from_value(m.clone()).ok())
                         .collect();
                     self.machines = merge_machines(&parsed);
-                    let removed = self.pending_workspace_create.borrow().keys().filter(|id| {
-                        !self.machines.iter().any(|info| info.id.as_deref() == Some(id.as_str()))
-                    }).cloned().collect::<Vec<_>>();
+                    let pending_machines: Vec<String> = self
+                        .pending_workspace_create
+                        .borrow()
+                        .keys()
+                        .cloned()
+                        .chain(
+                            self.pending_tab_create
+                                .borrow()
+                                .values()
+                                .map(|request| request.machine.clone()),
+                        )
+                        .collect();
+                    let mut removed: Vec<String> = pending_machines
+                        .into_iter()
+                        .filter(|id| {
+                            !self.machines.iter().any(|info| info.id.as_deref() == Some(id.as_str()))
+                        })
+                        .collect();
+                    removed.sort();
+                    removed.dedup();
                     for machine in removed {
                         self.interrupt_workspace_create(&machine, "The machine is no longer available.");
+                        self.interrupt_tab_creates(&machine, "The machine is no longer available. Check the tab list before retrying.");
                     }
                     if let Some(message) = self.message.borrow_mut().as_mut() {
                         if !self.message_machine_online(&message.machine) {
@@ -1941,6 +2302,7 @@ impl BridgeHost {
                         let now_online = info.status.as_deref() == Some("online");
                         if !matches!(info.status.as_deref(), Some("online" | "connecting" | "reconnecting")) {
                             self.interrupt_workspace_create(&id, "The machine is not connected. Check the workspace list before retrying.");
+                            self.interrupt_tab_creates(&id, "The machine is not connected. Check the tab list before retrying.");
                         }
                         upsert_machine(&mut self.machines, info, &id);
                         if !now_online {
@@ -1978,6 +2340,9 @@ impl BridgeHost {
                 }
                 if id.starts_with(WORKSPACE_CREATE_RPC_PREFIX) {
                     return sender.is_some_and(|machine| self.handle_workspace_create_result(&id, machine, v));
+                }
+                if id.starts_with(TAB_CREATE_RPC_PREFIX) {
+                    return sender.is_some_and(|machine| self.handle_tab_create_result(&id, machine, v));
                 }
                 self.rpc_results.push_back(RpcResultFrame {
                     id: id.clone(),

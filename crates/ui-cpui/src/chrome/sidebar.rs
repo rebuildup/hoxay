@@ -850,6 +850,16 @@ fn body(
     // routable even while the machine is offline. Disabled machines
     // (`enabled:false`) are configuration-off, not offline — they show
     // no rows, and a machine with no held snapshot shows none either.
+    // In-flight `workspace.create` requests (issue #1766) — the
+    // bridge's pending map drives one identifiable "creating" row per
+    // machine in the frame after the request, until the create
+    // confirms, fails or is interrupted.
+    let pending_creates: HashMap<String, crate::bridge_host::PendingWorkspaceCreate> = bridge
+        .pending_workspace_creates()
+        .into_iter()
+        .map(|pending| (pending.machine.clone(), pending))
+        .collect();
+
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
     for m in &machines {
         let id = mid(m).to_string();
@@ -1070,6 +1080,15 @@ fn body(
                                         if end_insert {
                                             ws_insert_bar(ui, primary);
                                         }
+                                        // Pending `workspace.create`
+                                        // row — non-interactive;
+                                        // the confirmed workspace
+                                        // row replaces it.
+                                        if let Some(pending) = pending_creates.get(&id) {
+                                            pending_workspace_row(
+                                                ui, tokens, m, pending, true,
+                                            );
+                                        }
                                     }
                                 }
                             } else {
@@ -1142,6 +1161,17 @@ fn body(
                                     let tail = per_machine_index.get(dm).copied().unwrap_or(0);
                                     if *d == tail {
                                         ws_insert_bar(ui, primary);
+                                    }
+                                }
+                                // Pending `workspace.create` rows —
+                                // flat mode shows the machine label on
+                                // the row so multi-machine pending
+                                // creates stay distinguishable.
+                                for m in &machines {
+                                    if let Some(pending) = pending_creates.get(mid(m)) {
+                                        pending_workspace_row(
+                                            ui, tokens, m, pending, false,
+                                        );
                                     }
                                 }
                             }
@@ -1706,6 +1736,64 @@ fn workspace_row(
         }
     });
     row_out
+}
+
+/// In-flight `workspace.create` row (issue #1766): one non-interactive
+/// "New workspace — <phase>" entry per machine, driven by the
+/// bridge's pending map so it appears in the frame after the request
+/// and disappears when the create confirms, fails or is interrupted.
+/// No click, drag or context menu — the confirmed workspace row
+/// replaces it. `in_folder` mirrors [`workspace_row`]: grouped mode
+/// leans on the machine folder header, flat mode prints the machine
+/// label so concurrent creates stay distinguishable.
+fn pending_workspace_row(
+    ui: &mut Ui<'_>,
+    t: crate::tokens::Tokens,
+    machine: &MachineInfo,
+    pending: &crate::bridge_host::PendingWorkspaceCreate,
+    in_folder: bool,
+) {
+    use crate::bridge_host::PendingWorkspaceCreatePhase as Phase;
+    let status_label = match pending.phase {
+        Phase::Connecting => "Connecting…",
+        Phase::Sent => "Creating…",
+        Phase::Confirming => "Confirming…",
+    };
+    let machine_label = mlab(machine);
+    let aria_label = format!("New workspace — {status_label} on {machine_label}");
+    surface(ui, Role::ListItem, &aria_label, true, false, |ui| {
+        ui.row()
+            .style(cpui::Style::row().border(1.0, t.bg_clear))
+            .w_fill()
+            .py(5.0)
+            .pr(ROW_INSET - 1.0)
+            .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
+            .rounded(12.0)
+            .children(|ui| {
+                ui.column().w_fill().gap(2.0).children(|ui| {
+                    ui.row().w_fill().gap(8.0).items_center().children(|ui| {
+                        ui.text("New workspace")
+                            .w_fill()
+                            .truncate()
+                            .text_size(13.0)
+                            .line_height(16.25)
+                            .text_color(t.sidebar_foreground);
+                        ui.text(status_label)
+                            .text_size(11.0)
+                            .line_height(13.75)
+                            .text_color(t.primary);
+                    });
+                    ui.row().w_fill().min_h(14.0).gap(8.0).items_center().children(|ui| {
+                        if !in_folder {
+                            ui.text(machine_label)
+                                .text_size(11.0)
+                                .text_color(t.sidebar_muted_foreground)
+                                .truncate();
+                        }
+                    });
+                });
+            });
+    });
 }
 
 impl SidebarView {
