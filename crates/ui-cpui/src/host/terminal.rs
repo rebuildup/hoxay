@@ -2160,82 +2160,62 @@ impl TerminalHost {
             }
             self.ime_preedit_active = preedit_active;
         }
-        let mut shortcut_copy = None;
-        if let Some(focused) = self.focused.clone() {
-            // App overlays/chords and shell menus/dialogs own the
-            // keyboard this frame — the surface still sees
-            // pointer/scroll, just no keys/text. A currently mounted
-            // focused control owns its keyboard input, whether it is an
-            // editor, button, or menu item; host-side pane selection can
-            // remain set after focus moves to one of those controls.
-            // `focused_text` covers non-modal editors like the find bar
-            // (issue #1243): while its `ui.text_input` holds cpui focus,
-            // keystrokes belong to the widget, not the pty — the DOM
-            // leg's separate focused `<input>` never shares events with
-            // `.ghostty-input` either.
-            if !self.suppress_input
+        let keyboard_owner = self.focused.as_ref().filter(|key| {
+            visible.contains(*key)
                 && !self.overlay_open
                 && !self.modal_owns_input
                 && !control_owns_input
                 && !self.focused_text
-            {
-                // Single-owner handoff (herdr `enter_copy_mode`):
-                // entering copy mode on the focused mount exits every
-                // other mount's mode first, restoring its entry
-                // offset — one copy mode app-wide at a time.
-                let entry = scrollback_entry_shortcut(input);
-                let focused_active = self
-                    .mounts
-                    .get(&focused)
-                    .is_some_and(|m| m.attach.surface.scrollback_active());
-                if entry.is_some() && !focused_active {
-                    self.exit_scrollback_except(&focused);
-                }
-                if let Some(m) = self.mounts.get_mut(&focused) {
-                    // Scrollback copy mode is modal (issue #1265):
-                    // once active every key — including the copy/paste
-                    // chords — belongs to the mode machine.
-                    if m.attach.surface.scrollback_active() {
-                        let _ = m.attach.surface.feed_input(input);
-                    // Copy-mode entry chord: consume it and let the
-                    // remaining same-frame keys route through the mode
-                    // (`feed_keys` detects the now-active mode).
-                    } else if let Some(entry) = entry {
-                        let _ = m.attach.surface.enter_scrollback_mode();
-                        let _ = m.attach.surface.feed_keys(input, &entry);
-                    // Explicit copy chord (issue #1181): the engine
-                    // selection's committed text goes to the OS
-                    // clipboard once — `copy` event parity. With no
-                    // selection the chord falls through to the pane
-                    // like the DOM path (Ctrl+C stays the interrupt).
-                    } else if let Some(copy) = copy_shortcut(input) {
-                        let mut copied = false;
-                        if let Ok(text) = m.attach.surface.get_selection_text() {
-                            if !text.is_empty() {
-                                shortcut_copy = Some((m.tag, text));
-                                copied = true;
-                            }
+        }).cloned();
+        let mut shortcut_copy = None;
+        if let Some(focused) = keyboard_owner.as_ref().filter(|_| !self.suppress_input) {
+            // Single-owner handoff (herdr `enter_copy_mode`):
+            // entering copy mode on the focused mount exits every
+            // other mount's mode first, restoring its entry
+            // offset — one copy mode app-wide at a time.
+            let entry = scrollback_entry_shortcut(input);
+            let focused_active = self
+                .mounts
+                .get(focused)
+                .is_some_and(|m| m.attach.surface.scrollback_active());
+            if entry.is_some() && !focused_active {
+                self.exit_scrollback_except(focused);
+            }
+            if let Some(m) = self.mounts.get_mut(focused) {
+                // Scrollback copy mode is modal (issue #1265):
+                // once active every key — including the copy/paste
+                // chords — belongs to the mode machine.
+                if m.attach.surface.scrollback_active() {
+                    let _ = m.attach.surface.feed_input(input);
+                // Copy-mode entry chord: consume it and let the
+                // remaining same-frame keys route through the mode
+                // (`feed_keys` detects the now-active mode).
+                } else if let Some(entry) = entry {
+                    let _ = m.attach.surface.enter_scrollback_mode();
+                    let _ = m.attach.surface.feed_keys(input, &entry);
+                // Explicit copy chord (issue #1181): the engine
+                // selection's committed text goes to the OS
+                // clipboard once — `copy` event parity. With no
+                // selection the chord falls through to the pane
+                // like the DOM path (Ctrl+C stays the interrupt).
+                } else if let Some(copy) = copy_shortcut(input) {
+                    let mut copied = false;
+                    if let Ok(text) = m.attach.surface.get_selection_text() {
+                        if !text.is_empty() {
+                            shortcut_copy = Some((m.tag, text));
+                            copied = true;
                         }
-                        if copied {
-                            let _ = m.attach.surface.feed_keys(input, &copy);
-                        } else {
-                            let _ = m.attach.surface.feed_input(input);
-                        }
-                    // Keep clipboard text in order with the surrounding keys.
-                    } else if let Some(paste) = input.shortcuts.iter().find(|key| key.is_paste()) {
-                        let _ = m.attach.surface.feed_paste_input(input, paste);
+                    }
+                    if copied {
+                        let _ = m.attach.surface.feed_keys(input, &copy);
                     } else {
                         let _ = m.attach.surface.feed_input(input);
                     }
-                }
-            } else if control_owns_input
-                || self.overlay_open
-                || self.modal_owns_input
-                || self.focused_text
-            {
-                if let Some(m) = self.mounts.get_mut(&focused) {
-                    // The core can be composing before an IME view exists.
-                    let _ = m.attach.surface.cancel_composition();
+                // Keep clipboard text in order with the surrounding keys.
+                } else if let Some(paste) = input.shortcuts.iter().find(|key| key.is_paste()) {
+                    let _ = m.attach.surface.feed_paste_input(input, paste);
+                } else {
+                    let _ = m.attach.surface.feed_input(input);
                 }
             }
         }
@@ -2282,13 +2262,6 @@ impl TerminalHost {
         // applied after the loop: `open_find`/`close_find` need `&mut
         // self` while the mounts are already borrowed here.
         let mut find_requests: Vec<(String, crate::terminal::attach::FindRequest)> = Vec::new();
-        // Focus reports follow the same keyboard ownership as input
-        // routing, including buttons, modal overlays, and focused text
-        // widgets (find bar, palette input, rename field). The text
-        // case is latched during input handling: the live `editables`
-        // registry is not yet repopulated this far into the render
-        // pass (issue #1016 focus-report parity).
-        let focused_text = self.focused_text;
         for (pane_key, m) in self.mounts.iter_mut() {
             // Find-bar query sync (Electron `onChange → surface.search`,
             // issue #1243): a needle edit re-runs the engine search and
@@ -2376,12 +2349,15 @@ impl TerminalHost {
             // not blur (DOM parity). Transitions emit CSI I / CSI O
             // through the surface's normal input path on the pump
             // below.
-            let focus_now = self.focused.as_deref() == Some(pane_key.as_str())
-                && !self.overlay_open
-                && !self.modal_owns_input
-                && !control_owns_input
-                && !focused_text;
-            if focus_now != m.focus_reported {
+            let focus_now = keyboard_owner.as_deref() == Some(pane_key.as_str());
+            if !focus_now {
+                if let Err(e) = m.attach.surface.cancel_composition() {
+                    m.last_surface_error = Some(e);
+                }
+            }
+            if !visible.contains(pane_key) {
+                m.focus_reported = false;
+            } else if focus_now != m.focus_reported {
                 m.focus_reported = focus_now;
                 if let Err(e) = m.attach.surface.report_focus(focus_now) {
                     m.last_surface_error = Some(e);
@@ -2425,7 +2401,7 @@ impl TerminalHost {
             // Only the visible keyboard owner may publish a terminal
             // write. Discard stale effects even on cached, hidden mounts.
             let mut writes = m.clip_writes.lock().unwrap();
-            if focus_now && !self.suppress_input && visible.contains(pane_key) && m.attach.dead.is_none() {
+            if focus_now && !self.suppress_input && m.attach.dead.is_none() {
                 let explicit = shortcut_copy.take()
                     .filter(|(tag, _)| *tag == m.tag)
                     .map(|(_, text)| text)
@@ -2520,13 +2496,7 @@ impl TerminalHost {
             // carries only the overlay origin/font/color — the marked
             // text itself is the platform preedit, mirrored per frame
             // onto the latched payload.
-            if self.focused.as_deref() == Some(pane_key.as_str())
-                && !self.overlay_open
-                && !self.modal_owns_input
-                && !control_owns_input
-                && !focused_text
-                && !input.preedit.is_empty()
-            {
+            if focus_now && !input.preedit.is_empty() {
                 let mut mirror_changed = false;
                 if let Some(iv) = m.ime_view.as_mut() {
                     if iv.text != input.preedit {
