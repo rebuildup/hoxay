@@ -931,6 +931,26 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
 
   const L = (n: number) => `l${n}`;
 
+  it("does not yank replacement text from a reused snapshot row", async () => {
+    const { core, session } = await makeAttachCore();
+    try {
+      for (const line of ["hello world", "hello WRONG"]) {
+        const rows = ["hello world", "one", "two", "three", "four", "five"];
+        snapshot(core, rows);
+        core.enterScrollbackMode();
+        for (const ch of "/world") core.scrollbackKey({ kind: "char", ch });
+        core.scrollbackKey({ kind: "named", name: "Enter" });
+        snapshot(core, [line, ...rows.slice(1)]);
+        const out = core.scrollbackKey({ kind: "char", ch: "y" });
+        expect(out.effects.filter((e) => e.type === "scrollback_yank")).toEqual(
+          line === rows[0] ? [{ type: "scrollback_yank", text: "world" }] : [],
+        );
+      }
+    } finally {
+      session.dispose();
+    }
+  });
+
   it("copy returns the same text after the selected rows scroll out of the viewport", async () => {
     const { core, session } = await makeAttachCore();
     snapshot(core, [4, 5, 6, 7, 8, 9].map(L));
@@ -1163,6 +1183,90 @@ describe("surface core: selection survives host scroll on the snapshot stream (i
     expect(core.getSelectionText().value).toBe("l0\nl1");
     session.dispose();
   });
+
+  it("lets a new local drag replace a suppressed screen selection", async () => {
+    for (const ticks of [0, 80]) {
+      for (const output of [false, true]) {
+        const { core, session } = await makeAttachCore();
+        try {
+          snapshot(core, ["A", "A", "A", "TARGET", "OTHER", "Z"]);
+          core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+          core.pointerDown(pointer(0, 65), RECT);
+          drag(core, 0, 65, 195, 65, 2100);
+          expect(core.getSelectionText().value).toBe("TARGET");
+          core.write("\x1b[4;1HCHANGE");
+          for (let i = 0; i < ticks; i++) core.tick();
+          if (output) core.write("\x1b[6;1HOUTPUT");
+          expect(core.getSelectionText().value).toBe("");
+          core.write("\x1b[?1000h");
+          core.pointerDown(pointer(0, 85), RECT);
+          expect(core.selectionRange?.start.y).toBe(7);
+          core.write("\x1b[?1000l");
+          core.pointerDown(pointer(0, 85), RECT);
+          drag(core, 0, 85, 195, 85, 3200);
+          expect(core.getSelectionText().value).toBe("OTHER");
+          expect(core.selectionRange?.start.y).toBe(8);
+        } finally {
+          session.dispose();
+        }
+      }
+    }
+  });
+
+  it("does not commit pending same-top reports before the frame", async () => {
+    for (const [offset, max] of [[1, 4], [2, 5]] as const) {
+      const { core, session } = await makeAttachCore();
+      try {
+        snapshot(core, ["one", "two", "three", "TARGET", "OTHER", "Z"]);
+        core.hostScrollChanged({ offsetFromBottom: 0, maxOffsetFromBottom: 4, viewportRows: 6 });
+        core.pointerDown(pointer(0, 65), RECT);
+        drag(core, 0, 65, 195, 65, 2100);
+        for (const [o, m] of [[1, 4], [offset, max]] as const) {
+          const report = core.hostScrollChanged({ offsetFromBottom: o, maxOffsetFromBottom: m, viewportRows: 6 });
+          expect(report.effects.some(e => e.type === "render_set_viewport_shift")).toBe(false);
+          expect(core.getSelectionText().value).toBe("TARGET");
+        }
+        const frame = snapshot(core, ["OLD", "one", "two", "three", "TARGET", "OUTPUT"]);
+        expect(frame.effects).toContainEqual({ type: "render_set_viewport_shift", shift: -3 });
+        expect(core.getSelectionText().value).toBe("TARGET");
+      } finally {
+        session.dispose();
+      }
+    }
+  });
+
+  for (const frameFirst of [false, true]) {
+    it(`keeps repeated rows bound to the selected slice (frameFirst=${frameFirst})`, async () => {
+      const { core, session } = await makeAttachCore();
+      const next = ["OLD", "A", "A", "A", "TARGET", "OUTPUT"];
+      const report = (offset: number, max: number) =>
+        core.hostScrollChanged({ offsetFromBottom: offset, maxOffsetFromBottom: max, viewportRows: 6 });
+      const select = (y: number) => {
+        core.pointerDown(pointer(0, y), RECT);
+        drag(core, 0, y, 195, y, 2100);
+        expect(core.selectionRange?.start.y).toBe(7);
+        expect(core.getSelectionText().value).toBe("TARGET");
+      };
+      try {
+        snapshot(core, ["A", "A", "A", "TARGET", "OTHER", "Z"]);
+        report(0, 4);
+        select(65);
+        if (frameFirst) {
+          snapshot(core, next);
+          expect(core.getSelectionText().value).toBe("");
+        }
+        for (const [offset, max] of [[1, 4], [1, 4], [2, 5]] as const) {
+          report(offset, max);
+          select(frameFirst ? 85 : 65);
+        }
+        if (!frameFirst) snapshot(core, next);
+        expect(core.getSelectionText().value).toBe("TARGET");
+        select(85);
+      } finally {
+        session.dispose();
+      }
+    });
+  }
 
   it("stays consistent across interleaved reports and snapshots", async () => {
     const { core, session } = await makeAttachCore();

@@ -370,6 +370,9 @@ pub fn session_options(
 /// requests, blink-timer control and view-side `HostRequest`s.
 #[derive(Default)]
 pub struct AttachPump {
+    /// Keep the two intents separate until the host checks ownership.
+    pub explicit_copy: Option<String>,
+    pub auto_copy: Option<String>,
     /// a frame was requested (`ScheduleFrame` seen)
     pub repaint: bool,
     /// arm the cursor-blink timer with this delay
@@ -432,9 +435,6 @@ pub struct TerminalAttach {
     /// Engine query replies queued by [`session_options`]' `on_reply` —
     /// drained through `egress.reply` in [`Self::sync`].
     replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
-    /// Clipboard sink for `SelectionCommit` — the view supplies the
-    /// platform clipboard; `None` drops commits like an unwired host.
-    write_clipboard: Option<Rc<dyn Fn(String)>>,
     /// `copyOnSelect` setting mirror (issue #440 contract, default
     /// OFF) — gates the clipboard write *and* the copy fx together,
     /// `terminal-view`'s `self.clipboard` parity. Shared with the
@@ -463,14 +463,12 @@ pub struct TerminalAttach {
 impl TerminalAttach {
     /// Bind an attach channel to a mounted surface. `scroll` seeds the
     /// observe-mode wheel target bookkeeping; `replies` is the queue
-    /// from [`session_options`]; `write_clipboard` receives committed
-    /// selections; `operator_intent` promotes the pane on first input.
+    /// from [`session_options`]; `operator_intent` promotes the pane on first input.
     pub fn new(
         surface: TerminalSurface,
         channel: AttachChannel,
         scroll: ScrollInfo,
         replies: Arc<Mutex<VecDeque<Vec<u8>>>>,
-        write_clipboard: Option<Rc<dyn Fn(String)>>,
         operator_intent: Option<Arc<dyn Fn() + Send + Sync>>,
         selection_clipboard: Option<Arc<Mutex<Option<String>>>>,
     ) -> Self {
@@ -493,7 +491,6 @@ impl TerminalAttach {
             dead_wire: false,
             history_fetches_dropped: 0,
             replies,
-            write_clipboard,
             copy_on_select: Rc::new(Cell::new(false)),
             operator_intent,
             selection_clipboard,
@@ -749,11 +746,8 @@ impl TerminalAttach {
                 // OS clipboard write + copy fx only run when the
                 // setting is on — explicit copy (Cmd+C) is the
                 // commit-independent path.
-                if self.copy_on_select.get() {
-                    if let Some(write) = &self.write_clipboard {
-                        write(text.clone());
-                        self.surface.play_copy_fx();
-                    }
+                if self.copy_on_select.get() && !text.is_empty() {
+                    out.auto_copy = Some(text);
                 }
             }
             HostAction::Resize { cols, rows } => {
@@ -785,9 +779,8 @@ impl TerminalAttach {
                 // Scrollback copy-mode yank (issue #1265): an explicit
                 // user copy — bypasses `copy_on_select` like the TS
                 // `yankSelection` path.
-                if let Some(write) = &self.write_clipboard {
-                    write(text);
-                    self.surface.play_copy_fx();
+                if !text.is_empty() {
+                    out.explicit_copy = Some(text);
                 }
             }
             HostAction::SearchSelection { text } => {
@@ -1003,7 +996,6 @@ mod tests {
                 self.channel(),
                 ScrollInfo { offset: 0, max: 0 },
                 parts.replies,
-                None,
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
@@ -1303,11 +1295,7 @@ mod tests {
     /// `terminal-view`'s `self.clipboard` gate parity.
     #[test]
     fn selection_commit_respects_copy_on_select() {
-        use std::cell::RefCell;
-
         for enabled in [false, true] {
-            let clip = Rc::new(RefCell::new(Vec::<String>::new()));
-            let sink = Rc::clone(&clip);
             let f = Fixture::new(true, true);
             let (options, parts) = session_options(1000, Arc::new(Mutex::new(None)));
             let mut surface = TerminalSurface::new(
@@ -1336,9 +1324,6 @@ mod tests {
                 f.channel(),
                 ScrollInfo { offset: 0, max: 0 },
                 parts.replies,
-                Some(Rc::new(move |text: String| {
-                    sink.borrow_mut().push(text);
-                })),
                 Some(Arc::new(move || {
                     intents.fetch_add(1, Ordering::Relaxed);
                 })),
@@ -1368,19 +1353,11 @@ mod tests {
             input.down = false;
             input.released = true;
             t.surface.feed_pointer(&input, rect).expect("release");
-            t.pump();
-
-            let writes = clip.borrow();
-            assert_eq!(
-                writes.is_empty(),
-                !enabled,
-                "copy_on_select={enabled}: clipboard writes {writes:?}"
-            );
+            let pump = t.pump();
+            assert!(pump.explicit_copy.is_none());
+            assert_eq!(pump.auto_copy.is_some(), enabled);
             if enabled {
-                assert!(
-                    writes.iter().any(|t| t.contains("hello")),
-                    "committed text missing: {writes:?}"
-                );
+                assert!(pump.auto_copy.unwrap().contains("hello"));
             }
         }
     }
@@ -1451,7 +1428,6 @@ mod tests {
             f.channel(),
             ScrollInfo { offset: 0, max: 0 },
             parts.replies,
-            None,
             Some(Arc::new(move || {
                 intents.fetch_add(1, Ordering::Relaxed);
             })),

@@ -266,8 +266,9 @@ top は `max - offset` とする (issue #1636):
   `ScrollCheck{Match,Mismatch,Unknown}` で bind / pending /
   suppress を決める。
 - scroll report の処理 (`hostScrollChanged`): logical top
-  (`max - offset`) 不変の報告 (append のみ等) は `frameScroll`
-  だけを貼り替える。top が変わる報告は `checkScrollContent(next)`
+  (`max - offset`) が **描画中の `frameScroll`** と同じなら座標は
+  不変。直前の報告とだけ同じなら未確定のまま最新の候補に更新し、
+  重複通知では待機期限を延ばさない。top が変わる報告は `checkScrollContent(next)`
   で即検証し、`Match` (frame-first ordering: post-scroll frame が
   既に着地) なら即 bind + suppression 解除。`Mismatch`/`Unknown`
   (report-first ordering) なら `pendingScroll` に保持し、
@@ -294,6 +295,15 @@ top は `max - offset` とする (issue #1636):
   時点で初めて probe を現在の content で再捕捉して suppression を
   解除する (有界な退避路; highlight は復帰させず invalidate で
   落とす)。
+- 通知待ちのない drift 抑制中に、表示領域内でローカル選択を始める
+  左押下があれば、旧選択・キャッシュ・強調を破棄し、現在の表示を
+  新しい操作の起点とする。旧選択を再認定する処理ではない。wheel、
+  TUI 所有の押下、領域外の押下では置換しない。
+- 反復行の一致だけでは選択の根拠にならない。候補上で可視の選択部分は
+  間引いた probe とは別に保存済みの本文と照合し、不一致なら他の行が
+  一致しても `Mismatch`。未照合中の screen 出力で選択の根拠を
+  書き換えない。選択外の更新は許容する。同じ本文・同じ観測結果の
+  別行は、行 ID を持たない snapshot からは識別できない。
 - 検証の信頼度: scrollback probe (`logicalY < max`) は上流契約上
   immutable なので 1 件の矛盾で `Mismatch`、`Match` は scrollback
   probe 1 件以上または screen probe 2 件以上の一致を要求する
@@ -447,7 +457,13 @@ top は `max - offset` とする (issue #1636):
   `link.ts` / `herdr-bridge` は variant 5/9 を decode し、
   `terminal_clipboard`/`terminal_bell` bridge frame 経由で
   Electron (`terminal.tsx`) と CPUI/GPUI host の bell dot /
-  clipboard write 経路へ届く。残るのは upstream の配送実装のみ。
+  clipboard write 経路へ届く。CPUI では両 frame に明示的な machine を要求し、
+  標準 clipboard への端末書込みは表示中かつキーボードフォーカスを持つ
+  生存中の pane に限る。BEL は非フォーカス pane でも当該 pane に表示する。
+  CPUI の出力は 1 frame に 1 件。出力時まで入力を所有する pane の
+  明示コピー・copy mode yank、端末の最終書込み、ローカル選択の自動コピー
+  （既定 OFF）の順に優先し、採用したローカル操作だけに FX を出す。別 frame の
+  イベントは同一操作と推定しない。互換 fixture は実配送の証明ではない。
   非 attach の engine 直結経路では `onClipboardWrite` がそのまま機能する。
 - 構造化コピー (issue #429): pane コンテキストメニューの
   「Copy output…」が transcript/scrollback/pattern の候補から

@@ -1347,6 +1347,9 @@ impl<P: SessionProvider> SurfaceCore<P> {
             }
             let engine_y = ey as u32;
             let scrollback_row = (*y as i64) < hs.max;
+            if self.scroll_suppressed && !scrollback_row {
+                continue;
+            }
             for (key, entry) in slices.iter_mut() {
                 let Some((from, to)) = key.split_once(',').and_then(|(a, b)| {
                     Some((a.parse::<u16>().ok()?, b.parse::<u16>().ok()?))
@@ -1432,9 +1435,6 @@ impl<P: SessionProvider> SurfaceCore<P> {
         m: &HostScroll,
         effects: &mut Vec<SurfaceEffect>,
     ) -> ScrollCheck {
-        if self.scroll_probes.is_empty() {
-            return ScrollCheck::Unknown;
-        }
         let Some(hist) = self.try_session(effects, |s| s.history()) else {
             return ScrollCheck::Unknown;
         };
@@ -1442,6 +1442,35 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return ScrollCheck::Unknown;
         };
         let cols = metrics.cols as u16;
+        // Repeated rows can agree at several offsets. Check every visible
+        // selected slice, including rows between the sampled anchors.
+        if let Some(range) = self.selection {
+            let top = m.max - m.offset;
+            let lo = i64::from(range.start.y.min(range.end.y)).max(top);
+            let hi = i64::from(range.start.y.max(range.end.y)).min(top + m.viewport_rows - 1);
+            for y in lo..=hi {
+                let Some((from, to)) = Self::row_slice(&range, y as u32, cols) else {
+                    continue;
+                };
+                let key = format!("{from},{to}");
+                let Some(entry) = self.selection_cache.get(&(y as u32)).and_then(|r| r.get(&key)) else {
+                    continue;
+                };
+                let row = (hist.viewport_top as i64 + y - top) as u32;
+                let slice = ScreenRange {
+                    start: ScreenPoint { x: from, y: row },
+                    end: ScreenPoint { x: to, y: row },
+                };
+                match self.provider.with_session(|s| s.text_of(slice)) {
+                    Ok(text) if text == entry.text => {}
+                    Ok(_) => return ScrollCheck::Mismatch,
+                    Err(e) => {
+                        self.fail(&e, effects);
+                        return ScrollCheck::Mismatch;
+                    }
+                }
+            }
+        }
         let probes = std::mem::take(&mut self.scroll_probes);
         let mut resolved = 0u32;
         let mut non_blank = 0u32;
@@ -1708,8 +1737,8 @@ impl<P: SessionProvider> SurfaceCore<P> {
             return;
         }
         // drift detection: content moved without its report yet — the
-        // frame-first ordering. Only a scrollback-anchor contradiction
-        // suppresses; screen-row noise alone is not evidence.
+        // frame-first ordering. Selected text is binding evidence even
+        // on a mutable screen; unrelated screen noise is not.
         if let Some(f) = self.frame_scroll {
             if matches!(
                 self.check_scroll_content(&f, effects),
@@ -2738,30 +2767,21 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 }
             }
         }
-        // only an offset change re-anchors the displayed window;
-        // append-only reports (`max` grows) preserve the logical row
-        // mapping, so they rebind `frame_scroll` without touching the
-        // quiet-write gate or the pending candidate
-        if next.max - next.offset == prev.max - prev.offset {
+        // An append or duplicate can describe a still-pending window.
+        // Neither proves a frame arrived nor restarts its deadline.
+        if self.pending_scroll.is_some_and(|p| p.shift == shift) {
+            self.pending_scroll = Some(next);
+            return void_result(effects);
+        }
+        if self.frame_scroll.is_some_and(|f| f.shift == shift) {
             self.frame_scroll = Some(next);
             self.pending_scroll = None;
-            self.pending_quiet_writes = 0;
             self.pending_ticks = 0;
-            if shift != prev.shift {
-                effects.push(SurfaceEffect::RenderSetViewportShift { shift });
-                self.schedule(&mut effects);
-            }
+            self.pending_quiet_writes = 0;
             return void_result(effects);
         }
         if !self.binding_verifiable(&mut effects) {
-            self.frame_scroll = Some(next);
-            self.pending_scroll = None;
-            self.pending_quiet_writes = 0;
-            self.pending_ticks = 0;
-            if shift != prev.shift {
-                effects.push(SurfaceEffect::RenderSetViewportShift { shift });
-                self.schedule(&mut effects);
-            }
+            self.bind_frame_scroll(next, &mut effects);
             return void_result(effects);
         }
         match self.check_scroll_content(&next, &mut effects) {
@@ -4166,6 +4186,21 @@ impl<P: SessionProvider> SurfaceCore<P> {
                 }
             }
         }
+        let to_mouse = pointer_drag_kind(input.shift_key, self.mouse_reporting(&mut effects)) == "mouse";
+        // A fresh local press can abandon a repainted selection.
+        // Never restore the old range or guess a pending scroll.
+        if self.scroll_suppressed
+            && self.pending_scroll.is_none()
+            && self.selection.is_some()
+            && input.button == 0
+            && !to_mouse
+            && self.viewport_cell_at_client_point(input.client_x, input.client_y, rect).is_some()
+        {
+            self.invalidate_selection(&mut effects);
+            self.scroll_probes.clear();
+            self.clear_scroll_suppressed(&mut effects);
+            self.capture_scroll_probes(&mut effects);
+        }
         let Some(cell) = self.cell_at(input.client_x, input.client_y, rect, &mut effects) else {
             return void_result(effects);
         };
@@ -4181,12 +4216,6 @@ impl<P: SessionProvider> SurfaceCore<P> {
         if button == MouseButton::Middle && !self.read_only {
             effects.push(SurfaceEffect::SelectionPaste);
         }
-        // shift+drag always selects; otherwise a program that asked for the
-        // mouse gets it
-        let mut mfx = Vec::new();
-        let reporting = self.mouse_reporting(&mut mfx);
-        effects.extend(mfx);
-        let to_mouse = pointer_drag_kind(input.shift_key, reporting) == "mouse";
         self.drag = Some(Drag {
             kind: if to_mouse {
                 DragKind::Mouse

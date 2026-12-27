@@ -64,13 +64,19 @@ describe("path resolution", () => {
   test("resolvePcSetupDir finds the deploy checkout", () => {
     const deploy = mkdtempSync(join(tmpdir(), "pc-setup-"));
     mkdirSync(join(deploy, "hoxay", "lifecycle"), { recursive: true });
-    writeFileSync(join(deploy, "hoxay", "lifecycle", "update.sh"), "#!/bin/sh\n");
-    expect(resolvePcSetupDir({ PC_SETUP_DEPLOY_DIR: deploy } as NodeJS.ProcessEnv)).toBe(deploy);
+    const script = process.platform === "win32" ? "update.ps1" : "update.sh";
+    writeFileSync(join(deploy, "hoxay", "lifecycle", script), "");
     // With no override and no deploy checkout under an empty HOME, null.
     const emptyHome = mkdtempSync(join(tmpdir(), "no-deploy-"));
+    expect(resolvePcSetupDir({
+      PC_SETUP_DEPLOY_DIR: deploy,
+      LOCALAPPDATA: emptyHome,
+      XDG_DATA_HOME: emptyHome,
+    } as NodeJS.ProcessEnv)).toBe(deploy);
     expect(
       resolvePcSetupDir({
         HOME: emptyHome,
+        LOCALAPPDATA: emptyHome,
         XDG_DATA_HOME: join(emptyHome, ".local", "share"),
       } as NodeJS.ProcessEnv),
     ).toBeNull();

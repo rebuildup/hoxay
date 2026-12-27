@@ -2626,6 +2626,104 @@ fn transient_scrollback_reread_keeps_selection() {
 }
 
 #[test]
+fn new_drag_replaces_suppressed_screen_selection() {
+    for ticks in [0, 80] {
+        for output in [false, true] {
+            let mut c = core_scrollback0();
+            c.write(b"A\r\nA\r\nA\r\nTARGET\r\nOTHER\r\nZ");
+            measure(&mut c);
+            c.host_scroll_changed(host_scroll(0, 4, 6));
+            let select = |c: &mut SurfaceCore, y| {
+                let mut p = pointer(0, 5.0, y, 2000.0 + y * 100.0);
+                c.pointer_down(&p, rect());
+                p.client_x = 195.0;
+                p.at += 50.0;
+                c.pointer_move(&p, rect());
+                c.pointer_up(&p, rect());
+            };
+            select(&mut c, 70.0);
+            assert_eq!(c.get_selection_text().value, "TARGET");
+            c.write(b"\x1b[4;1HCHANGE");
+            for _ in 0..ticks {
+                c.tick();
+            }
+            if output {
+                c.write(b"\x1b[6;1HOUTPUT");
+            }
+            assert_eq!(c.get_selection_text().value, "");
+            c.write(b"\x1b[?1000h");
+            c.pointer_down(&pointer(0, 5.0, 90.0, 9000.0), rect());
+            assert!(c.scroll_suppressed());
+            c.write(b"\x1b[?1000l");
+            select(&mut c, 90.0);
+            assert_eq!(c.get_selection_text().value, "OTHER");
+            assert_eq!(c.selection_range().unwrap().start.y, 8);
+        }
+    }
+}
+
+#[test]
+fn pending_same_top_reports_do_not_shift_the_renderer() {
+    for (offset, max) in [(1, 4), (2, 5)] {
+        let mut c = core_scrollback0();
+        c.write(b"one\r\ntwo\r\nthree\r\nTARGET\r\nOTHER\r\nZ");
+        measure(&mut c);
+        c.host_scroll_changed(host_scroll(0, 4, 6));
+        let mut p = pointer(0, 5.0, 70.0, 2000.0);
+        c.pointer_down(&p, rect());
+        p.client_x = 195.0;
+        p.at += 50.0;
+        c.pointer_move(&p, rect());
+        c.pointer_up(&p, rect());
+        assert_eq!(c.get_selection_text().value, "TARGET");
+        for (o, m) in [(1, 4), (offset, max)] {
+            let report = c.host_scroll_changed(host_scroll(o, m, 6));
+            assert!(!report.effects.iter().any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { .. })));
+            assert_eq!(c.get_selection_text().value, "TARGET");
+        }
+        let frame = c.write(b"\x1b[2J\x1b[HOLD\r\none\r\ntwo\r\nthree\r\nTARGET\r\nOUTPUT");
+        assert!(frame.effects.iter().any(|e| matches!(e, SurfaceEffect::RenderSetViewportShift { shift: -3 })));
+        assert_eq!(c.get_selection_text().value, "TARGET");
+    }
+}
+
+#[test]
+fn repeated_rows_do_not_move_the_selected_slice_without_evidence() {
+    for first in [true, false] {
+        let mut c = core_scrollback0();
+        let old = b"\x1b[2J\x1b[HA\r\nA\r\nA\r\nTARGET\r\nOTHER\r\nZ";
+        let next = b"\x1b[2J\x1b[HOLD\r\nA\r\nA\r\nA\r\nTARGET\r\nOUTPUT";
+        c.write(old);
+        measure(&mut c);
+        c.host_scroll_changed(host_scroll(0, 4, 6));
+        let select = |c: &mut SurfaceCore, y| {
+            let mut p = pointer(0, 5.0, y, 2000.0 + y * 100.0);
+            c.pointer_down(&p, rect());
+            p.client_x = 195.0;
+            p.at += 50.0;
+            c.pointer_move(&p, rect());
+            c.pointer_up(&p, rect());
+            assert_eq!(c.selection_range().unwrap().start.y, 7);
+            assert_eq!(c.get_selection_text().value, "TARGET");
+        };
+        select(&mut c, 70.0);
+        if first {
+            c.write(next);
+            assert_eq!(c.get_selection_text().value, "");
+        }
+        for (offset, max) in [(1, 4), (1, 4), (2, 5)] {
+            c.host_scroll_changed(host_scroll(offset, max, 6));
+            select(&mut c, if first { 90.0 } else { 70.0 });
+        }
+        if !first {
+            c.write(next);
+        }
+        assert_eq!(c.get_selection_text().value, "TARGET");
+        select(&mut c, 90.0);
+    }
+}
+
+#[test]
 fn interleaved_reports_and_snapshots_stay_consistent() {
     // issue #1636 audit: alternate both transport orderings — report
     // first vs frame first — with a matching snapshot each step. The

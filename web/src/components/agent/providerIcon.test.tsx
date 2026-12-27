@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { basename, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -104,8 +105,7 @@ describe("agentIconSource / bundledAgentIconUrl", () => {
   });
 
   test("every svg kind has an asset file and no orphans exist", () => {
-    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
-    const files = readdirSync(dir, { recursive: true }).map(String).filter((name) => name.endsWith(".svg")).map((name) => name.split("/").pop()!);
+    const files = iconFiles.filter((name) => name.endsWith(".svg")).map((name) => basename(name));
     const expected = ALL_KINDS.filter((kind) => KIND_ICON_SOURCE[kind] === "svg").map(
       (kind) => `${kind}.svg`,
     );
@@ -137,26 +137,31 @@ describe("agentIconSource / bundledAgentIconUrl", () => {
   });
 });
 
+const iconDir = join(import.meta.dir, "../../../../shared/agent-icons");
+const iconFiles = readdirSync(iconDir, { recursive: true }).map(String);
+
+function readIcon(kind: string) {
+  const rel = iconFiles.find((name) => basename(name) === `${kind}.svg`);
+  if (!rel) throw new Error(`missing bundled icon: ${kind}`);
+  return Bun.file(join(iconDir, rel)).text();
+}
+
 describe("bundled svg assets", () => {
   test("ACP Registry glyphs are monochrome currentColor (light/dark safe)", async () => {
     // The render path recolors every painted pixel to currentColor via an
     // SVG filter, so ACP source art must not carry its own palette — a
     // hard-coded fill would pin the icon to one theme (issue #311).
-    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
     for (const [kind, entry] of Object.entries(manifestJson.agents)) {
       if ((entry as { source?: string }).source !== "acpRegistry") continue;
-      const rel = readdirSync(dir, { recursive: true }).map(String).find((name) => name.endsWith(`/${kind}.svg`) || name === `${kind}.svg`)!;
-      const svg = await Bun.file(`${dir}/${rel}`).text();
+      const svg = await readIcon(kind);
       expect(svg, kind).toContain("currentColor");
       expect(svg, kind).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     }
   });
 
   test("non-ACP assets are still valid local svg documents", async () => {
-    const dir = new URL("../../../../shared/agent-icons", import.meta.url).pathname;
     for (const kind of ["omp", "mastracode"]) {
-      const rel = readdirSync(dir, { recursive: true }).map(String).find((name) => name.endsWith(`/${kind}.svg`) || name === `${kind}.svg`)!;
-      const svg = await Bun.file(`${dir}/${rel}`).text();
+      const svg = await readIcon(kind);
       expect(svg, kind).toContain("<svg");
       expect(svg, kind).toContain("</svg>");
     }
