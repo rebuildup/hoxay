@@ -1274,12 +1274,16 @@ impl ShellView {
         }
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
-        let rename_target = bridge.rename.borrow().clone();
-        if let Some(target) = rename_target {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
+        {
+            let mut rename = bridge.rename.borrow_mut();
+            if let Some(target) = rename.as_mut() {
+                if let Some(shell) = &mut rendered {
+                    shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
+                }
+                if rename_dialog(ui, bridge, target, rename_open_at_start) {
+                    *rename = None;
+                }
             }
-            rename_dialog(ui, bridge, &target, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
@@ -2795,23 +2799,11 @@ fn pane_context_menu(
 fn rename_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    target: &RenameTarget,
+    target: &mut RenameTarget,
     open_at_start: bool,
-) {
+) -> bool {
     let RenameTarget { kind, id, label, machine, return_focus } = target;
     let t = crate::tokens::tokens(ui.theme().is_dark());
-    let (win_w, win_h) = ui.window_size();
-    // Seed the draft from the target label on open.
-    {
-        let mut d = bridge.rename_draft.borrow_mut();
-        if d.is_empty() && !label.is_empty() {
-            *d = label.to_string();
-        }
-    }
-    let method = format!("{kind}.rename");
-    let param_key = format!("{kind}_id");
-    let m = machine.to_string();
-    let id_owned = id.to_string();
     let open_t = ui.fade("rename-dialog", true);
 
     // Backdrop + centered card.
@@ -2844,18 +2836,9 @@ fn rename_dialog(
                         ui.text(format!("Shown in the {kind} list and tab strip."))
                             .text_size(12.0)
                             .text_color(t.muted_foreground);
-                        // Editable draft via rename_draft RefCell —
-                        // scoped borrow_mut + drop (git_surface pattern).
-                        // Canonical focuses (and selects) the input on
-                        // open — claim focus once per dialog session;
-                        // the select-all tail is a recorded gap (cpui
-                        // has no programmatic selection).
-                        let input_resp = {
-                            let mut value = bridge.rename_draft.borrow_mut();
-                            ui.text_input(&mut value).w_fill().placeholder("Name").response()
-                        };
+                        let input_resp = ui.text_input(label).w_fill().placeholder("Name").response();
                         if !open_at_start {
-                            ui.focus(&input_resp);
+                            ui.focus_and_select_all(&input_resp);
                         }
                         // Do not submit on the Enter that opened this dialog.
                         if open_at_start {
@@ -2901,24 +2884,23 @@ fn rename_dialog(
                         });
                     });
                 });
-                if submitted {
-                    let label_new = bridge.rename_draft.borrow().trim().to_string();
-                    if !label_new.is_empty() {
-                        let params = serde_json::json!({ param_key: id_owned, "label": label_new });
-                        let _ = bridge.rpc(&m, &method, params);
+                if submitted && !cancelled {
+                    let label = label.trim();
+                    if !label.is_empty() {
+                        let param_key = format!("{kind}_id");
+                        let params = serde_json::json!({ param_key: id.as_str(), "label": label });
+                        let _ = bridge.rpc(machine, &format!("{kind}.rename"), params);
                     }
                 }
                 if submitted || cancelled {
-                    *bridge.rename.borrow_mut() = None;
-                    *bridge.rename_draft.borrow_mut() = String::new();
                     if let Some(trigger) = return_focus {
                         ui.focus(trigger);
                     }
                     ui.request_repaint();
                 }
-                let _ = (win_w, win_h);
-            });
-    });
+                submitted || cancelled
+            })
+    })
 }
 
 
@@ -7992,6 +7974,7 @@ mod tests {
         use cpui::accesskit::Role;
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
         bridge.snapshots.insert(
             "local".into(),
             serde_json::from_value(json!({
@@ -8115,9 +8098,23 @@ mod tests {
             context.inject_input(|input| input.time = Some(now.get()));
             context.frame(&mut target, &mut app);
         }
+        context.inject_input(|input| input.text.push('名'));
+        context.frame(&mut target, &mut app);
+        assert_eq!(rename_input_value(&context), "名");
+        context.inject_input(|input| input.keys.push(Key::Backspace));
+        context.frame(&mut target, &mut app);
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert_eq!(rename_input_value(&context), "");
+        }
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(app.bridge.rename.borrow().is_none());
+        context.frame(&mut target, &mut app);
+        assert_eq!(context.accessibility().focus, trigger);
+        assert!(!frames.borrow().iter().any(|frame| matches!(
+            frame, protocol_codec::ClientFrame::Rpc { method, .. } if method == "workspace.rename"
+        )));
 
         context.inject_input(|input| {
             input.pointer = Some(pointer);
@@ -9618,6 +9615,88 @@ mod tests {
             matches!(frame, ClientFrame::Rpc { method, .. } if method == "pane.zoom")
         }).count();
         assert_eq!(zooms, 0, "mid-fade item click must not dispatch pane.zoom");
+    }
+
+    fn rename_input_value(context: &cpui::Context) -> String {
+        let tree = context.accessibility();
+        let (_, input) = tree.nodes.iter()
+            .find(|(id, node)| *id == tree.focus && node.role() == Role::TextInput)
+            .expect("rename input is focused");
+        input.value().unwrap_or_default().to_owned()
+    }
+
+    #[test]
+    fn rename_dialog_preserves_blank_draft_and_submits_each_kind_once() {
+        use protocol_codec::ClientFrame;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), SessionSnapshot::default());
+        let frames = bridge.record_client_frames();
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut theme = crate::story_app::cpui_theme(true);
+        theme.motion = 0.0;
+        let mut context = cpui::Context::new(theme);
+        let mut app = FixtureApp {
+            shell: ShellView::new_for_test(),
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        let renames = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { method, machine, params, .. } if method.ends_with(".rename") => {
+                    Some((method.clone(), machine.clone(), params.clone()))
+                }
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
+        let mut expected = Vec::new();
+        context.frame(&mut target, &mut app);
+        for (kind, id) in [("workspace", "w1"), ("tab", "t1"), ("pane", "p1")] {
+            for replacement in ["", "   ", "  更新  "] {
+                *app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind,
+                    id: id.into(),
+                    label: "元の名前 🐈".into(),
+                    machine: "local".into(),
+                    return_focus: None,
+                });
+                context.frame(&mut target, &mut app);
+                let input = context.accessibility().nodes.into_iter()
+                    .find_map(|(id, node)| {
+                        (node.role() == Role::TextInput && node.value() == Some("元の名前 🐈"))
+                            .then_some(id)
+                    })
+                    .expect("rename input");
+                tab_to(&mut context, &mut target, &mut app, input);
+                assert_eq!(rename_input_value(&context), "元の名前 🐈");
+                if replacement.is_empty() {
+                    context.inject_input(|input| input.keys.push(Key::Backspace));
+                } else {
+                    context.inject_input(|input| input.text.push_str(replacement));
+                }
+                for _ in 0..3 {
+                    context.frame(&mut target, &mut app);
+                    assert_eq!(rename_input_value(&context), replacement, "{kind} draft");
+                }
+                assert_eq!(renames(), expected);
+                context.inject_input(|input| input.keys.push(Key::Enter));
+                context.frame(&mut target, &mut app);
+                context.frame(&mut target, &mut app);
+                assert!(app.bridge.rename.borrow().is_none());
+                if !replacement.trim().is_empty() {
+                    let id_key = format!("{kind}_id");
+                    let params = json!({ id_key: id, "label": replacement.trim() });
+                    expected.push((
+                        format!("{kind}.rename"),
+                        Some("local".into()),
+                        params.as_object().cloned(),
+                    ));
+                }
+                assert_eq!(renames(), expected);
+            }
+        }
     }
 
     /// Modal dialogs mount only while open, so their appear transition

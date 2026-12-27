@@ -526,6 +526,13 @@ impl<'a> Ui<'a> {
         self.ctx.request_widget_focus(response.id);
     }
 
+    /// Focuses a text input and selects its entire value on its next build.
+    pub fn focus_and_select_all(&mut self, response: &Response) {
+        self.focus(response);
+        self.ctx.tabbed = Some(response.id);
+        self.request_rebuild();
+    }
+
     /// A modal's scrim keeps the keyboard in the dialog as well as the pointer.
     pub(crate) fn keyboard_in_scope(&self) -> bool {
         self.in_modal || !(self.ctx.modal.is_some() || self.ctx.modal_before)
