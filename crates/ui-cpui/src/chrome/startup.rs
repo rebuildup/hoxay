@@ -213,7 +213,7 @@ pub(crate) struct CaptureOverlay {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace_items: Option<[CaptureWorkspaceMenuItem; 5]>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub pane_items: Option<[CapturePaneMenuItem; 9]>,
+    pub pane_items: Option<[CapturePaneMenuItem; 10]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -224,6 +224,7 @@ pub(crate) enum PaneMenuAction {
     SplitDown,
     Zoom,
     Unzoom,
+    ToggleRightClickPassthrough,
     Details,
     CopyOutput,
     EditScrollback,
@@ -331,7 +332,7 @@ impl CaptureShell {
         });
     }
 
-    pub(crate) fn pane_menu(&mut self, machine: &str, pane: &str, items: [CapturePaneMenuItem; 9]) {
+    pub(crate) fn pane_menu(&mut self, machine: &str, pane: &str, items: [CapturePaneMenuItem; 10]) {
         self.overlays.push(CaptureOverlay {
             kind: CaptureOverlayKind::PaneMenu,
             machine_id: Some(machine.to_owned()),

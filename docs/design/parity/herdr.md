@@ -37,7 +37,7 @@ hoxay `release-0-4-0` 時点の実装。
 | `pane.layout` | ⏸ | snapshot の `layouts` で代替可能。個別取得の需要なし |
 | `pane.neighbor` / `pane.edges` | ⏸ | レイアウト問い合わせ系。`focus_direction` がナビゲーション需要を全てカバーするため JSON API 追加の必要なし |
 | `pane.focus_direction` | ✅ #113 | キーボード pane ナビゲーション (⌘+Arrow / Ctrl+Alt+Arrow) + コマンドパレット |
-| `pane.input.set` | ⏸ | bracketed paste 等のモード設定。terminal surface が管理 |
+| `pane.input.set` | 🔶 #1282 | pane 右クリック passthrough 切替 (`right_click: herdr/pane`) は全 leg の pane context menu から dispatch。`PaneInfo` に read-back がないため client-side 追跡 (upstream herdrdev/herdr#6426)。bracketed paste 等の他モードは terminal surface が管理 |
 | `pane.link.activate` / `pane.link.resolve` | ✅ #113 | サーバ側 link detection。hover で resolve → pointer cursor、click で activate → `window.open`。herdr 0.9.5 schema で client_shell lane だが JSON API dispatch も存在 |
 | `pane.selection.read` | ⏸ | GUI は DOM selection を使う。herdr copy mode 相当は不要 |
 | `pane.edit_scrollback` | ⏸ | herdr TUI の copy-mode 編集。GUI では編集 UI を持たない |

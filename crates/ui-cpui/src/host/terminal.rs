@@ -760,6 +760,15 @@ pub struct TerminalHost {
     /// `activate` between reports stays authoritative.
     layout_focus: Option<String>,
     pub(crate) ctx_menu: Option<PaneMenu>,
+    /// Client-tracked `pane.right_click_passthrough` per
+    /// `(machine, pane)` (issue #1282). `pane.input.set` is one-way —
+    /// socket-RPC `PaneInfo` does not expose the field (upstream
+    /// herdrdev/herdr#6426) — so the pane context menu toggles from
+    /// this map, seeded `false` = herdr's `right_click: "herdr"`
+    /// default. Changes made out-of-band (herdr TUI, another client,
+    /// `pane.split`'s `right_click` param, server restart) leave
+    /// entries stale until the pane is toggled here again.
+    pub(crate) right_click_passthrough: HashMap<(String, String), bool>,
     /// Pane drag-swap state (issue #111 parity, #1015) — press on a
     /// pane frame arms, 4px movement activates, the drop target is the
     /// other pane under the pointer, release commits `pane.swap`.
@@ -914,6 +923,7 @@ impl TerminalHost {
             focused: None,
             layout_focus: None,
             ctx_menu: None,
+            right_click_passthrough: HashMap::new(),
             pane_drag: None,
             hovered_pane_frame: None,
             suppress_input: false,
