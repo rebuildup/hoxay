@@ -284,6 +284,7 @@ pub fn client_socket_path() -> String {
 pub struct RenameTarget {
     pub kind: &'static str,
     pub id: String,
+    /// The active dialog's editable label, initialized from the target.
     pub label: String,
     pub machine: String,
     pub return_focus: Option<cpui::Response>,
@@ -396,9 +397,6 @@ pub struct BridgeHost {
     snapshot_seq: u64,
     /// Set by a menu's Rename… item and cleared by the shell on submit or cancel.
     pub rename: Rc<RefCell<Option<RenameTarget>>>,
-    /// Editable draft for the rename dialog's `ui.text_input` — seeded
-    /// from the target label on open, read on submit.
-    pub rename_draft: Rc<RefCell<String>>,
     /// Active pane-message target — `(pane_id, is_agent, agent, machine)`
     /// for the `PaneMessageDialog` port (#1015). Set by the ⋯ menu's
     /// Prompt agent…/Send text to pane… item; cleared on send/cancel.
@@ -492,7 +490,6 @@ impl BridgeHost {
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
-            rename_draft: Rc::new(RefCell::new(String::new())),
             message: Rc::new(RefCell::new(None)),
             message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
@@ -652,7 +649,6 @@ impl BridgeHost {
             status: BridgeStatus::start(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
-            rename_draft: Rc::new(RefCell::new(String::new())),
             message: Rc::new(RefCell::new(None)),
             message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
@@ -1392,7 +1388,6 @@ impl BridgeHost {
             status: BridgeStatus::detached(),
             snapshot_seq: 0,
             rename: Rc::new(RefCell::new(None)),
-            rename_draft: Rc::new(RefCell::new(String::new())),
             message: Rc::new(RefCell::new(None)),
             message_text: Rc::new(RefCell::new(String::new())),
             tab_rename: Rc::new(RefCell::new(None)),
