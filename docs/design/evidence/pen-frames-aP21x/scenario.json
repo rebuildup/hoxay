@@ -1,0 +1,122 @@
+{
+  "expected": {
+    "theme": "dark",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "fixture": "ht3pen",
+    "fixtureSha256": "7c2569c6bac15203b7ae8e405649932f27411674ce2df21dbf72b673625941b5",
+    "state": "sidebar-collapsed-thread-details",
+    "shell": {
+      "machine": "local",
+      "canvas": "live",
+      "workspaceId": "w2V",
+      "tabId": "w2V:t1",
+      "focusedPaneId": "w2V:p1",
+      "visiblePaneIds": [
+        "w2V:p1",
+        "w2V:p2",
+        "w2V:p3"
+      ],
+      "zoomed": false,
+      "sidebarOpen": false,
+      "rightPanel": "docked",
+      "overlays": []
+    },
+    "penCommit": "a988c6564a9ac9bc8f6be28c76b1b75f6c434868",
+    "penBlob": "2145a83733c93029e6a9d749f31ba17ea1f2e6b8",
+    "frameNodeId": "aP21x"
+  },
+  "regions": [
+    {
+      "name": "traffic-lights",
+      "basis": "pen-node",
+      "penNode": "s0oCcM",
+      "axes": [
+        "geometry"
+      ],
+      "mask": "os-chrome",
+      "requiresReview": true
+    },
+    {
+      "name": "sidebar-trigger",
+      "basis": "pen-node",
+      "penNode": "s4vk6v",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ]
+    },
+    {
+      "name": "workspace-header",
+      "basis": "pen-node",
+      "penNode": "obnOO",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "basis": "pen-node",
+      "penNode": "obnOO/TdUiN",
+      "axes": [
+        "geometry",
+        "token"
+      ]
+    },
+    {
+      "name": "tab-strip",
+      "basis": "pen-node",
+      "penNode": "obnOO/oYxBP",
+      "axes": [
+        "geometry",
+        "token",
+        "structure"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "canvas",
+      "basis": "pen-node",
+      "penNode": "m25gm",
+      "axes": [
+        "geometry",
+        "image"
+      ],
+      "mask": "os-chrome"
+    },
+    {
+      "name": "pane-grid",
+      "basis": "pen-node",
+      "penNode": "i5aAc",
+      "axes": [
+        "geometry",
+        "structure"
+      ]
+    },
+    {
+      "name": "thread-details",
+      "basis": "pen-node",
+      "penNode": "Y8VsG",
+      "axes": [
+        "material",
+        "component-state"
+      ],
+      "requiresReview": true
+    },
+    {
+      "name": "thread-details-button",
+      "basis": "pen-node",
+      "penNode": "obnOO/Bbams",
+      "axes": [
+        "component-state"
+      ],
+      "requiresReview": true
+    }
+  ]
+}
