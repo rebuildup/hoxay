@@ -209,8 +209,9 @@ struct SessionState {
     /// client-side `previous_pane_id` (`KeybindAction::LastPane`,
     /// issue #1286). Updated only when a real pane loses focus.
     last_pane: Option<String>,
-    /// Last subscribe params per pane (cols, rows, takeover) — reused
-    /// when the session synthesizes a mode flip.
+    /// Last announced attach params per pane (cols, rows, takeover) —
+    /// subscribe seeds them, `terminal_resize` keeps cols/rows current,
+    /// and the session reuses them when it synthesizes a mode flip.
     params: HashMap<String, (u16, u16, bool)>,
     /// Window-activity gate (issue #808, the #600 native port): while
     /// the GUI window is inactive no pane may hold or gain the
@@ -639,11 +640,22 @@ impl ClientSession {
                 cell_height_px,
                 ..
             } => {
+                let cols = num_u16(Some(cols)).unwrap_or(80);
+                let rows = num_u16(Some(rows)).unwrap_or(24);
+                // Keep the stored subscribe params in step with the
+                // announced grid: `operator_intent`/`demote` re-use them
+                // for the mode-flip re-attach, and a stale size there
+                // re-pins the PTY to dimensions the client already
+                // resized away from (#1764).
+                if let Some(entry) = self.state.lock().unwrap().params.get_mut(pane_id) {
+                    entry.0 = cols;
+                    entry.1 = rows;
+                }
                 self.attach
                     .handle_frame(ClientTerminalFrame::TerminalResize {
                         pane_id: pane_id.clone(),
-                        cols: num_u16(Some(cols)).unwrap_or(80),
-                        rows: num_u16(Some(rows)).unwrap_or(24),
+                        cols,
+                        rows,
                         cell_width_px: num_u32(cell_width_px.as_ref()),
                         cell_height_px: num_u32(cell_height_px.as_ref()),
                     });

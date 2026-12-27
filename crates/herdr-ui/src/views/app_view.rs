@@ -28009,6 +28009,7 @@ impl AppView {
             PaneFrameEmphasis::Unfocused => Some(p.border.opacity(0.4)),
         };
         let pane_for_click = pane_id.clone();
+        let pane_machine_for_click = machine.to_string();
         let pane_already_focused = focused;
         let pane_rc_id = pane_id.clone();
         // "Take over terminal" (issue #644): the TS banner offers it only
@@ -28241,6 +28242,17 @@ impl AppView {
                         }
                     })
                     .on_click(cx.listener(move |view, _ev, _win, cx| {
+                        // A click is explicit operating intent — the TS
+                        // pane wrapper's `onClick={onOperator}` (issue
+                        // #584): grant the operator role so the writable
+                        // attach resizes the PTY onto the announced grid
+                        // instead of leaving the pane cropped on
+                        // ObserveTerminal (#1764).
+                        if let DataSource::Live(bridge) = &view.data {
+                            bridge
+                                .hub()
+                                .operator_intent(&pane_machine_for_click, &pane_for_click);
+                        }
                         view.focus_pane(pane_for_click.clone(), cx);
                         // Issue #435: `pane.focus` on an already-focused
                         // pane pushes no snapshot — resolve the handoff
