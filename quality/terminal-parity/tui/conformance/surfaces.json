@@ -69,12 +69,12 @@
       },
       {
         "surface": "drag workspace row to reorder (Workspace drag -> workspace.move / worktree move)",
-        "cpui_status": "PARTIAL",
+        "cpui_status": "IMPLEMENTED",
         "electron_status": "IMPLEMENTED",
         "evidence": [
           "electron: WorkspaceSidebar.tsx HTML5 drag -> workspace.move; worktree blocks -> workspace.move_block via workspaceDropDecision (PR #1300 merged, issue #1283)",
           "gpui/herdr-ui: commit_workspace_drop -> workspace.move + workspace.move_block for worktree blocks (PR #1300 merged)",
-          "cpui/ui-cpui: no workspace reorder surface yet (workspace.move also absent) — tracked under #908 port scope"
+          "cpui/ui-cpui: sidebar.rs workspace drag machine commits workspace.move for plain rows and workspace.move_block for repo_keyed worktree blocks via workspace_drop_decision port (PR #1716 merged release-0-10-5 @aa96d9dbb, issue #1283); end-to-end drag->RPC test PR #1717 @56f4791f (shell.rs sidebar_workspace_drag_commits_move_block_for_repo_keyed_rows); native drag acceptance NOT_RUN"
         ]
       },
       {
@@ -242,7 +242,7 @@
       {"variant": "WorkspaceFocus", "rpc": "workspace.focus", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.SwitchWorkspace"], "evidence": ["sidebar row click / palette -> workspace.focus both legs"]},
       {"variant": "WorkspaceList", "rpc": "workspace.list", "reach": "test-only", "cpui_status": "NOT_APPLICABLE", "electron_status": "NOT_APPLICABLE", "refs": ["rpc_surface:notes.test_only"], "evidence": ["only constructed inside endpoint_commands.rs mod tests; production TUI relies on snapshot/events — not a client surface"]},
       {"variant": "WorkspaceMove", "rpc": "workspace.move", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.NextWorkspace", "surfaces:mouse.rows[7]"], "evidence": ["command palette workspace-move-prev/next -> workspace.move; single-workspace reorder reachable; block move is #1283"]},
-      {"variant": "WorkspaceMoveBlock", "rpc": "workspace.move_block", "reach": "production", "cpui_status": "PARTIAL", "electron_status": "IMPLEMENTED", "issue": 1283, "refs": ["surfaces:mouse.rows[7]", "issue:1283"], "evidence": ["PR #1300 merged release-0-9-0 @74317a65 — workspaceDropDecision + workspace.move_block on Electron (WorkspaceSidebar.tsx/workspace.ts) and herdr-ui (model.rs/app_view.rs commit_workspace_drop); ui-cpui has no workspace reorder surface — tracked under #908 port scope; native acceptance NOT_RUN"]},
+      {"variant": "WorkspaceMoveBlock", "rpc": "workspace.move_block", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "issue": 1283, "refs": ["surfaces:mouse.rows[7]", "issue:1283"], "evidence": ["PR #1300 merged release-0-9-0 @74317a65 — workspaceDropDecision + workspace.move_block on Electron (WorkspaceSidebar.tsx/workspace.ts) and herdr-ui (model.rs/app_view.rs commit_workspace_drop)", "PR #1716 merged release-0-10-5 @aa96d9dbb — ui-cpui sidebar drag commits workspace.move_block for repo_keyed worktree blocks (chrome/sidebar.rs workspace_drop_decision + drop commit); PR #1717 @56f4791f adds the end-to-end drag->RPC test; native acceptance NOT_RUN"]},
       {"variant": "WorkspaceRename", "rpc": "workspace.rename", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "refs": ["client-actions:herdr.action.RenameWorkspace"], "evidence": ["RenameDialog -> workspace.rename"]},
       {"variant": "WorktreeCreate", "rpc": "worktree.create", "reach": "production", "cpui_status": "MISSING_TRACKED", "electron_status": "IMPLEMENTED", "issue": 1006, "refs": ["client-actions:herdr.action.NewWorktree"], "evidence": ["electron WorktreesSurface.tsx:161; cpui plugin-surface freeze #908/#1006"]},
       {"variant": "WorktreeList", "rpc": "worktree.list", "reach": "production", "cpui_status": "IMPLEMENTED", "electron_status": "IMPLEMENTED", "evidence": ["worktree branch index call sites in both legs (host/bridge.rs:185; electron worktrees surface)"]},
