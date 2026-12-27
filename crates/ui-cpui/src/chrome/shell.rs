@@ -1034,6 +1034,7 @@ impl ShellView {
         let overlay_open_at_start = host.ctx_menu.is_some()
             || rename_open_at_start
             || bridge.message.borrow().is_some()
+            || ui.is_dialog_open(PANE_MESSAGE_DIALOG)
             || bridge.tab_rename.borrow().is_some()
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()
@@ -1296,6 +1297,9 @@ impl ShellView {
                 if pane_message_dialog(ui, bridge, message) {
                     *slot = None;
                 }
+            } else if ui.is_dialog_open(PANE_MESSAGE_DIALOG) {
+                ui.close_dialog(PANE_MESSAGE_DIALOG);
+                ui.request_rebuild();
             }
         }
         // PaneCopyDialog — `bridge.copy_pane` request (context-menu
@@ -2792,6 +2796,34 @@ fn pane_context_menu(
 }
 
 
+const RENAME_DIALOG: &str = "rename-dialog";
+const PANE_MESSAGE_DIALOG: &str = "pane-message-dialog";
+
+fn dialog_action(ui: &mut Ui<'_>, label: &str, primary: bool, enabled: bool) -> bool {
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let (_, response) = aria_row(ui, Role::Button, label)
+        .keyboard_button()
+        .h(30.0)
+        .px(12.0)
+        .items_center()
+        .rounded(6.0)
+        .when(primary, |x| x.bg(t.primary).hover(|s| s.bg(t.primary)))
+        .when(!primary, |x| x.border(1.0, t.border).hover(|s| s.bg(t.muted)))
+        .when(!enabled, |x| x.opacity(0.5))
+        .disabled(!enabled)
+        .children_with_response(|ui| {
+            ui.text(label).text_size(13.0).text_color(if primary {
+                t.primary_foreground
+            } else {
+                t.foreground
+            });
+        });
+    if enabled && response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    enabled && response.clicked()
+}
+
 /// `RenameDialog` — centered modal for workspace/tab/pane rename
 /// (#1015). Title "Rename {kind}", description, `ui.text_input` seeded
 /// from the label, Cancel/Save. Submit sends `{kind}.rename` with the
@@ -2804,103 +2836,62 @@ fn rename_dialog(
 ) -> bool {
     let RenameTarget { kind, id, label, machine, return_focus } = target;
     let t = crate::tokens::tokens(ui.theme().is_dark());
-    let open_t = ui.fade("rename-dialog", true);
-
-    // Backdrop + centered card.
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .items_center()
-            .justify_center()
-            .bg(t.background.alpha(0.6 * open_t))
-            .children(|ui| {
-                let mut submitted = false;
-                let mut cancelled = false;
-                let dialog_label = format!("Rename {kind}");
-                aria_surface(ui, Role::Dialog, &dialog_label, true, false, |ui| {
-                ui.column()
-                    .w(360.0)
-                    .rounded(10.0)
-                    .border(1.0, t.border)
-                    .bg(t.popover)
-                    .opacity(open_t)
-                    .offset(0.0, (1.0 - open_t) * 8.0)
-                    .p(16.0)
-                    .gap(10.0)
-                    .children(|ui| {
-                        ui.text(format!("Rename {kind}"))
-                            .text_size(15.0)
-                            .font_medium()
-                            .text_color(t.foreground);
-                        ui.text(format!("Shown in the {kind} list and tab strip."))
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                        let input_resp = ui.text_input(label).w_fill().placeholder("Name").response();
-                        if !open_at_start {
-                            ui.focus_and_select_all(&input_resp);
-                        }
-                        // Do not submit on the Enter that opened this dialog.
-                        if open_at_start {
-                            submitted = ui.input().keys.contains(&Key::Enter);
-                            cancelled = ui.input().keys.contains(&Key::Escape);
-                        }
-                        ui.row().justify_end().gap(8.0).children(|ui| {
-                            let mut btn = |ui: &mut Ui<'_>,
-                                           label: &str,
-                                           primary: bool,
-                                           act: &str| {
-                                let (_, r) = aria_row(ui, Role::Button, label)
-                                    .h(30.0)
-                                    .px(12.0)
-                                    .items_center()
-                                    .rounded(6.0)
-                                    .when(primary, |x| x.bg(t.primary).hover(|s| s.bg(t.primary)))
-                                    .when(!primary, |x| {
-                                        x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                    })
-                                    .children_with_response(|ui| {
-                                        ui.text(label.to_string()).text_size(13.0).text_color(
-                                            if primary {
-                                                t.primary_foreground
-                                            } else {
-                                                t.foreground
-                                            },
-                                        );
-                                    });
-                                if r.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if r.clicked() {
-                                    if act == "save" {
-                                        submitted = true;
-                                    } else {
-                                        cancelled = true;
-                                    }
-                                }
-                            };
-                            btn(ui, "Cancel", false, "cancel");
-                            btn(ui, "Save", true, "save");
-                        });
-                    });
-                });
-                if submitted && !cancelled {
-                    let label = label.trim();
-                    if !label.is_empty() {
-                        let param_key = format!("{kind}_id");
-                        let params = serde_json::json!({ param_key: id.as_str(), "label": label });
-                        let _ = bridge.rpc(machine, &format!("{kind}.rename"), params);
-                    }
-                }
-                if submitted || cancelled {
-                    if let Some(trigger) = return_focus {
-                        ui.focus(trigger);
-                    }
-                    ui.request_repaint();
-                }
-                submitted || cancelled
+    let open_t = ui.fade(RENAME_DIALOG, true);
+    let opening = !ui.is_dialog_open(RENAME_DIALOG);
+    if opening {
+        ui.open_dialog(RENAME_DIALOG);
+    }
+    let title = format!("Rename {kind}");
+    let style = cpui::Style::column()
+        .w(360.0)
+        .rounded(10.0)
+        .border(1.0, t.border)
+        .bg(t.popover)
+        .opacity(open_t)
+        .offset(0.0, (1.0 - open_t) * 8.0)
+        .p(16.0)
+        .gap(10.0);
+    let shown = ui.dialog_content(RENAME_DIALOG, &title, cpui::Place::Center, style,
+        t.background.alpha(0.6 * open_t), |ui| {
+            ui.text(&title)
+                .text_size(15.0)
+                .font_medium()
+                .text_color(t.foreground);
+            ui.text(format!("Shown in the {kind} list and tab strip."))
+                .text_size(12.0)
+                .text_color(t.muted_foreground);
+            let input_resp = ui.text_input(label).w_fill().placeholder("Name").response();
+            if opening {
+                ui.focus_and_select_all(&input_resp);
+            }
+            let submit = open_at_start && !opening && input_resp.focused()
+                && ui.input().keys.contains(&Key::Enter);
+            ui.row().justify_end().gap(8.0).children(|ui| {
+                let cancel = dialog_action(ui, "Cancel", false, true);
+                let save = dialog_action(ui, "Save", true, !label.trim().is_empty());
+                (submit || save, cancel)
             })
-    })
+        });
+    match shown {
+        Some((false, false)) => return false,
+        Some((true, false)) => {
+            let label = label.trim();
+            if !label.is_empty() {
+                let param_key = format!("{kind}_id");
+                let params = serde_json::json!({ param_key: id.as_str(), "label": label });
+                let _ = bridge.rpc(machine, &format!("{kind}.rename"), params);
+            }
+        }
+        _ => {}
+    }
+    if shown.is_some() {
+        ui.close_dialog(RENAME_DIALOG);
+    }
+    if let Some(trigger) = return_focus {
+        ui.focus(trigger);
+    }
+    ui.request_rebuild();
+    true
 }
 
 
@@ -2944,90 +2935,65 @@ fn pane_message_dialog(
     } else {
         "Send"
     };
-    let open_t = ui.fade("pane-message-dialog", true);
-
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .items_center()
-            .justify_center()
-            .bg(t.background.alpha(0.6 * open_t))
-            .children(|ui| {
-                let (submit, cancel) = ui.column()
-                    .w(380.0)
-                    .rounded(10.0)
-                    .border(1.0, t.border)
-                    .bg(t.popover)
-                    .opacity(open_t)
-                    .offset(0.0, (1.0 - open_t) * 8.0)
-                    .p(16.0)
-                    .gap(10.0)
-                    .aria_role(Role::Dialog)
-                    .aria_label(title)
-                    .children(|ui| {
-                        ui.text(title)
-                            .text_size(15.0)
-                            .font_medium()
-                            .text_color(t.foreground);
-                        ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
-                        let submit = (ui.input().command || ui.input().ctrl)
-                            && !ui.take_key_presses(&[Key::Enter]).is_empty()
-                            && message.accepts_submit_chord();
-                        let cancel = !ui.take_key_presses(&[Key::Escape]).is_empty();
-                        let read_only = message.read_only();
-                        ui.textarea(&mut message.text)
-                            .autofocus()
-                            .when(read_only, |input| input.read_only())
-                            .placeholder(placeholder)
-                            .w_fill()
-                            .min_h(96.0);
-                        if let Some((status, failed)) = message.status() {
-                            ui.text(status).text_size(12.0)
-                                .text_color(if failed { t.destructive } else { t.muted_foreground });
-                        }
-                        ui.row().justify_end().gap(8.0).children(|ui| {
-                            let button = |ui: &mut Ui<'_>, label: &str, primary: bool, enabled: bool| {
-                                let (_, response) = aria_row(ui, Role::Button, label)
-                                    .keyboard_button()
-                                    .h(30.0)
-                                    .px(12.0)
-                                    .items_center()
-                                    .rounded(6.0)
-                                    .when(primary, |x| x.bg(t.primary))
-                                    .when(!primary, |x| {
-                                        x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                    })
-                                    .when(!enabled, |x| x.opacity(0.5))
-                                    .disabled(!enabled)
-                                    .children_with_response(|ui| {
-                                        ui.text(label)
-                                            .text_size(13.0)
-                                            .text_color(if primary {
-                                                t.primary_foreground
-                                            } else {
-                                                t.foreground
-                                            });
-                                    });
-                                if enabled && response.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                enabled && response.clicked()
-                            };
-                            let cancel_clicked = button(ui, "Cancel", false, true);
-                            let submit_clicked = button(ui, send_label, true, message.can_submit());
-                            (submit || submit_clicked, cancel || cancel_clicked)
-                        })
-                    });
-                if cancel {
-                    ui.request_rebuild();
-                } else if submit && message.can_submit() {
-                    message.submit(bridge, now);
-                    ui.request_rebuild();
-                }
-                cancel
+    let open_t = ui.fade(PANE_MESSAGE_DIALOG, true);
+    if !ui.is_dialog_open(PANE_MESSAGE_DIALOG) {
+        ui.open_dialog(PANE_MESSAGE_DIALOG);
+    }
+    let style = cpui::Style::column()
+        .w(380.0)
+        .rounded(10.0)
+        .border(1.0, t.border)
+        .bg(t.popover)
+        .opacity(open_t)
+        .offset(0.0, (1.0 - open_t) * 8.0)
+        .p(16.0)
+        .gap(10.0);
+    let shown = ui.dialog_content(PANE_MESSAGE_DIALOG, title, cpui::Place::Center, style,
+        t.background.alpha(0.6 * open_t), |ui| {
+            ui.text(title)
+                .text_size(15.0)
+                .font_medium()
+                .text_color(t.foreground);
+            ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
+            let submit_chord = (ui.input().command || ui.input().ctrl)
+                && !ui.take_key_presses(&[Key::Enter]).is_empty();
+            let read_only = message.read_only();
+            let textarea = ui.textarea(&mut message.text)
+                .autofocus()
+                .when(read_only, |input| input.read_only())
+                .placeholder(placeholder)
+                .w_fill()
+                .min_h(96.0)
+                .response();
+            let submit = submit_chord && textarea.focused() && message.accepts_submit_chord();
+            if let Some((status, failed)) = message.status() {
+                ui.text(status).text_size(12.0)
+                    .text_color(if failed { t.destructive } else { t.muted_foreground });
+            }
+            ui.row().justify_end().gap(8.0).children(|ui| {
+                let cancel = dialog_action(ui, "Cancel", false, true);
+                let send = dialog_action(ui, send_label, true, message.can_submit());
+                (submit || send, cancel)
             })
-    })
+        });
+    match shown {
+        None => {
+            ui.request_rebuild();
+            true
+        }
+        Some((_, true)) => {
+            ui.close_dialog(PANE_MESSAGE_DIALOG);
+            ui.request_rebuild();
+            true
+        }
+        Some((submit, false)) => {
+            if submit && message.can_submit() {
+                message.submit(bridge, now);
+                ui.request_rebuild();
+            }
+            false
+        }
+    }
 }
 
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
@@ -10424,6 +10390,173 @@ mod tests {
 
         fn snapshot(&mut self) -> &mut SessionSnapshot {
             self.app.bridge.snapshots.get_mut("local").unwrap()
+        }
+    }
+
+    fn dialog_evidence(rig: &TabFixture, name: &str) {
+        if let Some(dir) = std::env::var_os("HOXAY_DIALOG_EVIDENCE_DIR") {
+            let frame = rig.target.snapshot();
+            image::RgbaImage::from_fn(frame.width, frame.height, |x, y| {
+                let [a, r, g, b] = frame.pixels[(y * frame.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            })
+            .save(std::path::Path::new(&dir).join(format!("{name}.png")))
+            .unwrap();
+        }
+    }
+
+    fn dialog_tab(rig: &mut TabFixture, backwards: bool) {
+        rig.frame(|input| {
+            input.shift = backwards;
+            input.keys.push(Key::Tab);
+        });
+        rig.frame(|input| input.shift = false);
+    }
+
+    fn assert_dialog_focus(rig: &TabFixture, role: Role, label: Option<&str>) {
+        let tree = rig.context.accessibility();
+        let node = tree.nodes.iter().find(|(id, _)| *id == tree.focus).unwrap().1.clone();
+        assert_eq!((node.role(), node.label()), (role, label));
+    }
+
+    #[test]
+    fn rename_modal_traps_focus_and_keyboard_cancel_does_not_submit() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        rig.focus_button("Hide panel");
+        let trigger = rig.context.accessibility().focus;
+        let frames = rig.app.bridge.record_client_frames();
+        let open = |rig: &mut TabFixture, label: &str| {
+            *rig.app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                kind: "workspace",
+                id: "w1".into(),
+                machine: "local".into(),
+                label: label.into(),
+                return_focus: None,
+            });
+            rig.settle();
+            assert_dialog_focus(rig, Role::TextInput, None);
+        };
+        let renames = || {
+            frames.borrow().iter().filter(|frame| matches!(
+                frame, protocol_codec::ClientFrame::Rpc { method, .. } if method == "workspace.rename"
+            )).count()
+        };
+        open(&mut rig, "alpha");
+        dialog_evidence(&rig, "rename-focus");
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::TextInput, None);
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(renames(), 0);
+        assert_eq!(rig.context.accessibility().focus, trigger);
+
+        open(&mut rig, "alpha");
+        rig.frame(|input| input.keys.push(Key::Backspace));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        rig.frame(|input| input.keys.push(Key::Escape));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        assert_eq!(renames(), 0);
+
+        open(&mut rig, "beta");
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        assert_eq!(renames(), 1);
+    }
+
+    #[test]
+    fn pane_message_modal_traps_focus_and_restores_it_on_confirmation() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        rig.focus_button("Hide panel");
+        let trigger = rig.context.accessibility().focus;
+        let bridge = &mut rig.app.bridge;
+        bridge.machines[0].status = Some("online".into());
+        let frames = bridge.record_client_frames();
+        let open = |rig: &mut TabFixture| {
+            PaneMessage::open(&rig.app.bridge.message, "p1".into(), Some("agent".into()), "local".into());
+            rig.settle();
+            assert_dialog_focus(rig, Role::MultilineTextInput, None);
+        };
+        open(&mut rig);
+        dialog_evidence(&rig, "pane-message-focus");
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::MultilineTextInput, None);
+        rig.frame(|input| input.text.push_str("test message"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        pane_message_chord(&mut rig);
+        assert!(pane_message_requests(&frames.borrow()).is_empty());
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+
+        open(&mut rig);
+        rig.frame(|input| input.text.push_str("confirmed message"));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Send prompt"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        let sent = pane_message_requests(&frames.borrow());
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1, "agent.prompt");
+        assert_eq!(sent[0].2, json!({"target": "p1", "text": "confirmed message"}));
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(tab_bounds(&rig.context, Role::Button, "Hide panel").is_none());
+        assert_eq!(pane_message_requests(&frames.borrow()), sent);
+    }
+
+    #[test]
+    fn rename_and_pane_message_scrims_dismiss_without_clicking_through() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        let hide = rig.bounds(Role::Button, "Hide panel");
+        let point = Some((hide.x + hide.w / 2.0, hide.y + hide.h / 2.0));
+        let frames = rig.app.bridge.record_client_frames();
+        for rename in [true, false] {
+            if rename {
+                *rig.app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind: "workspace",
+                    id: "w1".into(),
+                    machine: "local".into(),
+                    label: "alpha".into(),
+                    return_focus: None,
+                });
+            } else {
+                PaneMessage::open(&rig.app.bridge.message, "p1".into(), None, "local".into());
+            }
+            rig.settle();
+            rig.frame(|input| { input.pointer = point; input.pressed = true; input.down = true; });
+            rig.frame(|input| { input.pointer = point; input.released = true; input.down = false; });
+            rig.frame(|input| input.pointer = None);
+            rig.settle();
+            assert!(rig.app.bridge.rename.borrow().is_none());
+            assert!(rig.app.bridge.message.borrow().is_none());
+            assert!(tab_bounds(&rig.context, Role::Button, "Hide panel").is_some());
+            assert!(!frames.borrow().iter().any(|frame| matches!(frame, protocol_codec::ClientFrame::Rpc { .. })));
         }
     }
 
