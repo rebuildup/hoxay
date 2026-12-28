@@ -117,24 +117,26 @@ enum TabCreatePhase {
     /// the correlated `rpc_result`.
     Sent { session: u64 },
     /// Ack received; awaiting a snapshot that lists the created tab
-    /// for the workspace. `tab_id` is the id herdr's ack named, when
-    /// the response shape provides one — the confirm then waits for
-    /// that exact tab so a concurrent client-side create cannot
-    /// satisfy it early. Without an ack id the send-time `baseline`
-    /// decides: any workspace tab outside it confirms.
-    AwaitingSnapshot { session: u64, tab_id: Option<String> },
+    /// for the workspace. `tab_id` is the id herdr's ack named —
+    /// herdr v0.9.5 `ResponseResult::TabCreated` always carries
+    /// `tab: TabInfo` (`src/api/schema/response.rs`), so the confirm
+    /// waits for that exact tab and a concurrent client-side create
+    /// on the same workspace cannot satisfy it. An ack without an
+    /// id fails closed instead of entering this phase (issue #1766
+    /// re-audit): an arbitrary new tab is never proof of our create.
+    AwaitingSnapshot { session: u64, tab_id: String },
 }
 
 /// One in-flight `tab.create` (issue #1766) — keyed by
 /// `(machine, workspace)` so a second click while pending is a no-op
-/// instead of a duplicate RPC. `baseline` is the workspace's tab-id
-/// set at send time; the AwaitingSnapshot confirm waits for an id
-/// outside it.
+/// instead of a duplicate RPC. Confirmation is id-only: the ack must
+/// name the created `tab_id` and the confirming snapshot must list
+/// that same id — there is no baseline fallback, so a tab another
+/// client created meanwhile stays unconfirmed.
 struct TabCreate {
     id: String,
     machine: String,
     workspace_id: String,
-    baseline: HashSet<String>,
     deadline: Instant,
     phase: TabCreatePhase,
 }
@@ -1518,15 +1520,6 @@ impl BridgeHost {
             });
             return false;
         };
-        let baseline: HashSet<String> = self
-            .snapshots
-            .get(machine)
-            .and_then(|snapshot| snapshot.tabs.as_deref())
-            .unwrap_or(&[])
-            .iter()
-            .filter(|tab| tab.workspace_id.as_deref() == Some(workspace_id))
-            .filter_map(|tab| tab.tab_id.clone())
-            .collect();
         let id = format!("{TAB_CREATE_RPC_PREFIX}{}", uuidish());
         self.pending_tab_create.borrow_mut().insert(
             key.clone(),
@@ -1534,7 +1527,6 @@ impl BridgeHost {
                 id: id.clone(),
                 machine: machine.to_owned(),
                 workspace_id: workspace_id.to_owned(),
-                baseline,
                 deadline: Instant::now() + PENDING_TAB_CREATE_TIMEOUT,
                 phase: TabCreatePhase::Sent { session },
             },
@@ -1578,15 +1570,34 @@ impl BridgeHost {
             })
     }
 
-    /// Whether the machine's latest snapshot lists the created tab
-    /// for `request`'s workspace — the AwaitingSnapshot confirm
-    /// (issue #1766). When the ack named a tab id the confirm waits
-    /// for that exact tab; otherwise any workspace tab outside the
-    /// send-time baseline confirms.
+    /// Test hook (issue #1766 re-audit): pull `machine`/`workspace_id`'s
+    /// pending `tab.create` deadline into the past so the next
+    /// `settle_tab_creates` expires it — deadline-path tests cannot
+    /// wait out [`PENDING_TAB_CREATE_TIMEOUT`].
+    #[cfg(test)]
+    pub(crate) fn expire_tab_create_deadline_for_test(
+        &self,
+        machine: &str,
+        workspace_id: &str,
+    ) {
+        if let Some(request) = self
+            .pending_tab_create
+            .borrow_mut()
+            .get_mut(&tab_create_key(machine, workspace_id))
+        {
+            request.deadline = Instant::now();
+        }
+    }
+
+    /// Whether the machine's latest snapshot lists the tab the ack
+    /// named for `request`'s workspace — the AwaitingSnapshot confirm
+    /// (issue #1766). Id-only: herdr v0.9.5 `TabCreated` always carries
+    /// `tab: TabInfo`, so a missing ack id never reaches this phase and
+    /// a tab another client created on the same workspace cannot
+    /// satisfy the confirm.
     fn snapshot_has_new_tab(&self, request: &TabCreate) -> bool {
-        let expected = match &request.phase {
-            TabCreatePhase::AwaitingSnapshot { tab_id, .. } => tab_id.as_deref(),
-            TabCreatePhase::Sent { .. } => return false,
+        let TabCreatePhase::AwaitingSnapshot { tab_id, .. } = &request.phase else {
+            return false;
         };
         self.snapshots
             .get(&request.machine)
@@ -1595,10 +1606,7 @@ impl BridgeHost {
             .iter()
             .any(|tab| {
                 tab.workspace_id.as_deref() == Some(request.workspace_id.as_str())
-                    && tab.tab_id.as_deref().is_some_and(|id| match expected {
-                        Some(expected) => id == expected,
-                        None => !request.baseline.contains(id),
-                    })
+                    && tab.tab_id.as_deref() == Some(tab_id.as_str())
             })
     }
 
@@ -1622,7 +1630,12 @@ impl BridgeHost {
                 | TabCreatePhase::AwaitingSnapshot { session, .. } => *session,
             };
             let live = self.hub.session_generation(&request.machine) == Some(session);
-            let confirmed = live
+            // A snapshot that lands after the deadline expires the
+            // request distinctly below — it must not silently confirm
+            // (same gate as `settle_workspace_creates`, issue #1766
+            // re-audit).
+            let confirmed = now < request.deadline
+                && live
                 && matches!(&request.phase, TabCreatePhase::AwaitingSnapshot { .. })
                 && self.snapshot_has_new_tab(request);
             if confirmed {
@@ -1692,19 +1705,41 @@ impl BridgeHost {
             // change on the next frame.
             return true;
         }
+        if Instant::now() >= request.deadline {
+            // Late ack — `settle_tab_creates` expires the entry with
+            // the deadline reason on the next frame; it must not
+            // resurrect a confirm the deadline already ended.
+            return true;
+        }
         if frame.get("ok").and_then(Value::as_bool) == Some(true) {
-            // Correlate the confirmed id when the ack names one —
-            // `/result/tab/tab_id` by analogy with
-            // `workspace.create`'s `/result/workspace/workspace_id`;
-            // fall back to the send-time baseline when the shape
-            // does not carry it.
+            // Confirm only by the id herdr's ack named —
+            // `/result/tab/tab_id`, the `ResponseResult::TabCreated`
+            // `tab: TabInfo` shape (herdr v0.9.5
+            // `src/api/schema/response.rs`). An ack without an id
+            // fails closed like `workspace.create`'s missing
+            // `workspace_id`: the create stays unconfirmed and the
+            // outcome path lets the user check the tab list and
+            // retry — an arbitrary new tab is never accepted as
+            // proof (issue #1766 re-audit).
             let tab_id = frame
                 .pointer("/result/tab/tab_id")
                 .or_else(|| frame.pointer("/result/tab_id"))
                 .and_then(Value::as_str)
                 .filter(|id| !id.trim().is_empty())
                 .map(str::to_owned);
-            request.phase = TabCreatePhase::AwaitingSnapshot { session, tab_id };
+            match tab_id {
+                Some(tab_id) => {
+                    request.phase = TabCreatePhase::AwaitingSnapshot { session, tab_id };
+                }
+                None => {
+                    pending.remove(&key);
+                    drop(pending);
+                    self.tab_create_outcomes.borrow_mut().push(TabCreateOutcome {
+                        machine: machine.to_owned(),
+                        reason: "Tab creation was not confirmed. Check the tab list before retrying.",
+                    });
+                }
+            }
         } else {
             pending.remove(&key);
             drop(pending);
