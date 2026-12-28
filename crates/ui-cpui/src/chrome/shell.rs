@@ -8152,6 +8152,130 @@ mod tests {
         assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
     }
 
+    #[test]
+    fn tab_create_ack_without_tab_id_fails_closed_and_ignores_a_stray_tab() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_some());
+        // herdr v0.9.5 `ResponseResult::TabCreated` always carries
+        // `tab: TabInfo`; an ack that names no tab id is unconfirmed —
+        // fail closed like `workspace.create`'s missing `workspace_id`
+        // instead of settling on any new tab a snapshot happens to
+        // list (issue #1766 re-audit).
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "workspace_id": "w1" } },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // A snapshot that then lists an unrelated new tab — another
+        // client's create on the same workspace — confirms nothing:
+        // the request already resolved unconfirmed and stays gone.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("other-client-tab".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+    }
+
+    #[test]
+    fn tab_create_snapshot_after_the_deadline_expires_instead_of_confirming() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The ack names `t9` while still inside the deadline.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The deadline passes before the confirming snapshot lands.
+        rig.app
+            .bridge
+            .expire_tab_create_deadline_for_test("local", "w1");
+        // Even though the snapshot now lists the acked tab, the
+        // expired request fails distinctly — it must not silently
+        // confirm past its deadline.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+    }
+
+    #[test]
+    fn tab_create_ack_after_the_deadline_does_not_resurrect_the_request() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The ack arrives only after the pending deadline — it must
+        // not move the request into AwaitingSnapshot; the entry
+        // expires distinctly on the next settle.
+        rig.app
+            .bridge
+            .expire_tab_create_deadline_for_test("local", "w1");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // A later snapshot listing the acked tab confirms nothing —
+        // the request is already resolved.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+    }
+
     fn check_device_add_tooltip(dark: bool, scale: f32) {
         use cpui::accesskit::Role;
         use protocol_codec::ClientFrame;
