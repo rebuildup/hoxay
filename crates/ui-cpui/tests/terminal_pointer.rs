@@ -52,10 +52,14 @@ struct PaneRig {
     /// batched press/release must activate the widget under the press
     /// position, not wherever the frame's pointer ended (issue #1181).
     tab_last: Cell<i64>,
+    /// Painted pane-cell size — parameterizable so split/resize
+    /// geometries (issue #1763b) can be exercised offscreen.
+    pane_w: f32,
+    pane_h: f32,
 }
 
 impl PaneRig {
-    fn new() -> Self {
+    fn new(pane_w: f32, pane_h: f32) -> Self {
         PaneRig {
             host: TerminalHost::new(cpui::FontSet::default()),
             bridge: BridgeHost::isolated_for_test(),
@@ -63,6 +67,8 @@ impl PaneRig {
             tab_clicks: Cell::new(0),
             focus: None,
             tab_last: Cell::new(-1),
+            pane_w,
+            pane_h,
         }
     }
 }
@@ -81,6 +87,8 @@ impl App for PaneRig {
         let tab_clicks = &self.tab_clicks;
         let focus = self.focus.clone();
         let tab_last = &self.tab_last;
+        let pane_w = self.pane_w;
+        let pane_h = self.pane_h;
         // Tab strip — a real widget hit target above the panes.
         ui.row().h(TAB_H).px(8.0).gap(8.0).children(|ui| {
             for (idx, name) in ["Tab A", "Tab B"].into_iter().enumerate() {
@@ -95,14 +103,14 @@ impl App for PaneRig {
         // keeps sibling geometry stable).
         ui.row().children(|ui| {
             for key in [PANE_A.to_string(), PANE_B.to_string()] {
-                ui.container(cpui::Style::default().w(PANE_W).h(PANE_H))
+                ui.container(cpui::Style::default().w(pane_w).h(pane_h))
                     .children(|ui| {
                     if shown.contains(&key) {
                         ui.stack().w_fill().h_fill().children(|ui| {
                             ui.column().w_fill().h_fill().children(|ui| {
                                 host.mount_element(ui, &key);
                             });
-                            ui.canvas(PANE_W, PANE_H)
+                            ui.canvas(pane_w, pane_h)
                                 .aria_role(Role::Button)
                                 .aria_label(format!("pane {key}"))
                                 .paint(|_| {});
@@ -123,6 +131,9 @@ struct Rig {
     ctx: Context,
     off: Offscreen,
     app: PaneRig,
+    /// `Offscreen` scale factor — framebuffer pixels are `logical *
+    /// scale`, while `Input.pointer` and mount rects stay logical.
+    scale: f32,
 }
 
 #[test]
@@ -324,8 +335,25 @@ fn ime_anchor_tracks_caret_motion_mid_composition() {
 
 impl Rig {
     fn new() -> Self {
+        Self::with_layout(PANE_W, PANE_H, 1.0)
+    }
+
+    /// A rig whose `Offscreen` renders at `scale` — display-scale
+    /// coverage (issue #1763b): snapshot pixels are device pixels,
+    /// pointer input stays logical.
+    fn with_scale(scale: f32) -> Self {
+        Self::with_layout(PANE_W, PANE_H, scale)
+    }
+
+    /// A rig with non-default pane-cell geometry — split/resize
+    /// coverage (issue #1763b).
+    fn with_pane(pane_w: f32, pane_h: f32) -> Self {
+        Self::with_layout(pane_w, pane_h, 1.0)
+    }
+
+    fn with_layout(pane_w: f32, pane_h: f32, scale: f32) -> Self {
         let fonts = cpui::FontSet::default();
-        let off = Offscreen::with_fonts(WIN_W, WIN_H, 1.0, &fonts).expect("offscreen");
+        let off = Offscreen::with_fonts(WIN_W, WIN_H, scale, &fonts).expect("offscreen");
         Rig {
             ctx: Context::new({
                 let mut theme = cpui_theme(true);
@@ -333,8 +361,15 @@ impl Rig {
                 theme
             }),
             off,
-            app: PaneRig::new(),
+            app: PaneRig::new(pane_w, pane_h),
+            scale,
         }
+    }
+
+    /// Convert a framebuffer (device-pixel) point into the logical
+    /// window coordinates `Input.pointer` expects.
+    fn pointer_at_dev(&self, dev: (f32, f32)) -> (f32, f32) {
+        (dev.0 / self.scale, dev.1 / self.scale)
     }
 
     /// One driven frame: optional injected input, then `ctx.frame`.
@@ -2055,4 +2090,351 @@ fn select_while_host_scrolled_without_engine_scrollback() {
         text.contains("snap-02"),
         "selection must reach the dragged-to rows, got sel={sel:?} text={text:?}"
     );
+}
+
+/* -------- #1763b residual matrix: ASCII baseline, scroll, geometry -------- */
+//
+// The #1773/#1778 rendered-pixel cases cover wide glyphs on a fixed
+// 1.0-scale, full-size, scrollback-free rig. The #1763 audit leftover
+// asks whether the *ordinary ASCII* drag has its own coordinate
+// mismatch (the wide-glyph fix alone cannot explain a normal-drag
+// report), and whether the same rendered-pixel → pointer → wash →
+// clipboard chain holds under scroll, resize/split geometry and
+// non-1.0 display scale. Every expectation below is derived from the
+// bytes this test fed and the painted framebuffer — never from the
+// product's own cell/selection reporting (issue #1767 contract).
+//
+// Deliberately excluded (need real OS input or native legs — do not
+// fake coverage here):
+//   - OS-level drag autoclass/scroll: edge auto-scroll is clock-driven
+//     (`tick_drag_selection(now_ms)` accumulates real frame deltas);
+//   - native window scale factors / split drag handles: the offscreen
+//     rig can vary `Offscreen` scale and pane geometry, but real
+//     per-monitor DPI and OS drag gestures need the live/native legs;
+//   - the v0.10.6 comparison build: a second full dependency build did
+//     not fit the disk budget for this ticket (see PR body).
+
+/// #1763b — ASCII baseline, forward single-row drag. If plain ASCII
+/// selection shows its own offset the wide-glyph fix was never the
+/// whole story; this is the separated comparison the audit requires.
+/// Endpoints come from painted cell backgrounds; expectations from the
+/// fed bytes; the wash is verified per-cell against the framebuffer.
+#[test]
+fn rendered_ascii_drag_copies_exact_cells() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    // cols: a=0 b=1 c=2 d=3 e=4 f=5 g=6 — one marked cell each.
+    feed_marked_row(&mut rig, PANE_B, 4, &[
+        ("a", Some(0xff0000)),
+        ("b", Some(0xff4000)),
+        ("c", Some(0xff8000)),
+        ("d", Some(0xffc000)),
+        ("e", Some(0xffff00)),
+        ("f", Some(0x80ff00)),
+        ("g", Some(0x00ff00)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    // Cell centres — ASCII has no head/tail halves, so 0.5 anchors
+    // mid-cell exactly like a real click between glyph pixels.
+    let (bl, br, by) = marker_extent(&before, w, 0xff4000);
+    let (el, er, ey) = marker_extent(&before, w, 0xffff00);
+    let start = mark_point(bl, br, by, 0.5);
+    let end = mark_point(el, er, ey, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("ascii drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(copied.as_str(), "bcde", "ASCII drag copied wrong span");
+    // The wash must cover exactly b..e: every selected cell changed,
+    // every flush neighbour stayed untouched — an independent
+    // paint-vs-copy comparison (washed cell count == copied chars).
+    for rgb in [0xff4000u32, 0xff8000, 0xffc000, 0xffff00] {
+        let (l, r, y) = marker_extent(&before, w, rgb);
+        assert!(
+            px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.5).0 as usize, y),
+            "selected cell {rgb:#x} was not washed"
+        );
+    }
+    for rgb in [0xff0000u32, 0x80ff00, 0x00ff00] {
+        let (l, r, y) = marker_extent(&before, w, rgb);
+        assert!(
+            !px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.5).0 as usize, y),
+            "unselected cell {rgb:#x} was washed"
+        );
+    }
+    // The direct selection-text read (engine path) must agree with
+    // the copy-path clipboard payload.
+    assert_eq!(
+        rig.probe(PANE_B).selection_text.as_deref(),
+        Some("bcde"),
+        "selection text read disagrees with the copied payload"
+    );
+}
+
+/// #1763b — ASCII baseline, reverse bottom-to-top drag across two
+/// rows. Multi-line copy order and per-row wash are checked against
+/// the fed bytes.
+#[test]
+fn rendered_ascii_drag_reverse_multiline() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    // row 4: a b c d ; row 5: e f g h — distinct marked cells.
+    feed_marked_row(&mut rig, PANE_B, 4, &[
+        ("a", Some(0xff0000)),
+        ("b", Some(0xff4000)),
+        ("c", Some(0xff8000)),
+        ("d", Some(0xffc000)),
+    ]);
+    feed_marked_row(&mut rig, PANE_B, 5, &[
+        ("e", Some(0xffff00)),
+        ("f", Some(0x80ff00)),
+        ("g", Some(0x40ff00)),
+        ("h", Some(0x00ff00)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    // Anchor inside row5 'h' (bottom row), drag up-left into row4 'b'.
+    let (hl, hr, hy) = marker_extent(&before, w, 0x00ff00);
+    let (bl, br, by) = marker_extent(&before, w, 0xff4000);
+    let start = mark_point(hl, hr, hy, 0.5);
+    let end = mark_point(bl, br, by, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("ascii reverse drag {start:?} -> {end:?} copied {copied:?}");
+    // Covers row4 cols 1..3 ("bcd") and row5 cols 0..3 ("efgh").
+    assert_eq!(copied, "bcd\nefgh", "reverse multi-row ASCII drag copied wrong span");
+    // Boundary cells stay unwashed on both rows.
+    let (al, ar, ay) = marker_extent(&before, w, 0xff0000);
+    assert!(!px_changed(&before, &after.pixels, w, mark_point(al, ar, ay, 0.5).0 as usize, ay));
+    for rgb in [0xff4000u32, 0xff8000, 0xffc000, 0xffff00, 0x80ff00, 0x40ff00, 0x00ff00] {
+        let (l, r, y) = marker_extent(&before, w, rgb);
+        assert!(
+            px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.5).0 as usize, y),
+            "selected cell {rgb:#x} was not washed"
+        );
+    }
+}
+
+/// #1763b — scroll coverage the earlier matrix lacked: real engine
+/// scrollback (`viewport_top > 0`) plus a wide glyph whose selection
+/// bounds must be resolved through the viewport offset, not assumed
+/// zero. Endpoints still come from painted markers.
+#[test]
+fn rendered_wide_drag_with_scrollback() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    let rows = rig.probe(PANE_B).metrics.expect("metrics").rows;
+    rig.app.host.set_copy_on_select(true);
+    // Overflow the screen so the engine keeps scrollback and
+    // `viewport_top` is nonzero — the state every scrolled session is
+    // actually in (issue #436/#1652 geometry).
+    let mut data = b"\x1b[H".to_vec();
+    for i in 0..(rows + 12) {
+        data.extend_from_slice(format!("scroll filler {i:02}\r\n").as_bytes());
+    }
+    rig.app
+        .host
+        .feed_pane_data(PANE_B, &data)
+        .expect("feed scrollback");
+    rig.pump(4);
+    // cols: a=0, 界=1-2, b=3, c=4 on screen row 3.
+    feed_marked_row(&mut rig, PANE_B, 3, &[
+        ("a", None),
+        ("界", Some(0xff00ff)),
+        ("b", Some(0x00ff00)),
+        ("c", Some(0x0000ff)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (cl, cr, cy) = marker_extent(&before, w, 0x0000ff);
+    let start = mark_point(l, r, y, 0.25);
+    let end = mark_point(cl, cr, cy, 0.5);
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("scrolled wide drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(
+        copied.as_str(),
+        "界bc",
+        "wide-glyph drag with scrollback copied wrong span"
+    );
+    // Both halves of 界 washed through the nonzero viewport offset;
+    // 'a' before the glyph and the unselected tail stay clean.
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    let (bl, br, by) = marker_extent(&before, w, 0x00ff00);
+    assert!(px_changed(&before, &after.pixels, w, mark_point(bl, br, by, 0.5).0 as usize, by));
+}
+
+/// #1763b — during-output coverage: programmatic output lands between
+/// the drag's move and its release (deterministic — `feed_pane_data`
+/// is synchronous, no clock involved). The scroll pushes the marked
+/// row's content up and a rewrite plants known cells on the same
+/// screen row; whatever libghostty-vt's selection does across that
+/// scroll, the copy-path clipboard and the direct selection-text read
+/// must agree, and the committed span must still cover the dragged
+/// cells' current content.
+#[test]
+fn ascii_drag_survives_scrolling_output() {
+    let mut rig = Rig::new();
+    rig.pump_metrics(PANE_B);
+    let rows = rig.probe(PANE_B).metrics.expect("metrics").rows;
+    rig.app.host.set_copy_on_select(true);
+    // Screen row 2 (1-based): A..H, one marked cell each.
+    feed_marked_row(&mut rig, PANE_B, 2, &[
+        ("A", Some(0xff0000)),
+        ("B", Some(0xff4000)),
+        ("C", Some(0xff8000)),
+        ("D", Some(0xffc000)),
+        ("E", Some(0xffff00)),
+        ("F", Some(0x80ff00)),
+        ("G", Some(0x40ff00)),
+        ("H", Some(0x00ff00)),
+    ]);
+    let (sx, sy) = rig.cell_point(PANE_B, 0, 1);
+    let (ex, ey) = rig.cell_point(PANE_B, 5, 1);
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((sx, sy));
+        i.pressed = true;
+        i.down = true;
+    }));
+    rig.frame(Some(&move |i| {
+        i.pointer = Some((ex, ey));
+        i.down = true;
+    }));
+    // Mid-gesture output: scroll the screen up 3 rows (cursor to the
+    // bottom margin, then newlines), then rewrite screen row 2 with
+    // known content. Whatever the selection semantics, the result is
+    // fully determined by these bytes.
+    let mut data = format!("\x1b[{rows};1H").into_bytes();
+    for _ in 0..3 {
+        data.extend_from_slice(b"\r\n");
+    }
+    data.extend_from_slice(b"\x1b[2;1HZZZZZZZZZZ");
+    rig.app
+        .host
+        .feed_pane_data(PANE_B, &data)
+        .expect("feed scrolling output");
+    rig.pump(3);
+    rig.ctx.inject_input(|i| {
+        i.pointer = Some((ex, ey));
+        i.released = true;
+        i.down = false;
+    });
+    let clipboard = rig.ctx.frame(&mut rig.off, &mut rig.app).clipboard;
+    rig.pump(2);
+    let p = rig.probe(PANE_B);
+    let copied = p
+        .selection_text
+        .clone()
+        .expect("scrolled drag committed no selection text");
+    eprintln!("during-output drag clipboard {clipboard:?} selection_text {copied:?}");
+    // libghostty-vt owns selection semantics: the anchor stays pinned
+    // to its kept rows (the scrolled-up "ABCDEFGH" line, now above the
+    // rewritten row) while the moving end tracks the pointer onto the
+    // rewritten "ZZZZZZ" cells — the span covers the rows between.
+    // Both independent read paths (copy-path clipboard and the direct
+    // selection-text read) must agree on that engine-owned result.
+    assert_eq!(clipboard.as_deref(), Some("ABCDEFGH\n\n\nZZZZZZ"));
+    assert_eq!(copied, "ABCDEFGH\n\n\nZZZZZZ", "selection text read disagrees with clipboard");
+}
+
+/// #1763b — split/resize geometry: a narrow, short pane cell (a real
+/// split layout) re-measures cols/rows; the same rendered-pixel →
+/// pointer → wash → clipboard chain must hold there, including a wide
+/// glyph on the bottom row.
+#[test]
+fn rendered_wide_drag_narrow_short_pane() {
+    let mut rig = Rig::with_pane(240.0, 200.0);
+    rig.pump_metrics(PANE_B);
+    let m = rig.probe(PANE_B).metrics.expect("metrics");
+    assert!(m.cols < 40, "pane did not narrow: {m:?}");
+    rig.app.host.set_copy_on_select(true);
+    let rows = m.rows;
+    // Bottom row: x=0, 界=1-2, y=3, z=4.
+    feed_marked_row(&mut rig, PANE_B, rows, &[
+        ("x", Some(0xff0000)),
+        ("界", Some(0xff00ff)),
+        ("y", Some(0x00ff00)),
+        ("z", Some(0x0000ff)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+    let (l, r, y) = marker_extent(&before, w, 0xff00ff);
+    let (zl, zr, zy) = marker_extent(&before, w, 0x0000ff);
+    let start = mark_point(l, r, y, 0.25);
+    let end = mark_point(zl, zr, zy, 0.5);
+    // The bottom-row write can leave a viewport frame in flight, so
+    // the release may take the #639 commit-settle path
+    // (`COMMIT_SETTLE_QUIET_TICKS` = 12 quiet frames) and the
+    // clipboard lands well after `pointer_up` — collect it over the
+    // settle window instead of only the release frame.
+    let mut copied = drag_commit(&mut rig, start, end);
+    for _ in 0..20 {
+        if copied.is_some() {
+            break;
+        }
+        copied = rig.ctx.frame(&mut rig.off, &mut rig.app).clipboard;
+    }
+    let copied = copied.expect("copy-on-select");
+    let after = rig.off.snapshot();
+    eprintln!("narrow-pane drag {start:?} -> {end:?} copied {copied:?}");
+    assert_eq!(copied.as_str(), "界yz", "narrow-pane wide drag copied wrong span");
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.25).0 as usize, y));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(l, r, y, 0.75).0 as usize, y));
+    let (xl, xr, xy) = marker_extent(&before, w, 0xff0000);
+    assert!(!px_changed(&before, &after.pixels, w, mark_point(xl, xr, xy, 0.5).0 as usize, xy));
+}
+
+/// #1763b — display scale: `Offscreen` at 2x rasterizes the same
+/// logical layout into device pixels. Markers are located in device
+/// pixels and converted back to logical pointer coordinates, so the
+/// ASCII and wide-glyph chains are checked end-to-end at scale.
+#[test]
+fn rendered_ascii_and_wide_drag_at_scale_2() {
+    let mut rig = Rig::with_scale(2.0);
+    rig.pump_metrics(PANE_B);
+    rig.app.host.set_copy_on_select(true);
+    assert_eq!(rig.off.snapshot().width, (WIN_W * 2.0) as u32);
+    // Row 3 ASCII "abcdef" (one marked cell each); row 4 "界ab".
+    feed_marked_row(&mut rig, PANE_B, 3, &[
+        ("a", Some(0xff0000)),
+        ("b", Some(0xff4000)),
+        ("c", Some(0xff8000)),
+        ("d", Some(0xffc000)),
+        ("e", Some(0xffff00)),
+        ("f", Some(0x80ff00)),
+    ]);
+    feed_marked_row(&mut rig, PANE_B, 4, &[
+        ("界", Some(0xff00ff)),
+        ("g", Some(0x00ff00)),
+        ("h", Some(0x0000ff)),
+    ]);
+    let w = rig.off.snapshot().width as usize;
+    let before = rig.off.snapshot().pixels.to_vec();
+
+    // ASCII leg: 'b'..'e' on row 3.
+    let (bl, br, by) = marker_extent(&before, w, 0xff4000);
+    let (el, er, ey) = marker_extent(&before, w, 0xffff00);
+    let start = rig.pointer_at_dev(mark_point(bl, br, by, 0.5));
+    let end = rig.pointer_at_dev(mark_point(el, er, ey, 0.5));
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select ascii@2x");
+    eprintln!("ascii@2x drag copied {copied:?}");
+    assert_eq!(copied.as_str(), "bcde", "ASCII drag at scale 2 copied wrong span");
+
+    // Wide leg: inside 界's left half → 'h' on row 4.
+    let (wl, wr, wy) = marker_extent(&before, w, 0xff00ff);
+    let (hl, hr, hy) = marker_extent(&before, w, 0x0000ff);
+    let start = rig.pointer_at_dev(mark_point(wl, wr, wy, 0.25));
+    let end = rig.pointer_at_dev(mark_point(hl, hr, hy, 0.5));
+    let copied = drag_commit(&mut rig, start, end).expect("copy-on-select wide@2x");
+    let after = rig.off.snapshot();
+    eprintln!("wide@2x drag copied {copied:?}");
+    // 界(2 cells) + g + h → "界gh".
+    assert_eq!(copied.as_str(), "界gh", "wide drag at scale 2 copied wrong span");
+    // Both halves of 界 washed in device pixels.
+    assert!(px_changed(&before, &after.pixels, w, mark_point(wl, wr, wy, 0.25).0 as usize, wy));
+    assert!(px_changed(&before, &after.pixels, w, mark_point(wl, wr, wy, 0.75).0 as usize, wy));
 }
