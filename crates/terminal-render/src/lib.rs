@@ -373,6 +373,24 @@ impl<M: TextMetrics> GhosttyScene<M> {
             .collect()
     }
 
+    /// The cursor cell the overlay would paint right now — `(row, col)`
+    /// in viewport coordinates plus its visual style — or `None` while
+    /// the cursor is hidden, blinked off, suppressed (scrollback copy
+    /// mode) or outside the measured grid. Mirrors the gates in
+    /// [`Self::paint_cursor`] without emitting ops; live-evidence checks
+    /// (#1764 last-row verification) correlate it with painted pixels.
+    pub fn painted_cursor(&mut self) -> Option<(u16, u16, CursorStyle)> {
+        if !self.cursor_on || self.cursor_suppressed {
+            return None;
+        }
+        let m = self.metrics.as_ref()?;
+        let c = self.session.cursor_state().ok()?;
+        if !c.visible || c.x as u32 >= m.cols || c.y as u32 >= m.rows {
+            return None;
+        }
+        Some((c.y, c.x, c.style))
+    }
+
     /// Styled visible rows for parity observation (issue #640 probes):
     /// the same row set `visible_text` reports, but each run keeps its
     /// resolved colours and flags so a client can be checked for

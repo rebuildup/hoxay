@@ -649,6 +649,15 @@ pub struct MountProbe {
     /// `(viewport_y, text)` per visible row — lets the live check aim
     /// the selection drag at a row that actually holds glyphs.
     pub visible_rows: Vec<(u16, String)>,
+    /// The cursor cell the overlay paints this frame — `(row, col)` in
+    /// viewport coordinates plus its visual style; `None` while
+    /// blinking off, suppressed or outside the grid (issue #1764
+    /// last-row live evidence).
+    pub cursor: Option<(u16, u16, terminal_core::CursorStyle)>,
+    /// Live attach-slot writability — `false` while the slot runs the
+    /// read-only `ObserveTerminal` link (issue #584/#1764 observe-leg
+    /// evidence: an observing pane must not move the PTY size).
+    pub writable: bool,
     /// Last surface pipeline error, when the `let _ =` path recorded
     /// one — distinguishes a dead surface from an unpainted one.
     pub surface_error: Option<String>,
@@ -2866,6 +2875,8 @@ impl TerminalHost {
                 .with_session(|s| s.modes().map(|m| m.focus_reports).unwrap_or(false)),
             visible_text: m.attach.surface.visible_text(),
             visible_rows: m.attach.surface.visible_rows(),
+            cursor: m.attach.surface.cursor_cell(),
+            writable: m.attach.channel().writable(),
             surface_error: m.last_surface_error.clone(),
             first_data_hex: m.first_data_hex.clone(),
             saw_esu: m.saw_esu,
