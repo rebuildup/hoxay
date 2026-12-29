@@ -108,10 +108,19 @@ RESULTS_TSV="$DIAG_DIR/results.tsv"
 TARGET_SHA="$(git rev-parse HEAD)"
 TARGET_DIRTY="$(git status --porcelain | wc -l | tr -d ' ')"
 record_pid() { echo "$1 $2" >>"$PIDS_FILE"; }
+LEASE="${UI_VERIFY_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}/herdr-t3/ui-verify.lease.json"
+GROUP="$DIAG_DIR/leg.pgid"
+cause=""
+
+running_job() {
+  jobs -pr > "$DIAG_DIR/jobs"
+  grep -Fxq "$1" "$DIAG_DIR/jobs"
+}
 
 cleanup() {
   local rc=0
-  if [[ -s "$PIDS_FILE" ]]; then
+  [[ ! -e "$GROUP" ]] || rc=1
+  if [[ -s "$PIDS_FILE" ]] && running_job "$SERVER_PID"; then
     if ! bun quality/harness/ui/reap-cli.ts --pids-file "$PIDS_FILE" >/dev/null 2>&1; then
       printf 'error: process reap failed for %s\n' "$PIDS_FILE" >&2
       rc=1
@@ -124,7 +133,11 @@ cleanup() {
     done < "$PIDS_FILE"
   fi
   if [[ -n "${WATCHDOG_PID:-}" ]]; then
-    kill "$WATCHDOG_PID" 2>/dev/null || rc=1
+    if running_job "$WATCHDOG_PID"; then
+      kill "$WATCHDOG_PID" 2>/dev/null || rc=1
+    else
+      rc=1
+    fi
     wait "$WATCHDOG_PID" || rc=1
   fi
   if [[ $rc -eq 0 && -d "$ISO_STATE" ]]; then
@@ -132,7 +145,65 @@ cleanup() {
   fi
   return "$rc"
 }
-trap 'rc=$?; cleanup || rc=1; exit "$rc"' EXIT
+finish() {
+  local original=$? teardown=pass rc=0
+  trap - EXIT
+  if [[ $original -ne 0 && -z "$cause" ]]; then cause="runner exited $original"; fi
+  cleanup || teardown=fail
+  write_results "$teardown" || rc=$?
+  exit "$rc"
+}
+
+write_results() {
+  local teardown="$1" rc=0
+  local RESULTS_JSON="$DIAG_DIR/results.json"
+  python3 - "$RESULTS_TSV" "$RESULTS_JSON" "$TARGET_SHA" "$TARGET_DIRTY" "$SESSION" "$DIAG_DIR" "$teardown" "$cause" "${LEGS[@]}" <<'PY' || rc=$?
+import json, sys, datetime
+tsv, out, sha, dirty, session, diag, teardown, cause, *requested = sys.argv[1:]
+legs = []
+with open(tsv) as f:
+    for line in f:
+        name, status, rc, dur, fail, log, exp, repro = line.rstrip("\n").split("\t")
+        legs.append({
+            "name": name, "status": status,
+            "exit_code": None if rc == "-" else int(rc),
+            "duration_ms": int(dur),
+            "first_failure": fail or None,
+            "log": log, "expectation": exp, "repro": repro,
+        })
+for name in requested[len(legs):]:
+    cause = cause or "incomplete run"
+    legs.append(dict(name=name, status="not_run", exit_code=None, duration_ms=0,
+                     first_failure=cause, log=None, expectation=None, repro=None))
+fails = [l["name"] for l in legs if l["status"] == "fail"]
+nots = [l["name"] for l in legs if l["status"] == "not_run"]
+rc = 1 if cause or fails or teardown == "fail" else (2 if nots else 0)
+doc = {
+    "schema": "hoxay.xscenario/1",
+    "target_sha": sha,
+    "worktree_dirty": dirty != "0",
+    "session": session,
+    "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "legs": legs, "cause": cause or None,
+    "teardown": teardown,
+    "exit_code": rc,
+    "diag_dir": diag,
+}
+with open(out, "w") as f:
+    json.dump(doc, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+print("legs: %d pass=%d fail=%s not_run=%s" % (
+    len(legs), sum(l["status"] == "pass" for l in legs),
+    fails or "-", nots or "-"))
+sys.exit(rc)
+PY
+  [[ -s "$RESULTS_JSON" ]] || return 1
+  if [[ -n "$OUT" ]]; then cp "$RESULTS_JSON" "$OUT/results.json" || return 1; fi
+  echo "live.sh: results: $RESULTS_JSON" >&2
+  return "$rc"
+}
+trap finish EXIT
+trap 'cause="runner interrupted"; exit 1' INT TERM HUP
 
 # Independent watchdog: machine-global lease + kills only recorded pids
 # when the budget expires. Live legs are slow (last-row measured ~414s),
@@ -148,7 +219,8 @@ bun quality/harness/ui/watchdog-cli.ts \
   >"$DIAG_DIR/watchdog.log" 2>&1 &
 WATCHDOG_PID=$!
 lease_acquired() {
-  kill -0 "$WATCHDOG_PID" 2>/dev/null &&
+  running_job "$WATCHDOG_PID" && [[ -f "$LEASE" ]] &&
+    grep -Eq "\"pid\": *${WATCHDOG_PID}," "$LEASE" &&
     grep -Fq "[watchdog] lease acquired:" "$DIAG_DIR/watchdog.log"
 }
 for _ in {1..60}; do
@@ -178,7 +250,7 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 [[ -S "$SOCK" && ! -L "$SOCK" ]] && kill -0 "$SERVER_PID" && lease_acquired ||
-  { echo "live.sh: owned fixture unavailable: $SOCK" >&2; exit 1; }
+  { cause="owned fixture unavailable"; echo "live.sh: $cause: $SOCK" >&2; exit 1; }
 # Declare the dedicated fixture so HERDR_UI_LIVE_SESSION /
 # HERDR_BRIDGE_LIVE_SESSION admission accepts this session and refuses
 # every other.
@@ -199,7 +271,7 @@ PANEL_PATH="$(scrubbed_path)"
 # run_leg <name> — appends one TSV row:
 # name status exit duration_ms first_failure log expectation repro
 run_leg() {
-  local name="$1" args log repro timeout start_s pid timed_out rc duration status first_failure passed term_rc
+  local name="$1" args log repro timeout start_s rc=0 duration status first_failure passed
   args="$(leg_args "$name")"
   log="$DIAG_DIR/$name.log"
   repro="cargo $args"
@@ -214,10 +286,11 @@ run_leg() {
   fi
 
   local start_s=$SECONDS
+  local runner=(bun quality/terminal-parity/xscenario/leg.ts run "$GROUP" "$LEASE" "$WATCHDOG_PID" "$SOCK" "$SERVER_PID" "$timeout")
   case "$name" in
     panel)
       HERDR_SOCKET="$SOCK" HERDR_SOCKET_PATH="$SOCK" PATH="$PANEL_PATH" \
-        cargo $args >"$log" 2>&1 &
+        "${runner[@]}" $args >"$log" 2>&1 || rc=$?
       ;;
     last-row)
       # Scrub ambient socket/session pointers: admission refuses any
@@ -226,35 +299,16 @@ run_leg() {
       env -u HERDR_SOCKET -u HERDR_SOCKET_PATH -u HERDR_SESSION \
         HERDR_UI_LIVE_SESSION="$SESSION" \
         HERDR_UI_LIVE_EVIDENCE_DIR="$EVIDENCE_DIR" \
-        cargo $args >"$log" 2>&1 &
+        "${runner[@]}" $args >"$log" 2>&1 || rc=$?
       ;;
     *)
       # Mirror the normal suite env: no live-session pointers leak in.
       env -u HERDR_SOCKET -u HERDR_SOCKET_PATH -u HERDR_SESSION \
         -u HERDR_UI_LIVE_SESSION -u HERDR_UI_LIVE_EVIDENCE_DIR \
         -u HERDR_BRIDGE_LIVE_SESSION -u HERDR_BRIDGE_LIVE_MACHINE \
-        cargo $args >"$log" 2>&1 &
+        "${runner[@]}" $args >"$log" 2>&1 || rc=$?
       ;;
   esac
-  pid=$!
-  record_pid $pid "cargo-$name"
-
-  timed_out=0
-  while kill -0 "$pid" 2>/dev/null; do
-    sleep 0.5
-    if (( SECONDS - start_s > timeout )); then
-      timed_out=1
-      term_rc=0
-      kill "$pid" 2>/dev/null || term_rc=$?
-      sleep 1
-      kill -9 "$pid" 2>/dev/null || term_rc=$?
-      break
-    fi
-  done
-  rc=0
-  wait "$pid" 2>/dev/null || rc=$?
-  # The completed leg's pid may be reused during a later leg.
-  printf '%s herdr-server\n' "$SERVER_PID" > "$PIDS_FILE"
   duration=$(( (SECONDS - start_s) * 1000 ))
 
   # Prefer the probe's own gap report (the strict panel verdict lists
@@ -269,10 +323,7 @@ run_leg() {
   passed="$(sed -n 's/^test result: ok\. \([0-9][0-9]*\) passed.*/\1/p' "$log" | head -1)"
   set -e
   first_failure="$(printf '%s' "$first_failure" | tr '\t\n' '  ' | cut -c1-600)"
-  if [[ $timed_out -eq 1 ]]; then
-    status="fail"
-    [[ -z "$first_failure" ]] && first_failure="leg exceeded ${timeout}s deadline"
-  elif [[ $rc -ne 0 ]]; then
+  if [[ $rc -ne 0 ]]; then
     status="fail"
   elif [[ -z "$passed" || "$passed" == "0" ]]; then
     # Exit 0 with zero executed tests is NOT_RUN, not pass — an
@@ -288,60 +339,16 @@ run_leg() {
   echo "live.sh: $name $status (${duration}ms)" >&2
 }
 
-for leg in "${LEGS[@]}"; do
-  lease_acquired && kill -0 "$SERVER_PID" || exit 1
-  run_leg "$leg"
-done
-
-# Structured results — target SHA, per-leg status/first-failure/repro/
-# expectation. --out copies results.json next to caller evidence.
-RESULTS_JSON="$DIAG_DIR/results.json"
-trap - EXIT
-teardown=pass
-cleanup || teardown=fail
-rc=0
-python3 - "$RESULTS_TSV" "$RESULTS_JSON" "$TARGET_SHA" "$TARGET_DIRTY" "$SESSION" "$DIAG_DIR" "$teardown" <<'PY' || rc=$?
-import json, sys, datetime
-tsv, out, sha, dirty, session, diag, teardown = sys.argv[1:]
-legs = []
-with open(tsv) as f:
-    for line in f:
-        line = line.rstrip("\n")
-        if not line:
-            continue
-        name, status, rc, dur, fail, log, exp, repro = line.split("\t")
-        legs.append({
-            "name": name, "status": status,
-            "exit_code": None if rc == "-" else int(rc),
-            "duration_ms": int(dur),
-            "first_failure": fail or None,
-            "log": log, "expectation": exp, "repro": repro,
-        })
-fails = [l["name"] for l in legs if l["status"] == "fail"]
-nots = [l["name"] for l in legs if l["status"] == "not_run"]
-rc = 1 if fails or teardown == "fail" else (2 if nots else 0)
-doc = {
-    "schema": "hoxay.xscenario/1",
-    "target_sha": sha,
-    "worktree_dirty": dirty != "0",
-    "session": session,
-    "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-    "legs": legs,
-    "teardown": teardown,
-    "exit_code": rc,
-    "diag_dir": diag,
+require_fixture() {
+  lease_acquired || { cause="lease lost"; exit 1; }
+  running_job "$SERVER_PID" && [[ -S "$SOCK" && ! -L "$SOCK" ]] &&
+    grep -Fxq "$SERVER_PID" "${SOCK%/*}/.hoxay-live-fixture" ||
+    { cause="fixture lost"; exit 1; }
+  [[ ! -e "$GROUP" ]] || { cause="leg group not retired"; exit 1; }
 }
-with open(out, "w") as f:
-    json.dump(doc, f, indent=2, ensure_ascii=False)
-    f.write("\n")
-print("legs: %d pass=%d fail=%s not_run=%s" % (
-    len(legs), sum(l["status"] == "pass" for l in legs),
-    fails or "-", nots or "-"))
-sys.exit(rc)
-PY
-[[ -s "$RESULTS_JSON" ]] || exit 1
-if [[ -n "$OUT" ]]; then
-  cp "$RESULTS_JSON" "$OUT/results.json"
-fi
-echo "live.sh: results: $RESULTS_JSON" >&2
-exit $rc
+
+for leg in "${LEGS[@]}"; do
+  require_fixture
+  run_leg "$leg"
+  require_fixture
+done
