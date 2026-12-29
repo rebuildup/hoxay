@@ -81,7 +81,7 @@ pub struct Bezier {
 
 impl Bezier {
     /// Evaluate the curve at `t` (CSS timing-function semantics).
-    pub fn eval(&self, t: f32) -> f32 {
+    pub fn sample(&self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0) as f64;
         if t == 0.0 || t == 1.0 {
             return t as f32;
@@ -116,7 +116,7 @@ impl Bezier {
 
     /// Borrow as an easing closure for `Animation::with_easing`.
     pub fn easing(self) -> impl Fn(f32) -> f32 + 'static {
-        move |t| self.eval(t)
+        move |t| self.sample(t)
     }
 }
 
@@ -252,8 +252,8 @@ mod tests {
         assert_eq!(m.duration_fast, Duration::from_millis(120));
         assert_eq!(m.duration_base, Duration::from_millis(200));
         for ease in [m.ease_standard, m.ease_drawer] {
-            assert_eq!(ease.eval(0.0), 0.0);
-            assert_eq!(ease.eval(1.0), 1.0);
+            assert_eq!(ease.sample(0.0), 0.0);
+            assert_eq!(ease.sample(1.0), 1.0);
         }
     }
 
@@ -264,11 +264,11 @@ mod tests {
         let ease = Bezier { x1: 0.2, y1: 0.0, x2: 0.0, y2: 1.0 };
         let mut prev = -1.0f32;
         for i in 0..=20 {
-            let y = ease.eval(i as f32 / 20.0);
+            let y = ease.sample(i as f32 / 20.0);
             assert!(y >= prev, "easing must be monotonic");
             prev = y;
         }
-        let mid = ease.eval(0.5);
+        let mid = ease.sample(0.5);
         assert!(mid > 0.5 && mid < 1.0, "unexpected mid value {mid}");
     }
 }

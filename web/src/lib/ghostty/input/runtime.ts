@@ -47,7 +47,7 @@ export function inputRuntimeImpl(): "rust" | "ts" {
 
 function call<T>(op: string, input: Record<string, unknown>, trackerId?: number): T {
   if (!rust) throw new Error("terminal-input: wasm runtime not ready");
-  const r = rust.eval(op, input, trackerId) as {
+  const r = rust.dispatch(op, input, trackerId) as {
     ok: boolean;
     value?: unknown;
     error?: string;

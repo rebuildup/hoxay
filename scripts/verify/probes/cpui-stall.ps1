@@ -91,7 +91,12 @@ public static class SlowSshListener {
         var l = new TcpListener(IPAddress.Loopback, port);
         l.Start();
         Console.WriteLine("listening on 127.0.0.1:" + port + " delay=" + delayMs + "ms hold=" + holdMs + "ms");
-        while (true) {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        while (timer.Elapsed.TotalMinutes < 10) {
+            if (!l.Pending()) {
+                Thread.Sleep(20);
+                continue;
+            }
             var c = l.AcceptTcpClient();
             Console.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff") + " accept " + c.Client.RemoteEndPoint);
             Task.Run(() => {
@@ -104,6 +109,7 @@ public static class SlowSshListener {
                 } catch {} finally { try { c.Close(); } catch {} }
             });
         }
+        l.Stop();
     }
 }
 "@

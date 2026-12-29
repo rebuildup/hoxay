@@ -8,7 +8,7 @@ dir_for(){ case "$1" in 0e3c14e) echo /tmp/ht3-ab/0e3c14e;; 932ce11) echo /tmp/h
 python3 /tmp/ht3-ab/sampler.py $OUT/cpu-samples.csv & SAMPLER=$!
 log "sampler pid=$SAMPLER"
 LOADPIDS=""
-start_load(){ for i in $(seq 1 10); do bash -c 'while :; do :; done' & LOADPIDS="$LOADPIDS $!"; done; log "load started: 10 spinners"; }
+start_load(){ for i in $(seq 1 10); do bash -c 'while (( SECONDS < 3600 )); do :; done' & LOADPIDS="$LOADPIDS $!"; done; log "load started: 10 spinners"; }
 stop_load(){ for p in $LOADPIDS; do kill $p 2>/dev/null; done; LOADPIDS=""; log "load stopped"; sleep 3; }
 set -- $ARMS; N=$#
 for cond in idle loaded; do

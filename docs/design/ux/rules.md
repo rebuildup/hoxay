@@ -11,7 +11,7 @@ and the upstream oxlint setup (`vite.config.ts` lint block +
 `oxlint-plugin-t3code/`, pinned in `docs/upstream.md`). hoxay
 enforces the applicable subset with **oxlint + `@shadcn/lint` +
 `quality/lint-plugin/`** (`bun run lint:ui`), wired into `scripts/ci.sh`, the CI
-workflow, and `quality/profile.yaml`.
+workflow, and `quality-profile.yaml`.
 
 ## Enforcement levels
 

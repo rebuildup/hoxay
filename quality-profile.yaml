@@ -11,9 +11,14 @@ stack:
   package_manager: bun
   ci: github-actions
 
+lanes:
+  fast: &fast './scripts/ci.sh'
+  integration: &integration './scripts/guard/check.sh && ./scripts/ci.sh && bun run build'
+  release: *integration
+
 gates:
   fast:
-    command: './scripts/ci.sh'
+    command: *fast
     components:
       - 'tsc --noEmit typecheck'
       - 'bun test unit tests (server/, shared/)'
@@ -22,7 +27,7 @@ gates:
     trigger: local feedback + every CI run
 
   integration:
-    command: './scripts/ci.sh && bun run build'
+    command: *integration
     components:
       - fast
       - 'vite production build'
@@ -31,7 +36,7 @@ gates:
     note: 'Real-machine herdr attach/resize verification stays manual per release candidate.'
 
   release:
-    command: './scripts/ci.sh && bun run build'
+    command: *integration
     components:
       - integration
     cost_class: medium
@@ -58,7 +63,7 @@ ci:
   workflow: .github/workflows/ci.yml
   jobs:
     - name: check
-      command: './scripts/ci.sh && bun run build'
+      command: *integration
       triggers:
         - pull_request
         - push_to_main
@@ -71,5 +76,6 @@ external_verification:
     command: 'manual: launch bridge, open UI, exercise workspace/tab/pane ops against a test herdr session'
     automated_in_ci: false
     reason: 'Requires a real herdr session and display; GitHub-hosted CI has neither.'
-  - name: ui-lint
+  ui-lint:
     command: bun run lint:ui
+    automated_in_ci: true

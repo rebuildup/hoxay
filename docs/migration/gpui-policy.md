@@ -31,7 +31,7 @@ standing rules.
   and ADR-0036: ticket PRs get static/local/contract/diff-scoped checks;
   the release branch gets integration; the frozen release candidate gets
   the full E2E + both-OS + performance + artifact + visual suite on one
-  SHA. `quality/profile.yaml` and the real CI must agree; skipped or
+  SHA. `quality-profile.yaml` and the real CI must agree; skipped or
   unrunnable verification is never a pass.
 - #188 publication is not blocked by this program; the migration does
   not freeze existing features, and new #188 capabilities enter the

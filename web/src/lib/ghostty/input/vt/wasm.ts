@@ -26,7 +26,7 @@ export interface TerminalInputInstance {
   /** One JSON op round-trip; throws on transport-level failure only —
    *  op errors come back as `{ ok: false, error }`. `trackerId` selects
    *  the per-pane CompositionTracker inside the module (default 0). */
-  eval(
+  dispatch(
     op: string,
     input: Record<string, unknown>,
     trackerId?: number,
@@ -61,7 +61,7 @@ export async function instantiateTerminalInput(
   const textEncoder = new TextEncoder();
   return {
     exports,
-    eval(op, input, trackerId) {
+    dispatch(op, input, trackerId) {
       const request = textEncoder.encode(
         JSON.stringify({ op, input, ...(trackerId === undefined ? {} : { tracker: trackerId }) }),
       );
@@ -70,7 +70,7 @@ export async function instantiateTerminalInput(
       try {
         new Uint8Array(exports.memory.buffer, ptr, request.length).set(request);
         const outLen = exports.terminal_input_eval(ptr, request.length);
-        // eval may have grown memory — re-read the buffer after the call.
+        // The operation may have grown memory — re-read the buffer after the call.
         const outPtr = exports.terminal_input_result_ptr();
         const out = text.decode(
           new Uint8Array(exports.memory.buffer, outPtr, outLen),

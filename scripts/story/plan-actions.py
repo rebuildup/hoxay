@@ -152,7 +152,7 @@ def render_actions(actions, ki, u):
 def case_chunk(text, cid):
     marker = f'"id": "{cid}"'
     idx = 0
-    while True:
+    while idx < len(text):
         idx = text.find(marker, idx)
         if idx < 0:
             return None

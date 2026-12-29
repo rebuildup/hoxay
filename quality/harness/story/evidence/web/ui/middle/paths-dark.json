@@ -11,13 +11,13 @@
     "height": 900,
     "scale": 2
   },
-  "git_sha": "131b1a4e",
+  "git_sha": "7646ed8e7",
   "inject_fault": null,
   "verdict": "PASS",
   "expect": {
     "text": [
       {
-        "want": "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+        "want": "/work/example/hoxay/crates/ui-cpui/src/components/",
         "ok": true
       },
       {
@@ -41,13 +41,13 @@
   },
   "actions": [],
   "observed": {
-    "text": "/Users/example/work/hoxay/crates/ui-cpui/src/components/\ntoggle.rs\na-very-long-unbroken-identifier-without-any-separator-ch\naracters\nshort",
-    "text_chars": 138,
+    "text": "/work/example/hoxay/crates/ui-cpui/src/components/actions/\ntoggle.rs\na-very-long-unbroken-identifier-without-any-separator-ch\naracters\nshort",
+    "text_chars": 140,
     "node_count": 11,
     "nodes": [
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/work/example/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -57,7 +57,7 @@
       },
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/work/example/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator",
         "bounds": {
           "x": 0,
           "y": 0,
@@ -67,7 +67,7 @@
       },
       {
         "role": "div",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator-c",
+        "label": "/work/example/hoxay/crates/ui-cpui/src/components/actions/toggle.rsa-very-long-unbroken-identifier-without-any-separator",
         "bounds": {
           "x": 24,
           "y": 24,
@@ -77,21 +77,21 @@
       },
       {
         "role": "span",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/actions/toggle.rs",
+        "label": "/work/example/hoxay/crates/ui-cpui/src/components/actions/toggle.rs",
         "bounds": {
           "x": 24,
           "y": 24,
-          "w": 493.046875,
+          "w": 503.671875,
           "h": 24
         }
       },
       {
         "role": "span",
-        "label": "/Users/example/work/hoxay/crates/ui-cpui/src/components/",
+        "label": "/work/example/hoxay/crates/ui-cpui/src/components/actions/",
         "bounds": {
           "x": 24,
           "y": 24,
-          "w": 428.953125,
+          "w": 439.578125,
           "h": 24
         }
       },
@@ -99,7 +99,7 @@
         "role": "span",
         "label": "toggle.rs",
         "bounds": {
-          "x": 452.953125,
+          "x": 463.578125,
           "y": 24,
           "w": 64.09375,
           "h": 24
@@ -191,7 +191,7 @@
     "img": 0
   },
   "perf": {
-    "frame_ms": 0.00866666667163372,
+    "frame_ms": 0.00966666666790843,
     "method": "forced-reflow-blockmedian-of-5x300",
     "raf_median_ms": 16.69999999999999
   },

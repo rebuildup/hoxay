@@ -12,7 +12,7 @@
     "height": 900.0,
     "scale": 2.0
   },
-  "git_sha": "1dca803c",
+  "git_sha": "7646ed8e7",
   "inject_fault": null,
   "verdict": "PASS",
   "expect": {
@@ -40,7 +40,7 @@
   "observed": {
     "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nLoading\nDiscover\nDiscover\nLoading",
     "text_chars": 213,
-    "node_count": 11,
+    "node_count": 12,
     "nodes": [
       {
         "role": "label",
@@ -53,7 +53,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -63,7 +63,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -80,6 +80,16 @@
           "y": 89.0,
           "w": 30.0,
           "h": 18.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         }
       },
       {
@@ -123,7 +133,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Discover",
         "bounds": {
           "x": 48.0,
@@ -133,7 +143,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Discover",
         "bounds": {
           "x": 48.0,
@@ -161,26 +171,71 @@
     "popover": "#ffffff",
     "primary": "#1b4ed8",
     "primary_foreground": "#ffffff",
-    "secondary": "#fafafb",
+    "secondary": "#fafafa",
     "secondary_foreground": "#27272a",
-    "muted": "#fafafb",
+    "muted": "#fafafa",
     "muted_foreground": "#27272a",
     "accent": "#f4f4f5",
     "accent_foreground": "#18181b",
-    "destructive": "#fb2c36",
-    "destructive_foreground": "#c10007",
-    "destructive_surface": "rgba(251, 44, 54, 0.080)",
-    "info": "#2b7fff",
-    "info_foreground": "#1447e6",
-    "success": "#00bc7d",
-    "success_foreground": "#007a55",
-    "warning": "#fe9a00",
-    "warning_foreground": "#bb4d00",
-    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "destructive": "#ef4444",
+    "destructive_foreground": "#ffffff",
+    "error": "#ef4444",
+    "error_foreground": "#b91c1c",
+    "destructive_surface": "rgba(239, 68, 68, 0.078)",
+    "info": "#3b82f6",
+    "info_foreground": "#1d4ed8",
+    "success": "#10b981",
+    "success_foreground": "#047857",
+    "warning": "#f59e0b",
+    "warning_foreground": "#b45309",
+    "warning_surface": "rgba(245, 158, 11, 0.078)",
     "border": "#e4e4e7",
     "input": "#d4d4d8",
     "skeleton": "rgba(39, 39, 42, 0.150)",
-    "radius": "8px"
+    "bg_clear": "rgba(252, 252, 252, 0.000)",
+    "card_tint": "rgba(255, 255, 255, 0.400)",
+    "sidebar_bg_clear": "rgba(250, 250, 250, 0.000)",
+    "sidebar_muted_clear": "rgba(39, 39, 42, 0.000)",
+    "sidebar_secondary": "#27272a",
+    "row_hover_clear": "rgba(252, 252, 252, 0.000)",
+    "row_selected": "#ffffff",
+    "row_active_ring": "rgba(228, 228, 231, 0.702)",
+    "item_highlight": "#f4f4f5",
+    "footer_bg": "#fdfdfd",
+    "field_bg": "#fcfcfc",
+    "control_bg": "#ffffff",
+    "hairline": "rgba(228, 228, 231, 0.600)",
+    "line_error": "rgba(239, 68, 68, 0.322)",
+    "line_warning": "rgba(245, 158, 11, 0.322)",
+    "line_info": "rgba(59, 130, 246, 0.322)",
+    "line_success": "rgba(16, 185, 129, 0.322)",
+    "pane_border": "rgba(228, 228, 231, 0.400)",
+    "pane_border_focused": "rgba(24, 24, 27, 0.149)",
+    "segment_track": "#e9e9ea",
+    "segment_active": "#fcfcfc",
+    "tint_error": "rgba(239, 68, 68, 0.078)",
+    "tint_info": "rgba(59, 130, 246, 0.078)",
+    "tint_success": "rgba(16, 185, 129, 0.078)",
+    "tint_warning": "rgba(245, 158, 11, 0.078)",
+    "raised_top": "#ffffff",
+    "raised_bottom": "#f3f3f4",
+    "raised_hi_top": "#ffffff",
+    "raised_hi_bottom": "#ececee",
+    "raised_border": "rgba(0, 0, 0, 0.110)",
+    "raised_highlight": "#ffffff",
+    "raised_shadow": "rgba(0, 0, 0, 0.149)",
+    "overlay_shadow": "rgba(0, 0, 0, 0.149)",
+    "scrim": "rgba(0, 0, 0, 0.502)",
+    "focus_ring": "rgba(24, 24, 27, 0.400)",
+    "focus_halo": "rgba(24, 24, 27, 0.078)",
+    "kbd_bg": "rgba(24, 24, 27, 0.071)",
+    "scrollbar_thumb": "rgba(0, 0, 0, 0.251)",
+    "thumb_on": "#fcfcfc",
+    "thumb_off": "#fcfcfc",
+    "agent_claude": "#d97757",
+    "agent_codex": "#000000",
+    "radius": "8px",
+    "pane_grid_inset": "8px"
   },
   "assets": {
     "icon": 1,
@@ -188,7 +243,7 @@
     "img": 0
   },
   "perf": {
-    "frame_ms": 0.05325,
+    "frame_ms": 0.073292,
     "method": "ctx.frame-median-of-7"
   },
   "captures": {
