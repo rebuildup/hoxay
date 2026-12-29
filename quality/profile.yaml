@@ -18,15 +18,7 @@ lanes:
   fast: &fast './scripts/ci.sh'
   integration: &integration './scripts/guard/check.sh && ./scripts/ci.sh && bun run build'
   # Per native host, after integration at the frozen product SHA. See gates.release.
-  release: &release >-
-    test "$(git rev-parse HEAD)" = "${REL_COMMIT:?}" &&
-    test "$(bun -p 'require("./package.json").version')" = "${PRODUCT_VERSION:?}" &&
-    test -z "${HOXAY_VERSION:-}${HOXAY_COMMIT:-}${HERDR_T3_COMMIT:-}${HOXAY_BUILD_TAG:-}${HERDR_T3_BUILD_TAG:-}" &&
-    bun -e 'import {hostRuns} from "./scripts/release/verify.ts"; const p = process.argv[1]; if (!["macos-arm64","macos-x64","windows-x64"].includes(p) || !hostRuns(p)) process.exit(1)' "${PLATFORM:?}" &&
-    bun scripts/build/native.ts --ui cpui --release &&
-    bun scripts/release/package.ts --platform "${PLATFORM:?}" &&
-    bun scripts/release/verify.ts --platform "$PLATFORM" --dist release-dist.noindex
-    --version "${PRODUCT_VERSION:?}" --commit "$REL_COMMIT"
+  release: &release './scripts/release/candidate.ts'
 
 gates:
   fast:
@@ -59,7 +51,7 @@ gates:
     automated_in_ci: false
     prerequisites:
       - 'Integration on the same clean checkout; record full REL_COMMIT, tree and root package.json PRODUCT_VERSION. No identity overrides.'
-      - 'Use isolated output and an approved host with measured capacity, matching OS and architecture. Set PLATFORM from the matrix before running the Bash command.'
+      - 'Use isolated output and an approved host with measured capacity, matching OS and architecture. Export REL_COMMIT, PRODUCT_VERSION and PLATFORM for the candidate command.'
     platforms:
       macos-arm64: 'arm64 Mach-O, code signature, Info.plist short version and bundle version, bundled lifecycle'
       macos-x64: 'x86_64 Mach-O, code signature, Info.plist short version and bundle version, bundled lifecycle'
