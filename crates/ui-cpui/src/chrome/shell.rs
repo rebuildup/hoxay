@@ -6035,10 +6035,12 @@ fn right_panel(
                                 // `McpSurface` mount effect — refresh while the
                                 // status reads `loading`; the store dedups.
                                 "mcp" => panel.data.ensure_mcp(bridge, machine, pump_now),
-                                // `UsageSurface` mount path — store refresh +
-                                // capability cache (filter readback excised
-                                // with the frozen surface machinery).
-                                "usage" => panel.data.ensure_usage(bridge, machine, pump_now),
+                                "usage" => {
+                                    panel.data.ensure_usage(bridge, machine, pump_now);
+                                    if let Some(ms) = panel.data.usage_debounce_remaining(machine, pump_now) {
+                                        ui.request_repaint_after(Duration::from_millis(ms));
+                                    }
+                                }
                                 // `AutomationsSurface` mount path — store refresh
                                 // heartbeat + capability probe.
                                 "automations" => {
@@ -6109,6 +6111,10 @@ fn right_panel(
                                     }
                                 }
                                 Some("machines") => machines_surface(ui, panel, bridge, machine),
+                                Some("usage") => {
+                                    let props = panel.data.usage_props(machine);
+                                    crate::components::usage_surface::render_live(ui, props, &mut panel.cx);
+                                }
                                 Some("sessions") => {
                                     sessions_surface(ui, panel, bridge, machine, scope)
                                 }
@@ -6168,6 +6174,13 @@ fn right_panel(
     let active_kind = active.as_ref().map(|s| s.kind());
     let now = panel.now_ms();
     for event in events {
+        if active_kind == Some("usage")
+            && (event.starts_with("usage:") || event == "click:Refresh usage")
+        {
+            panel.data.usage_action(bridge, machine, &event, now);
+            ui.request_repaint();
+            continue;
+        }
         if !event.starts_with("click:") {
             continue;
         }

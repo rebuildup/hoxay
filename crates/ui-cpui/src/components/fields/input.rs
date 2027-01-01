@@ -181,6 +181,17 @@ fn textarea_height(props: &Value) -> f32 {
 }
 
 fn render_inner(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx, textarea: bool) {
+    let state = next_input_state(cx, props);
+    render_value(ui, props, cx, textarea, &mut state.borrow_mut());
+}
+
+/// Product forms can own the value independently of the story's mount
+/// ordinal. Selection, focus and composition still belong to the widget.
+pub(crate) fn render_controlled(ui: &mut Ui<'_>, props: &Value, cx: &MountCx, value: &mut String) {
+    render_value(ui, props, cx, false, value);
+}
+
+fn render_value(ui: &mut Ui<'_>, props: &Value, cx: &MountCx, textarea: bool, value: &mut String) {
     let size = props
         .get("size")
         .and_then(Value::as_str)
@@ -210,10 +221,6 @@ fn render_inner(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx, textarea: bool
         spec.h = textarea_height(props);
     }
 
-    // Editing state persists across frames via MountCx (React-state
-    // stand-in); seeded once from the `value` prop.
-    let state = next_input_state(cx, props);
-
     // `Ui::with_theme`, not `set_theme`: the latter routes through
     // `Context::resolve_theme`, whose animated theme fade leaves
     // `ctx.theme` blended toward the app theme — the widget then paints
@@ -221,9 +228,7 @@ fn render_inner(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx, textarea: bool
     // frame. `with_theme` swaps `ctx.theme` directly for the mount only
     // (vendor/cpui PATCH.md, first addition).
     ui.with_theme(scoped_theme(ui, &t, spec), |ui| {
-        let mut value = state.borrow_mut();
-        {
-            let el = ui.text_input(&mut value).placeholder(placeholder.as_str());
+        let el = ui.text_input(value).placeholder(placeholder.as_str());
         let el = el
             .when(disabled, |el| el.disabled(true))
             .when(read_only, |el| el.read_only())
@@ -235,7 +240,11 @@ fn render_inner(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx, textarea: bool
         // empty.
         let fallback = if textarea {
             let v = props.get("value").and_then(Value::as_str).unwrap_or("");
-            if v.is_empty() { placeholder.as_str() } else { v }
+            if v.is_empty() {
+                placeholder.as_str()
+            } else {
+                v
+            }
         } else {
             placeholder.as_str()
         };
@@ -253,8 +262,6 @@ fn render_inner(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx, textarea: bool
         // Element mounts (and `Widget::show` reads the scoped theme)
         // on drop.
         drop(el);
-        }
-        drop(value);
     });
 }
 
