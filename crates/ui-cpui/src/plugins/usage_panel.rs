@@ -208,6 +208,7 @@ impl SurfaceDataHost {
         }
         if event == "click:Refresh usage" {
             if self.usage_refreshing.insert(machine.to_owned()) {
+                bridge.hub().plugins().invalidate(machine);
                 // Supersede a background refresh as well as in-flight
                 // aggregates. call_id never reuses retired request ids.
                 self.pending
