@@ -419,8 +419,9 @@ class Driver:
         pending_stdin = b""
         reported_replies = 0
 
+        run_deadline = time.monotonic() + 3600
         try:
-            while True:
+            while time.monotonic() < run_deadline:
                 rlist = [master_fd, err_r]
                 if stdin_fd >= 0:
                     rlist.append(stdin_fd)
@@ -503,6 +504,9 @@ class Driver:
                             self.emit_error(f"child exited before producing output (code={code})")
                             return 4 if code == 127 else 0
                         return 0
+            self.emit_error("TUI run exceeded one hour")
+            self.cleanup()
+            return 3
         finally:
             self.close_master()
 

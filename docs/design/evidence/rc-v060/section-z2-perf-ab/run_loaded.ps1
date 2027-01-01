@@ -21,7 +21,8 @@ $cpuCsv = Join-Path $OutDir "cpu-samples.csv"
 "timestamp,cpu_pct,mem_avail_mb" | Out-File $cpuCsv -Encoding ascii
 $script:cpuJob = Start-Job -ScriptBlock {
   param($csv)
-  while ($true) {
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  while ($timer.Elapsed.TotalHours -lt 2) {
     try {
       $c = (Get-Counter '\Processor(_Total)\% Processor Time','\Memory\Available MBytes' -ErrorAction Stop).CounterSamples
       $cpu = [math]::Round($c[0].CookedValue,1)
@@ -35,12 +36,12 @@ Log "sampler started job=$($script:cpuJob.Id)"
 
 # Synthetic load: N CPU spinners at BelowNormal priority so the bench stays
 # schedulable while background demand stays saturated. Defined condition:
-# "8 x powershell while(1){} @ BelowNormal + ambient".
+# Eight BelowNormal workers plus ambient load, capped at one hour.
 $script:loadProcs = @()
 function Start-Load {
   for ($i = 0; $i -lt $Spinners; $i++) {
     $p = Start-Process -FilePath "powershell.exe" -PassThru -WindowStyle Hidden `
-      -ArgumentList '-NoProfile','-Command','while($true){$x=1+1}'
+      -ArgumentList '-NoProfile','-Command','$timer=[Diagnostics.Stopwatch]::StartNew(); while($timer.Elapsed.TotalHours -lt 1){$x=1+1}'
     try { $p.PriorityClass = 'BelowNormal' } catch {}
     $script:loadProcs += $p
   }

@@ -39,25 +39,22 @@ class ClientConformanceTest(unittest.TestCase):
                 self.assertTrue(action["evidence"], "evidence required")
                 self.assertEqual(action["native_verdict"], "NOT_RUN")
 
-    def test_known_defects_are_tracked_not_silent(self):
+    def test_resize_and_copy_distinguish_direct_actions_from_local_modes(self):
+        # #1264 exposes direct resize chords instead of a modal prefix.
+        # #1265 uses the client's scrollback, not a server copy-mode RPC.
+        for variant in ("EnterResizeMode", "CopyMode"):
+            self.assertEqual(self.by_variant[variant]["cpui_status"], "APP_EQUIVALENT", variant)
+        for direction in ("Left", "Down", "Up", "Right"):
+            variant = f"ResizePane{direction}"
+            self.assertEqual(self.by_variant[variant]["cpui_status"], "IMPLEMENTED", variant)
+
+    def test_frozen_worktree_actions_remain_tracked(self):
         tracked = {
             a["variant"]
             for a in self.conf["actions"]
             if a["cpui_status"] == "MISSING_TRACKED"
         }
-        # #1264 resize mode family, #1265 copy mode, #1006-frozen worktrees
-        for variant in (
-            "EnterResizeMode",
-            "ResizePaneLeft",
-            "ResizePaneDown",
-            "ResizePaneUp",
-            "ResizePaneRight",
-            "CopyMode",
-            "NewWorktree",
-            "OpenWorktree",
-            "RemoveWorktree",
-        ):
-            self.assertIn(variant, tracked)
+        self.assertEqual(tracked, {"NewWorktree", "OpenWorktree", "RemoveWorktree"})
 
 
 class SurfacesConformanceTest(unittest.TestCase):

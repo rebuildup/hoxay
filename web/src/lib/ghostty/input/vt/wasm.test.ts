@@ -35,7 +35,7 @@ describe("terminal-input.wasm consumer artifact", () => {
     const mismatches: string[] = [];
     for (const [i, step] of scenario.steps.entries()) {
       if (!step.expect) continue;
-      const got = inst.eval(step.op, step.input);
+      const got = inst.dispatch(step.op, step.input);
       const want = step.expect;
       const same =
         got.ok === want.ok &&
@@ -55,10 +55,10 @@ describe("terminal-input.wasm consumer artifact", () => {
       new Uint8Array(await Bun.file(wasmPath).arrayBuffer()),
     );
     const start = { events: [{ type: "start" }] };
-    inst.eval("input_composition", start, 1);
-    inst.eval("input_composition", start, 2);
-    const a = inst.eval("input_composition", { events: [{ type: "end", data: "A" }] }, 1);
-    const b = inst.eval("input_composition", { events: [{ type: "before_input", data: "B" }] }, 2);
+    inst.dispatch("input_composition", start, 1);
+    inst.dispatch("input_composition", start, 2);
+    const a = inst.dispatch("input_composition", { events: [{ type: "end", data: "A" }] }, 1);
+    const b = inst.dispatch("input_composition", { events: [{ type: "before_input", data: "B" }] }, 2);
     // tracker 1 committed "A"; tracker 2 is still composing so "B" is swallowed
     expect(JSON.stringify(a)).toContain('"text":"A"');
     expect(JSON.stringify(b)).toContain('"text":null');

@@ -134,6 +134,10 @@ function main(): number {
   const candidate = parseBaseline(candidateText, `${BASELINE_PATH} (index)`);
 
   const baseRef = resolveBaseRef();
+  const baseCommit = baseRef && git(["rev-parse", "--verify", `${baseRef}^{commit}`]);
+  if (process.argv.includes("--print-base") && !baseCommit) {
+    throw new Error("cannot resolve the trusted guard diff base");
+  }
   let base = new Set<string>();
   if (baseRef !== null) {
     const baseText = git(["show", `${baseRef}:${BASELINE_PATH}`]);
@@ -161,9 +165,10 @@ function main(): number {
   }
   const added = [...candidate].filter((k) => !base.has(k) && !inherited.has(k)).sort();
   if (added.length === 0) {
-    console.log(
+    console.error(
       `check-baseline: ok — ${candidate.size} baseline finding(s), none added vs ${baseRef ?? "(no base)"}`,
     );
+    if (process.argv.includes("--print-base")) console.log(baseCommit);
     return 0;
   }
   console.error("check-baseline: FAIL — unapproved .guard/baseline.json additions:");

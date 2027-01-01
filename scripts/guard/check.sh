@@ -20,9 +20,9 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-GUARD_VERSION="v0.1.1"
-GUARD_ASKILLS_REF="${GUARD_ASKILLS_REF:-v0.16.0}"
-GUARD_DOTFILES_REF="${GUARD_DOTFILES_REF:-edd7e3f4fc804c07fee2f3f5e466958c140b2703}"
+GUARD_VERSION="v0.3.0"
+GUARD_ASKILLS_REF="${GUARD_ASKILLS_REF:-v0.21.0}"
+GUARD_DOTFILES_REF="${GUARD_DOTFILES_REF:-738b31c7894270b551c530f6b8855957f9643a8f}"
 CACHE_DIR="${GUARD_CACHE_DIR:-$REPO_ROOT/.guard-cache}"
 
 die() { echo "guard-check: $*" >&2; exit 1; }
@@ -36,7 +36,7 @@ die() { echo "guard-check: $*" >&2; exit 1; }
 # not introduced). Removals pass; any addition fails closed.
 # Runs first so an unapproved baseline fails before the expensive checks.
 if command -v bun >/dev/null 2>&1; then
-  bun "$REPO_ROOT/scripts/guard/check-baseline.ts" \
+  diff_base="$(bun "$REPO_ROOT/scripts/guard/check-baseline.ts" --print-base)" \
     || die "baseline additions are not approved (issue #1232)"
 else
   die "bun is required for the baseline additions gate"
@@ -88,6 +88,8 @@ if [ -z "$guard_bin" ]; then
   fi
 fi
 [ -x "$guard_bin" ] || die "guard binary not executable: $guard_bin"
+[ "$("$guard_bin" --version)" = "guard ${GUARD_VERSION#v}" ] \
+  || die "expected guard $GUARD_VERSION at $guard_bin"
 
 # --- pinned rule catalogs -------------------------------------------------
 # Layout mirrors the local adoption: a generation dir containing rules/,
@@ -107,10 +109,11 @@ fi
 personal_rules="$CACHE_DIR/personal/${GUARD_DOTFILES_REF}"
 if [ ! -f "$personal_rules/personal/structure/file-limit.json" ]; then
   tmp="$(mktemp -d)"
-  git clone --quiet --depth 1 "https://github.com/rebuildup/dotfiles.git" "$tmp/src"
-  rm -rf "$personal_rules"
-  mkdir -p "$(dirname "$personal_rules")"
-  cp -R "$tmp/src/rules" "$personal_rules"
+  git init --quiet "$tmp/src"
+  git -C "$tmp/src" fetch --quiet --depth 1 https://github.com/rebuildup/dotfiles.git "$GUARD_DOTFILES_REF"
+  git -C "$tmp/src" archive FETCH_HEAD:rules > "$tmp/rules.tar"
+  mkdir -p "$personal_rules"
+  tar -xf "$tmp/rules.tar" -C "$personal_rules"
   rm -rf "$tmp"
 fi
 [ -f "$personal_rules/personal/structure/file-limit.json" ] \
@@ -190,11 +193,12 @@ cat > "$config_dir/config.json" <<JSON
     "$personal_rules"
   ],
   "required": [
-    { "path": "$common_gen", "min_rules": 19 }
+    { "path": "$common_gen", "min_rules": 19 },
+    { "path": "$personal_rules", "min_rules": 2 }
   ]
 }
 JSON
 
 # --- check ----------------------------------------------------------------
 echo "guard-check: binary=$guard_bin common=$GUARD_ASKILLS_REF personal=$GUARD_DOTFILES_REF"
-GUARD_CONFIG_DIR="$config_dir" "$guard_bin" check --all --root "$REPO_ROOT"
+GUARD_CONFIG_DIR="$config_dir" "$guard_bin" check --all --base "$diff_base" --root "$REPO_ROOT"

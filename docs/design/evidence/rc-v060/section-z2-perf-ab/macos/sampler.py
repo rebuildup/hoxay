@@ -2,7 +2,8 @@ import subprocess, time, datetime, sys, os
 out = sys.argv[1]
 with open(out, "w") as f:
     f.write("timestamp,cpu_busy_pct,loadavg1\n")
-while True:
+deadline = time.monotonic() + 7200
+while time.monotonic() < deadline:
     try:
         r = subprocess.run(["iostat", "-c", "2"], capture_output=True, text=True, timeout=15)
         lines = [l.split() for l in r.stdout.strip().splitlines() if l.strip()]

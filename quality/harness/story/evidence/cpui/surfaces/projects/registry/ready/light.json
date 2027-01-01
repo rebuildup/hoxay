@@ -12,7 +12,7 @@
     "height": 900.0,
     "scale": 2.0
   },
-  "git_sha": "1dca803c",
+  "git_sha": "7646ed8e7",
   "inject_fault": null,
   "verdict": "PASS",
   "expect": {
@@ -82,7 +82,7 @@
         "ok": true
       },
       {
-        "want": "/Users/me/web-app-old — skipped (not a git repository)",
+        "want": "/work/me/web-app-old — skipped (not a git repository)",
         "ok": true
       },
       {
@@ -90,15 +90,15 @@
         "ok": true
       },
       {
-        "want": "github.com/acme/api · cwd /Users/me/api",
+        "want": "github.com/acme/api · cwd /work/me/api",
         "ok": true
       },
       {
-        "want": "no remote · cwd /Users/me/side",
+        "want": "no remote · cwd /work/me/side",
         "ok": true
       },
       {
-        "want": "/Users/me/tmp — skipped (no git repository)",
+        "want": "/work/me/tmp — skipped (no git repository)",
         "ok": true
       },
       {
@@ -141,9 +141,9 @@
     }
   ],
   "observed": {
-    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nWeb App\nweb-app\nPinned\n2 repos\nWeb Appweb-appPinned2 repos\nAPI\napi\nArchived\n0 repos\nAPIapiArchived0 repos\nWeb App\nWeb App\nweb-app\nPinned\nUnpin\nUnpin\nArchive\nArchive\nRename\nRename\nTitle\nWeb App Web App\nRename\nRename\nRepos\nRepos\n/Users/me/web-app\nDirty\nSubmodules\nmain · github.com/acme/web-app\n/Users/me/web-app-docs\nbranch unknown · no remote · submodules unknown\n/Users/me/web-app-old — skipped (not a git repository)\nRepo paths (one per line)\n/Users/me/web-app\n/Users/me/other /Users/me/web-app\n/Users/me/other\nAdd repos\nAdd repos\nRemove repos\nRemove repos\nSettings\nSettings\ndisplay.title\nWeb App\nUnset\nUnset\neditor.fontSize\n14\nUnset\nUnset\nKey\ndisplay.title editor.fontSize\nValue\n14\nSet\nSet\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nRefresh discovery results\n/Users/me/api\ngithub.com/acme/api · cwd /Users/me/api\napi\n/Users/me/side\nno remote · cwd /Users/me/side\nRegister\nRegister\n/Users/me/tmp — skipped (no git repository)\nRegister project\nRegister project\nRepo path\npath/to/repo /Users/me/new-repo\nTitle\noptional New Repo\nId\noptional new-repo\nRegister\nRegister",
-    "text_chars": 1299,
-    "node_count": 84,
+    "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nWeb App\nweb-app\nPinned\n2 repos\nWeb Appweb-appPinned2 repos\nAPI\napi\nArchived\n0 repos\nAPIapiArchived0 repos\nWeb App\nWeb App\nweb-app\nPinned\nUnpin\nUnpin\nArchive\nArchive\nRename\nRename\nTitle\nWeb App\nWeb App Web App\nRename\nRename\nRepos\nRepos\n/work/me/web-app\nDirty\nSubmodules\nmain · github.com/acme/web-app\n/work/me/web-app-docs\nbranch unknown · no remote · submodules unknown\n/work/me/web-app-old — skipped (not a git repository)\nRepo paths (one per line)\n/work/me/web-app\n/work/me/other\n/work/me/web-app\n/work/me/other /work/me/web-app\n/work/me/other\nAdd repos\nAdd repos\nRemove repos\nRemove repos\nSettings\nSettings\ndisplay.title\nWeb App\nUnset\nUnset\neditor.fontSize\n14\nUnset\nUnset\nKey\neditor.fontSize\ndisplay.title editor.fontSize\nValue\n14\n14\nSet\nSet\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nRefresh discovery results\n/work/me/api\ngithub.com/acme/api · cwd /work/me/api\napi\n/work/me/side\nno remote · cwd /work/me/side\nRegister\nRegister\n/work/me/tmp — skipped (no git repository)\nRegister project\nRegister project\nRepo path\n/work/me/new-repo\npath/to/repo /work/me/new-repo\nTitle\nNew Repo\noptional New Repo\nId\nnew-repo\noptional new-repo\nRegister\nRegister",
+    "text_chars": 1381,
+    "node_count": 92,
     "nodes": [
       {
         "role": "label",
@@ -156,7 +156,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -166,7 +166,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -183,6 +183,16 @@
           "y": 89.0,
           "w": 30.0,
           "h": 18.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         }
       },
       {
@@ -316,7 +326,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Web App",
         "bounds": {
           "x": 48.0,
@@ -326,7 +336,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Web App",
         "bounds": {
           "x": 48.0,
@@ -396,7 +406,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Rename",
         "bounds": {
           "x": 48.0,
@@ -406,7 +416,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Rename",
         "bounds": {
           "x": 48.0,
@@ -423,6 +433,16 @@
           "y": 396.0,
           "w": 1228.0,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "Web App",
+        "bounds": {
+          "x": 65.0,
+          "y": 416.0,
+          "w": 1228.0,
+          "h": 30.0
         }
       },
       {
@@ -456,16 +476,6 @@
         }
       },
       {
-        "role": "label",
-        "label": "Repos",
-        "bounds": {
-          "x": 48.0,
-          "y": 481.0,
-          "w": 42.0,
-          "h": 20.0
-        }
-      },
-      {
         "role": "heading",
         "label": "Repos",
         "bounds": {
@@ -477,7 +487,17 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app",
+        "label": "Repos",
+        "bounds": {
+          "x": 48.0,
+          "y": 481.0,
+          "w": 42.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "/work/me/web-app",
         "bounds": {
           "x": 65.0,
           "y": 520.0,
@@ -517,7 +537,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app-docs",
+        "label": "/work/me/web-app-docs",
         "bounds": {
           "x": 65.0,
           "y": 579.0,
@@ -537,11 +557,11 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/web-app-old — skipped (not a git repository)",
+        "label": "/work/me/web-app-old — skipped (not a git repository)",
         "bounds": {
           "x": 65.0,
           "y": 638.0,
-          "w": 391.0,
+          "w": 383.0,
           "h": 16.0
         }
       },
@@ -556,8 +576,18 @@
         }
       },
       {
+        "role": "textrun",
+        "label": "/work/me/web-app\n/work/me/other",
+        "bounds": {
+          "x": 65.0,
+          "y": 704.0,
+          "w": 1310.0,
+          "h": 80.0
+        }
+      },
+      {
         "role": "textbox",
-        "label": "/Users/me/web-app\n/Users/me/other",
+        "label": "/work/me/web-app\n/work/me/other",
         "bounds": {
           "x": 65.0,
           "y": 704.0,
@@ -606,7 +636,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Settings",
         "bounds": {
           "x": 48.0,
@@ -616,7 +646,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Settings",
         "bounds": {
           "x": 48.0,
@@ -716,6 +746,16 @@
         }
       },
       {
+        "role": "textrun",
+        "label": "editor.fontSize",
+        "bounds": {
+          "x": 65.0,
+          "y": 1009.0,
+          "w": 160.0,
+          "h": 30.0
+        }
+      },
+      {
         "role": "textbox",
         "label": "display.title",
         "bounds": {
@@ -733,6 +773,16 @@
           "y": 989.0,
           "w": 1091.0,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "14",
+        "bounds": {
+          "x": 233.0,
+          "y": 1009.0,
+          "w": 1091.0,
+          "h": 30.0
         }
       },
       {
@@ -766,22 +816,22 @@
         }
       },
       {
-        "role": "label",
-        "label": "Discover",
-        "bounds": {
-          "x": 48.0,
-          "y": 1074.0,
-          "w": 58.0,
-          "h": 20.0
-        }
-      },
-      {
         "role": "heading",
         "label": "Discover",
         "bounds": {
           "x": 48.0,
           "y": 1074.0,
           "w": 374.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Discover",
+        "bounds": {
+          "x": 48.0,
+          "y": 1074.0,
+          "w": 58.0,
           "h": 20.0
         }
       },
@@ -807,7 +857,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/api",
+        "label": "/work/me/api",
         "bounds": {
           "x": 65.0,
           "y": 1131.0,
@@ -817,7 +867,7 @@
       },
       {
         "role": "label",
-        "label": "github.com/acme/api · cwd /Users/me/api",
+        "label": "github.com/acme/api · cwd /work/me/api",
         "bounds": {
           "x": 65.0,
           "y": 1151.0,
@@ -837,7 +887,7 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/side",
+        "label": "/work/me/side",
         "bounds": {
           "x": 65.0,
           "y": 1188.0,
@@ -847,7 +897,7 @@
       },
       {
         "role": "label",
-        "label": "no remote · cwd /Users/me/side",
+        "label": "no remote · cwd /work/me/side",
         "bounds": {
           "x": 65.0,
           "y": 1208.0,
@@ -877,16 +927,16 @@
       },
       {
         "role": "label",
-        "label": "/Users/me/tmp — skipped (no git repository)",
+        "label": "/work/me/tmp — skipped (no git repository)",
         "bounds": {
           "x": 65.0,
           "y": 1245.0,
-          "w": 251.0,
+          "w": 245.0,
           "h": 16.0
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Register project",
         "bounds": {
           "x": 48.0,
@@ -896,7 +946,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Register project",
         "bounds": {
           "x": 48.0,
@@ -913,6 +963,16 @@
           "y": 1335.0,
           "w": 655.0,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "/work/me/new-repo",
+        "bounds": {
+          "x": 65.0,
+          "y": 1355.0,
+          "w": 655.0,
+          "h": 30.0
         }
       },
       {
@@ -936,6 +996,16 @@
         }
       },
       {
+        "role": "textrun",
+        "label": "New Repo",
+        "bounds": {
+          "x": 728.0,
+          "y": 1355.0,
+          "w": 327.5,
+          "h": 30.0
+        }
+      },
+      {
         "role": "textbox",
         "label": "optional",
         "bounds": {
@@ -953,6 +1023,16 @@
           "y": 1335.0,
           "w": 327.5,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "new-repo",
+        "bounds": {
+          "x": 1063.5,
+          "y": 1355.0,
+          "w": 327.5,
+          "h": 30.0
         }
       },
       {
@@ -994,26 +1074,71 @@
     "popover": "#ffffff",
     "primary": "#1b4ed8",
     "primary_foreground": "#ffffff",
-    "secondary": "#fafafb",
+    "secondary": "#fafafa",
     "secondary_foreground": "#27272a",
-    "muted": "#fafafb",
+    "muted": "#fafafa",
     "muted_foreground": "#27272a",
     "accent": "#f4f4f5",
     "accent_foreground": "#18181b",
-    "destructive": "#fb2c36",
-    "destructive_foreground": "#c10007",
-    "destructive_surface": "rgba(251, 44, 54, 0.080)",
-    "info": "#2b7fff",
-    "info_foreground": "#1447e6",
-    "success": "#00bc7d",
-    "success_foreground": "#007a55",
-    "warning": "#fe9a00",
-    "warning_foreground": "#bb4d00",
-    "warning_surface": "rgba(254, 154, 0, 0.080)",
+    "destructive": "#ef4444",
+    "destructive_foreground": "#ffffff",
+    "error": "#ef4444",
+    "error_foreground": "#b91c1c",
+    "destructive_surface": "rgba(239, 68, 68, 0.078)",
+    "info": "#3b82f6",
+    "info_foreground": "#1d4ed8",
+    "success": "#10b981",
+    "success_foreground": "#047857",
+    "warning": "#f59e0b",
+    "warning_foreground": "#b45309",
+    "warning_surface": "rgba(245, 158, 11, 0.078)",
     "border": "#e4e4e7",
     "input": "#d4d4d8",
     "skeleton": "rgba(39, 39, 42, 0.150)",
-    "radius": "8px"
+    "bg_clear": "rgba(252, 252, 252, 0.000)",
+    "card_tint": "rgba(255, 255, 255, 0.400)",
+    "sidebar_bg_clear": "rgba(250, 250, 250, 0.000)",
+    "sidebar_muted_clear": "rgba(39, 39, 42, 0.000)",
+    "sidebar_secondary": "#27272a",
+    "row_hover_clear": "rgba(252, 252, 252, 0.000)",
+    "row_selected": "#ffffff",
+    "row_active_ring": "rgba(228, 228, 231, 0.702)",
+    "item_highlight": "#f4f4f5",
+    "footer_bg": "#fdfdfd",
+    "field_bg": "#fcfcfc",
+    "control_bg": "#ffffff",
+    "hairline": "rgba(228, 228, 231, 0.600)",
+    "line_error": "rgba(239, 68, 68, 0.322)",
+    "line_warning": "rgba(245, 158, 11, 0.322)",
+    "line_info": "rgba(59, 130, 246, 0.322)",
+    "line_success": "rgba(16, 185, 129, 0.322)",
+    "pane_border": "rgba(228, 228, 231, 0.400)",
+    "pane_border_focused": "rgba(24, 24, 27, 0.149)",
+    "segment_track": "#e9e9ea",
+    "segment_active": "#fcfcfc",
+    "tint_error": "rgba(239, 68, 68, 0.078)",
+    "tint_info": "rgba(59, 130, 246, 0.078)",
+    "tint_success": "rgba(16, 185, 129, 0.078)",
+    "tint_warning": "rgba(245, 158, 11, 0.078)",
+    "raised_top": "#ffffff",
+    "raised_bottom": "#f3f3f4",
+    "raised_hi_top": "#ffffff",
+    "raised_hi_bottom": "#ececee",
+    "raised_border": "rgba(0, 0, 0, 0.110)",
+    "raised_highlight": "#ffffff",
+    "raised_shadow": "rgba(0, 0, 0, 0.149)",
+    "overlay_shadow": "rgba(0, 0, 0, 0.149)",
+    "scrim": "rgba(0, 0, 0, 0.502)",
+    "focus_ring": "rgba(24, 24, 27, 0.400)",
+    "focus_halo": "rgba(24, 24, 27, 0.078)",
+    "kbd_bg": "rgba(24, 24, 27, 0.071)",
+    "scrollbar_thumb": "rgba(0, 0, 0, 0.251)",
+    "thumb_on": "#fcfcfc",
+    "thumb_off": "#fcfcfc",
+    "agent_claude": "#d97757",
+    "agent_codex": "#000000",
+    "radius": "8px",
+    "pane_grid_inset": "8px"
   },
   "assets": {
     "icon": 2,
@@ -1021,7 +1146,7 @@
     "img": 0
   },
   "perf": {
-    "frame_ms": 0.06125,
+    "frame_ms": 0.080125,
     "method": "ctx.frame-median-of-7"
   },
   "captures": {

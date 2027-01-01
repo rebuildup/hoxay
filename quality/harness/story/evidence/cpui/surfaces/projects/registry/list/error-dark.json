@@ -12,7 +12,7 @@
     "height": 900.0,
     "scale": 2.0
   },
-  "git_sha": "1dca803c",
+  "git_sha": "7646ed8e7",
   "inject_fault": null,
   "verdict": "PASS",
   "expect": {
@@ -32,7 +32,7 @@
   "observed": {
     "text": "Project registry on macbook via the host's projects plugin — multi-repo grouping, pin/archive, settings overrides.\nProjects\nProjects\nShow archived\nShow archived\nRefresh projects\nList failed\nList failed\nplugin call timed out after 10s\nDiscover\nDiscover\nGit repositories found in session panes that are not yet registered.\nDiscover repositories\nRegister project\nRegister project\nRepo path\npath/to/repo\nTitle\noptional\nId\noptional\nRegister\nRegister",
     "text_chars": 446,
-    "node_count": 24,
+    "node_count": 28,
     "nodes": [
       {
         "role": "label",
@@ -45,7 +45,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -55,7 +55,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Projects",
         "bounds": {
           "x": 48.0,
@@ -72,6 +72,16 @@
           "y": 89.0,
           "w": 30.0,
           "h": 18.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         }
       },
       {
@@ -105,22 +115,22 @@
         }
       },
       {
-        "role": "label",
-        "label": "List failed",
-        "bounds": {
-          "x": 65.0,
-          "y": 131.0,
-          "w": 64.0,
-          "h": 20.0
-        }
-      },
-      {
         "role": "heading",
         "label": "List failed",
         "bounds": {
           "x": 65.0,
           "y": 131.0,
           "w": 1310.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "List failed",
+        "bounds": {
+          "x": 65.0,
+          "y": 131.0,
+          "w": 64.0,
           "h": 20.0
         }
       },
@@ -135,22 +145,22 @@
         }
       },
       {
-        "role": "label",
-        "label": "Discover",
-        "bounds": {
-          "x": 48.0,
-          "y": 204.0,
-          "w": 58.0,
-          "h": 20.0
-        }
-      },
-      {
         "role": "heading",
         "label": "Discover",
         "bounds": {
           "x": 48.0,
           "y": 204.0,
           "w": 374.0,
+          "h": 20.0
+        }
+      },
+      {
+        "role": "label",
+        "label": "Discover",
+        "bounds": {
+          "x": 48.0,
+          "y": 204.0,
+          "w": 58.0,
           "h": 20.0
         }
       },
@@ -175,7 +185,7 @@
         }
       },
       {
-        "role": "label",
+        "role": "heading",
         "label": "Register project",
         "bounds": {
           "x": 48.0,
@@ -185,7 +195,7 @@
         }
       },
       {
-        "role": "heading",
+        "role": "label",
         "label": "Register project",
         "bounds": {
           "x": 48.0,
@@ -202,6 +212,16 @@
           "y": 305.0,
           "w": 655.0,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 65.0,
+          "y": 325.0,
+          "w": 655.0,
+          "h": 30.0
         }
       },
       {
@@ -225,6 +245,16 @@
         }
       },
       {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 728.0,
+          "y": 325.0,
+          "w": 327.5,
+          "h": 30.0
+        }
+      },
+      {
         "role": "textbox",
         "label": "optional",
         "bounds": {
@@ -242,6 +272,16 @@
           "y": 305.0,
           "w": 327.5,
           "h": 16.0
+        }
+      },
+      {
+        "role": "textrun",
+        "label": "",
+        "bounds": {
+          "x": 1063.5,
+          "y": 325.0,
+          "w": 327.5,
+          "h": 30.0
         }
       },
       {
@@ -279,30 +319,75 @@
   "tokens": {
     "background": "#000000",
     "foreground": "#f5f5f5",
-    "card": "#111111",
-    "popover": "#111111",
+    "card": "#0d0d0d",
+    "popover": "#0d0d0d",
     "primary": "#346bf1",
     "primary_foreground": "#ffffff",
-    "secondary": "rgba(255, 255, 255, 0.03)",
+    "secondary": "rgba(255, 255, 255, 0.0314)",
     "secondary_foreground": "#f5f5f5",
-    "muted": "rgba(255, 255, 255, 0.03)",
-    "muted_foreground": "#a1a1a1",
-    "accent": "rgba(255, 255, 255, 0.04)",
+    "muted": "rgba(255, 255, 255, 0.0314)",
+    "muted_foreground": "#a3a3a3",
+    "accent": "rgba(255, 255, 255, 0.0392)",
     "accent_foreground": "#f5f5f5",
-    "destructive": "#fb414a",
-    "destructive_foreground": "#ff6467",
-    "destructive_surface": "rgba(251, 65, 74, 0.160)",
-    "info": "#2b7fff",
-    "info_foreground": "#51a2ff",
-    "success": "#00bc7d",
-    "success_foreground": "#00d492",
-    "warning": "#fe9a00",
-    "warning_foreground": "#ffb900",
-    "warning_surface": "rgba(254, 154, 0, 0.160)",
-    "border": "rgba(255, 255, 255, 0.08)",
-    "input": "rgba(255, 255, 255, 0.11)",
-    "skeleton": "rgba(161, 161, 161, 0.150)",
-    "radius": "8px"
+    "destructive": "#f14646",
+    "destructive_foreground": "#ffffff",
+    "error": "#ef4444",
+    "error_foreground": "#f87171",
+    "destructive_surface": "rgba(241, 70, 70, 0.161)",
+    "info": "#3b82f6",
+    "info_foreground": "#60a5fa",
+    "success": "#10b981",
+    "success_foreground": "#34d399",
+    "warning": "#f59e0b",
+    "warning_foreground": "#fbbf24",
+    "warning_surface": "rgba(245, 158, 11, 0.161)",
+    "border": "rgba(255, 255, 255, 0.0784)",
+    "input": "rgba(255, 255, 255, 0.1098)",
+    "skeleton": "rgba(163, 163, 163, 0.150)",
+    "bg_clear": "rgba(0, 0, 0, 0.000)",
+    "card_tint": "rgba(13, 13, 13, 0.400)",
+    "sidebar_bg_clear": "rgba(0, 0, 0, 0.000)",
+    "sidebar_muted_clear": "rgba(163, 163, 163, 0.000)",
+    "sidebar_secondary": "#8f8f8f",
+    "row_hover_clear": "rgba(255, 255, 255, 0.000)",
+    "row_selected": "rgba(241, 243, 247, 0.071)",
+    "row_active_ring": "rgba(0, 0, 0, 0.000)",
+    "item_highlight": "rgba(255, 255, 255, 0.090)",
+    "footer_bg": "#060606",
+    "field_bg": "#131313",
+    "control_bg": "#131313",
+    "hairline": "rgba(255, 255, 255, 0.051)",
+    "line_error": "rgba(241, 70, 70, 0.322)",
+    "line_warning": "rgba(245, 158, 11, 0.322)",
+    "line_info": "rgba(59, 130, 246, 0.322)",
+    "line_success": "rgba(16, 185, 129, 0.322)",
+    "pane_border": "rgba(255, 255, 255, 0.031)",
+    "pane_border_focused": "rgba(245, 245, 245, 0.302)",
+    "segment_track": "#0b0b0b",
+    "segment_active": "rgba(255, 255, 255, 0.078)",
+    "tint_error": "rgba(241, 70, 70, 0.161)",
+    "tint_info": "rgba(59, 130, 246, 0.161)",
+    "tint_success": "rgba(16, 185, 129, 0.161)",
+    "tint_warning": "rgba(245, 158, 11, 0.161)",
+    "raised_top": "#222224",
+    "raised_bottom": "#151517",
+    "raised_hi_top": "#343437",
+    "raised_hi_bottom": "#232325",
+    "raised_border": "rgba(255, 255, 255, 0.141)",
+    "raised_highlight": "rgba(255, 255, 255, 0.149)",
+    "raised_shadow": "rgba(0, 0, 0, 0.702)",
+    "overlay_shadow": "rgba(0, 0, 0, 0.400)",
+    "scrim": "rgba(0, 0, 0, 0.651)",
+    "focus_ring": "rgba(255, 255, 255, 0.400)",
+    "focus_halo": "rgba(255, 255, 255, 0.122)",
+    "kbd_bg": "rgba(255, 255, 255, 0.078)",
+    "scrollbar_thumb": "rgba(255, 255, 255, 0.361)",
+    "thumb_on": "#000000",
+    "thumb_off": "#a3a3a3",
+    "agent_claude": "#d97757",
+    "agent_codex": "#ffffff",
+    "radius": "8px",
+    "pane_grid_inset": "8px"
   },
   "assets": {
     "icon": 2,
@@ -310,7 +395,7 @@
     "img": 0
   },
   "perf": {
-    "frame_ms": 0.023542,
+    "frame_ms": 0.024708,
     "method": "ctx.frame-median-of-7"
   },
   "captures": {

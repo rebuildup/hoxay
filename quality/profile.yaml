@@ -3,40 +3,67 @@ schema_version: 1
 
 stack:
   primary_languages:
+    - rust
     - typescript
     - tsx
   target_platforms:
     - macos
     - windows-11
   package_manager: bun
+  native_build: cargo
+  native_candidate: ui-cpui
   ci: github-actions
+
+lanes:
+  fast: &fast './scripts/ci.sh'
+  integration: &integration './scripts/guard/check.sh && ./scripts/ci.sh && bun run build'
+  # Per native host, after integration at the frozen product SHA. See gates.release.
+  release: &release './scripts/release/candidate.ts'
 
 gates:
   fast:
-    command: './scripts/ci.sh'
+    command: *fast
     components:
-      - 'tsc --noEmit typecheck'
-      - 'bun test unit tests (server/, shared/)'
-      - 'ADR index consistency'
-    cost_class: cheap
-    trigger: local feedback + every CI run
+      - 'bun run typecheck (web/tsconfig.json, including shared/ and quality/)'
+      - 'bun run test (Bun discovery, including web/server/, web/shared/ and shared/)'
+      - 'Native Ghostty VT, cargo build/test (including ui-cpui and herdr-ui), Rust differential harness'
+      - 'bun run lint:ui, ADR index, UI scenarios, story manifests and Pen export integrity'
+      - 'Migration, performance, plugin, parity ledger and CPUI layer/scope contracts'
+      - 'Isolated lifecycle contracts (PowerShell only when pwsh is available)'
+    cost_class: high
+    trigger: local feedback and CI check
+    note: 'The fast entry point includes native work by default. A skipped OS contract is not a pass.'
 
   integration:
-    command: './scripts/ci.sh && bun run build'
+    command: *integration
     components:
+      - 'Baseline additions check and whole-index guard against the actual comparison base'
       - fast
-      - 'vite production build'
-    cost_class: medium
-    trigger: pull_request + push_to_main_and_release
-    note: 'Real-machine herdr attach/resize verification stays manual per release candidate.'
+      - 'bun run build (web Vite production build only)'
+    cost_class: high
+    trigger: full CI check on ticket and release changes
+    note: 'Neither a web build nor a Windows native smoke run verifies a release archive.'
 
   release:
-    command: './scripts/ci.sh && bun run build'
+    command: *release
+    trigger: frozen_candidate_after_version_update
+    cost_class: high
+    automated_in_ci: false
+    prerequisites:
+      - 'Integration on the same clean checkout; record full REL_COMMIT, tree and root package.json PRODUCT_VERSION. No identity overrides.'
+      - 'Use isolated output and an approved host with measured capacity, matching OS and architecture. Export REL_COMMIT, PRODUCT_VERSION and PLATFORM for the candidate command.'
+    platforms:
+      macos-arm64: 'arm64 Mach-O, code signature, Info.plist short version and bundle version, bundled lifecycle'
+      macos-x64: 'x86_64 Mach-O, code signature, Info.plist short version and bundle version, bundled lifecycle'
+      windows-x64: 'x64 PE, VERSION.txt, required DLLs and bundled lifecycle'
     components:
       - integration
-    cost_class: medium
-    trigger: release_branch
-    note: 'Release candidates additionally need side-by-side T3 design review and macOS/Windows smoke runs.'
+      - 'Per platform: build, package and verify the staged CPUI payload with the command above.'
+      - 'Separately measure each ZIP byte count and SHA-256, compare the sidecar, extract into a fresh directory and check the platform requirements above.'
+      - 'Repeat verify.ts --platform with --dist pointing at the extraction root. Require actual executable --version JSON matching PRODUCT_VERSION and full REL_COMMIT.'
+      - 'Record tracked diff, lifecycle contracts, isolated E2E, performance measurements, visual review and manual smoke results separately.'
+    verdict: 'Record each platform independently. Missing capacity is BLOCKED; skipped or unavailable checks are NOT_RUN. Neither permits an overall pass.'
+    boundary: 'Non-distribution only: no release.yml, tag, upload, publication, deployment or owner acceptance.'
 
 change_risk_mapping:
   doc_only:
@@ -45,31 +72,44 @@ change_risk_mapping:
     gate: fast
   server_bridge:
     gate: integration
-    note: 'Bridge protocol changes need a live herdr session check.'
+    note: 'Verify protocol changes against an isolated herdr fixture at candidate time.'
   ui_change:
     gate: integration
-    note: 'UI changes need visual verification against T3 reference before release.'
+    note: 'Review CPUI against the Pen canonical design and Electron behavior before release (ADR-0043).'
   ci_workflow:
     gate: integration
   release_branch:
+    gate: integration
+  frozen_candidate:
     gate: release
 
 ci:
   workflow: .github/workflows/ci.yml
   jobs:
     - name: check
-      command: './scripts/ci.sh && bun run build'
+      command: *integration
       triggers:
         - pull_request
         - push_to_main
         - push_to_release_branch
+        - workflow_dispatch
+      docs_only: 'For a confirmed nonempty docs/** or *.md-only diff, ci.yml runs scripts/ci.sh with CI_SKIP_RUST=1, without guard or the web build. Unknown diffs run the full job.'
+  related_workflows:
+    - '.github/workflows/release-path.yml: PR integration path'
+    - '.github/workflows/cpui-scope.yml: CPUI scope and layer protection'
+    - '.github/workflows/windows-native.yml: path-filtered Windows fixture, native build, bundle and smoke checks'
   required_status_checks_default: []
   note: 'Do not invent a required check name merely to encode source-branch policy.'
 
 external_verification:
   macos_windows:
-    command: 'manual: launch bridge, open UI, exercise workspace/tab/pane ops against a test herdr session'
+    command: 'Manual on each OS: launch an isolated bridge and UI; exercise workspace, tab, pane, attach, resize and reconnect against a dedicated herdr fixture.'
     automated_in_ci: false
-    reason: 'Requires a real herdr session and display; GitHub-hosted CI has neither.'
-  - name: ui-lint
+    reason: 'Requires approved isolated display and session access. Never use an operator session, real clipboard or managed install.'
+  visual_review:
+    command: 'Compare isolated CPUI captures side by side with docs/design/mockups/hoxay-shell.pen exports. Use Electron and T3 references for behavior and states not specified by Pen.'
+    automated_in_ci: false
+    reason: 'Export integrity and pixel contracts do not establish visual or owner acceptance.'
+  ui-lint:
     command: bun run lint:ui
+    automated_in_ci: true
