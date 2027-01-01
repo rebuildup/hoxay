@@ -846,6 +846,7 @@ impl ShellView {
         // the terminal host's `frame` pass below.
         let mut passthrough = Vec::new();
         let now = self.panel.now_ms();
+        self.panel.data.sync_projects(bridge, &machine, true);
         self.panel.data.poll(bridge, &mut passthrough, now);
         // Inbox organize chains claim their `inb-` rpc_results out of
         // the same passthrough, then lifecycle/refresh kickoff runs —
@@ -955,6 +956,9 @@ impl ShellView {
                     s.kind() == "git" && s.pane_id() == Some(pane)
                 })
             });
+            if !state.surfaces.iter().any(|s| s.kind() == "projects") {
+                self.panel.data.sync_projects(bridge, &machine, false);
+            }
             // Canonical: the panel renders whenever `isOpen` — zero
             // surfaces shows the "Open a surface" launcher, not nothing.
             state.is_open
@@ -6025,6 +6029,7 @@ fn right_panel(
                             .and_then(|ws| ws.workspace_id.as_deref());
                         for surface in &state.surfaces {
                             match surface.kind() {
+                                "projects" => panel.data.ensure_projects(bridge, machine),
                                 "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
                                 "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
                                 // `McpSurface` mount effect — refresh while the
@@ -6098,6 +6103,11 @@ fn right_panel(
                             .bg(crate::tokens::tokens(dark).card)
                             .children(|ui| {
                             match active.as_ref().map(|s| s.kind()) {
+                                Some("projects") => {
+                                    if let Some(registry) = panel.data.projects(machine) {
+                                        crate::components::projects_surface::render_live(ui, registry, &mut panel.cx);
+                                    }
+                                }
                                 Some("machines") => machines_surface(ui, panel, bridge, machine),
                                 Some("sessions") => {
                                     sessions_surface(ui, panel, bridge, machine, scope)
@@ -6183,6 +6193,9 @@ fn right_panel(
                 panel.data.git_action(bridge, machine, pane_id, &event, now);
                 ui.request_repaint();
             }
+        } else if active_kind == Some("projects") {
+            panel.data.projects_action(bridge, machine, &event);
+            ui.request_repaint();
         }
     }
 }
@@ -12390,6 +12403,95 @@ mod tests {
     }
 
     #[test]
+    fn projects_menu_keyboard_selection_and_refresh_read_back_the_registry() {
+        let mut rig = TabFixture::new();
+        let scope = scope_key("local", "w1");
+        rig.app.shell.panel.store.close_surface(&scope, "projects");
+        rig.app.shell.panel.panel_width = 360.0;
+        rig.app.bridge.machines[0].status = Some("online".into());
+        let frames = rig.app.bridge.record_client_frames();
+        let reply = |rig: &mut TabFixture, command: &str, args: &[&str], result: Value| {
+            let mut frames = frames.borrow_mut();
+            let index = frames
+                .iter()
+                .position(|frame| {
+                    matches!(frame,
+                        protocol_codec::ClientFrame::PluginList { id, .. }
+                        | protocol_codec::ClientFrame::PluginCall { id, .. }
+                            if id.starts_with("surf-projects-")
+                    )
+                })
+                .expect("missing Projects request");
+            let wire = serde_json::to_value(frames.remove(index)).unwrap();
+            drop(frames);
+            assert_eq!(wire["machine"], "local");
+            if command == "plugin_list" {
+                assert_eq!(wire["type"], "plugin_list");
+            } else {
+                assert_eq!(wire["type"], "plugin_call");
+                assert_eq!(wire["plugin"], "rebuildup.projects");
+                assert_eq!(wire["command"], command);
+                assert_eq!(wire.get("args").cloned().unwrap_or(json!([])), json!(args));
+            }
+            rig.app.bridge.inject_server_frame_for_test(json!({
+                "type":"rpc_result", "machine":"local", "id":wire["id"], "ok":true, "result":result
+            }));
+            rig.settle();
+        };
+        rig.settle();
+        rig.click("Add surface");
+        let menu = rig.bounds(Role::MenuItem, "Projects");
+        let point = Some((menu.x + menu.w / 2.0, menu.y + menu.h / 2.0));
+        rig.frame(|i| {
+            i.pointer = point;
+            i.pressed = true;
+            i.down = true;
+        });
+        rig.frame(|i| {
+            i.pointer = point;
+            i.released = true;
+            i.down = false;
+        });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+        for root in ["/before", "/after"] {
+            let plugins = json!({"plugins":[{
+                "plugin_id":"rebuildup.projects", "plugin_root":"/isolated/projects"
+            }]});
+            let capability = json!({
+                "contract":"herdr-plugins.projects/v1", "commands":["list","repos"]
+            });
+            let list = json!({"command":"list", "projects":[
+                {"id":"a","title":"Same"}, {"id":"b","title":"Same"}
+            ]});
+            reply(&mut rig, "plugin_list", &[], plugins);
+            reply(&mut rig, "capability", &[], capability);
+            reply(&mut rig, "list", &[], list);
+            if root == "/before" {
+                rig.focus_button("Same (b)");
+                rig.frame(|i| i.keys.push(Key::Enter));
+                rig.settle();
+            }
+            let repos = json!({
+                "command":"repos list", "project_id":"b", "repos":[{"root":root}], "skipped":[]
+            });
+            reply(&mut rig, "repos", &["list", "b"], repos);
+            let visible = |rig: &TabFixture, value: &str| {
+                rig.context
+                    .accessibility()
+                    .nodes
+                    .iter()
+                    .any(|(_, node)| node.value() == Some(value))
+            };
+            assert!(visible(&rig, root));
+            if root == "/before" {
+                rig.click("Refresh projects");
+            }
+            assert!(!visible(&rig, "/before"));
+        }
+    }
+
+    #[test]
     fn tab_panel_keyboard_switch_reveals_chip_and_replaces_body_once() {
         let mut rig = TabFixture::new();
         const STRIP: &str = "Panel tabs";
@@ -12412,9 +12514,7 @@ mod tests {
         rig.assert_revealed(STRIP, Role::ListItem, LABEL);
         rig.assert_revealed(STRIP, Role::Button, "Close Projects");
         let tree = rig.context.accessibility();
-        assert!(tree.nodes.iter().any(|(_, node)| {
-            node.value().is_some_and(|value| value.starts_with("projects surface"))
-        }));
+        rig.bounds(Role::Heading, "Projects unavailable");
         assert!(!tree.nodes.iter().any(|(_, node)| {
             node.value().is_some_and(|value| value.starts_with("textgen surface"))
         }));

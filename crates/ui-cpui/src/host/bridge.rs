@@ -1031,6 +1031,18 @@ impl BridgeHost {
         #[cfg(test)]
         if let Some(frames) = &self.observed_client_frames {
             frames.borrow_mut().push(frame.clone());
+            // The isolated recorder drives replies with injected server frames.
+            // Even without a connect factory the hub resolves local plugins
+            // and could launch a real account query. Stop before dispatch.
+            if self.wire_log.is_some()
+                && matches!(
+                    &frame,
+                    ClientFrame::PluginList { machine, .. } | ClientFrame::PluginCall { machine, .. }
+                        if machine.as_deref().unwrap_or(LOCAL_MACHINE) == LOCAL_MACHINE
+                )
+            {
+                return Ok(());
+            }
         }
         self.hub.handle_frame(&frame);
         self.note_rpc_sent(&frame);

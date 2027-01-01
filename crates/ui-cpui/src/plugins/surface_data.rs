@@ -79,6 +79,9 @@ use crate::usage::{
 };
 use protocol_codec::{SessionSnapshot};
 
+#[path = "code/projects_panel.rs"]
+pub(crate) mod projects_panel;
+
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
 /// build that reports a non-`loading` status creates the file so
@@ -170,6 +173,7 @@ fn note_surface_state(surface: &str, machine: &str, status: &Value) {
 /// One in-flight bridge call awaiting its `rpc_result`.
 #[derive(Debug)]
 enum PendingCall {
+    Projects(projects_panel::Request),
     /// `plugin_list` step of the machines refresh chain.
     MachinesPluginList { machine: String },
     /// `capability` step — follows a successful plugin_list gate.
@@ -588,6 +592,7 @@ fn git_call_classified(frame: &RpcResultFrame) -> GitClassified {
 /// `poll` runs once per frame before render.
 #[derive(Default)]
 pub struct SurfaceDataHost {
+    projects: Option<projects_panel::Registry>,
     machines: MachinesStore,
     machines_endpoints: HashMap<String, MachinesEndpoint>,
     /// `MachinesSurfaceState` per host machine — the surface-local
@@ -687,11 +692,6 @@ pub struct SurfaceDataHost {
     /// `initSecrets`' `scheduleRefresh` debounce — last delivered
     /// `snapshot_seq` and the 800 ms quiet deadline after which every
     /// known machine revalidates (the TS `onSnapshot` timer port).
-    /// Projects surface state per machine (`ProjectsSurface` +
-    /// section `useState` port, issue #252 surface wiring).
-    /// `projectsCapability`'s 30 s/10 s TTL cache + inflight dedup —
-    /// the shared `ProjectsCapabilityCache` (`project_scripts.rs`).
-    /// `pushNotice` queue — projects mutation/discover outcomes.
     /// Project-scripts surface state per machine
     /// (`ProjectScriptsSurface` + section `useState` port).
     /// `pushNotice` queue — scripts run/stop outcomes.
@@ -980,10 +980,16 @@ impl SurfaceDataHost {
         ) {
             return;
         }
+        if let Some(PendingCall::Projects(request)) = self.pending.get(&frame.id) {
+            if request.machine != frame.machine {
+                return; // A foreign result cannot consume the real machine's request.
+            }
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
         match pending {
+            PendingCall::Projects(request) => self.projects_result(bridge, request, frame),
             PendingCall::MachinesPluginList { machine } => {
                 self.machines_plugin_list_result(&machine, frame, bridge);
                 self.finish_machines_readback(&machine);
