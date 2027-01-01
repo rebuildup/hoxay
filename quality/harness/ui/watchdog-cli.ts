@@ -18,6 +18,7 @@
  * Exit code 0 = stopped cleanly before budget; 3 = budget fired;
  * 4 = lease denied (another live run holds it).
  */
+import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { startWatchdog, acquireLease, releaseLease, defaultLeasePath, type LeaseOwner } from "./lib/watchdog.ts";
 
@@ -61,15 +62,24 @@ if (leaseFile) {
   }
 }
 
+function releaseOwnedLease() {
+  if (!leaseFile) return;
+  try {
+    if (JSON.parse(readFileSync(leaseFile, "utf8")).pid === process.pid) releaseLease(leaseFile);
+  } catch {
+    // A missing or replaced lease is not ours to remove.
+  }
+}
+
 const wd = startWatchdog({ budgetMs, pidsFile, diagDir, label });
 wd.fired.then((err) => {
   console.error(`[watchdog] ${err.message} — diagnostics: ${diagDir}`);
-  if (leaseFile) releaseLease(leaseFile);
+  releaseOwnedLease();
   process.exit(3);
 });
 process.on("SIGTERM", () => {
   void wd.stop().then(() => {
-    if (leaseFile) releaseLease(leaseFile);
+    releaseOwnedLease();
     process.exit(0);
   });
 });
