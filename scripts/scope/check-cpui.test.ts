@@ -193,26 +193,51 @@ describe("trusted feature assignments (#1789)", () => {
       expect(verdict(install(head, {}, {}, true))).toBe(1);
     });
   }, 30000);
-  test("each issue has an exact companion ceiling, never a shared directory", () => {
-    const common = ["chrome/shell.rs", "plugins/surface_data.rs", "host/bridge.rs", "app/product.rs"];
-    const perIssue = new Map([
-      [1753, ["plugins/code/git.rs", "app/git_tests.rs"]],
-      [1790, ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs"]],
-      [1791, ["plugins/code/projects.rs", "plugins/code/projects_panel.rs", "plugins/code/projects_panel_tests.rs"]],
-      [1792, ["plugins/platform/usage.rs", "plugins/usage_panel.rs", "components/fields/input.rs"]],
-      [1788, ["app/machines_tests.rs"]],
-    ]);
-    expect(FEATURES.size).toBe(perIssue.size);
-    for (const [issue, specific] of perIssue) {
-      expect(FEATURES.get(issue)?.companions).toEqual(new Set([...common, ...specific].map((p) => source + p)));
+  test("each issue binds exactly the files its real PR changes, repository-relative", () => {
+    // Mirrors the actual PR file lists verified on GitHub. The surface file
+    // itself is checked separately; every other changed path must be a
+    // declared companion, including files outside crates/ui-cpui/src/.
+    const realPaths: Record<number, string[]> = {
+      1753: ["crates/herdr-bridge/src/plugins.rs", "crates/herdr-bridge/tests/plugins.rs",
+        "crates/ui-cpui/src/app/git_tests.rs", "crates/ui-cpui/src/app/product.rs",
+        "crates/ui-cpui/src/chrome/shell.rs", "crates/ui-cpui/src/plugins/code/git.rs",
+        "crates/ui-cpui/src/plugins/surface_data.rs"],
+      1790: ["crates/ui-cpui/src/chrome/shell.rs", "crates/ui-cpui/src/components/fields/input.rs",
+        "crates/ui-cpui/src/plugins/agent/sessions.rs", "crates/ui-cpui/src/plugins/session_mutation.rs",
+        "crates/ui-cpui/src/plugins/surface_data.rs"],
+      1791: ["crates/ui-cpui/src/chrome/shell.rs", "crates/ui-cpui/src/host/bridge.rs",
+        "crates/ui-cpui/src/plugins/code/projects.rs", "crates/ui-cpui/src/plugins/code/projects_panel.rs",
+        "crates/ui-cpui/src/plugins/code/projects_panel_tests.rs", "crates/ui-cpui/src/plugins/surface_data.rs"],
+      1792: ["crates/ui-cpui/Cargo.toml", "crates/ui-cpui/src/chrome/shell.rs",
+        "crates/ui-cpui/src/components/fields/input.rs", "crates/ui-cpui/src/host/bridge.rs",
+        "crates/ui-cpui/src/plugins/platform/usage.rs", "crates/ui-cpui/src/plugins/surface_data.rs",
+        "crates/ui-cpui/src/plugins/usage_panel.rs"],
+      1788: ["crates/ui-cpui/src/app/machines_tests.rs", "crates/ui-cpui/src/app/product.rs",
+        "crates/ui-cpui/src/chrome/shell.rs", "crates/ui-cpui/src/host/bridge.rs",
+        "crates/ui-cpui/src/plugins/surface_data.rs"],
+    };
+    expect(FEATURES.size).toBe(Object.keys(realPaths).length);
+    for (const [issue, files] of Object.entries(realPaths)) {
+      // The ceiling is exactly the real change set: nothing more, nothing less.
+      expect(FEATURES.get(Number(issue))!.companions).toEqual(new Set(files));
     }
+    // Shared wiring is bound per feature, never as a common pool: #1790 does
+    // not get product.rs or the bridge, #1791 does not get product.rs.
+    expect(FEATURES.get(1790)!.companions.has(source + "app/product.rs")).toBe(false);
+    expect(FEATURES.get(1790)!.companions.has(source + "host/bridge.rs")).toBe(false);
+    expect(FEATURES.get(1791)!.companions.has(source + "app/product.rs")).toBe(false);
+    expect(FEATURES.get(1753)!.companions.has("crates/ui-cpui/Cargo.toml")).toBe(false);
+    expect(FEATURES.get(1792)!.companions.has("crates/herdr-bridge/src/plugins.rs")).toBe(false);
   });
   test("a reviewed head may edit the real store and add a new companion but cannot mix unrelated files", () => {
     fixture(1753, ({ candidate, install, verdict, store }) => {
       const edits = { [gitStore]: `${store}\n// synthetic change\n`, [gitTests]: "fn fixture_test() {}\n" };
       const head = candidate(edits);
       expect(verdict(install(head), head)).toBe(0);
-      for (const path of [source + "plugins/code/projects.rs", source + "app/git_tests.rs.bak", "web/src/AppShell.tsx", "docs/other.md"]) {
+      for (const path of [source + "plugins/code/projects.rs", source + "app/git_tests.rs.bak", "web/src/AppShell.tsx", "docs/other.md",
+        // Cross-feature dependencies are not authorized by another ticket's grant.
+        "crates/ui-cpui/Cargo.toml", source + "plugins/platform/usage.rs", source + "plugins/usage_panel.rs",
+        "crates/herdr-bridge/src/other.rs", source + "host/bridge.rs"]) {
         const mixed = candidate({ ...edits, [path]: "unrelated" });
         expect(verdict(install(mixed), mixed)).toBe(1);
       }
@@ -240,14 +265,70 @@ describe("trusted feature assignments (#1789)", () => {
       }
     });
   }, 30000);
-  test("base-only drift in existing, new or untouched companion dependencies requires fresh review", () => {
+  test("base drift expires review only for permitted companions the PR leaves untouched", () => {
     fixture(1753, ({ head, candidate, install, verdict, store }) => {
-      const edited = candidate({ [gitStore]: `${store}\n// edit\n`, [gitTests]: "fn test() {}\n" });
-      for (const drift of [{ [gitStore]: "base changed" }, { [gitStore]: null }, { [gitTests]: "base added" },
-        { [gitStore]: { mode: "100755", body: store } }]) {
-        expect(verdict(install(edited, {}, drift), edited)).toBe(1);
+      const shell = source + "chrome/shell.rs";
+      const bridge = "crates/herdr-bridge/src/plugins.rs";
+      // gitStore exists at the merge base; leaving it unedited makes it a
+      // drift-tracked dependency: modification, deletion, addition and mode
+      // changes on the base all require fresh review.
+      const partial = candidate({ [gitTests]: "fn test() {}\n" });
+      for (const drift of [{ [gitStore]: "base changed" }, { [gitStore]: null },
+        { [gitStore]: { mode: "100755", body: store } }, { [shell]: "base added" }, { [bridge]: "base added" }]) {
+        expect(verdict(install(partial, {}, drift), partial)).toBe(1);
       }
+      // Base changes to files the PR itself edits are reconciled by the
+      // integrator at merge time, not by gate expiry; changes outside the
+      // companion ceiling are unrelated and never expire the review.
+      const edited = candidate({ [gitStore]: `${store}\n// edit\n`, [gitTests]: "fn test() {}\n" });
+      const drifted = install(edited, {}, {
+        [gitStore]: "base changed", [gitTests]: "base added",
+        [source + "plugins/platform/usage.rs"]: "unrelated", "docs/other.md": "unrelated",
+      });
+      expect(verdict(drifted, edited)).toBe(0);
+      // A head that edits every companion has no untouched dependencies left.
+      const full = candidate({
+        [gitStore]: `${store}\n// edit\n`, [gitTests]: "fn test() {}\n", [shell]: "// shell\n",
+        [source + "plugins/surface_data.rs"]: "// data\n", [source + "app/product.rs"]: "// app\n",
+        [bridge]: "// bridge\n", ["crates/herdr-bridge/tests/plugins.rs"]: "// bridge test\n",
+      });
+      const base = install(full, {}, { [shell]: "merged elsewhere", [bridge]: "merged elsewhere" });
+      expect(verdict(base, full)).toBe(0);
+      // The default head edits only the surface, so gitStore stays an
+      // untouched companion and its base-side change still expires review.
       expect(verdict(install(head, {}, { [gitStore]: "dependency changed" }), head)).toBe(1);
+    });
+  }, 30000);
+  test("two features integrate sequentially: a merged sibling does not expire the next grant", () => {
+    fixture(1791, ({ candidate, install, verdict, revision }) => {
+      // #1797's real change set: every declared companion is edited, so the
+      // reviewed head carries no untouched dependency for base drift to hit.
+      const projects = [
+        source + "plugins/code/projects.rs", source + "plugins/code/projects_panel.rs",
+        source + "plugins/code/projects_panel_tests.rs", source + "chrome/shell.rs",
+        source + "host/bridge.rs", source + "plugins/surface_data.rs",
+      ];
+      const files = Object.fromEntries(projects.map((p) => [p, `// ${p}\n`]));
+      const headB = candidate(files);
+      const baseB = install(headB);
+      // Simulate #1753 (or any sibling) landing first: shared wiring files it
+      // also edits change on the trusted base, plus files outside #1791's
+      // ceiling. None of these are untouched #1791 companions.
+      const afterA = revision(baseB, {
+        [source + "chrome/shell.rs"]: "// merged sibling shell\n",
+        [source + "plugins/surface_data.rs"]: "// merged sibling data\n",
+        [source + "app/product.rs"]: "// sibling product\n",
+        [gitStore]: "// sibling git plugin\n", "crates/herdr-bridge/src/plugins.rs": "// sibling bridge\n",
+        [source + "plugins/platform/usage.rs"]: "// unrelated feature\n",
+      });
+      expect(verdict(afterA, headB)).toBe(0);
+      // An untouched permitted companion still expires: drop the bridge edit
+      // from the head, then change that file on the base.
+      const rest = { ...files };
+      delete rest[source + "host/bridge.rs"];
+      const partialB = candidate(rest);
+      const baseP = install(partialB, {}, { [source + "host/bridge.rs"]: "// base-side bridge change\n" });
+      expect(verdict(baseP, partialB)).toBe(1);
     });
   }, 30000);
   test("even a matching head cannot combine product and permission, checker, layer evidence or other surfaces", () => {

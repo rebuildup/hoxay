@@ -44,20 +44,30 @@ No other plugin surface or #1006 integration is open. Paths are relative to
 ### Companion files
 
 An assigned PR may change only its surface and the files below, even if
-it ends up needing no surface edit. Paths are relative to `crates/ui-cpui/src/`.
-When needed, all five tickets may also touch `chrome/shell.rs`,
-`plugins/surface_data.rs`, `host/bridge.rs` and `app/product.rs`.
+it ends up needing no surface edit. Paths are repository-relative; a
+feature binds only the dependencies its operation actually needs,
+including bridge sources and the crate manifest when the change requires
+them. There is no shared companion pool.
 
 | Issue | Additional files |
 | --- | --- |
-| #1753 | `plugins/code/git.rs`, `app/git_tests.rs` |
-| #1790 | `plugins/agent/sessions.rs`, `plugins/session_mutation.rs`, `components/fields/input.rs` |
-| #1791 | `plugins/code/projects.rs`, `plugins/code/projects_panel.rs`, `plugins/code/projects_panel_tests.rs` |
-| #1792 | `plugins/platform/usage.rs`, `plugins/usage_panel.rs`, `components/fields/input.rs` |
-| #1788 | `app/machines_tests.rs` |
+| #1753 | `crates/ui-cpui/src/plugins/code/git.rs`, `crates/ui-cpui/src/app/git_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/herdr-bridge/src/plugins.rs`, `crates/herdr-bridge/tests/plugins.rs` |
+| #1790 | `crates/ui-cpui/src/plugins/agent/sessions.rs`, `crates/ui-cpui/src/plugins/session_mutation.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
+| #1791 | `crates/ui-cpui/src/plugins/code/projects.rs`, `crates/ui-cpui/src/plugins/code/projects_panel.rs`, `crates/ui-cpui/src/plugins/code/projects_panel_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
+| #1792 | `crates/ui-cpui/src/plugins/platform/usage.rs`, `crates/ui-cpui/src/plugins/usage_panel.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/Cargo.toml` |
+| #1788 | `crates/ui-cpui/src/app/machines_tests.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
 
-The companion dependency set must match at the merge base and the current
-trusted base, including modes. A new companion must be absent from both.
+A base-side change expires the review only for a permitted companion the
+PR leaves **unedited**: that file is a dependency the reviewed diff never
+saw, so the starting point must be re-established. Files the PR itself
+changes — including shared wiring such as `chrome/shell.rs` or
+`plugins/surface_data.rs` — are reconciled by the integrator when the
+merge lands, so sequential feature integration does not force a uniform
+rebase or re-approval. Changes outside a feature's companion ceiling are
+unrelated and never expire its review. Untouched-companion drift still
+fails closed on additions, deletions and mode changes, and the pinned
+surface and contract blobs must still match at both the merge base and
+the trusted base.
 Only regular, nonempty UTF-8 text edits or additions are eligible. No
 deletions, renames, copies or links. Use separate ordinary lower-layer
 tickets for unrelated changes; these file lists do not constrain them.
@@ -81,15 +91,24 @@ tickets for unrelated changes; these file lists do not constrain them.
    PR), `decision: "approved"` and `expiresAt` (UTC ISO timestamp with
    milliseconds). The checker verifies bindings, not reviewer identity or
    the truth of a report. Independently verify both before installing.
+   The recorded `review` permalink is only a pointer: at grant
+   registration the independent reviewer must open the GitHub original
+   and confirm it shows a review on the assigned product PR for the full
+   head SHA, authored by someone other than the implementer, carrying an
+   explicit verdict, with its findings resolved. Review requests,
+   neutral comments, status summaries and rate-limit notices do not
+   count, and the confirmation itself is recorded as review evidence.
 3. In a separate reviewed gate PR, batch the records in
    `cpui/feature-grants.json` under `grants`: one `{issue, pr, head,
    evidenceBlob}` per assignment. `evidenceBlob` is the Git blob ID of
    that review file. Both `grants` and `revokedPrs` start empty. Only the
    integration base supplies permissions. The previous checker validates
    the proposed ledger structure and continuity, not the authenticity of
-   the proposed review. Never mix product code into an install. A new head,
-   dependency or surface drift, changed evidence or expiry requires fresh
-   review. Expiry is checked at run time, not by a scheduled job.
+   the proposed review — the GitHub-original cross-check above is what
+   establishes it. Never mix product code into an install. A new head,
+   untouched-companion or surface drift, changed evidence or expiry
+   requires fresh review. Expiry is checked at run time, not by a
+   scheduled job.
 4. `.github/workflows/cpui-scope.yml` checks ticket PRs into `release-*`.
    It compares the workflow against the merge base, resolves the current
    remote base and runs its checker. A release push rechecks all pages of

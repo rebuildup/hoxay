@@ -198,22 +198,29 @@ export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/components\/(surfaces|w
 // Review pins the entire PR head, including shared files, not individual hunks.
 const CPUI = "crates/ui-cpui/src/";
 const SURFACES = CPUI + "components/surfaces/";
-const COMMON_COMPANIONS = ["chrome/shell.rs", "plugins/surface_data.rs", "host/bridge.rs", "app/product.rs"];
+// Companion paths are repository-relative: a feature binds only the files
+// its operation actually needs, including bridge or manifest files outside
+// the ui-cpui source tree. There is no shared companion pool.
+const companionPath = (path: string) => (path.startsWith("crates/") ? path : CPUI + path);
 const feature = (file: string, operation: string, web: string, companions: string[]) => ({
   path: SURFACES + file, operation, contract: `web/src/components/plugins/${web}Surface.tsx`,
-  companions: new Set([...COMMON_COMPANIONS, ...companions].map((path) => CPUI + path)),
+  companions: new Set(companions.map(companionPath)),
 });
 export const FEATURES = new Map([
   [1753, feature("code/git.rs", "git.per-pane.list-changes-read-diff-back-refresh", "code/Git",
-    ["plugins/code/git.rs", "app/git_tests.rs"])],
+    ["plugins/code/git.rs", "app/git_tests.rs", "chrome/shell.rs", "plugins/surface_data.rs",
+      "app/product.rs", "crates/herdr-bridge/src/plugins.rs", "crates/herdr-bridge/tests/plugins.rs"])],
   [1790, feature("agent/sessions.rs", "sessions.fork-relationship-note-close-note-confirm-readback", "services/Sessions",
-    ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs"])],
+    ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs",
+      "chrome/shell.rs", "plugins/surface_data.rs"])],
   [1791, feature("code/projects.rs", "projects.registry.list-select-details-refresh", "code/Projects",
-    ["plugins/code/projects.rs", "plugins/code/projects_panel.rs", "plugins/code/projects_panel_tests.rs"])],
+    ["plugins/code/projects.rs", "plugins/code/projects_panel.rs", "plugins/code/projects_panel_tests.rs",
+      "chrome/shell.rs", "host/bridge.rs", "plugins/surface_data.rs"])],
   [1792, feature("platform/usage.rs", "usage.period-filter-refresh", "services/Usage",
-    ["plugins/platform/usage.rs", "plugins/usage_panel.rs", "components/fields/input.rs"])],
+    ["plugins/platform/usage.rs", "plugins/usage_panel.rs", "components/fields/input.rs",
+      "chrome/shell.rs", "host/bridge.rs", "plugins/surface_data.rs", "crates/ui-cpui/Cargo.toml"])],
   [1788, feature("platform/machines.rs", "machines.refresh-probe-row-probe-all", "services/Machines",
-    ["app/machines_tests.rs"])],
+    ["app/machines_tests.rs", "app/product.rs", "chrome/shell.rs", "host/bridge.rs", "plugins/surface_data.rs"])],
 ]);
 export const GRANTS_PATH = "docs/migration/cpui/feature-grants.json";
 export const REVIEWS = "docs/migration/cpui/feature-reviews/";
@@ -322,11 +329,18 @@ function verifyFeature(ticket: Ticket, paths: string[], grant: Grant): void {
   }
   const after = regularBlob(head, path);
   if (!after || !textBlob(after).trim()) throw new Error("expected an existing regular text surface");
-  // Compare the whole dependency set, not only files edited by the PR.
-  // This catches base-only additions, deletions and mode changes too.
-  const drift = git("--literal-pathspecs", "diff", "--no-renames", "--no-ext-diff", "--no-textconv",
-    "--name-only", mergeBase, base, "--", ...companions);
-  if (drift) throw new Error(`stale companion dependencies: ${drift.trim()}`);
+  // Drift expires a review only for permitted companions the PR leaves
+  // untouched: a base-side change there alters a dependency the diff never
+  // saw. Files the PR itself changes — including shared wiring such as
+  // chrome/shell.rs — are reconciled by the integrator at merge time, so a
+  // sequential feature integration does not force a uniform re-approval.
+  const edited = new Set(paths);
+  const driftDeps = [...companions].filter((file) => !edited.has(file));
+  if (driftDeps.length) {
+    const drift = git("--literal-pathspecs", "diff", "--no-renames", "--no-ext-diff", "--no-textconv",
+      "--name-only", mergeBase, base, "--", ...driftDeps);
+    if (drift) throw new Error(`stale companion dependencies: ${drift.trim()}`);
+  }
   for (const file of paths) {
     if (file === path) continue;
     const before = regularBlob(mergeBase, file);
