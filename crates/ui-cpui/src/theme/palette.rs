@@ -24,6 +24,7 @@ use crate::router::Router;
 use crate::tokens::Tokens;
 use crate::right_panel::RightPanelSurface;
 use crate::shell::ShellView;
+use crate::window_state::{host_platform, ShellPlatform};
 use state_projections::{build_goto_rows, filter_goto_rows, machine_stale, workspace_title, GotoKind, GotoRow};
 
 /// Palette UI state. `open` is public so the app can gate terminal
@@ -52,11 +53,12 @@ pub struct PaletteAction {
     pub run: PaletteRun,
 }
 
-/// Where a palette action navigates.
+/// The operation performed by a palette action.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PaletteRun {
     NewWorkspace { machine: String },
     ToggleSidebar,
+    SetFullscreen(bool),
     GoTo,
     /// `select_workspace` on the machine + `#/machine/ws` route — the
     /// same pair the sidebar row performs.
@@ -114,7 +116,7 @@ impl PaletteState {
     }
 
     /// Shell commands followed by workspaces from the live machine registry.
-    pub fn actions(bridge: &BridgeHost, shell: &ShellView) -> Vec<PaletteAction> {
+    pub fn actions(bridge: &BridgeHost, shell: &ShellView, fullscreen: bool) -> Vec<PaletteAction> {
         let mut actions = vec![
             PaletteAction {
                 label: "New workspace".into(),
@@ -174,6 +176,7 @@ impl PaletteState {
             hint: crate::shortcuts::help_hint().unwrap_or_default(),
             run: PaletteRun::Help,
         });
+        actions.extend(fullscreen_action(host_platform(), fullscreen));
 
         let machines = crate::sidebar::machine_list(bridge);
         let multi_machine = machines.len() > 1;
@@ -281,6 +284,21 @@ impl PaletteState {
     }
 }
 
+fn fullscreen_action(platform: ShellPlatform, fullscreen: bool) -> Option<PaletteAction> {
+    // macOS already has the native View menu command.
+    (platform == ShellPlatform::Windows).then(|| PaletteAction {
+        label: if fullscreen {
+            "Exit Full Screen"
+        } else {
+            "Enter Full Screen"
+        }
+        .into(),
+        keywords: "window fullscreen".into(),
+        hint: String::new(),
+        run: PaletteRun::SetFullscreen(!fullscreen),
+    })
+}
+
 fn panel_action(surface: RightPanelSurface) -> PaletteAction {
     PaletteAction {
         label: surface.title().to_string(),
@@ -311,12 +329,12 @@ pub fn run_action(
         PaletteRun::Settings { section } => {
             router.navigate(&crate::router::Router::settings_hash(section.as_deref()));
         }
-        // Panel/Help opens are executed by the app — they need the
-        // right-panel store + scope / help state, not the router.
+        // Shell and window commands are executed by the app, not the router.
         PaletteRun::Panel { .. }
         | PaletteRun::Help
         | PaletteRun::GoTo
         | PaletteRun::ToggleSidebar
+        | PaletteRun::SetFullscreen(_)
         | PaletteRun::Machine { .. } => {}
     }
 }
@@ -873,6 +891,8 @@ fn palette_results(
                         PaletteRun::Workspace { .. } | PaletteRun::Machine { .. } => Icon::Monitor,
                         PaletteRun::NewWorkspace { .. } => Icon::SquarePen,
                         PaletteRun::ToggleSidebar => Icon::PanelLeft,
+                        PaletteRun::SetFullscreen(true) => Icon::Maximize2,
+                        PaletteRun::SetFullscreen(false) => Icon::Minimize2,
                         PaletteRun::GoTo => Icon::SquareTerminal,
                         PaletteRun::Settings { .. } => Icon::Settings,
                         PaletteRun::Help => Icon::Info,
@@ -1011,7 +1031,23 @@ mod tests {
     use super::*;
 
     fn actions() -> Vec<PaletteAction> {
-        PaletteState::actions(&BridgeHost::isolated_for_test(), &ShellView::new_for_test())
+        PaletteState::actions(
+            &BridgeHost::isolated_for_test(),
+            &ShellView::new_for_test(),
+            false,
+        )
+    }
+
+    #[test]
+    fn fullscreen_command_tracks_the_windows_host_only() {
+        for (fullscreen, label) in [(false, "Enter Full Screen"), (true, "Exit Full Screen")] {
+            let action = fullscreen_action(ShellPlatform::Windows, fullscreen).unwrap();
+            assert_eq!(action.label, label);
+            assert_eq!(action.run, PaletteRun::SetFullscreen(!fullscreen));
+            assert!(action.hint.is_empty());
+            assert!(fullscreen_action(ShellPlatform::Mac, fullscreen).is_none());
+            assert!(fullscreen_action(ShellPlatform::Other, fullscreen).is_none());
+        }
     }
 
     #[test]
