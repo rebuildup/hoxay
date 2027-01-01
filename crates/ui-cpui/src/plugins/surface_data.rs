@@ -740,7 +740,10 @@ impl SurfaceDataHost {
         now_ms: u64,
     ) {
         match event {
-            "click:Refresh machines" => self.refresh_machines_now(bridge, machine, now_ms),
+            "click:Refresh machines" if !self.machines.is_refreshing(machine) => {
+                bridge.hub().plugins().invalidate(machine);
+                self.refresh_machines_now(bridge, machine, now_ms);
+            }
             "click:Probe all" => self.start_machines_probe(bridge, machine, None),
             // Row probes carry the saved-machine id via the button's
             // `eventId` (`click:Probe:{id}`); the accessible name stays
@@ -1278,6 +1281,7 @@ impl SurfaceDataHost {
             self.finish_machines_probe(machine, selector.as_deref(), Some(error));
             return;
         }
+        bridge.hub().plugins().invalidate(machine);
         self.machines_readback
             .entry(machine.to_owned())
             .or_default()
