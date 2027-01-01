@@ -1,7 +1,7 @@
 {
   "issue": 1792,
   "pr": 1798,
-  "head": "1f3352dc648a46c0248a9c139d84846e2cd96fcd",
+  "head": "7134c8009f6b2d140d30d12cc0ed3ec09594d0f0",
   "path": "crates/ui-cpui/src/components/surfaces/platform/usage.rs",
   "operation": "usage.period-filter-refresh",
   "surfaceBlob": "9362f61e9d2afbbf969f76430d8e76310e4f1c8e",
@@ -9,12 +9,12 @@
   "contractBlob": "4b257a8f094719f167d08a93dc23fe304f88f2cc",
   "verification": {
     "result": "pass",
-    "checks": "Independent review of full diff vs contract and companion ceiling; datetime-local zone-less to UTC instant normalization verified across UTC/Asia/Tokyo/America/New_York/Australia/Sydney incl. DST edges (standalone rustc tzcheck evidence); ci check/build green on head",
-    "evidence": "CI runs 53096997888/53096997928 (check pass, build pass); TZ evidence .tmp/runs/1792-tz/evidence.txt"
+    "checks": "Independent re-review of rebased diff vs contract, companion ceiling and merge-conflict resolutions; datetime-local zone-less to UTC instant normalization verified across TZ=UTC/Asia/Tokyo/America/New_York/Australia/Sydney incl. DST edges; prior head CI check/build green",
+    "evidence": "Prior CI runs 53096997888/53096997928 (check pass, build pass); TZ evidence .tmp/runs/1792-tz/evidence.txt"
   },
   "implementer": "devin-agent-workers/1381-batch",
-  "reviewer": "devin-review/db1d717b",
-  "review": "https://github.com/rebuildup/hoxay/pull/1798#issuecomment-8277028855",
+  "reviewer": "devin-review/5bd7b476",
+  "review": "https://github.com/rebuildup/hoxay/pull/1798#issuecomment-8277532717",
   "expiresAt": "2027-02-01T00:00:00.000Z",
   "decision": "approved"
 }

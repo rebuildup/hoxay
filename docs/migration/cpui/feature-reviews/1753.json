@@ -1,7 +1,7 @@
 {
   "issue": 1753,
   "pr": 1793,
-  "head": "983c14cedde56bd759dc34ff17732a86a109bb40",
+  "head": "3c223a9f0a212ee6c51a46e702290481e4713b37",
   "path": "crates/ui-cpui/src/components/surfaces/code/git.rs",
   "operation": "git.per-pane.list-changes-read-diff-back-refresh",
   "surfaceBlob": "4101fa86a62164b6962a0473a43b61511b48461f",
@@ -9,12 +9,12 @@
   "contractBlob": "37dfb38fc4369c638d890ecf3417e229c8c0b42d",
   "verification": {
     "result": "pass",
-    "checks": "Independent review of full diff vs contract and companion ceiling; cpui-scope contract tests; ci check/build green on head; native Windows ui-cpui git tests passed; two-pane isolation and reconnect epoch discard covered by tests",
-    "evidence": "https://github.com/rebuildup/hoxay/pull/1793 CI run 53096986201 (check pass, build pass); native test evidence https://github.com/rebuildup/hoxay/pull/1793#issuecomment-8275321772"
+    "checks": "Independent re-review of rebased diff vs contract, companion ceiling and merge-conflict resolutions; cpui-scope contract tests; earlier head CI check/build green; native Windows ui-cpui git tests passed",
+    "evidence": "https://github.com/rebuildup/hoxay/pull/1793 CI run 53096986201 (prior head); native test evidence https://github.com/rebuildup/hoxay/pull/1793#issuecomment-8275321772"
   },
   "implementer": "devin-agent-workers/1381-batch",
-  "reviewer": "devin-review/68fa203b",
-  "review": "https://github.com/rebuildup/hoxay/pull/1793#issuecomment-8277052072",
+  "reviewer": "devin-review/f3eee6a2",
+  "review": "https://github.com/rebuildup/hoxay/pull/1793#issuecomment-8277528297",
   "expiresAt": "2027-02-01T00:00:00.000Z",
   "decision": "approved"
 }
