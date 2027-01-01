@@ -129,6 +129,26 @@ pub fn render(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut Mount
     render_inner(ui, props, cx, false);
 }
 
+/// `Input size="sm"` for a controlled field. The owner supplies the
+/// draft instead of reusing a story's component-index editing slot.
+pub(crate) fn controlled_sm(
+    ui: &mut Ui<'_>,
+    tokens: &Tokens,
+    value: &mut String,
+    label: &str,
+    placeholder: &str,
+    disabled: bool,
+) -> cpui::Response {
+    ui.with_theme(scoped_theme(ui, tokens, size_spec("sm")), |ui| {
+        ui.text_input(value)
+            .placeholder(placeholder)
+            .aria_label(label)
+            .disabled(disabled)
+            .autofocus()
+            .response()
+    })
+}
+
 /// Web `<Textarea>` — same control, but the runner's `labelOf` reads
 /// `textContent` (the element's value text) before `placeholder`, so
 /// a non-empty value is the accessible name.

@@ -1048,6 +1048,7 @@ impl ShellView {
             || rename_open_at_start
             || bridge.message.borrow().is_some()
             || ui.is_dialog_open(PANE_MESSAGE_DIALOG)
+            || ui.is_dialog_open(crate::components::sessions_surface::SESSION_DIALOG)
             || bridge.tab_rename.borrow().is_some()
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()

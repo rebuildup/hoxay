@@ -18,6 +18,9 @@
 //! remaining surfaces follow (per-surface store + step enum + props
 //! builder).
 
+#[path = "session_mutation.rs"]
+mod session_mutation;
+
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -186,12 +189,10 @@ enum PendingCall {
     SessionsList { machine: String },
     /// Lazy `show` for one expanded session row.
     SessionsShow { machine: String, session_id: String },
-    /// `close`/`fork` mutation awaiting its verdict — the dialog's
-    /// busy flag clears and success/error/conflict lands here.
+    /// Mutation, conflict reload or readback for one scoped editor.
     SessionsMutation {
         machine: String,
-        session_id: String,
-        command: &'static str,
+        scope: String,
     },
     /// `pane.process_info` for an `agent-details` surface.
     AgentDetailsProcess { key: String },
@@ -343,6 +344,8 @@ pub struct SessionsUiState {
     /// `dialog` — `"fork" | "close" | null`; open only inside the
     /// expanded detail on the Web leg.
     pub dialog: Option<SessionsDialog>,
+    /// Set only by an independently fetched, matching `show` result.
+    pub confirmed: Option<String>,
     /// The surface's local `refreshing` useState — set by the manual
     /// Refresh button, cleared when the chain settles (snapshot-push
     /// refreshes do not raise it, matching the TS callback scope).
@@ -970,6 +973,13 @@ impl SurfaceDataHost {
                 return;
             }
         }
+        // Do not consume a draft's pending ID on a foreign result.
+        if matches!(
+            self.pending.get(&frame.id),
+            Some(PendingCall::SessionsMutation { machine, .. }) if machine != &frame.machine
+        ) {
+            return;
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
@@ -1004,12 +1014,8 @@ impl SurfaceDataHost {
             } => {
                 self.sessions_show_result(&machine, &session_id, frame);
             }
-            PendingCall::SessionsMutation {
-                machine,
-                session_id,
-                command,
-            } => {
-                self.sessions_mutation_result(&machine, &session_id, command, frame, bridge);
+            PendingCall::SessionsMutation { machine, scope } => {
+                self.sessions_mutation_result(&machine, &scope, frame, bridge);
             }
             PendingCall::AgentDetailsProcess { key } => {
                 self.agent_details_process_result(&key, frame);
@@ -1632,6 +1638,14 @@ impl SurfaceDataHost {
             router,
             current_machine,
         } = target;
+        if self
+            .sessions_ui
+            .get(scope)
+            .is_some_and(|u| u.dialog.is_some())
+        {
+            self.sessions_dialog_action(bridge, machine, scope, event);
+            return true;
+        }
         match event {
             "click:Refresh sessions" => {
                 // The TS `refresh` callback: local `refreshing` flag +
@@ -1641,39 +1655,12 @@ impl SurfaceDataHost {
                 true
             }
             "click:Fork" | "click:Close" => {
-                let is_fork = event == "click:Fork";
-                let ui = self.sessions_ui(scope);
-                if ui.expanded_id.is_none() {
-                    return true;
-                }
-                ui.dialog = Some(if is_fork {
-                    SessionsDialog::Fork {
-                        relationship: "fork".to_string(),
-                        note: String::new(),
-                        busy: false,
-                        error: None,
-                        conflict: false,
-                    }
-                } else {
-                    SessionsDialog::Close {
-                        note: String::new(),
-                        busy: false,
-                        error: None,
-                        conflict: false,
-                    }
-                });
+                self.open_session_dialog(machine, scope, event == "click:Fork");
                 true
             }
-            "click:Cancel" => {
-                if let Some(ui) = self.sessions_ui.get_mut(scope) {
-                    ui.dialog = None;
-                }
-                true
-            }
-            "click:Fork session" | "click:Close session" => {
-                self.sessions_submit(bridge, machine, scope);
-                true
-            }
+            // Never reinterpret a late field edit as a row click, even
+            // if the user's note ends with `:<session-id>`.
+            e if e.starts_with("click:sessions:") => true,
             e if e.starts_with("click:Open pane:") => {
                 let binding_id = &e["click:Open pane:".len()..];
                 self.sessions_open_pane(
@@ -1701,6 +1688,7 @@ impl SurfaceDataHost {
                         .unwrap_or(false);
                     if known {
                         let ui = self.sessions_ui(scope);
+                        ui.confirmed = None;
                         if ui.expanded_id.as_deref() == Some(id) {
                             ui.expanded_id = None;
                         } else {
@@ -1854,20 +1842,9 @@ impl SurfaceDataHost {
             // which clears the dialog entirely.
             5 => {
                 let dialog = self.sessions_ui.get(scope).and_then(|u| {
-                    u.dialog.as_ref().map(|d| match d {
-                        SessionsDialog::Fork {
-                            busy,
-                            error,
-                            conflict,
-                            ..
-                        }
-                        | SessionsDialog::Close {
-                            busy,
-                            error,
-                            conflict,
-                            ..
-                        } => (*busy, error.is_some(), *conflict),
-                    })
+                    u.dialog
+                        .as_ref()
+                        .map(|d| (d.pending.is_some(), d.error.is_some(), d.conflict()))
                 });
                 let (busy, has_error, conflict) = dialog.unwrap_or((false, false, false));
                 if busy {
@@ -1939,21 +1916,10 @@ impl SurfaceDataHost {
             return;
         };
         let dialog = self.sessions_ui.get(scope).and_then(|u| {
-            u.dialog.as_ref().map(|d| match d {
-                SessionsDialog::Fork {
-                    busy,
-                    error,
-                    conflict,
-                    ..
-                }
-                | SessionsDialog::Close {
-                    busy,
-                    error,
-                    conflict,
-                    ..
-                } => json!({
-                    "busy": busy, "error": error, "conflict": conflict,
-                }),
+            u.dialog.as_ref().map(|d| {
+                json!({
+                    "busy": d.pending.is_some(), "error": d.error, "conflict": d.conflict(),
+                })
             })
         });
         let expanded = self
@@ -2023,89 +1989,6 @@ impl SurfaceDataHost {
             saw_busy: drive.saw_busy,
             done: true,
         });
-    }
-
-    /// Dialog submit — `useSessionMutation.run` + `runSessionsCommand`
-    /// parity: the capability gate fails closed before any argv leaves
-    /// (`sessions mutation '<cmd>' is not supported on this host`),
-    /// `busy` latches, CAS `close` reads the cached `show` revision.
-    /// The dialog form fields are fixture-static on this leg (live
-    /// input/select editing is unported app-shell scope), so
-    /// `relationship`/`note` submit their defaults.
-    fn sessions_submit(&mut self, bridge: &BridgeHost, machine: &str, scope: &str) {
-        let (session_id, command, args) = {
-            // Field-level borrow — `self.sessions` reads below must
-            // not go through a `&mut self` helper.
-            let ui = self.sessions_ui.entry(scope.to_string()).or_default();
-            let Some(session_id) = ui.expanded_id.clone() else {
-                return;
-            };
-            // `sessionsSupportsMutation(capability, command) !== true`
-            // → the TS throw surfaces as the dialog's verbatim error.
-            let (command, relationship, note) = match ui.dialog.as_ref() {
-                Some(SessionsDialog::Fork {
-                    relationship,
-                    note,
-                    busy,
-                    ..
-                }) if !*busy => ("fork", Some(relationship.clone()), note.clone()),
-                Some(SessionsDialog::Close { note, busy, .. }) if !*busy => {
-                    ("close", None, note.clone())
-                }
-                _ => return,
-            };
-            let lookup = self.sessions.state(machine).map(|s| s.capability.as_ref());
-            if sessions_supports_mutation(lookup, command) != Some(true) {
-                if let Some(dialog) = ui.dialog.as_mut() {
-                    match dialog {
-                        SessionsDialog::Fork { error, .. }
-                        | SessionsDialog::Close { error, .. } => {
-                            *error = Some(format!(
-                                "sessions mutation '{command}' is not supported on this host"
-                            ));
-                        }
-                    }
-                }
-                return;
-            }
-            // CAS revision comes from the cached `show` detail — the
-            // same value the dialog description prints. Fork carries
-            // no CAS guard.
-            let args = if command == "fork" {
-                sessions_fork_args(&session_id, relationship.as_deref(), Some(note.as_str()))
-            } else {
-                let revision = match self.sessions.detail(machine, &session_id) {
-                    Some(SessionDetailState::Ready { session }) => session.revision,
-                    _ => return,
-                };
-                sessions_close_args(&session_id, revision, Some(note.as_str()))
-            };
-            // Latch busy only once the call is actually issued.
-            match ui.dialog.as_mut() {
-                Some(SessionsDialog::Fork { busy, .. })
-                | Some(SessionsDialog::Close { busy, .. }) => *busy = true,
-                _ => {}
-            }
-            (session_id, command, args)
-        };
-        let id = self.call_id("sessions-mut");
-        self.pending.insert(
-            id.clone(),
-            PendingCall::SessionsMutation {
-                machine: machine.to_string(),
-                session_id,
-                command,
-            },
-        );
-        let _ = bridge.plugin_call(machine,
-            PluginCallSpec {
-                plugin: (SESSIONS_PLUGIN_ID).to_string(),
-                command: (command).to_string(),
-                args,
-                stdin: None,
-                timeout_ms: Some(15_000),
-            },
-            &id);
     }
 
     /// `jump` in `BindingRow` — resolve the native binding to its
@@ -2340,15 +2223,17 @@ impl SurfaceDataHost {
             return;
         }
         let doc = frame.result.clone().unwrap_or(Value::Null);
-        match crate::sessions::session_detail_from_doc(&doc) {
-            Some(session) => {
+        match session_mutation::observed_session(&doc) {
+            Some(session) if session.id == session_id => {
                 self.sessions.set_detail(
                     machine,
                     session_id,
-                    SessionDetailState::Ready { session: Box::new(session) },
+                    SessionDetailState::Ready {
+                        session: Box::new(session),
+                    },
                 );
             }
-            None => {
+            _ => {
                 self.sessions.set_detail(
                     machine,
                     session_id,
@@ -2357,108 +2242,6 @@ impl SurfaceDataHost {
             }
         }
         self.sessions.end_detail(machine, session_id);
-    }
-
-    /// Mutation verdict — `useSessionMutation.run` parity: success
-    /// invalidates the detail cache and runs `refreshSessions`; a
-    /// failure writes the verbatim error into the dialog, and
-    /// `stale_revision`/`session_closed` (`pluginErrorCode`) additionally
-    /// flag `conflict` + invalidate + refresh — the mutation is never
-    /// retried automatically.
-    fn sessions_mutation_result(
-        &mut self,
-        machine: &str,
-        session_id: &str,
-        command: &str,
-        frame: &RpcResultFrame,
-        bridge: &BridgeHost,
-    ) {
-        // Locate the dialog carrying this mutation — the submit set
-        // `busy`; any scope's dialog for this session qualifies.
-        let scope = self
-            .sessions_ui
-            .iter()
-            .find(|(_, u)| {
-                u.expanded_id.as_deref() == Some(session_id)
-                    && matches!(
-                        u.dialog,
-                        Some(SessionsDialog::Fork { busy: true, .. })
-                            | Some(SessionsDialog::Close { busy: true, .. })
-                    )
-            })
-            .map(|(s, _)| s.clone());
-        let now = self.frame_now_ms;
-        if frame.ok {
-            // `contractAllowed` — a foreign contract doc is a
-            // `plugin_bad_output` failure, not a success.
-            let doc = frame.result.clone().unwrap_or(Value::Null);
-            let contract_ok = match doc.get("contract") {
-                None => true,
-                Some(Value::String(c)) => c.starts_with(SESSIONS_CONTRACT_PREFIX),
-                Some(_) => false,
-            };
-            if !contract_ok {
-                // `sessionsBadOutput(command)` — the verbatim TS
-                // message including the command word.
-                self.sessions_mutation_error(
-                    scope.as_deref(),
-                    &format!("sessions plugin returned an unrecognized {command} document"),
-                );
-                return;
-            }
-            self.sessions.invalidate_detail(machine, session_id);
-            if let Some(scope) = &scope {
-                if let Some(ui) = self.sessions_ui.get_mut(scope) {
-                    ui.dialog = None;
-                }
-            }
-            self.refresh_sessions_now(bridge, machine, now);
-            return;
-        }
-        // `e.message` verbatim — the plugin boundary's `error.message`,
-        // falling back to the code when the payload omits it.
-        let text = frame
-            .error_message()
-            .or_else(|| frame.error_code())
-            .unwrap_or("request failed")
-            .to_string();
-        let conflict = matches!(
-            frame.error_code(),
-            Some("stale_revision") | Some("session_closed")
-        );
-        if conflict {
-            self.sessions.invalidate_detail(machine, session_id);
-            self.refresh_sessions_now(bridge, machine, now);
-        }
-        self.sessions_mutation_error(scope.as_deref(), &text);
-        if conflict {
-            if let Some(scope) = &scope {
-                if let Some(ui) = self.sessions_ui.get_mut(scope) {
-                    match ui.dialog.as_mut() {
-                        Some(SessionsDialog::Fork { conflict: c, .. })
-                        | Some(SessionsDialog::Close { conflict: c, .. }) => *c = true,
-                        _ => {}
-                    }
-                }
-            }
-        }
-    }
-
-    /// Write a mutation failure into the busy dialog — clears `busy`,
-    /// stores the verbatim error text.
-    fn sessions_mutation_error(&mut self, scope: Option<&str>, text: &str) {
-        let Some(scope) = scope else { return };
-        let Some(ui) = self.sessions_ui.get_mut(scope) else {
-            return;
-        };
-        match ui.dialog.as_mut() {
-            Some(SessionsDialog::Fork { busy, error, .. })
-            | Some(SessionsDialog::Close { busy, error, .. }) => {
-                *busy = false;
-                *error = Some(text.to_string());
-            }
-            _ => {}
-        }
     }
 
     /* ---------------------- worktrees surface (#114) ------------------ */
@@ -2633,11 +2416,10 @@ impl SurfaceDataHost {
             .into_iter()
             .map(|(id, detail)| (id.to_string(), session_detail_entry_json(detail)))
             .collect();
-        let dialog = self
-            .sessions_ui
-            .get(scope)
+        let ui = self.sessions_ui.get(scope);
+        let editor = ui
             .and_then(|u| u.dialog.as_ref())
-            .map(session_dialog_json);
+            .filter(|d| d.machine == machine && expanded_id.as_ref() == Some(&d.session_id));
         let refreshing = self
             .sessions_ui
             .get(scope)
@@ -2660,7 +2442,8 @@ impl SurfaceDataHost {
             "refreshing": refreshing,
             "details": Value::Object(details),
             "snapshot": snapshot,
-            "dialog": dialog,
+            "editor": editor,
+            "confirmed": ui.and_then(|u| u.confirmed.as_ref()),
         })
     }
 
@@ -4426,39 +4209,6 @@ fn session_detail_json(detail: &SessionDetail) -> Value {
         "updatedAt": detail.updated_at,
     })
 }
-
-/// `SessionsDialog` → the fixture's `DialogProps` union.
-fn session_dialog_json(dialog: &SessionsDialog) -> Value {
-    match dialog {
-        SessionsDialog::Fork {
-            relationship,
-            note,
-            busy,
-            error,
-            conflict,
-        } => json!({
-            "kind": "fork",
-            "relationship": relationship,
-            "note": note,
-            "busy": busy,
-            "error": error,
-            "conflict": conflict,
-        }),
-        SessionsDialog::Close {
-            note,
-            busy,
-            error,
-            conflict,
-        } => json!({
-            "kind": "close",
-            "note": note,
-            "busy": busy,
-            "error": error,
-            "conflict": conflict,
-        }),
-    }
-}
-
 
 /// `(code, detail)` from an rpc_result error payload — the
 /// `plugin_boundary_reason` vocabulary classifies on `code`.
