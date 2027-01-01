@@ -577,6 +577,13 @@ pub struct BridgeHost {
     /// Machine registry as last reported by `machines` frames, with the
     /// local machine synthesized when absent.
     pub machines: Vec<MachineInfo>,
+    /// Per-machine count of observed transitions into a non-`online`
+    /// status — including a machine dropping out of a `machines` frame.
+    /// Surface identity checks compare this tick so an
+    /// online→unavailable→online flap inside a single poll still expires
+    /// dependent state even when the connection epoch never moved
+    /// (issue #1807).
+    machine_unavailable_ticks: HashMap<String, u64>,
     /// Per-machine bridge errors (boot/connect/rpc failures).
     pub machine_errors: HashMap<String, String>,
     /// Pane → `terminal_closed` reason per machine. The mark is *not*
@@ -717,6 +724,7 @@ impl BridgeHost {
             snapshots: HashMap::new(),
             capabilities: HashMap::new(),
             machines: vec![local_machine_info()],
+            machine_unavailable_ticks: HashMap::new(),
             machine_errors: HashMap::new(),
             closed_panes: HashMap::new(),
             terminal_inbound: BoundedOpQueue::with_limits(
@@ -900,6 +908,7 @@ impl BridgeHost {
             snapshots: HashMap::new(),
             capabilities: HashMap::new(),
             machines: vec![local_machine_info()],
+            machine_unavailable_ticks: HashMap::new(),
             machine_errors: HashMap::new(),
             closed_panes: HashMap::new(),
             terminal_inbound: BoundedOpQueue::with_limits(
@@ -1141,6 +1150,22 @@ impl BridgeHost {
         self.machines.iter().any(|info| {
             info.id.as_deref() == Some(machine) && info.status.as_deref() == Some("online")
         })
+    }
+
+    /// Monotonic count of observed unavailable transitions for
+    /// `machine` — see the field docs (issue #1807).
+    pub fn machine_unavailable_tick(&self, machine: &str) -> u64 {
+        self.machine_unavailable_ticks
+            .get(machine)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn note_machine_unavailable(&mut self, id: &str) {
+        *self
+            .machine_unavailable_ticks
+            .entry(id.to_string())
+            .or_insert(0) += 1;
     }
 
     fn interrupt_message(&self, machine: &str, pane: Option<&str>) -> bool {
@@ -2079,6 +2104,7 @@ impl BridgeHost {
             snapshots: HashMap::new(),
             capabilities: HashMap::new(),
             machines: vec![local_machine_info()],
+            machine_unavailable_ticks: HashMap::new(),
             machine_errors: HashMap::new(),
             closed_panes: HashMap::new(),
             terminal_inbound: BoundedOpQueue::with_limits(
@@ -2167,7 +2193,7 @@ impl BridgeHost {
 
     /// Apply one ServerFrame JSON value. Returns whether model state
     /// changed.
-    fn handle_frame_value(&mut self, v: &Value) -> bool {
+    pub(crate) fn handle_frame_value(&mut self, v: &Value) -> bool {
         let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
         // Forensics frame counter + timestamp (issue #715) — O(1),
         // allocation-free on the hot path.
@@ -2295,7 +2321,28 @@ impl BridgeHost {
                         .iter()
                         .filter_map(|m| serde_json::from_value(m.clone()).ok())
                         .collect();
-                    self.machines = merge_machines(&parsed);
+                    let merged = merge_machines(&parsed);
+                    // A machine that was online and is now absent or
+                    // non-online in this frame counts as an unavailable
+                    // transition even if a later frame in the same poll
+                    // restores it (issue #1807).
+                    let flapped: Vec<String> = self
+                        .machines
+                        .iter()
+                        .filter_map(|old| {
+                            let id = old.id.clone()?;
+                            (old.status.as_deref() == Some("online")
+                                && !merged.iter().any(|m| {
+                                    m.id.as_deref() == Some(id.as_str())
+                                        && m.status.as_deref() == Some("online")
+                                }))
+                            .then_some(id)
+                        })
+                        .collect();
+                    for id in flapped {
+                        self.note_machine_unavailable(&id);
+                    }
+                    self.machines = merged;
                     let pending_machines: Vec<String> = self
                         .pending_workspace_create
                         .borrow()
@@ -2352,6 +2399,9 @@ impl BridgeHost {
                             self.interrupt_tab_creates(&id, "The machine is not connected. Check the tab list before retrying.");
                         }
                         upsert_machine(&mut self.machines, info, &id);
+                        if was_online && !now_online {
+                            self.note_machine_unavailable(&id);
+                        }
                         if !now_online {
                             self.interrupt_message(&id, None);
                         }
