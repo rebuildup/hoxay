@@ -2426,8 +2426,9 @@ mod tests {
         let opts = d.read_options();
         assert_eq!(opts.pane_id.as_deref(), Some("w1:p1"));
         assert_eq!(opts.kind, None);
-        // Search bounds only emit when ISO-shaped.
-        d.since = "2026-01-01T00:00".to_string();
+        // Search bounds only emit when ISO-shaped; the zoned value
+        // stays verbatim so the assertion is host-zone independent.
+        d.since = "2026-01-01T00:00:00Z".to_string();
         d.until = "garbage".to_string();
         let args = artifacts_search_args(
             &d.query,
@@ -2437,7 +2438,7 @@ mod tests {
         );
         assert_eq!(
             args,
-            vec!["", "--pane", "w1:p1", "--since", "2026-01-01T00:00"]
+            vec!["", "--pane", "w1:p1", "--since", "2026-01-01T00:00:00Z"]
         );
     }
 
