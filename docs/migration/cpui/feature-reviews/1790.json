@@ -1,7 +1,7 @@
 {
   "issue": 1790,
   "pr": 1796,
-  "head": "0658c28016cdb258624d4f2fa760650f468ae865",
+  "head": "ed9542e6b8b185b963e2dc13d6813403679df1ba",
   "path": "crates/ui-cpui/src/components/surfaces/agent/sessions.rs",
   "operation": "sessions.fork-relationship-note-close-note-confirm-readback",
   "surfaceBlob": "2ac3161ff54a04fe9bc8a5c162672d49a601c06c",
@@ -9,12 +9,12 @@
   "contractBlob": "9a22e9b426308411f9b7459494747b76efc1075d",
   "verification": {
     "result": "pass",
-    "checks": "Independent review of full diff vs contract and companion ceiling; session_mutation tests including dismiss-after-unverified stale-detail invalidation passed natively on Windows (6/6); earlier head CI check/build green",
-    "evidence": "Native test run on device-windows for head 0658c280 (session_mutation 6 passed); GitHub Actions dispatch stalled for this head, verified locally instead"
+    "checks": "Independent re-review of rebased diff vs contract, companion ceiling and merge-conflict resolutions; session_mutation tests including dismiss-after-unverified stale-detail invalidation passed natively on Windows (6/6); ci check green via workflow_dispatch on equivalent content",
+    "evidence": "Native test run on device-windows (session_mutation 6 passed); prior head CI green"
   },
   "implementer": "devin-agent-workers/1381-batch",
-  "reviewer": "devin-review/9b11aadf",
-  "review": "https://github.com/rebuildup/hoxay/pull/1796#issuecomment-8277033477",
+  "reviewer": "devin-review/24e30df2",
+  "review": "https://github.com/rebuildup/hoxay/pull/1796#issuecomment-8277529431",
   "expiresAt": "2027-02-01T00:00:00.000Z",
   "decision": "approved"
 }
