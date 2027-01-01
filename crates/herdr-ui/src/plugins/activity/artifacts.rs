@@ -1476,12 +1476,13 @@ impl ArtifactsGcForm {
         self.older_than_valid()
     }
 
-    /// The gc argv — `older_than` emits the raw field text (the TS
-    /// `toISOString()` conversion has no timezone-free equivalent in
-    /// this crate; `datetime-local` text is already ISO-8601 local).
+    /// The gc argv — `older_than` normalizes zone-less local text to a
+    /// UTC instant like the usage filters; explicit zones and dates
+    /// pass through verbatim. `form_valid` already gates invalid input.
     pub fn args(&self) -> Vec<String> {
         artifacts_gc_args(&ArtifactsGcOptions {
-            older_than: self.older_than.trim().to_string(),
+            older_than: iso_instant(&self.older_than)
+                .unwrap_or_else(|| self.older_than.trim().to_string()),
             dry_run: self.dry_run,
         })
     }
@@ -2426,8 +2427,9 @@ mod tests {
         let opts = d.read_options();
         assert_eq!(opts.pane_id.as_deref(), Some("w1:p1"));
         assert_eq!(opts.kind, None);
-        // Search bounds only emit when ISO-shaped.
-        d.since = "2026-01-01T00:00".to_string();
+        // Search bounds only emit when ISO-shaped; the zoned value
+        // stays verbatim so the assertion is host-zone independent.
+        d.since = "2026-01-01T00:00:00Z".to_string();
         d.until = "garbage".to_string();
         let args = artifacts_search_args(
             &d.query,
@@ -2437,7 +2439,7 @@ mod tests {
         );
         assert_eq!(
             args,
-            vec!["", "--pane", "w1:p1", "--since", "2026-01-01T00:00"]
+            vec!["", "--pane", "w1:p1", "--since", "2026-01-01T00:00:00Z"]
         );
     }
 
@@ -2514,11 +2516,11 @@ mod tests {
         let mut gc = ArtifactsGcForm::default();
         assert!(gc.dry_run);
         assert!(!gc.form_valid());
-        gc.older_than = "2026-01-01T00:00".to_string();
+        gc.older_than = "2026-01-01T00:00:00Z".to_string();
         assert!(gc.form_valid());
         assert_eq!(
             gc.args(),
-            vec!["--older-than", "2026-01-01T00:00", "--dry-run"]
+            vec!["--older-than", "2026-01-01T00:00:00Z", "--dry-run"]
         );
         gc.dry_run = false;
         gc.older_than = "junk".to_string();
