@@ -4037,11 +4037,15 @@ impl SurfaceDataHost {
         });
     }
 
-    fn forget_git_pane(&mut self, machine: &str, pane_id: &str) {
+    fn forget_git_pane(&mut self, bridge: &BridgeHost, machine: &str, pane_id: &str) {
         let key = (machine.to_owned(), pane_id.to_owned());
         if self.git_identities.remove(&key).is_none() {
             return;
         }
+        // The plugin call args carry only the pane id: a cwd/repo change
+        // under the same id would otherwise be served the warm read-cache
+        // document for up to READ_CACHE_TTL.
+        bridge.hub().plugins().invalidate_reads(machine);
         self.git_panels.remove(&key);
         self.git.entries.remove(&crate::git::key_of(machine, pane_id));
         self.git.capabilities.remove(machine);
@@ -4055,7 +4059,7 @@ impl SurfaceDataHost {
             (actual.as_ref().ok() != Some(expected)).then(|| key.clone())
         }).collect();
         for (machine, pane) in expired {
-            self.forget_git_pane(&machine, &pane);
+            self.forget_git_pane(bridge, &machine, &pane);
         }
     }
 
@@ -4080,7 +4084,7 @@ impl SurfaceDataHost {
     ) {
         let key = (machine.to_owned(), pane_id.to_owned());
         if self.git_identities.get(&key).is_some_and(|old| old != &identity) {
-            self.forget_git_pane(machine, pane_id);
+            self.forget_git_pane(bridge, machine, pane_id);
         }
         self.git_identities.insert(key.clone(), identity);
         if !self.git.status_stale(machine, pane_id, now_ms, crate::git::STATUS_TTL_MS) {
@@ -4104,7 +4108,7 @@ impl SurfaceDataHost {
         now_ms: u64,
     ) {
         let Ok(identity) = git_identity(bridge, machine, pane_id) else {
-            self.forget_git_pane(machine, pane_id);
+            self.forget_git_pane(bridge, machine, pane_id);
             return;
         };
         if workspace.is_none() || identity.workspace.as_deref() != workspace {
@@ -4897,6 +4901,21 @@ mod tests {
         })
     }
 
+    fn git_status_doc_for(pane: &str, root: &str) -> Value {
+        let mut doc = git_status_doc();
+        doc["pane_id"] = json!(pane);
+        doc["repo"]["root"] = json!(root);
+        doc["repo"]["git_dir"] = json!(format!("{root}/.git"));
+        doc["repo"]["git_common_dir"] = json!(format!("{root}/.git"));
+        doc
+    }
+
+    fn git_files_doc_for(pane: &str) -> Value {
+        let mut doc = git_files_doc();
+        doc["pane_id"] = json!(pane);
+        doc
+    }
+
     fn git_bridge() -> BridgeHost {
         let mut bridge = BridgeHost::isolated_for_test();
         bridge.machines.clear();
@@ -4929,6 +4948,32 @@ mod tests {
 
     fn git_reply(host: &mut SurfaceDataHost, bridge: &BridgeHost, command: &str, doc: Value) {
         let id = git_request_id(host, command);
+        host.handle_rpc_result(&RpcResultFrame {
+            id, machine: "m1".into(), ..frame(true, doc)
+        }, bridge);
+    }
+
+    fn git_request_id_for(host: &SurfaceDataHost, command: &str, pane: &str) -> String {
+        let ids: Vec<_> = host.pending.iter().filter_map(|(id, call)| match call {
+            PendingCall::Git { machine, read }
+                if machine == "m1" && read.call().command == command && read.pane() == Some(pane) =>
+            {
+                Some(id.clone())
+            }
+            _ => None,
+        }).collect();
+        assert_eq!(ids.len(), 1, "expected exactly one pending {command} for {pane}");
+        ids[0].clone()
+    }
+
+    fn git_reply_for(
+        host: &mut SurfaceDataHost,
+        bridge: &BridgeHost,
+        command: &str,
+        pane: &str,
+        doc: Value,
+    ) {
+        let id = git_request_id_for(host, command, pane);
         host.handle_rpc_result(&RpcResultFrame {
             id, machine: "m1".into(), ..frame(true, doc)
         }, bridge);
@@ -5005,6 +5050,61 @@ mod tests {
         assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
         host.git_action(&bridge, "m1", "p1", "click:Git file:u:new.txt", 1001);
         assert_eq!(host.git_surface_props("m1", Some("p1"))["diff"]["state"], "loading");
+    }
+
+    #[test]
+    fn git_surface_two_panes_keep_state_and_identity_change_refetches() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        bridge.snapshots.get_mut("m1").unwrap().panes.as_mut().unwrap().push(
+            serde_json::from_value(json!({
+                "pane_id": "p2", "workspace_id": "w1", "terminal_id": "t2", "cwd": "/other"
+            }))
+            .unwrap(),
+        );
+        host.frame_now_ms = 100;
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 100);
+        git_reply_for(&mut host, &bridge, "status", "p2", git_status_doc_for("p2", "/other"));
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 100);
+        git_reply_for(&mut host, &bridge, "files", "p2", git_files_doc_for("p2"));
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["files"]["state"], "ready");
+
+        // Switching panes keeps each panel's selection and in-flight diff.
+        host.git_action(&bridge, "m1", "p2", "click:Git file:u:src/a.rs", 100);
+        let p2_diff = git_request_id_for(&host, "diff", "p2");
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["diff"]["state"], "loading");
+        assert!(host.pending.contains_key(&p2_diff));
+
+        // A cwd change under the same pane id is a new identity: pending
+        // reads retire and the next ensure refetches status/files.
+        bridge.snapshots.get_mut("m1").unwrap().panes.as_mut().unwrap()
+            .iter_mut().find(|p| p.pane_id.as_deref() == Some("p2")).unwrap()
+            .cwd = Some("/moved".into());
+        host.poll(&mut bridge, &mut Vec::new(), 101);
+        assert!(!host.pending.contains_key(&p2_diff));
+        host.handle_rpc_result(&RpcResultFrame {
+            id: p2_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p2"))["selected"].is_null());
+        assert!(host.git_surface_props("m1", Some("p2"))["diff"].is_null());
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 101);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply_for(&mut host, &bridge, "status", "p2", git_status_doc_for("p2", "/moved"));
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 101);
+        git_reply_for(&mut host, &bridge, "files", "p2", git_files_doc_for("p2"));
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["files"]["state"], "ready");
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
     }
 
     #[test]
