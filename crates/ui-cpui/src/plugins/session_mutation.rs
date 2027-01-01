@@ -179,6 +179,7 @@ impl SurfaceDataHost {
         };
         let args = session_show_args(target);
         let machine = draft.machine.clone();
+        bridge.hub().plugins().invalidate(&machine);
         self.session_call(bridge, scope, "show", args);
         self.refresh_sessions_now(bridge, &machine, self.frame_now_ms);
     }
