@@ -58,6 +58,16 @@ impl SurfaceDataHost {
             return;
         }
         if event == "click:Cancel" || event == "click:Dismiss" {
+            // A mutation may already be applied while its readback is
+            // still unconfirmed: drop the cached detail so the next
+            // expand refetches instead of trusting the pre-mutation
+            // record, matching the invalidation on the verified path.
+            if matches!(
+                draft.stage,
+                SessionStage::Reload | SessionStage::Verify(_) | SessionStage::Unverified
+            ) {
+                self.sessions.invalidate_detail(machine, &draft.session_id);
+            }
             ui.dialog = None;
             return;
         }
@@ -659,5 +669,21 @@ mod tests {
             Some("child")
         );
         assert!(rig.data.sessions_ui[SCOPE].dialog.is_none());
+    }
+
+    #[test]
+    fn dismiss_after_unverified_close_drops_the_stale_detail() {
+        let mut rig = Rig::new();
+        rig.act("click:Close");
+        rig.act("click:Close session");
+        rig.respond(Ok(json!({})));
+        assert_eq!(rig.requests("show"), [vec!["parent"]]);
+        // The close was acknowledged but the readback failed: the cached
+        // detail still describes the pre-mutation active session.
+        rig.respond(Err("offline"));
+        assert!(matches!(rig.draft().stage, SessionStage::Verify(_)));
+        rig.act("click:Dismiss");
+        assert!(rig.data.sessions_ui[SCOPE].dialog.is_none());
+        assert!(rig.data.sessions.detail(MACHINE, "parent").is_none());
     }
 }
