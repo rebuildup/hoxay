@@ -1,7 +1,7 @@
 {
   "issue": 1791,
   "pr": 1797,
-  "head": "e37b509217bfee84f2df9a7338baeac086871ab7",
+  "head": "1ddb11bb3238295ebbf77548e5232f63f3bc2a73",
   "path": "crates/ui-cpui/src/components/surfaces/code/projects.rs",
   "operation": "projects.registry.list-select-details-refresh",
   "surfaceBlob": "8190beb070405a4238319a502eb7fcf7c9942196",
@@ -9,12 +9,12 @@
   "contractBlob": "ebe64931a8e14403d741b76af43e9a80b3dca485",
   "verification": {
     "result": "pass",
-    "checks": "Independent re-review of twice-rebased diff vs contract, companion ceiling and merge-conflict resolutions; wire commands verified read-only; prior head CI check/build green",
+    "checks": "Independent re-review of thrice-rebased diff vs contract, companion ceiling and merge-conflict resolutions (four wrong-host guards coexist); wire commands verified read-only; prior head CI check/build green",
     "evidence": "https://github.com/rebuildup/hoxay/pull/1797 prior CI runs 53096993927/53096993931 (check pass, build pass)"
   },
   "implementer": "devin-agent-workers/1381-batch",
-  "reviewer": "devin-review/abd47a56",
-  "review": "https://github.com/rebuildup/hoxay/pull/1797#issuecomment-8277825274",
+  "reviewer": "devin-review/63e438aa",
+  "review": "https://github.com/rebuildup/hoxay/pull/1797#issuecomment-8278087046",
   "expiresAt": "2027-02-01T00:00:00.000Z",
   "decision": "approved"
 }
