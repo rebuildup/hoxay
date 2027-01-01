@@ -64,11 +64,15 @@ describe("cpui-scope workflow PR classification", () => {
     expect(r.class).toBe("TICKET_PR");
   });
 
-  test("release PR into main is NOT_APPLICABLE and exempt from the workflow guard", () => {
-    const r = classify("main", "release-0-9-0");
+  test("a cumulative release into main runs neither ticket enforcement nor the workflow guard", () => {
+    const r = classify("main", "release-0-10-7");
     expect(r.applies).toBe("false");
     expect(r.guard).toBe("false");
     expect(r.class).toBe("RELEASE_PR");
+    const src = readFileSync(workflowPath, "utf8");
+    expect(src).toContain("if: steps.classify.outputs.applies != 'true'");
+    expect(src).toContain("cpui-scope: NOT_APPLICABLE");
+    expect(src).toContain("branches: ['release-*']");
   });
 
   test("older release syncing into a newer release skips enforcement but not the workflow guard", () => {

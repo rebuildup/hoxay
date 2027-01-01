@@ -358,8 +358,9 @@ records the CPUI-specific boundary.
   Electron-derived).
   Formal lower components needed by that structure belong to L1b; the rest
   of L2/L3 follows later. Plugin-specific content and #1006 upper integration
-  stay frozen. Preserve existing WIP without extending the remaining eight
-  surfaces. No invented headings, click-cycle substitutes, placeholder
+  stay frozen by default. Preserve existing WIP. Only the named #1789
+  operations may proceed independently of layer acceptance.
+  No invented headings, click-cycle substitutes, placeholder
   controls/panels or separate product/fixture rendering paths are allowed.
   Compare real Electron and CPUI product windows at the same SHA, OS,
   viewport/DPI/theme and equivalent isolated herdr snapshot/PTY. Cover
@@ -370,31 +371,14 @@ records the CPUI-specific boundary.
   without treating a GPUI limitation as a waiver.
 - **Acceptance is distinct from implementation and recorded diffs.**
   `docs/migration/cpui/layer-state.json` is the machine-readable state;
-  `scripts/scope/check-cpui.ts <base> <head>` uses trusted base state and
-  exact patch scopes. Unknown CPUI changes fail closed. An approval is
-  tied to the base source blob, individual hunk and hashed canonical
-  references, so a mixed file cannot acquire blanket permission. Scope
-  is not path-based alone: any direct or indirect CPUI product input —
-  `include_bytes!`/`include_str!`/`include!` targets of protected
-  sources scanned at both merge-base and head, plus `productInputs`
-  declared in the trusted state (generation sources such as
-  `scripts/icons/gen-lucide.ts`) — requires an exact base/head blob
-  `contentApprovals` entry wherever it lives in the repo; relocating an
-  unapproved binary outside the protected paths is not an escape, and
-  unrelated repository assets stay out of scope. Scope
-  classification is independently reviewed before it becomes trusted base
-  state; it is not layer acceptance. `scripts/cpui/scope-approvals.ts
-  propose|install` is the bulk procedure: it enumerates the exact diff,
-  classifies against canonical sources, and installs only after
-  re-verifying every hunk digest, blob pair and canonical hash —
-  candidates still cannot mint approvals for themselves. `install`
-  merges into the trusted state rather than replacing it (#1144):
-  records are stamped with the approved candidate head and only that
-  candidate's own records are updated or revoked, so concurrent
-  candidates keep independent approvals; product-input registrations
-  upsert by path and are never dropped implicitly. A candidate cannot promote its own
-  acceptance state or use gate edits, old PASS or port-ledger diffs to
-  unfreeze itself. Layer acceptance is a separate reviewed procedure
+  `scripts/scope/check-cpui.ts` verifies it on ticket PRs. Ordinary
+  L0–L1d/foundation changes require no per-hunk approval. The frozen
+  surface guard denies by default. An exception requires an independent
+  [feature assignment](layer-gates.md#individual-feature-tickets-1789)
+  installed on the trusted release base for that issue, PR, exact head,
+  operation and dependency. Review shared files against the same limits.
+  A gate edit, old PASS or ledger diff cannot lift a freeze.
+  Layer acceptance is a separate reviewed procedure
   against the #908 evidence; no automatic acceptance issuer exists.
   The executable contract is the `acceptance` record list in
   `layer-state.json` (#1071): an independent review installs one
