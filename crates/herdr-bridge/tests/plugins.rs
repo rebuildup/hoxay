@@ -775,6 +775,24 @@ fn invalidate_drops_cached_reads_for_the_machine() {
 }
 
 #[test]
+fn invalidate_reads_drops_read_cache_but_keeps_discovery_and_capability() {
+    let host = Arc::new(FakeHost::new(standard_responder));
+    let service = service_with(host.clone());
+
+    service.call("box", &call_req("status")).expect("status ok");
+    service.call("box", &call_req("status")).expect("cached status ok");
+    assert_eq!(command_execs(&host, "status"), 1);
+    let execs_before = host.exec_count();
+
+    service.invalidate_reads("box");
+    service.call("box", &call_req("status")).expect("post-invalidate ok");
+    assert_eq!(command_execs(&host, "status"), 2);
+    // Discovery and capability stayed cached — the only new exec is the
+    // contract read itself.
+    assert_eq!(host.exec_count(), execs_before + 1);
+}
+
+#[test]
 fn compare_versions_and_skew_match_ts_semantics() {
     assert_eq!(compare_versions("1.2.3", "1.2.3"), Some(0));
     assert_eq!(compare_versions("1.10", "1.9"), Some(1));

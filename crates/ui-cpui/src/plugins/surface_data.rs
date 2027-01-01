@@ -27,9 +27,10 @@ use serde_json::{json, Map, Value};
 
 use crate::bridge_host::{BridgeHost, PluginCallSpec, RpcResultFrame};
 use crate::git::{
-    classify_git_error, git_pr_status_args, git_pr_status_from_doc, git_status_from_doc,
-    GitClassified, GitPrStatusResult, GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID,
-    GIT_REMOTE_TIMEOUT_MS,
+    classify_git_error, git_capability_from_doc, git_diff_from_doc, git_files_from_doc,
+    git_pr_status_args, git_pr_status_from_doc, git_status_from_doc, push_option,
+    GitClassified, GitDiffFormat, GitDiffResult, GitFilesResult, GitPrStatusResult,
+    GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID, GIT_REMOTE_TIMEOUT_MS,
 };
 use crate::project_scripts::{
     project_scripts_list_args, project_scripts_list_from_doc,
@@ -198,8 +199,6 @@ enum PendingCall {
     AgentDetailsExplain { key: String },
     /// `agent.read` (30 lines) for an `agent-details` surface.
     AgentDetailsRead { key: String },
-    /// `status` read for the context card's Version Control slice —
-    /// the `useGitStatus` 15 s TTL path, deduped per pane.
     /// `plugin_list` step of the conversations refresh chain.
     ConversationsPluginList { machine: String },
     /// `capability` step — follows a successful plugin_list gate.
@@ -235,7 +234,8 @@ enum PendingCall {
         contract: String,
         version: String,
     },
-    CardGitStatus { machine: String, pane_id: String },
+    /// Context card and Source Control share the same status request.
+    Git { machine: String, read: GitRead },
     /// One TTL-cached context-card slice read (`sliceCache` port,
     /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
     /// / `checkpoints:{root}`.
@@ -437,6 +437,150 @@ pub struct SessionsTarget<'a> {
     pub current_machine: &'a str,
 }
 
+/* ---------------------- Source Control surface (#1753) ----------------- */
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct GitFileSelection {
+    path: String,
+    staged: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum GitRead {
+    Capability,
+    Status(String),
+    Files(String),
+    Diff(String, GitFileSelection),
+}
+
+impl GitRead {
+    fn pane(&self) -> Option<&str> {
+        match self {
+            Self::Capability => None,
+            Self::Status(p) | Self::Files(p) | Self::Diff(p, _) => Some(p),
+        }
+    }
+
+    fn call(&self) -> PluginCallSpec {
+        let mut args = self.pane().map(str::to_owned).into_iter().collect::<Vec<_>>();
+        let command = match self {
+            Self::Capability => "capability",
+            Self::Status(_) => "status",
+            Self::Files(_) => "files",
+            Self::Diff(_, selection) => {
+                if selection.staged {
+                    args.push("--staged".to_string());
+                }
+                push_option(&mut args, "--path", &selection.path);
+                push_option(&mut args, "--max-bytes", "524288");
+                "diff"
+            }
+        };
+        PluginCallSpec {
+            plugin: GIT_PLUGIN_ID.to_string(),
+            command: command.to_string(),
+            args,
+            stdin: None,
+            timeout_ms: None,
+        }
+    }
+}
+
+/// Pane IDs are local to a host/session and may be reused. Track the
+/// repository-relevant snapshot fields, not the volatile pane revision.
+#[derive(Debug, PartialEq, Eq)]
+struct GitIdentity {
+    target: Option<String>,
+    session: Option<String>,
+    /// Connection epoch: a reconnect under the same pane/workspace/cwd
+    /// must not let a queued reply from the dead connection apply.
+    generation: u64,
+    workspace: Option<String>,
+    terminal: Option<String>,
+    cwd: Option<String>,
+    foreground_cwd: Option<String>,
+}
+
+fn git_identity(bridge: &BridgeHost, machine: &str, pane_id: &str) -> Result<GitIdentity, &'static str> {
+    let host = bridge.machines.iter().find(|m| m.id.as_deref() == Some(machine))
+        .ok_or("Machine offline")?;
+    if host.enabled == Some(false) || host.status.as_deref() != Some("online") {
+        return Err("Machine offline");
+    }
+    if pane_id.is_empty() || bridge.closed_panes.get(machine).is_some_and(|p| p.contains_key(pane_id)) {
+        return Err("Pane unavailable");
+    }
+    let pane = bridge.snapshots.get(machine)
+        .and_then(|s| s.panes.as_ref())
+        .and_then(|panes| panes.iter().find(|p| p.pane_id.as_deref() == Some(pane_id)))
+        .ok_or("Pane unavailable")?;
+    Ok(GitIdentity {
+        target: host.target.clone(),
+        session: host.session.clone(),
+        generation: bridge.hub().connection_epoch(machine),
+        workspace: pane.workspace_id.clone(),
+        terminal: pane.terminal_id.clone(),
+        cwd: pane.cwd.clone(),
+        foreground_cwd: pane.foreground_cwd.clone(),
+    })
+}
+
+/// Children expire together with their parent status. A refresh keeps only
+/// the selection intent, never the old patch or authorization to fetch it.
+#[derive(Default)]
+struct GitPanel {
+    root: Option<String>,
+    files: Option<Result<GitFilesResult, GitClassified>>,
+    selected: Option<GitFileSelection>,
+    diff: Option<Result<GitDiffResult, GitClassified>>,
+}
+
+impl GitPanel {
+    fn contains(&self, selection: &GitFileSelection) -> bool {
+        self.files.as_ref().and_then(|f| f.as_ref().ok()).is_some_and(|listing| {
+            listing.files.iter().any(|file| {
+                file.path == selection.path && file.has_side(selection.staged)
+            })
+        })
+    }
+}
+
+fn git_slot_prop<T: serde::Serialize>(slot: Option<&Result<T, GitClassified>>) -> Value {
+    match slot {
+        None => json!({ "state": "loading" }),
+        Some(Ok(result)) => json!({ "state": "ready", "result": result }),
+        Some(Err(error)) => json!({ "state": "error", "error": git_classified_prop(error) }),
+    }
+}
+
+/// `gitErrorText`'s classified failure → the props JSON the component
+/// formats (`{kind, reason|code, detail}`).
+fn git_classified_prop(c: &GitClassified) -> Value {
+    match c {
+        GitClassified::Unavailable { reason, detail } => json!({
+            "kind": "unavailable",
+            "reason": reason.as_str(),
+            "detail": detail,
+        }),
+        GitClassified::RepoError {
+            code, detail, ..
+        } => json!({
+            "kind": "repo_error",
+            "code": code,
+            "detail": detail,
+        }),
+    }
+}
+
+/// `plugin_call` failure → [`GitClassified`] for the files/diff slots
+/// (`classifyGitError`, never `classifyForgeError` — these are plain
+/// git reads).
+fn git_call_classified(frame: &RpcResultFrame) -> GitClassified {
+    let (code, detail) = rpc_error_parts(frame);
+    let fields = frame.error.as_ref().and_then(|e| e.get("fields")).cloned();
+    classify_git_error(&code, &detail, fields)
+}
+
 /// All product surface data. One instance lives on `ProductApp`;
 /// `poll` runs once per frame before render.
 #[derive(Default)]
@@ -548,13 +692,10 @@ pub struct SurfaceDataHost {
     /// Project-scripts surface state per machine
     /// (`ProjectScriptsSurface` + section `useState` port).
     /// `pushNotice` queue — scripts run/stop outcomes.
-    /// `useGitStatus` store (`git.ts` port) — the context card's
-    /// Version Control status slice; the git surface driver reuses it
-    /// when that surface lands.
+    /// Shared `useGitStatus` store for the context card and Source Control.
     git: GitStore,
-    /// Pane keys (`{machine}\n{pane}`) with a `status` read in flight —
-    /// the `refreshGitStatus` `inflight` dedupe.
-    card_git_inflight: HashSet<String>,
+    git_identities: HashMap<(String, String), GitIdentity>,
+    git_panels: HashMap<(String, String), GitPanel>,
     /// `sliceCache` entries for the card's plugin slices —
     /// `sliceCacheKey(machine, key)` → slice + stamp.
     card_slices: HashMap<String, CardSliceEntry>,
@@ -614,6 +755,7 @@ impl SurfaceDataHost {
     ) {
         self.frame_now_ms = now_ms;
         self.prune_machines(bridge);
+        self.reconcile_git_identities(bridge);
         for frame in bridge.drain_rpc_results() {
             if !self.pending.contains_key(&frame.id) {
                 passthrough.push(frame);
@@ -822,6 +964,12 @@ impl SurfaceDataHost {
         {
             return;
         }
+        if let Some(PendingCall::Git { machine, .. }) = self.pending.get(&frame.id) {
+            // A foreign sender must not consume the rightful host's request.
+            if machine != &frame.machine {
+                return;
+            }
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
@@ -917,9 +1065,7 @@ impl SurfaceDataHost {
             } => {
                 self.automations_list_result(&machine, &contract, &version, frame);
             }
-            PendingCall::CardGitStatus { machine, pane_id } => {
-                self.card_git_status_result(&machine, &pane_id, frame);
-            }
+            PendingCall::Git { machine, read } => self.git_result(&machine, read, frame),
             PendingCall::CardSlice {
                 machine,
                 kind,
@@ -2518,13 +2664,6 @@ impl SurfaceDataHost {
         })
     }
 
-    /// `useContextCardData` ensure — drives the card's plugin slices
-    /// while its Version Control / Project scripts / Checkpoints
-    /// sections are visible. `vis` carries the three item-toggle
-    /// flags; git status stays enabled while any of them is on
-    /// because it is the repo-root source for the scripts and
-    /// checkpoints slices (canonical `useContextCardData` gating).
-    const CARD_GIT_STATUS_TTL_MS: u64 = 15_000;
     const CARD_SLICE_DATA_TTL_MS: u64 = 30_000;
     const CARD_SLICE_ERROR_TTL_MS: u64 = 10_000;
     const CARD_CHECKPOINT_PREVIEW_COUNT: i64 = 5;
@@ -3507,32 +3646,10 @@ impl SurfaceDataHost {
         vis: (bool, bool, bool),
         now_ms: u64,
     ) {
-        // Git status — `refreshGitStatus` deduped per pane; a previous
-        // `ready` survives failures inside the store.
+        // Git status supplies the repo root for all three card slices.
         if (vis.0 || vis.1 || vis.2) && !pane_id.is_empty() {
-            let pane_key = format!("{machine}\n{pane_id}");
-            if self.git.status_stale(machine, pane_id, now_ms, Self::CARD_GIT_STATUS_TTL_MS)
-                && self.card_git_inflight.insert(pane_key)
-            {
-                let id = self.call_id("card-git-status");
-                self.pending.insert(
-                    id.clone(),
-                    PendingCall::CardGitStatus {
-                        machine: machine.to_string(),
-                        pane_id: pane_id.to_string(),
-                    },
-                );
-                let _ = bridge.plugin_call(
-                machine,
-                PluginCallSpec {
-                    plugin: (GIT_PLUGIN_ID).to_string(),
-                    command: ("status").to_string(),
-                    args: vec![pane_id.to_string()],
-                    stdin: None,
-                    timeout_ms: None,
-                },
-                &id,
-            );
+            if let Ok(identity) = git_identity(bridge, machine, pane_id) {
+                self.ensure_git_status(bridge, machine, pane_id, identity, now_ms);
             }
         }
 
@@ -3719,8 +3836,7 @@ impl SurfaceDataHost {
         })
     }
 
-    /// `useGitStatus` read — cached state regardless of staleness
-    /// (the hook refetches but keeps rendering the last state).
+    /// Read the same status slot as Source Control, including failures.
     pub fn card_git_status(&self, machine: &str, pane_id: &str) -> GitStatusState {
         self.git.status(machine, pane_id)
     }
@@ -3792,14 +3908,14 @@ impl SurfaceDataHost {
 
     /* ------------------------- rpc_result routing -------------------- */
 
-    /// `refreshGitStatus` tail — record the outcome; the store keeps a
-    /// previous `ready` on failure like the TS entries map.
+    /// `refreshGitStatus` replaces ready data with the classified failure.
     fn card_git_status_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
-        self.card_git_inflight.remove(&format!("{machine}\n{pane_id}"));
         let state = if frame.ok {
             match frame.result.as_ref().and_then(git_status_from_doc) {
-                Some(status) => GitStatusState::Ready { status },
-                None => GitStatusState::Unavailable {
+                Some(status) if status.pane_id == pane_id && !status.repo.root.is_empty() => {
+                    GitStatusState::Ready { status }
+                }
+                _ => GitStatusState::Unavailable {
                     reason: "incompatible".to_string(),
                     detail: "git plugin returned an unrecognized status document".to_string(),
                 },
@@ -3823,6 +3939,23 @@ impl SurfaceDataHost {
                 },
             }
         };
+        let key = (machine.to_owned(), pane_id.to_owned());
+        if let Some(panel) = self.git_panels.get_mut(&key) {
+            let root = match &state {
+                GitStatusState::Ready { status } => {
+                    let changes = &status.changes;
+                    if changes.staged + changes.unstaged + changes.untracked + changes.conflicted == 0.0 {
+                        panel.selected = None;
+                        panel.diff = None;
+                    }
+                    Some(status.repo.root.clone())
+                }
+                _ => None,
+            };
+            if root.is_none() || root != panel.root {
+                *panel = GitPanel { root, ..Default::default() };
+            }
+        }
         self.git.record_status(machine, pane_id, state, self.frame_now_ms);
     }
 
@@ -3876,6 +4009,346 @@ impl SurfaceDataHost {
         );
     }
 
+    /* ------------------- Source Control surface (#1753) -------------- */
+
+    /// `pending` is the sole inflight ledger. Retiring a call both releases
+    /// the dedupe lock and makes any delayed reply unclaimable.
+    fn issue_git(&mut self, bridge: &BridgeHost, machine: &str, read: GitRead) {
+        if self.pending.values().any(|call| {
+            matches!(call, PendingCall::Git { machine: m, read: r } if m == machine && r == &read)
+        }) {
+            return;
+        }
+        let call = read.call();
+        let id = self.call_id(&format!("git-{}", call.command));
+        match bridge.plugin_call(machine, call, &id) {
+            Ok(()) => {
+                self.pending.insert(id, PendingCall::Git { machine: machine.to_owned(), read });
+            }
+            Err(message) => self.git_result(machine, read, &RpcResultFrame {
+                id,
+                machine: machine.to_owned(),
+                ok: false,
+                result: None,
+                error: Some(json!({"code": "plugin_error", "message": message})),
+            }),
+        }
+    }
+
+    fn retire_git(&mut self, machine: &str, retire: impl Fn(&GitRead) -> bool) {
+        self.pending.retain(|_, call| {
+            !matches!(call, PendingCall::Git { machine: m, read } if m.as_str() == machine && retire(read))
+        });
+    }
+
+    fn forget_git_pane(&mut self, bridge: &BridgeHost, machine: &str, pane_id: &str) {
+        let key = (machine.to_owned(), pane_id.to_owned());
+        if self.git_identities.remove(&key).is_none() {
+            return;
+        }
+        // The plugin call args carry only the pane id: a cwd/repo change
+        // under the same id would otherwise be served the warm read-cache
+        // document for up to READ_CACHE_TTL.
+        bridge.hub().plugins().invalidate_reads(machine);
+        self.git_panels.remove(&key);
+        self.git.entries.remove(&crate::git::key_of(machine, pane_id));
+        self.git.capabilities.remove(machine);
+        self.retire_git(machine, |read| read.pane().is_none_or(|p| p == pane_id));
+    }
+
+    /// Run before accepting replies, even when no panel is painting.
+    fn reconcile_git_identities(&mut self, bridge: &BridgeHost) {
+        let expired: Vec<_> = self.git_identities.iter().filter_map(|(key, expected)| {
+            let actual = git_identity(bridge, &key.0, &key.1);
+            (actual.as_ref().ok() != Some(expected)).then(|| key.clone())
+        }).collect();
+        for (machine, pane) in expired {
+            self.forget_git_pane(bridge, &machine, &pane);
+        }
+    }
+
+    /// Drop unmounted patches without invalidating the card's status.
+    pub fn retain_git_panels(&mut self, machine: &str, open: impl Fn(&str) -> bool) {
+        self.git_panels.retain(|(m, pane), _| m == machine && open(pane));
+        self.pending.retain(|_, call| match call {
+            PendingCall::Git { machine: m, read: GitRead::Files(p) | GitRead::Diff(p, _) } => {
+                m.as_str() == machine && open(p)
+            }
+            _ => true,
+        });
+    }
+
+    fn ensure_git_status(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        identity: GitIdentity,
+        now_ms: u64,
+    ) {
+        let key = (machine.to_owned(), pane_id.to_owned());
+        if self.git_identities.get(&key).is_some_and(|old| old != &identity) {
+            self.forget_git_pane(bridge, machine, pane_id);
+        }
+        self.git_identities.insert(key.clone(), identity);
+        if !self.git.status_stale(machine, pane_id, now_ms, crate::git::STATUS_TTL_MS) {
+            return;
+        }
+        self.git.entries.remove(&crate::git::key_of(machine, pane_id));
+        self.retire_git(machine, |r| matches!(r, GitRead::Files(p) | GitRead::Diff(p, _) if p == pane_id));
+        if let Some(panel) = self.git_panels.get_mut(&key) {
+            panel.files = None;
+            panel.diff = None;
+        }
+        self.issue_git(bridge, machine, GitRead::Status(pane_id.to_owned()));
+    }
+
+    pub fn ensure_git_surface(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        workspace: Option<&str>,
+        pane_id: &str,
+        now_ms: u64,
+    ) {
+        let Ok(identity) = git_identity(bridge, machine, pane_id) else {
+            self.forget_git_pane(bridge, machine, pane_id);
+            return;
+        };
+        if workspace.is_none() || identity.workspace.as_deref() != workspace {
+            return;
+        }
+        self.ensure_git_status(bridge, machine, pane_id, identity, now_ms);
+        let cap = self.git.capability(machine, now_ms);
+        if cap.is_none() {
+            self.issue_git(bridge, machine, GitRead::Capability);
+        }
+        let GitStatusState::Ready { status } = self.git.status(machine, pane_id) else {
+            return;
+        };
+        let Some(Some(cap)) = cap else { return };
+        if !cap.commands.contains("files") {
+            return;
+        }
+        let key = (machine.to_owned(), pane_id.to_owned());
+        let panel = self.git_panels.entry(key).or_default();
+        panel.root = Some(status.repo.root);
+        if panel.files.is_none() {
+            self.issue_git(bridge, machine, GitRead::Files(pane_id.to_owned()));
+        } else if cap.commands.contains("diff") && panel.diff.is_none() {
+            if let Some(sel) = panel.selected.clone().filter(|s| panel.contains(s)) {
+                self.issue_git(bridge, machine, GitRead::Diff(pane_id.to_owned(), sel));
+            }
+        }
+    }
+
+    pub fn git_panel_props(
+        &self,
+        bridge: &BridgeHost,
+        machine: &str,
+        workspace: Option<&str>,
+        pane_id: &str,
+    ) -> Value {
+        match git_identity(bridge, machine, pane_id) {
+            Err(message) => json!({ "unavailable": message }),
+            Ok(identity) if workspace.is_some()
+                && identity.workspace.as_deref() == workspace
+                && self.git_identities.get(&(machine.to_owned(), pane_id.to_owned())) == Some(&identity) => {
+                self.git_surface_props(machine, Some(pane_id))
+            }
+            _ => json!({ "unavailable": "Pane unavailable" }),
+        }
+    }
+
+    /// `git_surface` props — everything `render_live` needs, built
+    /// fresh each frame from the stores (no fixture `io` specs).
+    pub fn git_surface_props(&self, machine: &str, pane_id: Option<&str>) -> Value {
+        let Some(pane_id) = pane_id else {
+            return json!({ "paneId": Value::Null });
+        };
+        let panel = self.git_panels.get(&(machine.to_owned(), pane_id.to_owned()));
+        let mut props = json!({
+            "paneId": pane_id,
+            "status": self.git.status(machine, pane_id),
+            "files": git_slot_prop(panel.and_then(|p| p.files.as_ref())),
+        });
+        // Absent = probing; null = unavailable. Never expose mutations.
+        let Some(cap) = self.git.capability(machine, self.frame_now_ms) else { return props };
+        let Some(cap) = cap else {
+            props["cap"] = Value::Null;
+            return props;
+        };
+        props["cap"] = json!({
+            "contract": cap.contract, "commands": cap.commands, "mutationCommands": [], "readOnly": true
+        });
+        if cap.commands.contains("files") && cap.commands.contains("diff") {
+            if let Some(p) = panel {
+                if let Some(sel) = p.selected.as_ref().filter(|s| p.contains(s)) {
+                    props["selected"] = json!({"path": sel.path, "staged": sel.staged});
+                    props["diff"] = git_slot_prop(p.diff.as_ref());
+                }
+            }
+        }
+        props
+    }
+
+    /// Surface click events (`click:*` drained by the shell) — the
+    /// read unit's navigation: Refresh re-fetches status/files/diff,
+    /// Back returns to the change list, a file row opens its diff.
+    pub fn git_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
+        let key = (machine.to_owned(), pane_id.to_owned());
+        let Ok(identity) = git_identity(bridge, machine, pane_id) else { return };
+        if self.git_identities.get(&key) != Some(&identity) {
+            return;
+        }
+        match event {
+            "click:Refresh:git" => {
+                // New call IDs alone can still hit the bridge's five-second read cache.
+                bridge.hub().plugins().invalidate(machine);
+                // Clock is elapsed since launch: a stamp of zero can be fresh.
+                self.retire_git(machine, |r| r.pane().is_none_or(|p| p == pane_id));
+                self.git.entries.remove(&crate::git::key_of(machine, pane_id));
+                self.git.capabilities.remove(machine);
+                self.ensure_git_surface(bridge, machine, identity.workspace.as_deref(), pane_id, now_ms);
+            }
+            "click:Back to changes:git" => {
+                self.retire_git(machine, |r| matches!(r, GitRead::Diff(p, _) if p == pane_id));
+                if let Some(panel) = self.git_panels.get_mut(&key) {
+                    panel.selected = None;
+                    panel.diff = None;
+                }
+            }
+            e if e.starts_with("click:Git file:") => {
+                let rest = &e["click:Git file:".len()..];
+                let (staged, path) = if let Some(path) = rest.strip_prefix("s:") {
+                    (true, path)
+                } else if let Some(path) = rest.strip_prefix("u:") {
+                    (false, path)
+                } else {
+                    return;
+                };
+                let Some(Some(cap)) = self.git.capability(machine, now_ms) else { return };
+                let selection = GitFileSelection { path: path.to_owned(), staged };
+                if path.is_empty() || !cap.commands.contains("diff") || !cap.commands.contains("files")
+                    || self.git.status_stale(machine, pane_id, now_ms, crate::git::STATUS_TTL_MS)
+                    || !self.git_panels.get(&key).is_some_and(|p| p.contains(&selection))
+                {
+                    return;
+                }
+                self.retire_git(machine, |r| matches!(r, GitRead::Diff(p, _) if p == pane_id));
+                if let Some(panel) = self.git_panels.get_mut(&key) {
+                    panel.diff = None;
+                    panel.selected = (panel.selected.as_ref() != Some(&selection)).then_some(selection);
+                }
+                self.ensure_git_surface(bridge, machine, identity.workspace.as_deref(), pane_id, now_ms);
+            }
+            _ => {}
+        }
+    }
+
+    /* ------------------- git surface rpc_result handlers ------------- */
+
+    fn git_result(&mut self, machine: &str, read: GitRead, frame: &RpcResultFrame) {
+        match read {
+            GitRead::Capability => {
+                let cap = frame.result.as_ref().filter(|_| frame.ok).and_then(git_capability_from_doc);
+                let files = cap.as_ref().is_some_and(|c| c.commands.contains("files"));
+                let diff = files && cap.as_ref().is_some_and(|c| c.commands.contains("diff"));
+                if !diff {
+                    self.retire_git(machine, |r| matches!(r, GitRead::Diff(..))
+                        || (!files && matches!(r, GitRead::Files(_))));
+                    for ((m, _), panel) in &mut self.git_panels {
+                        if m == machine {
+                            panel.selected = None;
+                            panel.diff = None;
+                            if !files {
+                                panel.files = None;
+                            }
+                        }
+                    }
+                }
+                self.git.record_capability(machine, cap, self.frame_now_ms);
+            }
+            GitRead::Status(pane) => self.card_git_status_result(machine, &pane, frame),
+            GitRead::Files(pane) => {
+                let key = (machine.to_owned(), pane.clone());
+                let Some(panel) = self.git_panels.get_mut(&key) else { return };
+                panel.files = Some(git_document(frame, &pane, panel.root.as_deref())
+                    .and_then(|doc| {
+                        let listing = git_files_from_doc(doc).ok_or_else(invalid_git_document)?;
+                        // The projection skips malformed entries. Never turn those into clean.
+                        if doc["files"].as_array().map(Vec::len) != Some(listing.files.len())
+                            || listing.files.iter().any(|f| f.path.is_empty())
+                        {
+                            return Err(invalid_git_document());
+                        }
+                        Ok(listing)
+                    }));
+                if panel.selected.as_ref().is_some_and(|s| !panel.contains(s)) {
+                    panel.selected = None;
+                    panel.diff = None;
+                    self.retire_git(machine, |r| matches!(r, GitRead::Diff(p, _) if p == &pane));
+                }
+            }
+            GitRead::Diff(pane, selection) => {
+                let key = (machine.to_owned(), pane.clone());
+                let Some(panel) = self.git_panels.get_mut(&key) else { return };
+                if panel.selected.as_ref() != Some(&selection) || !panel.contains(&selection) {
+                    return;
+                }
+                panel.diff = Some(git_document(frame, &pane, panel.root.as_deref())
+                    .and_then(|doc| {
+                        // Stage-1 hosts may omit the path metadata. If echoed,
+                        // it must describe only the requested file and side.
+                        for field in ["path", "paths", "pathspec"] {
+                            let valid = match doc.get(field) {
+                                None | Some(Value::Null) => true,
+                                Some(Value::String(path)) => path == &selection.path,
+                                Some(Value::Array(paths)) => paths.len() == 1
+                                    && paths[0].as_str() == Some(selection.path.as_str()),
+                                _ => false,
+                            };
+                            if !valid {
+                                return Err(invalid_git_document());
+                            }
+                        }
+                        if doc.get("staged").is_some_and(|v| v.as_bool() != Some(selection.staged)) {
+                            return Err(invalid_git_document());
+                        }
+                        let result = git_diff_from_doc(doc, GitDiffFormat::Patch).ok_or_else(invalid_git_document)?;
+                        Ok(GitDiffResult { staged: selection.staged, ..result })
+                    }));
+            }
+        }
+    }
+}
+
+fn invalid_git_document() -> GitClassified {
+    classify_git_error("plugin_bad_output", "Invalid or mismatched Git response", None)
+}
+
+fn git_document<'a>(
+    frame: &'a RpcResultFrame,
+    pane: &str,
+    root: Option<&str>,
+) -> Result<&'a Value, GitClassified> {
+    if !frame.ok {
+        return Err(git_call_classified(frame));
+    }
+    let doc = frame.result.as_ref().filter(|v| v.is_object()).ok_or_else(invalid_git_document)?;
+    if doc.get("pane_id").is_some_and(|v| v.as_str() != Some(pane))
+        || doc.get("repo_root").is_some_and(|v| !v.is_null() && v.as_str() != root)
+    {
+        return Err(invalid_git_document());
+    }
+    Ok(doc)
 }
 
 /* --------------------------- free helpers ---------------------------- */
@@ -4398,4 +4871,516 @@ mod tests {
 
 
 
+    /* ----------------- Source Control surface (#1753) ---------------- */
+
+    fn git_capability_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "commands": ["status", "files", "diff", "log"],
+            "mutation_commands": ["stage", "unstage"],
+            "read_only": false
+        })
+    }
+
+    fn git_files_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "pane_id": "p1",
+            "files": [
+                {"path": "src/a.rs", "index": "M", "worktree": " ", "kind": "modified", "staged": false, "unstaged": true},
+                {"path": "src/b.rs", "index": "M", "worktree": " ", "kind": "modified", "staged": true, "unstaged": false},
+                {"path": "new.txt", "kind": "untracked", "staged": false, "unstaged": false}
+            ]
+        })
+    }
+
+    fn git_diff_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "format": "patch",
+            "output": "@@ -1 +1 @@\n-old\n+new\n",
+            "staged": false,
+            "truncated": false,
+            "bytes": 20.0
+        })
+    }
+
+    fn git_status_doc_for(pane: &str, root: &str) -> Value {
+        let mut doc = git_status_doc();
+        doc["pane_id"] = json!(pane);
+        doc["repo"]["root"] = json!(root);
+        doc["repo"]["git_dir"] = json!(format!("{root}/.git"));
+        doc["repo"]["git_common_dir"] = json!(format!("{root}/.git"));
+        doc
+    }
+
+    fn git_files_doc_for(pane: &str) -> Value {
+        let mut doc = git_files_doc();
+        doc["pane_id"] = json!(pane);
+        doc
+    }
+
+    fn git_bridge() -> BridgeHost {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines.clear();
+        for machine in ["m1", "m2"] {
+            bridge.machines.push(serde_json::from_value(json!({
+                "id": machine, "status": "online", "session": "test"
+            })).unwrap());
+            bridge.snapshots.insert(machine.into(), serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "panes": [{"pane_id": "p1", "workspace_id": "w1", "terminal_id": "t1", "cwd": "/repo"}]
+            })).unwrap());
+        }
+        bridge
+    }
+
+    fn git_pump(host: &mut SurfaceDataHost, bridge: &BridgeHost) {
+        host.ensure_git_surface(bridge, "m1", Some("w1"), "p1", host.frame_now_ms);
+    }
+
+    fn git_request_id(host: &SurfaceDataHost, command: &str) -> String {
+        let ids: Vec<_> = host.pending.iter().filter_map(|(id, call)| match call {
+            PendingCall::Git { machine, read } if machine == "m1" && read.call().command == command => {
+                Some(id.clone())
+            }
+            _ => None,
+        }).collect();
+        assert_eq!(ids.len(), 1, "expected exactly one pending {command}");
+        ids[0].clone()
+    }
+
+    fn git_reply(host: &mut SurfaceDataHost, bridge: &BridgeHost, command: &str, doc: Value) {
+        let id = git_request_id(host, command);
+        host.handle_rpc_result(&RpcResultFrame {
+            id, machine: "m1".into(), ..frame(true, doc)
+        }, bridge);
+    }
+
+    fn git_request_id_for(host: &SurfaceDataHost, command: &str, pane: &str) -> String {
+        let ids: Vec<_> = host.pending.iter().filter_map(|(id, call)| match call {
+            PendingCall::Git { machine, read }
+                if machine == "m1" && read.call().command == command && read.pane() == Some(pane) =>
+            {
+                Some(id.clone())
+            }
+            _ => None,
+        }).collect();
+        assert_eq!(ids.len(), 1, "expected exactly one pending {command} for {pane}");
+        ids[0].clone()
+    }
+
+    fn git_reply_for(
+        host: &mut SurfaceDataHost,
+        bridge: &BridgeHost,
+        command: &str,
+        pane: &str,
+        doc: Value,
+    ) {
+        let id = git_request_id_for(host, command, pane);
+        host.handle_rpc_result(&RpcResultFrame {
+            id, machine: "m1".into(), ..frame(true, doc)
+        }, bridge);
+    }
+
+    fn git_surface_ready(host: &mut SurfaceDataHost, bridge: &BridgeHost) {
+        host.frame_now_ms = host.frame_now_ms.max(100);
+        git_pump(host, bridge);
+        git_reply(host, bridge, "capability", git_capability_doc());
+        git_reply(host, bridge, "status", git_status_doc());
+        git_pump(host, bridge);
+        git_reply(host, bridge, "files", git_files_doc());
+    }
+
+    #[test]
+    fn git_surface_status_files_and_diff_results_record() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "ready");
+        assert_eq!(props["status"]["status"]["changes"]["unstaged"], 2.0);
+        assert_eq!(props["files"]["state"], "ready");
+        assert_eq!(
+            props["files"]["result"]["files"].as_array().unwrap().len(),
+            3
+        );
+        assert_eq!(props["cap"]["contract"], "herdr-plugins.git/v1");
+        assert!(props["cap"]["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c == "files"));
+
+        // Select a file → diff slot keyed by the full request identity.
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["selected"]["path"], "src/a.rs");
+        assert_eq!(props["selected"]["staged"], false);
+        assert_eq!(props["diff"]["state"], "loading");
+
+        git_reply(&mut host, &bridge, "diff", git_diff_doc());
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["diff"]["state"], "ready");
+        assert!(props["diff"]["result"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("+new"));
+        assert_eq!(props["diff"]["result"]["staged"], false);
+    }
+
+    #[test]
+    fn git_surface_selection_isolated_per_machine_and_pane() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:s:src/b.rs", 1000);
+
+        // Same pane id on another machine shares nothing.
+        let other = host.git_surface_props("m2", Some("p1"));
+        assert!(other["selected"].is_null());
+        assert_eq!(other["files"]["state"], "loading");
+        // Re-click toggles the open file back to the list.
+        host.git_action(&bridge, "m1", "p1", "click:Git file:s:src/b.rs", 1000);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        // Back clears any selection too.
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:new.txt", 1000);
+        let delayed = git_request_id(&host, "diff");
+        host.git_action(&bridge, "m1", "p1", "click:Back to changes:git", 1000);
+        host.handle_rpc_result(&RpcResultFrame {
+            id: delayed, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:new.txt", 1001);
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["diff"]["state"], "loading");
+    }
+
+    #[test]
+    fn git_surface_two_panes_keep_state_and_identity_change_refetches() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        bridge.snapshots.get_mut("m1").unwrap().panes.as_mut().unwrap().push(
+            serde_json::from_value(json!({
+                "pane_id": "p2", "workspace_id": "w1", "terminal_id": "t2", "cwd": "/other"
+            }))
+            .unwrap(),
+        );
+        host.frame_now_ms = 100;
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 100);
+        git_reply_for(&mut host, &bridge, "status", "p2", git_status_doc_for("p2", "/other"));
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 100);
+        git_reply_for(&mut host, &bridge, "files", "p2", git_files_doc_for("p2"));
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["files"]["state"], "ready");
+
+        // Switching panes keeps each panel's selection and in-flight diff.
+        host.git_action(&bridge, "m1", "p2", "click:Git file:u:src/a.rs", 100);
+        let p2_diff = git_request_id_for(&host, "diff", "p2");
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 100);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["diff"]["state"], "loading");
+        assert!(host.pending.contains_key(&p2_diff));
+
+        // A cwd change under the same pane id is a new identity: pending
+        // reads retire and the next ensure refetches status/files.
+        bridge.snapshots.get_mut("m1").unwrap().panes.as_mut().unwrap()
+            .iter_mut().find(|p| p.pane_id.as_deref() == Some("p2")).unwrap()
+            .cwd = Some("/moved".into());
+        host.poll(&mut bridge, &mut Vec::new(), 101);
+        assert!(!host.pending.contains_key(&p2_diff));
+        host.handle_rpc_result(&RpcResultFrame {
+            id: p2_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p2"))["selected"].is_null());
+        assert!(host.git_surface_props("m1", Some("p2"))["diff"].is_null());
+
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 101);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply_for(&mut host, &bridge, "status", "p2", git_status_doc_for("p2", "/moved"));
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 101);
+        git_reply_for(&mut host, &bridge, "files", "p2", git_files_doc_for("p2"));
+        assert_eq!(host.git_surface_props("m1", Some("p2"))["files"]["state"], "ready");
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+    }
+
+    #[test]
+    fn git_surface_reconnect_epoch_discards_stale_reads() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let stale_diff = git_request_id(&host, "diff");
+        assert!(host.pending.contains_key(&stale_diff));
+
+        // Disconnect + reconnect within one UI poll, same pane/workspace/
+        // cwd: only the connection epoch distinguishes the dead
+        // connection's queued reply from the live one.
+        bridge.hub().bump_connection_epoch_for_test("m1");
+        bridge.hub().bump_connection_epoch_for_test("m1");
+        host.poll(&mut bridge, &mut Vec::new(), 1001);
+        assert!(!host.pending.contains_key(&stale_diff));
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: stale_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["diff"].is_null());
+
+        // The next ensure re-establishes status/files under the new epoch.
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+    }
+
+    #[test]
+    fn git_surface_error_states_classify() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        // Plugin missing → boundary classification, not a fake list.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_not_installed", "message": "no plugin"}));
+        host.card_git_status_result("m1", "p1", &frame(true, git_status_doc()));
+        host.card_git_status_result("m1", "p1", &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "not_installed");
+
+        // Non-repo → repo_error with its contract code.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "not_a_repo", "message": "not a git repository"}));
+        host.card_git_status_result("m1", "p1", &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "repo_error");
+        assert_eq!(props["status"]["code"], "not_a_repo");
+
+        // Files failure surfaces as a classified error slot.
+        let bridge = git_bridge();
+        host.git.entries.clear();
+        git_surface_ready(&mut host, &bridge);
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "git_error", "message": "boom"}));
+        host.git_result("m1", GitRead::Files("p1".into()), &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["files"]["state"], "error");
+        assert_eq!(props["files"]["error"]["kind"], "repo_error");
+    }
+
+    #[test]
+    fn git_surface_ensure_dedupes_and_refresh_invalidates() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        host.frame_now_ms = 500;
+        host.ensure_context_card_data(&bridge, "m1", "p1", (false, false, true), 500);
+        let card = git_request_id(&host, "status");
+        git_pump(&mut host, &bridge);
+        git_pump(&mut host, &bridge);
+        assert_eq!(card, git_request_id(&host, "status"));
+        let cap = git_request_id(&host, "capability");
+        assert_eq!(host.pending.len(), 2);
+
+        // Refresh replaces even a pending context-card status during launch.
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        let current = git_request_id(&host, "status");
+        assert_ne!(current, card);
+        assert_ne!(git_request_id(&host, "capability"), cap);
+        assert_eq!(host.pending.len(), 2);
+        let mut foreign = git_status_doc();
+        foreign["repo"]["root"] = json!("/wrong");
+        host.handle_rpc_result(&RpcResultFrame {
+            id: current.clone(), machine: "m2".into(), ..frame(true, foreign.clone())
+        }, &bridge);
+        assert_eq!(current, git_request_id(&host, "status"));
+        assert!(!host.card_git_ready("m1", "p1"));
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: card, machine: "m1".into(), ..frame(true, foreign)
+        }, &bridge);
+        assert_eq!(host.card_git_report("m1", "p1").unwrap().repo.root, "/repo");
+        git_pump(&mut host, &bridge);
+        let old_files = git_request_id(&host, "files");
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        assert!(!host.pending.contains_key(&old_files));
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_pump(&mut host, &bridge);
+        assert_ne!(old_files, git_request_id(&host, "files"));
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: old_files, machine: "m1".into(), ..frame(true, json!({"pane_id":"p1","files":[]}))
+        }, &bridge);
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["result"]["files"][0]["path"], "src/a.rs");
+    }
+
+    #[test]
+    fn git_refresh_at_500_ms_revalidates_selection_before_diff_and_prunes_clean() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 100);
+        let old_diff = git_request_id(&host, "diff");
+        host.frame_now_ms = 500;
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        assert!(!host.pending.contains_key(&old_diff));
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "loading");
+        assert_eq!(props["files"]["state"], "loading");
+        assert!(props["diff"].is_null());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_pump(&mut host, &bridge);
+        assert_eq!(host.pending.len(), 1);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        git_pump(&mut host, &bridge);
+        assert_ne!(old_diff, git_request_id(&host, "diff"));
+        let mut updated = git_diff_doc();
+        updated["output"] = json!("+updated");
+        git_reply(&mut host, &bridge, "diff", updated);
+        host.handle_rpc_result(&RpcResultFrame {
+            id: old_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["diff"]["result"]["text"], "+updated");
+
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        let mut clean = git_status_doc();
+        clean["changes"] = json!({"staged":0, "unstaged":0, "untracked":0, "conflicted":0});
+        git_reply(&mut host, &bridge, "status", clean);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_pump(&mut host, &bridge);
+        git_reply(&mut host, &bridge, "files", json!({"pane_id":"p1", "repo_root":"/repo", "files":[]}));
+        git_pump(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 500);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["files"]["result"]["files"], json!([]));
+        assert!(props["selected"].is_null() && props["diff"].is_null());
+        assert!(host.pending.is_empty());
+    }
+
+    #[test]
+    fn git_surface_removed_file_drops_intent_even_when_other_changes_remain() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 100);
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_pump(&mut host, &bridge);
+        let mut files = git_files_doc();
+        files["files"].as_array_mut().unwrap().remove(0);
+        git_reply(&mut host, &bridge, "files", files);
+        git_pump(&mut host, &bridge);
+        assert!(host.pending.is_empty());
+        assert!(host.git_panels.values().all(|p| p.selected.is_none() && p.diff.is_none()));
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["files"]["result"]["files"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn git_surface_mixed_file_side_and_malformed_selection() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_pump(&mut host, &bridge);
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_pump(&mut host, &bridge);
+        let mut files = git_files_doc();
+        files["files"][0]["staged"] = json!(true);
+        git_reply(&mut host, &bridge, "files", files);
+        for invalid in ["s", "u", "u:", "s界", "sXsrc/a.rs", "?:src/a.rs", "u:src/b.rs", "u:unknown"] {
+            host.git_action(&bridge, "m1", "p1", &format!("click:Git file:{invalid}"), 100);
+            assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+            assert!(host.pending.is_empty());
+        }
+        host.git_action(&bridge, "m1", "p1", "click:Git file:s:src/a.rs", 100);
+        let staged = git_request_id(&host, "diff");
+        let PendingCall::Git { read, .. } = &host.pending[&staged] else { panic!() };
+        assert_eq!(read.call().args, ["p1", "--staged", "--path", "src/a.rs", "--max-bytes", "524288"]);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 100);
+        assert!(!host.pending.contains_key(&staged));
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["selected"]["staged"], false);
+        let mut wrong = git_diff_doc();
+        wrong["pathspec"] = json!(["other.rs"]);
+        git_reply(&mut host, &bridge, "diff", wrong);
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["diff"]["state"], "error");
+    }
+
+    #[test]
+    fn git_surface_rejects_foreign_pane_root_and_unsupported_diff() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = git_bridge();
+        git_pump(&mut host, &bridge);
+        let mut wrong = git_status_doc();
+        wrong["pane_id"] = json!("p2");
+        git_reply(&mut host, &bridge, "status", wrong);
+        assert!(host.card_git_report("m1", "p1").is_none());
+        git_reply(&mut host, &bridge, "capability", json!({}));
+        assert!(matches!(host.git.capability("m1", 500), Some(None)));
+        for (field, value) in [("repo_root", "/foreign"), ("pane_id", "p2")] {
+            host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+            git_reply(&mut host, &bridge, "status", git_status_doc());
+            git_reply(&mut host, &bridge, "capability", git_capability_doc());
+            git_pump(&mut host, &bridge);
+            let mut files = git_files_doc();
+            files[field] = json!(value);
+            git_reply(&mut host, &bridge, "files", files);
+            assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "error");
+        }
+        host.git_action(&bridge, "m1", "p1", "click:Refresh:git", 500);
+        let mut old_cap = git_capability_doc();
+        old_cap["commands"] = json!(["status", "files"]);
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        git_reply(&mut host, &bridge, "capability", old_cap);
+        git_pump(&mut host, &bridge);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 500);
+        assert!(host.pending.is_empty());
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+    }
+
+    #[test]
+    fn git_surface_reconnect_reuse_and_close_retire_pending_patches() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        host.ensure_git_surface(&bridge, "m1", Some("w2"), "p1", 0);
+        assert!(host.pending.is_empty());
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 100);
+        let delayed = git_request_id(&host, "diff");
+        bridge.machines[0].status = Some("offline".into());
+        host.poll(&mut bridge, &mut Vec::new(), 101);
+        assert!(host.pending.is_empty());
+        assert_eq!(host.git_panel_props(&bridge, "m1", Some("w1"), "p1")["unavailable"], "Machine offline");
+        bridge.machines[0].status = Some("online".into());
+        git_surface_ready(&mut host, &bridge);
+        host.handle_rpc_result(&RpcResultFrame {
+            id: delayed, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 102);
+        bridge.snapshots.get_mut("m1").unwrap().panes.as_mut().unwrap()[0].terminal_id = Some("t2".into());
+        host.poll(&mut bridge, &mut Vec::new(), 103);
+        assert!(host.pending.is_empty());
+        assert!(host.card_git_report("m1", "p1").is_none());
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 104);
+        host.retain_git_panels("m1", |_| false);
+        assert!(host.pending.is_empty());
+        assert!(host.git_panels.is_empty());
+        bridge.mark_closed("m1", "p1", "closed");
+        host.poll(&mut bridge, &mut Vec::new(), 105);
+        git_pump(&mut host, &bridge);
+        assert!(host.pending.is_empty());
+        assert_eq!(host.git_panel_props(&bridge, "m1", Some("w1"), "p1")["unavailable"], "Pane unavailable");
+    }
 }

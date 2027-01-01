@@ -950,6 +950,11 @@ impl ShellView {
         let (win_w, win_h) = ui.window_size();
         let panel_open = {
             let state = self.panel.store.get(&scope);
+            self.panel.data.retain_git_panels(&machine, |pane| {
+                state.is_open && state.surfaces.iter().any(|s| {
+                    s.kind() == "git" && s.pane_id() == Some(pane)
+                })
+            });
             // Canonical: the panel renders whenever `isOpen` — zero
             // surfaces shows the "Open a surface" launcher, not nothing.
             state.is_open
@@ -6010,6 +6015,13 @@ fn right_panel(
                         // stays live while hidden (canonical keeps all surfaces
                         // mounted); only the active surface paints below.
                         let pump_now = panel.now_ms();
+                        // Resolve the workspace the same way the canvas
+                        // does: a stale route id falls back to the
+                        // snapshot's focused workspace instead of
+                        // leaving Source Control on "Pane unavailable".
+                        let git_workspace = derive_workspace(snapshot, workspace_id)
+                            .workspace
+                            .and_then(|ws| ws.workspace_id.as_deref());
                         for surface in &state.surfaces {
                             match surface.kind() {
                                 "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
@@ -6063,6 +6075,15 @@ fn right_panel(
                                         }
                                     }
                                 }
+                                // Source Control (`git`) — status/files/
+                                // diff ensure keyed by the surface's pane.
+                                "git" => {
+                                    if let Some(pane_id) = surface.pane_id().filter(|_| state.is_open) {
+                                        panel.data.ensure_git_surface(
+                                            bridge, machine, git_workspace, pane_id, pump_now,
+                                        );
+                                    }
+                                }
                                 _ => {}
                             }
                         }
@@ -6089,6 +6110,11 @@ fn right_panel(
                                     agent_details_surface(
                                         ui, panel, bridge, machine, snapshot, &pane_id,
                                     );
+                                }
+                                Some("git") => {
+                                    let pane_id = active.as_ref().and_then(|s| s.pane_id()).unwrap_or("");
+                                    let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
+                                    crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
                                 Some(kind) => {
                                     let title =
@@ -6151,6 +6177,11 @@ fn right_panel(
         } else if active_kind == Some("machines") {
             panel.data.machines_action(bridge, machine, &event, now);
             ui.request_repaint();
+        } else if active_kind == Some("git") && state.is_open {
+            if let Some(pane_id) = active.as_ref().and_then(|s| s.pane_id()) {
+                panel.data.git_action(bridge, machine, pane_id, &event, now);
+                ui.request_repaint();
+            }
         }
     }
 }

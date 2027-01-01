@@ -1247,6 +1247,31 @@ impl PluginService {
         });
     }
 
+    /// Drop cached contract-read documents for a machine while keeping
+    /// discovery/capability — a per-pane identity change (cwd/repo)
+    /// makes earlier read documents stale, but the plugin metadata is
+    /// still valid. Same generation and in-flight rules as
+    /// [`PluginService::invalidate`], limited to the read family.
+    pub fn invalidate_reads(&self, machine: &str) {
+        self.read_cache
+            .lock()
+            .unwrap()
+            .retain(|k, _| !k.starts_with(&format!("read\u{0}{machine}\u{0}")));
+        *self
+            .read_gens
+            .lock()
+            .unwrap()
+            .entry(machine.to_string())
+            .or_insert(0) += 1;
+        // Only coalesced contract reads use the `exec` family; stop new
+        // callers joining pre-invalidation work while it settles.
+        let prefix = format!("exec\u{0}{machine}\u{0}");
+        self.inflight
+            .lock()
+            .unwrap()
+            .retain(|k, _| !k.starts_with(&prefix));
+    }
+
     /// Drop the cached resolved host for a machine — the TS manager's
     /// `pluginHosts.delete(machine)` on disconnect, so a re-resolve
     /// picks up a changed endpoint.
