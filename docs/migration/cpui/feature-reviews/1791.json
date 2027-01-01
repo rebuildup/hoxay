@@ -1,0 +1,20 @@
+{
+  "issue": 1791,
+  "pr": 1797,
+  "head": "79a1047f715bacebc16dc8883830b2768567063d",
+  "path": "crates/ui-cpui/src/components/surfaces/code/projects.rs",
+  "operation": "projects.registry.list-select-details-refresh",
+  "surfaceBlob": "8190beb070405a4238319a502eb7fcf7c9942196",
+  "contract": "web/src/components/plugins/code/ProjectsSurface.tsx",
+  "contractBlob": "ebe64931a8e14403d741b76af43e9a80b3dca485",
+  "verification": {
+    "result": "pass",
+    "checks": "Independent review of full diff vs contract and companion ceiling; wire commands verified read-only (plugin_list/plugin_call capability,list,show,repos list,settings get); ci check/build green on head; cpui-scope fails only on missing grant",
+    "evidence": "https://github.com/rebuildup/hoxay/pull/1797 CI runs 53096993927/53096993931 (check pass, build pass)"
+  },
+  "implementer": "devin-agent-workers/1381-batch",
+  "reviewer": "devin-review/bcda9934",
+  "review": "https://github.com/rebuildup/hoxay/pull/1797#issuecomment-8277033849",
+  "expiresAt": "2027-02-01T00:00:00.000Z",
+  "decision": "approved"
+}
