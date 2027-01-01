@@ -2973,3 +2973,304 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
             }
         });
 }
+
+/* ------------------- live Source Control surface (#1753) ------------- */
+
+/// `git_surface_props` `state` discriminator → the fixture `Res`
+/// triple. Absent slot = still loading (the ensure pump seeds it on
+/// the next frame); `error` carries the classified props JSON.
+fn live_slot<T: DeserializeOwned>(v: Option<&Value>) -> Res<T> {
+    match v.and_then(|s| s.get("state")).and_then(Value::as_str) {
+        Some("ready") => v
+            .and_then(|s| s.get("result"))
+            .and_then(|r| serde_json::from_value(r.clone()).ok())
+            .map(Res::Ready)
+            .unwrap_or_else(|| Res::Failed("unrecognized result document".to_string())),
+        Some("error") => Res::Failed(
+            v.and_then(|s| s.get("error"))
+                .map(live_error_text)
+                .unwrap_or_else(|| "unknown error".to_string()),
+        ),
+        _ => Res::Loading,
+    }
+}
+
+/// Props `error` JSON → `gitErrorText` line — the same label lookup
+/// `classified_text` uses, fed from the host's structured failure.
+fn live_error_text(v: &Value) -> String {
+    let detail = v.get("detail").and_then(Value::as_str).unwrap_or("");
+    match v.get("kind").and_then(Value::as_str) {
+        Some("unavailable") => {
+            let label =
+                unavailable_label(v.get("reason").and_then(Value::as_str).unwrap_or("error"));
+            if detail.is_empty() {
+                label.to_string()
+            } else {
+                format!("{label} — {detail}")
+            }
+        }
+        _ => {
+            let label =
+                repo_error_label(v.get("code").and_then(Value::as_str).unwrap_or("git_error"));
+            if detail.is_empty() {
+                label
+            } else {
+                format!("{label} — {detail}")
+            }
+        }
+    }
+}
+
+/// Full-width click row — the live surface's stand-in for the
+/// canonical custom `<button>` file rows and ghost `xs` Buttons.
+/// Unlike the fixture `btn` (whose `click:*` record is assertion
+/// evidence only), this pushes the event **only on activation** so
+/// the shell's per-frame drain routes it once.
+fn live_row(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    a11y: &str,
+    event: &str,
+    disabled: bool,
+    build: impl FnOnce(&mut Ui<'_>),
+) {
+    let t = cx.tokens;
+    ui.stack().disabled(disabled).children(|ui| {
+        let mut row = ui
+            .row()
+            .w_fill()
+            .items_center()
+            .gap(6.0)
+            .px(6.0)
+            .py(4.0)
+            .rounded(4.0);
+        row = row.hover(move |s| s.bg(t.accent));
+        let (_, response) = row.children_with_response(|ui| build(ui));
+        if !disabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        let canvas = ui
+            .canvas(Sizing::FILL, Sizing::FILL)
+            .rounded(4.0)
+            .aria_role(Role::Button)
+            .aria_label(a11y.to_string())
+            .keys(&[Key::Space, Key::Enter])
+            .paint(|_| {});
+        let activated = !disabled
+            && (canvas.clicked()
+                || ui.key_pressed_on(&canvas, Key::Space)
+                || ui.key_pressed_on(&canvas, Key::Enter));
+        if activated {
+            cx.events.push(event.to_string());
+        }
+    });
+}
+
+/// Small ghost-button row (`Refresh`, `Back to changes`).
+fn live_btn(ui: &mut Ui<'_>, cx: &mut MountCx, label: &str, event: &str, disabled: bool) {
+    let fg = cx.tokens.foreground;
+    live_row(ui, cx, label, event, disabled, move |ui| {
+        super::overlay::text_medium(ui, label, 12.0, fg);
+    });
+}
+
+/// `ChangesSection` list half — grouped change set with real counts;
+/// read-only (no stage/unstage controls in this unit). Selecting a
+/// file emits `click:Git file:{s|u}:{path}`.
+fn live_changes(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: &Sink,
+    cap: &CapTriState,
+    files_res: &Res<GitFilesResult>,
+) {
+    let supported = sup(cap, "files");
+    if matches!(cap, CapTriState::Unavailable) || supported.is_none() || supported == Some(false) {
+        capability_gate(ui, sn, cap, supported, cx);
+        return;
+    }
+    let files = match files_res {
+        Res::Loading => {
+            loading_rows_n(ui, sn, "Loading changed files", 5, cx);
+            return;
+        }
+        Res::Failed(e) => {
+            note(ui, sn, &format!("files unavailable: {e}"), true, cx);
+            return;
+        }
+        Res::Ready(f) => f,
+    };
+    if files.files.is_empty() {
+        surface_empty(ui, sn, "No changes", None, cx);
+        return;
+    }
+
+    let mut groups: [Vec<GitFileEntry>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    for entry in &files.files {
+        if let Some(g) = group_of(entry) {
+            groups[g as usize].push(entry.clone());
+        }
+    }
+
+    let t = cx.tokens;
+    ui.column().w_fill().gap(8.0).children(|ui| {
+        for (gi, group) in GROUP_ORDER.iter().enumerate() {
+            let entries = &groups[gi];
+            if entries.is_empty() {
+                continue;
+            }
+            // `SurfaceGroupHeader` — title + real count.
+            ui.row()
+                .w_fill()
+                .h(28.0)
+                .px(4.0)
+                .items_center()
+                .gap(6.0)
+                .children(|ui| {
+                    ptxt(ui, sn, group_label(*group), 12.0, t.foreground);
+                    ptxt(ui, sn, &entries.len().to_string(), 12.0, t.muted_foreground);
+                });
+            for entry in entries {
+                let staged_side = *group == FileGroup::Staged;
+                let flag = if staged_side { 's' } else { 'u' };
+                let letters = status_letters(entry);
+                let label = file_label(entry);
+                let a11y = format!("{letters} {label}");
+                let event = format!("click:Git file:{flag}:{}", entry.path);
+                let binary = entry.binary == Some(true);
+                live_row(ui, cx, &a11y, &event, false, |ui| {
+                    ptxt(ui, sn, &letters, 10.0, t.muted_foreground);
+                    // font-mono path — the mono face via the run.
+                    ui.text(label.clone())
+                        .text_size(12.0)
+                        .text_color(t.foreground)
+                        .truncate();
+                    if binary {
+                        ptxt(ui, sn, "binary", 10.0, t.muted_foreground);
+                    }
+                });
+            }
+        }
+    });
+}
+
+/// Selected file's diff — `DiffBody` reuse: loading / error / empty /
+/// truncated-text branches all come from the fixture port.
+fn live_diff_detail(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: &Sink,
+    diff_res: &Res<GitDiffResult>,
+    path: &str,
+    staged: bool,
+) {
+    let t = cx.tokens;
+    ui.column().w_fill().gap(8.0).children(|ui| {
+        // Detail header — Back + path + diff side.
+        ui.row().w_fill().items_center().gap(8.0).children(|ui| {
+            live_btn(ui, cx, "Back to changes", "click:Git back", false);
+            ui.text(path.to_string())
+                .text_size(12.0)
+                .font_medium()
+                .text_color(t.foreground)
+                .truncate();
+            ptxt(
+                ui,
+                sn,
+                if staged { "staged" } else { "unstaged" },
+                10.0,
+                t.muted_foreground,
+            );
+        });
+        let selected = Some(path.to_string());
+        diff_body(ui, cx, diff_res, &selected, staged);
+    });
+}
+
+/// `render_live` — the real-data Source Control surface (issue
+/// #1753): `git_surface_props` JSON in, cpui chrome out. Read-only —
+/// no mutation controls exist in this unit, so a clean tree can
+/// never show an enabled Commit action.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
+    let sn = Sink::default();
+    let pane_id = props
+        .get("paneId")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let status = props
+        .get("status")
+        .and_then(|v| serde_json::from_value::<git::GitStatusState>(v.clone()).ok())
+        .unwrap_or(GitStatusState::Loading);
+    let cap = match props.get("cap") {
+        None => CapTriState::Probing,
+        Some(Value::Null) => CapTriState::Unavailable,
+        Some(v) => CapTriState::Ready(cap_from_fixture(v)),
+    };
+    let selected = props
+        .get("selected")
+        .and_then(|s| s.get("path"))
+        .and_then(Value::as_str)
+        .map(|p| {
+            (
+                p.to_string(),
+                props
+                    .get("selected")
+                    .and_then(|s| s.get("staged"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            )
+        });
+
+    ui.column()
+        .w_fill()
+        .h_fill()
+        .min_h(0.0)
+        .p(16.0)
+        .gap(12.0)
+        .children(|ui| {
+            // Refresh — re-fetches status/files/diff through the host.
+            if pane_id.is_some() {
+                ui.row().w_fill().justify_end().children(|ui| {
+                    live_btn(ui, cx, "Refresh", "click:Git refresh", false);
+                });
+            }
+            let Some(_) = pane_id else {
+                surface_empty(
+                    ui,
+                    &sn,
+                    "No pane selected",
+                    Some(
+                        "The pane this surface was opened for is closed — close the tab and reopen Source Control from another pane.",
+                    ),
+                    cx,
+                );
+                return;
+            };
+            // Repository status — Loading / Unavailable (plugin
+            // missing, disabled, incompatible, unreachable) /
+            // RepoError (non-repo, bare, pane gone, git missing, …)
+            // / Ready all render through the ported `status_body`.
+            status_body(ui, &sn, &status, cx);
+            if !matches!(status, GitStatusState::Ready { .. }) {
+                return;
+            }
+            if let Some((path, staged)) = &selected {
+                live_diff_detail(
+                    ui,
+                    cx,
+                    &sn,
+                    &live_slot::<GitDiffResult>(props.get("diff")),
+                    path,
+                    *staged,
+                );
+            } else {
+                live_changes(
+                    ui,
+                    cx,
+                    &sn,
+                    &cap,
+                    &live_slot::<GitFilesResult>(props.get("files")),
+                );
+            }
+        });
+}

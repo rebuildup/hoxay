@@ -27,9 +27,10 @@ use serde_json::{json, Map, Value};
 
 use crate::bridge_host::{BridgeHost, PluginCallSpec, RpcResultFrame};
 use crate::git::{
-    classify_git_error, git_pr_status_args, git_pr_status_from_doc, git_status_from_doc,
-    GitClassified, GitPrStatusResult, GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID,
-    GIT_REMOTE_TIMEOUT_MS,
+    classify_git_error, git_capability_from_doc, git_diff_from_doc, git_files_from_doc,
+    git_pr_status_args, git_pr_status_from_doc, git_status_from_doc, push_option, supports,
+    GitClassified, GitDiffFormat, GitDiffResult, GitFilesResult, GitPrStatusResult,
+    GitStatusReport, GitStatusState, GitStore, GIT_PLUGIN_ID, GIT_REMOTE_TIMEOUT_MS,
 };
 use crate::project_scripts::{
     project_scripts_list_args, project_scripts_list_from_doc,
@@ -236,6 +237,21 @@ enum PendingCall {
         version: String,
     },
     CardGitStatus { machine: String, pane_id: String },
+    /// `capability` probe for the git surface's command gate —
+    /// per machine, cached on the shared [`GitStore`].
+    GitCapability { machine: String },
+    /// `status` read for an open `git` (Source Control) surface —
+    /// same [`GitStore`] slot the context card reads.
+    GitStatus { machine: String, pane_id: String },
+    /// `files` listing for an open `git` surface.
+    GitFiles { machine: String, pane_id: String },
+    /// `diff` read for the surface's selected file.
+    GitDiff {
+        machine: String,
+        pane_id: String,
+        key: String,
+        staged: bool,
+    },
     /// One TTL-cached context-card slice read (`sliceCache` port,
     /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
     /// / `checkpoints:{root}`.
@@ -437,6 +453,84 @@ pub struct SessionsTarget<'a> {
     pub current_machine: &'a str,
 }
 
+/* ---------------------- Source Control surface (#1753) ----------------- */
+
+/// `files`/`diff` fetch slot — the TS section components' `useState`
+/// triple (`result`/`error`/`loading`) plus the fetch stamp the
+/// TTL checks read.
+#[derive(Debug, Clone)]
+pub enum GitFetchState<T> {
+    Loading,
+    Ready(T),
+    /// `gitErrorText` input — the classified failure; the component
+    /// formats it (single label source lives there).
+    Failed(GitClassified),
+}
+
+#[derive(Debug, Clone)]
+pub struct GitFetchSlot<T> {
+    pub state: GitFetchState<T>,
+    pub fetched_at: u64,
+}
+
+/// The surface's selected file — `staged` picks the diff side the
+/// way the canonical `ChangesSection` does (staged group → `--staged`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitFileSelection {
+    pub path: String,
+    pub staged: bool,
+}
+
+/// `files` listing TTL — same cadence as the status read; an external
+/// edit surfaces on the next window or on the explicit Refresh.
+pub const GIT_FILES_TTL_MS: u64 = 15_000;
+/// `diff` TTL — diffs are large, so they refetch on the same cadence
+/// as the listing rather than every frame.
+pub const GIT_DIFF_TTL_MS: u64 = 15_000;
+/// `diff --max-bytes` — the canonical `DiffBody` cap (512 KiB).
+pub const GIT_DIFF_MAX_BYTES: u64 = 512 * 1024;
+
+/// `{machine}\n{pane}\n{staged}\n{path}` — diff slots are keyed by the
+/// full request identity so a same-named pane on another machine or a
+/// different staged side never shares a result.
+fn git_diff_key(machine: &str, pane_id: &str, staged: bool, path: &str) -> String {
+    format!(
+        "{}\n{}\n{}\n{}",
+        machine,
+        pane_id,
+        if staged { "staged" } else { "unstaged" },
+        path
+    )
+}
+
+/// `gitErrorText`'s classified failure → the props JSON the component
+/// formats (`{kind, reason|code, detail}`).
+fn git_classified_prop(c: &GitClassified) -> Value {
+    match c {
+        GitClassified::Unavailable { reason, detail } => json!({
+            "kind": "unavailable",
+            "reason": reason.as_str(),
+            "detail": detail,
+        }),
+        GitClassified::RepoError {
+            code, detail, ..
+        } => json!({
+            "kind": "repo_error",
+            "code": code,
+            "detail": detail,
+        }),
+    }
+}
+
+/// `plugin_call` failure → [`GitClassified`] for the files/diff slots
+/// (`classifyGitError`, never `classifyForgeError` — these are plain
+/// git reads).
+fn git_call_classified(frame: &RpcResultFrame) -> GitClassified {
+    let (code, detail) = rpc_error_parts(frame);
+    let fields = frame.error.as_ref().and_then(|e| e.get("fields")).cloned();
+    classify_git_error(&code, &detail, fields)
+}
+
 /// All product surface data. One instance lives on `ProductApp`;
 /// `poll` runs once per frame before render.
 #[derive(Default)]
@@ -555,6 +649,25 @@ pub struct SurfaceDataHost {
     /// Pane keys (`{machine}\n{pane}`) with a `status` read in flight —
     /// the `refreshGitStatus` `inflight` dedupe.
     card_git_inflight: HashSet<String>,
+    /// Source Control surface state (issue #1753) — the `git.ts`
+    /// surface driver's `files`/`diff` fetch slots plus the
+    /// surface-local selection (`useState` stand-in), all keyed by
+    /// `{machine}\n{pane}` so same-named panes on other machines
+    /// never share data.
+    git_surface_files: HashMap<String, GitFetchSlot<GitFilesResult>>,
+    /// `diff` slots keyed `{machine}\n{pane}\n{staged}\n{path}` —
+    /// one live result per open selection, like the TS `DiffBody`
+    /// `useState`.
+    git_surface_diffs: HashMap<String, GitFetchSlot<GitDiffResult>>,
+    /// Selected file per `{machine}\n{pane}` — `null` shows the
+    /// change list, `Some` opens that file's diff (the surface's
+    /// drill-in navigation state).
+    git_surface_sel: HashMap<String, Option<GitFileSelection>>,
+    /// In-flight dedupe sets mirroring the TS `inflight` maps.
+    git_status_inflight: HashSet<String>,
+    git_capability_inflight: HashSet<String>,
+    git_files_inflight: HashSet<String>,
+    git_diff_inflight: HashSet<String>,
     /// `sliceCache` entries for the card's plugin slices —
     /// `sliceCacheKey(machine, key)` → slice + stamp.
     card_slices: HashMap<String, CardSliceEntry>,
@@ -919,6 +1032,23 @@ impl SurfaceDataHost {
             }
             PendingCall::CardGitStatus { machine, pane_id } => {
                 self.card_git_status_result(&machine, &pane_id, frame);
+            }
+            PendingCall::GitCapability { machine } => {
+                self.git_capability_result(&machine, frame);
+            }
+            PendingCall::GitStatus { machine, pane_id } => {
+                self.git_status_result(&machine, &pane_id, frame);
+            }
+            PendingCall::GitFiles { machine, pane_id } => {
+                self.git_files_result(&machine, &pane_id, frame);
+            }
+            PendingCall::GitDiff {
+                machine,
+                pane_id,
+                key,
+                staged,
+            } => {
+                self.git_diff_result(&machine, &pane_id, &key, staged, frame);
             }
             PendingCall::CardSlice {
                 machine,
@@ -3796,6 +3926,13 @@ impl SurfaceDataHost {
     /// previous `ready` on failure like the TS entries map.
     fn card_git_status_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
         self.card_git_inflight.remove(&format!("{machine}\n{pane_id}"));
+        self.git_status_apply(machine, pane_id, frame);
+    }
+
+    /// Shared `status` frame → [`GitStore`] settle — used by the
+    /// context card's `CardGitStatus` and the Source Control
+    /// surface's `GitStatus` pending calls alike.
+    fn git_status_apply(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
         let state = if frame.ok {
             match frame.result.as_ref().and_then(git_status_from_doc) {
                 Some(status) => GitStatusState::Ready { status },
@@ -3876,7 +4013,431 @@ impl SurfaceDataHost {
         );
     }
 
+    /* ------------------- Source Control surface (#1753) -------------- */
+
+    /// Ensure an open `git` surface has fresh data — the mount/pump
+    /// path the shell calls every frame for every mounted surface.
+    /// Read-only unit: `status` (shared [`GitStore`]), `capability`
+    /// (command gate), `files` and the selected file's `diff`. All
+    /// reads dedupe per `{machine}\n{pane}` key so stale or
+    /// cross-machine responses cannot cross-contaminate.
+    pub fn ensure_git_surface(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        now_ms: u64,
+    ) {
+        if pane_id.is_empty() {
+            return;
+        }
+        let pane_key = crate::git::key_of(machine, pane_id);
+
+        // `gitCapability` — per-machine probe, TTL-cached on the
+        // shared store; boundary failure caches `None` under the
+        // shorter error TTL like the TS `capabilityCache`.
+        if self.git.capability(machine, now_ms).is_none()
+            && self.git_capability_inflight.insert(machine.to_string())
+        {
+            let id = self.call_id("git-cap");
+            self.pending.insert(
+                id.clone(),
+                PendingCall::GitCapability {
+                    machine: machine.to_string(),
+                },
+            );
+            let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: GIT_PLUGIN_ID.to_string(),
+                    command: "capability".to_string(),
+                    args: Vec::new(),
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+        }
+        let cap = self.git.capability(machine, now_ms);
+
+        // `useGitStatus` — the shared store's 15 s TTL + inflight
+        // dedupe; a previous `ready` survives failures.
+        if self
+            .git
+            .status_stale(machine, pane_id, now_ms, crate::git::STATUS_TTL_MS)
+            && self.git_status_inflight.insert(pane_key.clone())
+        {
+            let id = self.call_id("git-status");
+            self.pending.insert(
+                id.clone(),
+                PendingCall::GitStatus {
+                    machine: machine.to_string(),
+                    pane_id: pane_id.to_string(),
+                },
+            );
+            let _ = bridge.plugin_call(
+                machine,
+                PluginCallSpec {
+                    plugin: GIT_PLUGIN_ID.to_string(),
+                    command: "status".to_string(),
+                    args: vec![pane_id.to_string()],
+                    stdin: None,
+                    timeout_ms: None,
+                },
+                &id,
+            );
+        }
+
+        // `fetchGitFiles` — gated on a ready status and the host
+        // advertising `files` (Stage-1 hosts get the capability note,
+        // never a doomed call).
+        let files_supported = match &cap {
+            Some(Some(c)) => supports(Some(c), "files"),
+            _ => None,
+        };
+        if files_supported == Some(true)
+            && matches!(
+                self.git.status(machine, pane_id),
+                GitStatusState::Ready { .. }
+            )
+        {
+            let stale = self
+                .git_surface_files
+                .get(&pane_key)
+                .map(|s| now_ms.saturating_sub(s.fetched_at) > GIT_FILES_TTL_MS)
+                .unwrap_or(true);
+            if stale && self.git_files_inflight.insert(pane_key.clone()) {
+                self.git_surface_files.insert(
+                    pane_key.clone(),
+                    GitFetchSlot {
+                        state: GitFetchState::Loading,
+                        fetched_at: now_ms,
+                    },
+                );
+                let id = self.call_id("git-files");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::GitFiles {
+                        machine: machine.to_string(),
+                        pane_id: pane_id.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: GIT_PLUGIN_ID.to_string(),
+                        command: "files".to_string(),
+                        args: vec![pane_id.to_string()],
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                );
+            }
+        }
+
+        // `fetchGitDiff` — only for the open selection; the slot key
+        // carries machine/pane/staged/path so switching panes or
+        // sides never reads another request's answer.
+        let selection = self.git_surface_sel.get(&pane_key).cloned().flatten();
+        if let Some(sel) = selection {
+            let dkey = git_diff_key(machine, pane_id, sel.staged, &sel.path);
+            let stale = self
+                .git_surface_diffs
+                .get(&dkey)
+                .map(|s| now_ms.saturating_sub(s.fetched_at) > GIT_DIFF_TTL_MS)
+                .unwrap_or(true);
+            if stale && self.git_diff_inflight.insert(dkey.clone()) {
+                self.git_surface_diffs.insert(
+                    dkey.clone(),
+                    GitFetchSlot {
+                        state: GitFetchState::Loading,
+                        fetched_at: now_ms,
+                    },
+                );
+                let id = self.call_id("git-diff");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::GitDiff {
+                        machine: machine.to_string(),
+                        pane_id: pane_id.to_string(),
+                        key: dkey.clone(),
+                        staged: sel.staged,
+                    },
+                );
+                let mut args = vec![pane_id.to_string()];
+                if sel.staged {
+                    args.push("--staged".to_string());
+                }
+                push_option(&mut args, "--path", &sel.path);
+                push_option(&mut args, "--max-bytes", &GIT_DIFF_MAX_BYTES.to_string());
+                let _ = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: GIT_PLUGIN_ID.to_string(),
+                        command: "diff".to_string(),
+                        args,
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                );
+            }
+        }
+    }
+
+    /// `git_surface` props — everything `render_live` needs, built
+    /// fresh each frame from the stores (no fixture `io` specs).
+    pub fn git_surface_props(&self, machine: &str, pane_id: Option<&str>) -> Value {
+        let Some(pane_id) = pane_id else {
+            return json!({ "paneId": Value::Null });
+        };
+        let pane_key = crate::git::key_of(machine, pane_id);
+
+        let status = serde_json::to_value(self.git.status(machine, pane_id))
+            .unwrap_or_else(|_| json!({ "kind": "loading" }));
+
+        // `cap` — the fixture's tri-state shape: absent key = probing,
+        // explicit null = probe failed, object = probed capability.
+        let cap = self.git.capability(machine, self.frame_now_ms);
+        let cap_json = match &cap {
+            None => Value::Null,
+            Some(None) => Value::Null,
+            Some(Some(c)) => {
+                let mut commands: Vec<&String> = c.commands.iter().collect();
+                commands.sort();
+                let mut mutations: Vec<&String> = c.mutation_commands.iter().collect();
+                mutations.sort();
+                json!({
+                    "contractOk": c.contract_ok,
+                    "contract": c.contract,
+                    "commands": commands,
+                    "mutationCommands": mutations,
+                    "readOnly": c.read_only,
+                })
+            }
+        };
+        // Distinguish probing (key absent) from failed probe (null):
+        // emit the key only when the probe has settled.
+        let cap_entry = if cap.is_none() {
+            Map::new()
+        } else {
+            let mut m = Map::new();
+            m.insert("cap".to_string(), cap_json);
+            m
+        };
+
+        let files_json = match self.git_surface_files.get(&pane_key) {
+            None => json!({ "state": "loading" }),
+            Some(slot) => match &slot.state {
+                GitFetchState::Loading => json!({ "state": "loading" }),
+                GitFetchState::Ready(r) => json!({
+                    "state": "ready",
+                    "result": serde_json::to_value(r).unwrap_or(Value::Null),
+                }),
+                GitFetchState::Failed(c) => json!({
+                    "state": "error",
+                    "error": git_classified_prop(c),
+                }),
+            },
+        };
+
+        let selected = self.git_surface_sel.get(&pane_key).cloned().flatten();
+        let diff_json = selected.as_ref().map(|sel| {
+            let dkey = git_diff_key(machine, pane_id, sel.staged, &sel.path);
+            match self.git_surface_diffs.get(&dkey) {
+                None => json!({ "state": "loading" }),
+                Some(slot) => match &slot.state {
+                    GitFetchState::Loading => json!({ "state": "loading" }),
+                    GitFetchState::Ready(r) => json!({
+                        "state": "ready",
+                        "result": serde_json::to_value(r).unwrap_or(Value::Null),
+                    }),
+                    GitFetchState::Failed(c) => json!({
+                        "state": "error",
+                        "error": git_classified_prop(c),
+                    }),
+                },
+            }
+        });
+
+        let mut props = Map::new();
+        props.insert("paneId".to_string(), json!(pane_id));
+        props.insert("status".to_string(), status);
+        for (k, v) in cap_entry {
+            props.insert(k, v);
+        }
+        props.insert("files".to_string(), files_json);
+        match diff_json {
+            Some(d) => {
+                props.insert("diff".to_string(), d);
+            }
+            None => {
+                props.insert("diff".to_string(), Value::Null);
+            }
+        }
+        props.insert(
+            "selected".to_string(),
+            match &selected {
+                Some(sel) => json!({ "path": sel.path, "staged": sel.staged }),
+                None => Value::Null,
+            },
+        );
+        Value::Object(props)
+    }
+
+    /// Surface click events (`click:*` drained by the shell) — the
+    /// read unit's navigation: Refresh re-fetches status/files/diff,
+    /// Back returns to the change list, a file row opens its diff.
+    pub fn git_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        pane_id: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
+        let pane_key = crate::git::key_of(machine, pane_id);
+        match event {
+            "click:Git refresh" => {
+                // Force every slot stale while keeping the last good
+                // state on screen (the TS refresh keeps `result`
+                // until the reload settles — no flicker).
+                if let Some(e) = self.git.entries.get_mut(&pane_key) {
+                    e.fetched_at = 0;
+                }
+                if let Some(s) = self.git_surface_files.get_mut(&pane_key) {
+                    s.fetched_at = 0;
+                }
+                let dprefix = format!("{pane_key}\n");
+                for (k, s) in self.git_surface_diffs.iter_mut() {
+                    if k.starts_with(&dprefix) {
+                        s.fetched_at = 0;
+                    }
+                }
+                self.ensure_git_surface(bridge, machine, pane_id, now_ms);
+            }
+            "click:Git back" => {
+                if let Some(sel) = self.git_surface_sel.get_mut(&pane_key) {
+                    *sel = None;
+                }
+            }
+            e if e.starts_with("click:Git file:") => {
+                // `click:Git file:{s|u}:{path}` — the flag byte picks
+                // the diff side like the canonical group mapping;
+                // re-clicking the open file returns to the list.
+                let rest = &e["click:Git file:".len()..];
+                let (staged, path) = match rest.as_bytes().first().copied() {
+                    Some(b's') => (true, &rest[2..]),
+                    Some(b'u') => (false, &rest[2..]),
+                    _ => return,
+                };
+                if path.is_empty() {
+                    return;
+                }
+                let entry = self.git_surface_sel.entry(pane_key).or_insert(None);
+                let current = entry.clone();
+                *entry = if current.as_ref().map(|c| c.path.as_str()).unwrap_or("") == path {
+                    None
+                } else {
+                    Some(GitFileSelection {
+                        path: path.to_string(),
+                        staged,
+                    })
+                };
+            }
+            _ => {}
+        }
+    }
+
+    /* ------------------- git surface rpc_result handlers ------------- */
+
+    /// `capability` probe settle — `gitCapabilityFromDoc` normalizes;
+    /// boundary failure caches `None` under the error TTL.
+    fn git_capability_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        self.git_capability_inflight.remove(machine);
+        let cap = if frame.ok {
+            frame.result.as_ref().and_then(git_capability_from_doc)
+        } else {
+            None
+        };
+        self.git.record_capability(machine, cap, self.frame_now_ms);
+    }
+
+    /// `status` settle for the surface — shares the card's
+    /// [`GitStore`] slot and classify path.
+    fn git_status_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
+        self.git_status_inflight
+            .remove(&crate::git::key_of(machine, pane_id));
+        self.git_status_apply(machine, pane_id, frame);
+    }
+
+    /// `files` settle — unrecognized documents and call failures both
+    /// land as classified errors, never a fake empty list.
+    fn git_files_result(&mut self, machine: &str, pane_id: &str, frame: &RpcResultFrame) {
+        let key = crate::git::key_of(machine, pane_id);
+        self.git_files_inflight.remove(&key);
+        let state = if frame.ok {
+            match frame.result.as_ref().and_then(git_files_from_doc) {
+                Some(result) => GitFetchState::Ready(result),
+                None => GitFetchState::Failed(GitClassified::RepoError {
+                    code: "git_error".to_string(),
+                    detail: "git plugin returned an unrecognized files document".to_string(),
+                    fields: None,
+                }),
+            }
+        } else {
+            GitFetchState::Failed(git_call_classified(frame))
+        };
+        self.git_surface_files.insert(
+            key,
+            GitFetchSlot {
+                state,
+                fetched_at: self.frame_now_ms,
+            },
+        );
+    }
+
+    /// `diff` settle — keyed by the full request identity carried in
+    /// the pending call, so a late response lands on its own slot.
+    fn git_diff_result(
+        &mut self,
+        machine: &str,
+        pane_id: &str,
+        key: &str,
+        staged: bool,
+        frame: &RpcResultFrame,
+    ) {
+        let _ = (machine, pane_id);
+        self.git_diff_inflight.remove(key);
+        let state = if frame.ok {
+            match frame
+                .result
+                .as_ref()
+                .and_then(|d| git_diff_from_doc(d, GitDiffFormat::Patch))
+            {
+                // The plugin echoes `staged`; the TS spreads the
+                // request side over the result — same here.
+                Some(result) => GitFetchState::Ready(GitDiffResult { staged, ..result }),
+                None => GitFetchState::Failed(GitClassified::RepoError {
+                    code: "git_error".to_string(),
+                    detail: "git plugin returned an unrecognized diff document".to_string(),
+                    fields: None,
+                }),
+            }
+        } else {
+            GitFetchState::Failed(git_call_classified(frame))
+        };
+        self.git_surface_diffs.insert(
+            key.to_string(),
+            GitFetchSlot {
+                state,
+                fetched_at: self.frame_now_ms,
+            },
+        );
+    }
 }
+
 
 /* --------------------------- free helpers ---------------------------- */
 
@@ -4398,4 +4959,175 @@ mod tests {
 
 
 
+    /* ----------------- Source Control surface (#1753) ---------------- */
+
+    fn git_capability_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "commands": ["status", "files", "diff", "log"],
+            "mutation_commands": ["stage", "unstage"],
+            "read_only": false
+        })
+    }
+
+    fn git_files_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "pane_id": "p1",
+            "files": [
+                {"path": "src/a.rs", "index": "M", "worktree": " ", "kind": "modified", "staged": false, "unstaged": true},
+                {"path": "src/b.rs", "index": "M", "worktree": " ", "kind": "modified", "staged": true, "unstaged": false},
+                {"path": "new.txt", "kind": "untracked", "staged": false, "unstaged": false}
+            ]
+        })
+    }
+
+    fn git_diff_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.git/v1",
+            "format": "patch",
+            "output": "@@ -1 +1 @@\n-old\n+new\n",
+            "staged": false,
+            "truncated": false,
+            "bytes": 20.0
+        })
+    }
+
+    /// Seed capability + status + files so the surface is `Ready`
+    /// with a populated change list.
+    fn git_surface_ready(host: &mut SurfaceDataHost) {
+        host.frame_now_ms = 1000;
+        host.git_capability_result("m1", &frame(true, git_capability_doc()));
+        host.git_status_result("m1", "p1", &frame(true, git_status_doc()));
+        host.git_files_result("m1", "p1", &frame(true, git_files_doc()));
+    }
+
+    #[test]
+    fn git_surface_status_files_and_diff_results_record() {
+        let mut host = SurfaceDataHost::new();
+        git_surface_ready(&mut host);
+
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "ready");
+        assert_eq!(props["status"]["status"]["changes"]["unstaged"], 2.0);
+        assert_eq!(props["files"]["state"], "ready");
+        assert_eq!(
+            props["files"]["result"]["files"].as_array().unwrap().len(),
+            3
+        );
+        assert_eq!(props["cap"]["contract"], "herdr-plugins.git/v1");
+        assert!(props["cap"]["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c == "files"));
+
+        // Select a file → diff slot keyed by the full request identity.
+        let bridge = BridgeHost::for_test();
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["selected"]["path"], "src/a.rs");
+        assert_eq!(props["selected"]["staged"], false);
+        assert_eq!(props["diff"]["state"], "loading");
+
+        let key = git_diff_key("m1", "p1", false, "src/a.rs");
+        host.git_diff_result("m1", "p1", &key, false, &frame(true, git_diff_doc()));
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["diff"]["state"], "ready");
+        assert!(props["diff"]["result"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("+new"));
+        assert_eq!(props["diff"]["result"]["staged"], false);
+    }
+
+    #[test]
+    fn git_surface_selection_isolated_per_machine_and_pane() {
+        let mut host = SurfaceDataHost::new();
+        git_surface_ready(&mut host);
+        let bridge = BridgeHost::for_test();
+        host.git_action(&bridge, "m1", "p1", "click:Git file:s:src/b.rs", 1000);
+
+        // Same pane id on another machine shares nothing.
+        let other = host.git_surface_props("m2", Some("p1"));
+        assert!(other["selected"].is_null());
+        assert_eq!(other["files"]["state"], "loading");
+        // Re-click toggles the open file back to the list.
+        host.git_action(&bridge, "m1", "p1", "click:Git file:s:src/b.rs", 1000);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        // Back clears any selection too.
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:new.txt", 1000);
+        host.git_action(&bridge, "m1", "p1", "click:Git back", 1000);
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+    }
+
+    #[test]
+    fn git_surface_error_states_classify() {
+        let mut host = SurfaceDataHost::new();
+        host.frame_now_ms = 1000;
+        // Plugin missing → boundary classification, not a fake list.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "plugin_not_installed", "message": "no plugin"}));
+        host.git_status_result("m1", "p1", &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "not_installed");
+
+        // Non-repo → repo_error with its contract code.
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "not_a_repo", "message": "not a git repository"}));
+        host.git_status_result("m1", "p1", &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["status"]["kind"], "repo_error");
+        assert_eq!(props["status"]["code"], "not_a_repo");
+
+        // Files failure surfaces as a classified error slot.
+        git_surface_ready(&mut host);
+        let mut f = frame(false, Value::Null);
+        f.error = Some(json!({"code": "git_error", "message": "boom"}));
+        host.git_files_result("m1", "p1", &f);
+        let props = host.git_surface_props("m1", Some("p1"));
+        assert_eq!(props["files"]["state"], "error");
+        assert_eq!(props["files"]["error"]["kind"], "repo_error");
+    }
+
+    #[test]
+    fn git_surface_ensure_dedupes_and_refresh_invalidates() {
+        let mut host = SurfaceDataHost::new();
+        // Epoch-scale clock — the TTL math assumes real `now_ms`.
+        host.frame_now_ms = 1_000_000;
+        let bridge = BridgeHost::for_test();
+        host.ensure_git_surface(&bridge, "m1", "p1", 1_000_000);
+        // capability + status issued once; files waits on both.
+        assert_eq!(host.pending.len(), 2);
+        host.ensure_git_surface(&bridge, "m1", "p1", 1_000_000);
+        assert_eq!(host.pending.len(), 2);
+
+        host.git_capability_result("m1", &frame(true, git_capability_doc()));
+        host.git_status_result("m1", "p1", &frame(true, git_status_doc()));
+        // ensure now issues the files read (capability + files
+        // supported, status ready).
+        host.ensure_git_surface(&bridge, "m1", "p1", 1_000_000);
+        let files_pending = host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::GitFiles { .. }));
+        assert!(files_pending);
+        // Settle the files read and drain the ledger so the refresh
+        // assertions below measure only the re-issue.
+        host.git_files_result("m1", "p1", &frame(true, git_files_doc()));
+        host.pending.clear();
+
+        // Explicit refresh forces every slot stale → status + files
+        // (and any open diff) re-issue on the next ensure.
+        host.git_action(&bridge, "m1", "p1", "click:Git refresh", 1_000_000);
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::GitStatus { .. })));
+        assert!(host
+            .pending
+            .values()
+            .any(|p| matches!(p, PendingCall::GitFiles { .. })));
+    }
 }
