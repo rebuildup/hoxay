@@ -1525,8 +1525,8 @@ pub enum UsageCapabilityProbe {
 /* ----------------- local date-time → UTC instant --------------------- */
 
 /// Calendar fields of a validated `YYYY-MM-DD[T ]HH:MM[:SS[.fff]]`
-/// value; `millis` is already truncated/padded to milliseconds like
-/// the plugin's `parse_hms_frac`.
+/// value. Sub-second precision stays in `millis` at the call site —
+/// the zone lookup only needs whole seconds.
 #[derive(Debug, Clone, Copy)]
 struct LocalDateTime {
     year: i32,
@@ -1535,7 +1535,6 @@ struct LocalDateTime {
     hour: u32,
     minute: u32,
     second: u32,
-    millis: i64,
 }
 
 fn is_leap_year(year: i32) -> bool {
@@ -1832,7 +1831,6 @@ fn iso_instant_at(
         hour,
         minute,
         second,
-        millis,
     })
     .map(|epoch| format_utc_iso(epoch, millis))
 }
