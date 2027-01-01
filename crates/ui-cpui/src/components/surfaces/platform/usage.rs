@@ -1,10 +1,9 @@
 //! CPUI port of `UsageSurfaceView` in
 //! `src/components/plugins/services/UsageSurface.tsx` (issue #939, `usage.surface`),
-//! driven by the `UsageSurfaceFixture` story fixture.
+//! shared by the product Usage panel and `UsageSurfaceFixture`.
 //!
-//! The real surface needs the usage plugin store + three
-//! index-dependent `plugin_call` fetches (usage/cost/divergence) plus
-//! the debounce, so the fixture takes the resolved `UsageMachineState`,
+//! `SurfaceDataHost` owns discovery, debounce and the three index
+//! reads. Both render paths take the resolved `UsageMachineState`,
 //! capability probe, filters and per-section `{report,error}` slots as
 //! props. This module mirrors the view's JSX:
 //!
@@ -31,8 +30,8 @@
 //! `YYYY-MM-DD HH:MM` — recorded diff, #940). `flex-wrap` rows render
 //! unwrapped, `tabular-nums` approximated away, `<table>` markup
 //! flattens to rows (column order preserved), the Select popup stays
-//! closed in fixtures, and all plugin_call/store/RightPanel wiring is
-//! #940 application scope.
+//! closed in fixtures. The live panel uses a keyboard-operable select
+//! and controlled inputs keyed by machine, not by quota row count.
 
 use cpui::accesskit::Role;
 use cpui::{IconName, Rect, Sizing, Ui};
@@ -70,9 +69,11 @@ const UNAVAILABLE_LABELS: &[(&str, &str)] = &[
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct FixtureProps {
+    machine: Option<String>,
     state: StateProps,
     capability: Option<CapabilityProps>,
     refreshing: bool,
+    offline: bool,
     filters: FilterProps,
     usage: SectionDataProps,
     cost: CostDataProps,
@@ -82,6 +83,7 @@ struct FixtureProps {
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct FilterProps {
+    invalid: bool,
     provider: String,
     from: String,
     to: String,
@@ -208,6 +210,7 @@ struct AccountProps {
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct SectionDataProps {
+    live: bool,
     report: Option<ReportProps>,
     error: Option<ErrorInfoProps>,
     #[serde(default = "default_dimension")]
@@ -221,6 +224,7 @@ fn default_dimension() -> String {
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct CostDataProps {
+    live: bool,
     report: Option<CostReportProps>,
     error: Option<ErrorInfoProps>,
 }
@@ -716,6 +720,7 @@ pub fn render_quota_body(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx:
         render_section_error(ui, "Quota", err, cx);
     }
     match quota {
+        None if state.quota_error.is_some() => {}
         None => {
             if matches!(state.status, StatusProps::Ready { .. }) {
                 render_node(ui, &skeleton_rows_node(), cx, false);
@@ -993,6 +998,29 @@ pub fn render_hub_card(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &
 
 /* ------------------------------ filter bar ---------------------------- */
 
+fn render_live_filters(ui: &mut Ui<'_>, filters: &FilterProps, cx: &mut MountCx) {
+    // The dock and narrow sheet both need to fit the full date strings.
+    ui.column().w_fill().gap(8.0).children(|ui| {
+        for (field, label, placeholder, current) in [
+            ("provider", "Provider filter", "Provider", &filters.provider),
+            ("from", "From", "YYYY-MM-DDTHH:MM", &filters.from),
+            ("to", "To", "YYYY-MM-DDTHH:MM", &filters.to),
+        ] {
+            ui.key(field, |ui| {
+                if field != "provider" {
+                    muted(ui, label, 12.0, cx);
+                }
+                let mut value = current.clone();
+                let props = json!({"size":"sm", "placeholder":placeholder, "aria-label":label});
+                crate::components::input::render_controlled(ui, &props, cx, &mut value);
+                if value != *current {
+                    cx.events.push(format!("usage:{field}:{value}"));
+                }
+            });
+        }
+    });
+}
+
 /// FilterBar — `flex flex-wrap items-center gap-2`: Provider input
 /// `w-36`, From/To `datetime-local` inputs with visible labels.
 /// Rendered imperatively inside the ready block (plain div, no
@@ -1105,7 +1133,7 @@ pub fn render_usage_body(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx:
             }
             render_report_notes(ui, report, cx);
             if report.totals.events > 0.0 {
-                render_totals_row(ui, &report.totals, cx);
+                render_totals_row(ui, &report.totals, data.live, cx);
                 if !report.cache_tokens.providers.is_empty() {
                     render_node(
                         ui,
@@ -1147,14 +1175,21 @@ pub fn render_usage_body(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx:
                         .children(|ui| {
                             // `text-xs font-medium text-muted-foreground`.
                             styled_text(ui, "Breakdown", 12.0, cx.tokens.muted_foreground, true, false);
-                            render_node(
-                                ui,
-                                &select_node(&data.dimension),
-                                cx,
-                                false,
-                            );
+                            if data.live {
+                                let options = crate::usage::UsageBreakdownDimension::ALL
+                                    .map(|d| (d.as_str(), d.label()));
+                                let mut selected = data.dimension.as_str();
+                                if ui.select(&mut selected, &options).small().w(128.0)
+                                    .aria_label("Breakdown dimension").changed() {
+                                    cx.events.push(format!("usage:dimension:{selected}"));
+                                }
+                            } else {
+                                render_node(ui, &select_node(&data.dimension), cx, false);
+                            }
                         });
-                    render_breakdown_table(ui, report, &data.dimension, cx);
+                    scroll_table(ui, data.live, 560.0, |ui| {
+                        render_breakdown_table(ui, report, &data.dimension, cx);
+                    });
                 });
             }
             // Coverage line.
@@ -1225,7 +1260,7 @@ fn render_report_notes(ui: &mut Ui<'_>, report: &ReportProps, cx: &mut MountCx) 
 
 /// `TotalsRow` — `SurfaceGroup divided=false` > `SurfaceRow` > dl grid
 /// approximated as a 4-column wrap of label/value(/hint) stacks.
-fn render_totals_row(ui: &mut Ui<'_>, totals: &TotalsProps, cx: &mut MountCx) {
+fn render_totals_row(ui: &mut Ui<'_>, totals: &TotalsProps, live: bool, cx: &mut MountCx) {
     let stats: Vec<(&str, String, Option<String>)> = vec![
         ("Events", format_tokens(Some(totals.events)), None),
         (
@@ -1279,8 +1314,6 @@ fn render_totals_row(ui: &mut Ui<'_>, totals: &TotalsProps, cx: &mut MountCx) {
     ];
     // `dl grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2` — 4 columns of
     // label-over-value stacks; cell width ≈ (row width − gaps)/4.
-    let cell = component(SURFACE_TSX, "TotalsCell", json!({}), vec![]);
-    let _ = cell;
     render_node(
         ui,
         &group_node(
@@ -1288,7 +1321,7 @@ fn render_totals_row(ui: &mut Ui<'_>, totals: &TotalsProps, cx: &mut MountCx) {
             vec![component(
                 SURFACE_TSX,
                 "TotalsGrid",
-                serde_json::to_value(&stats).unwrap_or(Value::Null),
+                json!({"stats":stats, "columns":if live { 2 } else { 4 }}),
                 vec![],
             )],
         ),
@@ -1303,11 +1336,12 @@ pub fn render_totals_grid(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx
     // columns, `gap-y-2` between rows, cells `flex flex-col
     // gap-0.5`.
     let stats: Vec<(String, String, Option<String>)> =
-        serde_json::from_value(props.clone()).unwrap_or_default();
+        serde_json::from_value(props.get("stats").unwrap_or(props).clone()).unwrap_or_default();
+    let columns = if props["columns"] == 2 { 2 } else { 4 };
     // SurfaceRow chrome (`px-4 py-2.5` at sm) wraps the dl grid.
     ui.column().w_fill().px(16.0).py(10.0).children(|ui| {
         ui.column().w_fill().gap(8.0).children(|ui| {
-            for chunk in stats.chunks(4usize) {
+            for chunk in stats.chunks(columns) {
                 ui.row().w_fill().gap(16.0).children(|ui| {
                     for (label, val, hint) in chunk {
                         ui.column()
@@ -1411,6 +1445,20 @@ fn select_node(dimension: &str) -> Node {
 /// 1px track row (same 1px metric, no side borders).
 fn hairline(ui: &mut Ui<'_>, color: cpui::Color) {
     ui.row().w_fill().h(1.0).bg(color);
+}
+
+fn scroll_table(ui: &mut Ui<'_>, live: bool, width: f32, render: impl FnOnce(&mut Ui<'_>)) {
+    if live {
+        ui.scroll()
+            .flex_row()
+            .w_fill()
+            .h(Sizing::Fit)
+            .children(|ui| {
+                ui.column().w_fill().min_w(width).children(render);
+            });
+    } else {
+        render(ui);
+    }
 }
 
 /// `BreakdownTable` — T3 `<table>` markup flattened to header row +
@@ -1601,7 +1649,7 @@ pub fn render_cost_body(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: 
                     render_report_notes(ui, &report.report, cx);
                 }
                 if !cost.by_model.is_empty() {
-                    render_cost_table(ui, cost, cx);
+                    scroll_table(ui, data.live, 480.0, |ui| render_cost_table(ui, cost, cx));
                 }
             });
         } else if report.is_some() {
@@ -1869,7 +1917,8 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
     let quota = state.quota.as_ref();
 
     // DialogPanel: ScrollArea > `space-y-4 p-6`.
-    ui.column().w_fill().h_fill().p(24.0).gap(16.0).children(|ui| {
+    let live = props.machine.is_some();
+    ui.column().w_fill().when(!live, |el| el.h_fill()).p(24.0).gap(16.0).children(|ui| {
         // header row: `flex items-start justify-between gap-2`.
         ui.row().w_fill().items_start().gap(8.0).children(|ui| {
             ui.column().w(Sizing::FILL).min_w(0.0).children(|ui| {
@@ -1885,14 +1934,18 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                     json!({
                         "size": "xs",
                         "variant": "ghost",
-                        "disabled": props.refreshing,
+                        "disabled": props.offline || props.refreshing,
                         "ariaLabel": "Refresh usage",
                         "aria-label": "Refresh usage",
                     }),
                     vec![
                         // xs rung → `size-3.5` svg (14px) at sm.
                         glyph_node("refresh-cw", 14.0),
-                        text_node("Refresh"),
+                        text_node(if live && !props.offline && matches!(state.status, StatusProps::Unavailable { .. }) {
+                            "Retry"
+                        } else {
+                            "Refresh"
+                        }),
                     ],
                 ),
                 cx,
@@ -1994,7 +2047,18 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                     cx,
                     false,
                 );
-                render_filter_bar(ui, &props.filters, cx);
+                if live {
+                    if !matches!(state.status, StatusProps::Ready { .. }) {
+                        return;
+                    }
+                    render_live_filters(ui, &props.filters, cx);
+                    if props.filters.invalid {
+                        muted(ui, "Enter a date or date and time in ISO format.", 12.0, cx);
+                        return;
+                    }
+                } else {
+                    render_filter_bar(ui, &props.filters, cx);
+                }
                 render_node(
                     ui,
                     &section_node(
@@ -2043,4 +2107,18 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
     render_view(ui, &parsed, cx);
+}
+
+/// Docked panel and narrow sheet share the same vertical scroll owner.
+pub fn render_live(ui: &mut Ui<'_>, props: Value, cx: &mut MountCx) {
+    let Ok(parsed) = serde_json::from_value::<FixtureProps>(props) else {
+        muted(ui, "Unable to display usage.", 14.0, cx);
+        return;
+    };
+    ui.key(("usage", &parsed.machine), |ui| {
+        ui.scroll()
+            .w_fill()
+            .h_fill()
+            .children(|ui| render_view(ui, &parsed, cx));
+    });
 }

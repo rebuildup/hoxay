@@ -81,6 +81,8 @@ use protocol_codec::{SessionSnapshot};
 
 #[path = "code/projects_panel.rs"]
 pub(crate) mod projects_panel;
+#[path = "usage_panel.rs"]
+mod usage_panel;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
@@ -228,6 +230,11 @@ enum PendingCall {
         machine: String,
         contract: String,
         version: String,
+    },
+    UsageSection {
+        machine: String,
+        command: &'static str,
+        revision: u64,
     },
     /// `plugin_list` step of the automations refresh chain.
     AutomationsPluginList { machine: String },
@@ -643,6 +650,7 @@ pub struct SurfaceDataHost {
     /// Open `UsageSurface` dialogs per machine — filter text,
     /// dimension, capability probe and the three lazy section slots
     /// (`UsageDialog` port).
+    usage_dialogs: HashMap<String, crate::usage::UsageDialog>,
     /// Machines with a user-initiated usage refresh in flight — the
     /// surface's `refreshing` prop.
     usage_refreshing: HashSet<String>,
@@ -985,6 +993,16 @@ impl SurfaceDataHost {
                 return; // A foreign result cannot consume the real machine's request.
             }
         }
+        // A misrouted result must not consume the intended machine's id.
+        if let Some(machine) = self
+            .pending
+            .get(&frame.id)
+            .and_then(PendingCall::usage_machine)
+        {
+            if machine != frame.machine {
+                return;
+            }
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
@@ -1063,6 +1081,13 @@ impl SurfaceDataHost {
                 version,
             } => {
                 self.usage_quota_result(&machine, &contract, &version, frame, self.frame_now_ms);
+            }
+            PendingCall::UsageSection {
+                machine,
+                command,
+                revision,
+            } => {
+                self.usage_section_result(&machine, command, revision, frame);
             }
             PendingCall::AutomationsPluginList { machine } => {
                 self.automations_plugin_list_result(&machine, frame, bridge);
@@ -2908,14 +2933,11 @@ impl SurfaceDataHost {
     /// across `UsageSurface` (store refresh + capability probe) and
     /// `UsageSurfaceWithSections` (debounced filter fetches); the port
     /// co-locates them because both drive the same `UsageDialog` slot.
-    /// Per frame: filter-input readback → capability probe → store
-    /// refresh → lazy section issues.
-    pub fn ensure_usage(
-        &mut self,
-        bridge: &BridgeHost,
-        machine: &str,
-        now_ms: u64,
-    ) {
+    /// Reuse the store's capability result rather than probing twice.
+    pub fn ensure_usage(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.usage_status.contains_key(machine) {
+            return;
+        }
         // Store refresh — canonical `state.status.kind === "loading"`
         // → `refreshUsage`, plus the mounted-surface heartbeat arm of
         // `scheduleRefresh` (`refresh_due` throttle while open).
@@ -2928,6 +2950,7 @@ impl SurfaceDataHost {
         {
             self.start_usage_refresh(bridge, machine, now_ms);
         }
+        self.ensure_usage_sections(bridge, machine, now_ms);
     }
 
     /// `refreshUsage` step 0 — inflight dedup + the "reset to loading
@@ -2949,23 +2972,21 @@ impl SurfaceDataHost {
             "id": id,
             "machine": machine,
         });
-        let _ = bridge.send_client_frame(frame);
+        if let Err(error) = bridge.send_client_frame(frame) {
+            self.usage_send_failed(machine, &id, error);
+        }
     }
 
     /// `initUsage` lifecycle — beside `mcp_sync_machines`: online →
-    /// refresh, offline|disabled → drop state, first sight / prune via
-    /// `onMachines`. Dialog slots are component state and survive like
-    /// the canonical `useState` while the surface stays mounted; they
-    /// are dropped only when the machine itself vanishes.
+    /// refresh, offline|disabled → retire every outstanding request id
+    /// before a machine with the same name can be mounted again.
     pub fn usage_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
         let mut keep = HashSet::new();
         let mut transitions = Vec::new();
         for m in &bridge.machines {
             let Some(id) = m.id.clone() else { continue };
             let status = m.status.clone().unwrap_or_default();
-            if matches!(status.as_str(), "offline" | "disabled") {
-                self.usage.remove_machine(&id);
-                self.usage_status.insert(id, status);
+            if m.enabled == Some(false) || matches!(status.as_str(), "offline" | "disabled") {
                 continue;
             }
             keep.insert(id.clone());
@@ -2979,6 +3000,11 @@ impl SurfaceDataHost {
         self.usage.prune(&keep);
         self.usage_status.retain(|m, _| keep.contains(m));
         self.usage_refreshing.retain(|m| keep.contains(m));
+        self.usage_dialogs.retain(|m, _| keep.contains(m));
+        self.pending.retain(|_, call| {
+            call.usage_machine()
+                .is_none_or(|machine| keep.contains(machine))
+        });
         for machine in transitions {
             self.start_usage_refresh(bridge, &machine, now_ms);
         }
@@ -3043,17 +3069,7 @@ impl SurfaceDataHost {
                         machine: machine.to_string(),
                     },
                 );
-                let _ = bridge.plugin_call(
-                machine,
-                PluginCallSpec {
-                    plugin: (USAGE_PLUGIN_ID).to_string(),
-                    command: ("capability").to_string(),
-                    args: Vec::new(),
-                    stdin: None,
-                    timeout_ms: None,
-                },
-                &id,
-            );
+                self.send_usage_call(bridge, machine, &id, "capability", Vec::new(), None);
             }
         }
     }
@@ -3087,7 +3103,13 @@ impl SurfaceDataHost {
                 self.usage_settle(machine);
             }
             Some((contract, version)) => {
-                self.usage.apply_ready_kept(machine, contract.clone(), version.clone());
+                self.usage
+                    .apply_ready_kept(machine, contract.clone(), version.clone());
+                self.usage.cache_capability(
+                    machine,
+                    crate::usage::capability_from_doc(&doc),
+                    self.frame_now_ms,
+                );
                 let id = self.call_id("usage-quota");
                 self.pending.insert(
                     id.clone(),
@@ -3097,17 +3119,14 @@ impl SurfaceDataHost {
                         version,
                     },
                 );
-                let _ = bridge.plugin_call(
-                machine,
-                PluginCallSpec {
-                    plugin: (USAGE_PLUGIN_ID).to_string(),
-                    command: ("quota").to_string(),
-                    args: quota_args(&QuotaArgs::default()),
-                    stdin: None,
-                    timeout_ms: None,
-                },
-                &id,
-            );
+                self.send_usage_call(
+                    bridge,
+                    machine,
+                    &id,
+                    "quota",
+                    quota_args(&QuotaArgs::default()),
+                    None,
+                );
             }
         }
     }
@@ -3417,6 +3436,17 @@ impl SurfaceDataHost {
     fn usage_settle(&mut self, machine: &str) {
         self.usage.end_refresh(machine);
         self.usage_refreshing.remove(machine);
+        if matches!(
+            self.usage
+                .state(machine)
+                .and_then(|state| state.status.as_ref()),
+            Some(UsageMachineStatus::Unavailable { .. })
+        ) {
+            if let Some(dialog) = self.usage_dialogs.get_mut(machine) {
+                dialog.reset_sections();
+                dialog.capability = crate::usage::UsageCapabilityProbe::Failed;
+            }
+        }
     }
 
     /// Refresh settle — the TS `.finally` releases the store inflight

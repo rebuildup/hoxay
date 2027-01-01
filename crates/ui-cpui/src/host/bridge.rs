@@ -2487,6 +2487,9 @@ impl BridgeHost {
                     // A saved-machine probe failure belongs to the
                     // Machines panel, not the host's canvas health.
                     && !id.starts_with("surf-machines-")
+                    // Usage section and quota failures are panel state,
+                    // not connectivity failures on the target machine.
+                    && !id.starts_with("surf-usage-")
                     && !id.starts_with(LINK_ID_PREFIX)
                     && !id.starts_with(WT_ID_PREFIX)
                     && !id.starts_with(crate::workspace_git::WSG_ID_PREFIX)

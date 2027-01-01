@@ -1579,6 +1579,8 @@ pub struct UsageDialog {
     pub filters_changed_ms: Option<u64>,
     /// Breakdown dimension selector.
     pub dimension: UsageBreakdownDimension,
+    /// A new generation even when Refresh or A → B → A repeats the same argv.
+    pub revision: u64,
     /// Last issued aggregation-options signature — the TS effect
     /// dependency `[machine, options]` reduced to a key compare.
     pub issued_key: Option<String>,
@@ -1600,6 +1602,7 @@ impl UsageDialog {
             to: String::new(),
             filters_changed_ms: None,
             dimension: UsageBreakdownDimension::ByProvider,
+            revision: 0,
             issued_key: None,
             usage: UsageSection::default(),
             cost: UsageSection::default(),
@@ -1637,7 +1640,18 @@ impl UsageDialog {
     /// Record a filter edit — arms the [`USAGE_FILTER_DEBOUNCE_MS`]
     /// debounce for the next section refetch.
     pub fn note_filters_changed(&mut self, now_ms: u64) {
+        self.reset_sections();
         self.filters_changed_ms = Some(now_ms);
+    }
+
+    /// Invalidate the last request immediately, including during debounce.
+    pub fn reset_sections(&mut self) {
+        self.revision += 1;
+        self.issued_key = None;
+        self.filters_changed_ms = None;
+        self.usage = UsageSection::default();
+        self.cost = UsageSection::default();
+        self.divergence = UsageSection::default();
     }
 
     /// Whether the three lazy sections should (re)issue now. Returns
@@ -1650,13 +1664,10 @@ impl UsageDialog {
         if self.issued_key.as_deref() == Some(key.as_str()) {
             return None;
         }
-        let ready = match self.issued_key {
-            None => true,
-            Some(_) => self
-                .filters_changed_ms
-                .map(|t| now_ms.saturating_sub(t) >= USAGE_FILTER_DEBOUNCE_MS)
-                .unwrap_or(true),
-        };
+        let ready = self
+            .filters_changed_ms
+            .map(|t| now_ms.saturating_sub(t) >= USAGE_FILTER_DEBOUNCE_MS)
+            .unwrap_or(true);
         ready.then_some(key)
     }
 
@@ -1664,6 +1675,7 @@ impl UsageDialog {
     /// `plugin_call`s go out.
     pub fn note_sections_issued(&mut self, key: String) {
         self.issued_key = Some(key);
+        self.filters_changed_ms = None;
     }
 }
 
