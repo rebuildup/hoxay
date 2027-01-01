@@ -574,7 +574,10 @@ pub fn git_files_from_doc(doc: &Value) -> Option<GitFilesResult> {
         };
         files.push(GitFileEntry {
             path: path.to_string(),
-            old_path: jstr(raw, "old_path").map(str::to_string),
+            // v0.7.0 emits `oldPath`; retain the earlier wire spelling.
+            old_path: jstr(raw, "old_path")
+                .or_else(|| jstr(raw, "oldPath"))
+                .map(str::to_string),
             index: jstr(raw, "index").map(str::to_string),
             worktree: jstr(raw, "worktree").map(str::to_string),
             kind: jstr(raw, "kind").unwrap_or("modified").to_string(),
@@ -1358,10 +1361,8 @@ impl GitStore {
             .unwrap_or(GitStatusState::Loading)
     }
 
-    /// Record a refresh outcome (the TS `refreshGitStatus` tail): a
-    /// previous `ready` result is kept on failure so a transient
-    /// error does not blank the surface — the state still reports
-    /// the failure.
+    /// Both branches of `refreshGitStatus` call `entries.set`: even a
+    /// transient failure replaces the previous report with its classification.
     pub fn record_status(&mut self, machine: &str, pane_id: &str, state: GitStatusState, now_ms: u64) {
         self.entries.insert(
             key_of(machine, pane_id),
@@ -1401,4 +1402,32 @@ impl GitStore {
         self.capabilities
             .insert(machine.to_string(), (cap, now_ms));
     }
+}
+
+impl GitFileEntry {
+    /// Mixed index/worktree changes have two independently readable sides.
+    /// Conflicts and untracked files belong to the working tree only.
+    pub fn has_side(&self, staged: bool) -> bool {
+        match self.kind.as_str() {
+            "conflicted" | "untracked" | "ignored" => !staged,
+            _ if staged => self.staged,
+            _ => self.unstaged,
+        }
+    }
+}
+
+#[test]
+fn git_files_preserves_rename_source_in_both_wire_spellings() {
+    let listing = git_files_from_doc(&serde_json::json!({
+        "contract": "herdr-plugins.git/v1", "command": "files", "pane_id": "w1:p1",
+        "files": [
+            {"kind": "renamed", "path": "note.txt", "oldPath": "before.txt"},
+            {"kind": "renamed", "path": "next.txt", "old_path": "legacy.txt"},
+            {"kind": "modified", "path": "other.txt", "oldPath": null}
+        ]
+    }))
+    .unwrap();
+    assert_eq!(listing.files[0].old_path.as_deref(), Some("before.txt"));
+    assert_eq!(listing.files[1].old_path.as_deref(), Some("legacy.txt"));
+    assert!(listing.files[2].old_path.is_none());
 }

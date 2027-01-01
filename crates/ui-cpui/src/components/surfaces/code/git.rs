@@ -1671,7 +1671,7 @@ fn changes_section(ui: &mut Ui<'_>, cx: &mut MountCx, st: &Rc<RefCell<GitFixture
             seg_group(ui, cx, st, None, "Diff scope", &items, false);
         });
         ui.column().w_fill().w_fill().min_w(0.0).gap(4.0).children(|ui| {
-            diff_body(ui, cx, &diff_res, &selected, diff_staged);
+            diff_body(ui, cx, &diff_res, &selected, diff_staged, Some(320.0));
         });
     });
 }
@@ -1683,6 +1683,7 @@ fn diff_body(
     diff_res: &Res<GitDiffResult>,
     selected: &Option<String>,
     staged: bool,
+    height_limit: Option<f32>,
 ) {
     let sn = Sink::default();
     match diff_res {
@@ -1712,9 +1713,13 @@ fn diff_body(
                             cx,
                         );
                     }
-                    ui.column()
-                        .w_fill()
-                        .max_h(320.0)
+                    // The story has a fixed box; in the product the scroll
+                    // parent must see the full content height.
+                    let mut patch = ui.column().w_fill();
+                    if let Some(limit) = height_limit {
+                        patch = patch.max_h(limit);
+                    }
+                    patch
                         .rounded(6.0)
                         .border(1.0, cx.tokens.border)
                         .bg(cx.tokens.muted.alpha(0.4))
@@ -3021,8 +3026,7 @@ fn live_error_text(v: &Value) -> String {
     }
 }
 
-/// Full-width click row — the live surface's stand-in for the
-/// canonical custom `<button>` file rows and ghost `xs` Buttons.
+/// Full-width click row for the canonical composite file selection control.
 /// Unlike the fixture `btn` (whose `click:*` record is assertion
 /// evidence only), this pushes the event **only on activation** so
 /// the shell's per-frame drain routes it once.
@@ -3035,7 +3039,7 @@ fn live_row(
     build: impl FnOnce(&mut Ui<'_>),
 ) {
     let t = cx.tokens;
-    ui.stack().disabled(disabled).children(|ui| {
+    ui.stack().w_fill().disabled(disabled).children(|ui| {
         let mut row = ui
             .row()
             .w_fill()
@@ -3044,7 +3048,9 @@ fn live_row(
             .px(6.0)
             .py(4.0)
             .rounded(4.0);
-        row = row.hover(move |s| s.bg(t.accent));
+        if !disabled {
+            row = row.hover(move |s| s.bg(t.accent));
+        }
         let (_, response) = row.children_with_response(|ui| build(ui));
         if !disabled && response.hovered() {
             ui.set_cursor(CursorIcon::Pointer);
@@ -3066,12 +3072,13 @@ fn live_row(
     });
 }
 
-/// Small ghost-button row (`Refresh`, `Back to changes`).
-fn live_btn(ui: &mut Ui<'_>, cx: &mut MountCx, label: &str, event: &str, disabled: bool) {
-    let fg = cx.tokens.foreground;
-    live_row(ui, cx, label, event, disabled, move |ui| {
-        super::overlay::text_medium(ui, label, 12.0, fg);
-    });
+fn live_btn(ui: &mut Ui<'_>, cx: &mut MountCx, label: &str) {
+    super::button::render(
+        ui,
+        &json!({"variant": "ghost", "size": "xs", "eventId": "git"}),
+        &[text_node(label)],
+        cx,
+    );
 }
 
 /// `ChangesSection` list half — grouped change set with real counts;
@@ -3105,10 +3112,17 @@ fn live_changes(
         return;
     }
 
-    let mut groups: [Vec<GitFileEntry>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    let can_diff = sup(cap, "diff") == Some(true);
+    if !can_diff {
+        note(ui, sn, "Diff not supported by this plugin version", false, cx);
+    }
+    let mut groups: [Vec<&GitFileEntry>; 4] = Default::default();
     for entry in &files.files {
         if let Some(g) = group_of(entry) {
-            groups[g as usize].push(entry.clone());
+            groups[g as usize].push(entry);
+            if g == FileGroup::Staged && entry.has_side(false) {
+                groups[FileGroup::Unstaged as usize].push(entry);
+            }
         }
     }
 
@@ -3135,16 +3149,19 @@ fn live_changes(
                 let flag = if staged_side { 's' } else { 'u' };
                 let letters = status_letters(entry);
                 let label = file_label(entry);
-                let a11y = format!("{letters} {label}");
+                let a11y = if entry.has_side(true) && entry.has_side(false) {
+                    format!("{} {letters} {label}", group_label(*group))
+                } else {
+                    format!("{letters} {label}")
+                };
                 let event = format!("click:Git file:{flag}:{}", entry.path);
                 let binary = entry.binary == Some(true);
-                live_row(ui, cx, &a11y, &event, false, |ui| {
+                live_row(ui, cx, &a11y, &event, !can_diff, |ui| {
                     ptxt(ui, sn, &letters, 10.0, t.muted_foreground);
-                    // font-mono path — the mono face via the run.
-                    ui.text(label.clone())
+                    drop(ui.text(label.clone())
                         .text_size(12.0)
                         .text_color(t.foreground)
-                        .truncate();
+                        .truncate());
                     if binary {
                         ptxt(ui, sn, "binary", 10.0, t.muted_foreground);
                     }
@@ -3165,15 +3182,15 @@ fn live_diff_detail(
     staged: bool,
 ) {
     let t = cx.tokens;
-    ui.column().w_fill().gap(8.0).children(|ui| {
+    ui.column().w_fill().h_fill().min_h(0.0).gap(8.0).children(|ui| {
         // Detail header — Back + path + diff side.
         ui.row().w_fill().items_center().gap(8.0).children(|ui| {
-            live_btn(ui, cx, "Back to changes", "click:Git back", false);
-            ui.text(path.to_string())
+            live_btn(ui, cx, "Back to changes");
+            drop(ui.text(path.to_string())
                 .text_size(12.0)
                 .font_medium()
                 .text_color(t.foreground)
-                .truncate();
+                .truncate());
             ptxt(
                 ui,
                 sn,
@@ -3183,7 +3200,9 @@ fn live_diff_detail(
             );
         });
         let selected = Some(path.to_string());
-        diff_body(ui, cx, diff_res, &selected, staged);
+        ui.scroll().w_fill().h_fill().children(|ui| {
+            diff_body(ui, cx, diff_res, &selected, staged, None);
+        });
     });
 }
 
@@ -3228,10 +3247,13 @@ pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
         .p(16.0)
         .gap(12.0)
         .children(|ui| {
-            // Refresh — re-fetches status/files/diff through the host.
+            if let Some(message) = props.get("unavailable").and_then(Value::as_str) {
+                surface_empty(ui, &sn, message, None, cx);
+                return;
+            }
             if pane_id.is_some() {
                 ui.row().w_fill().justify_end().children(|ui| {
-                    live_btn(ui, cx, "Refresh", "click:Git refresh", false);
+                    live_btn(ui, cx, "Refresh");
                 });
             }
             let Some(_) = pane_id else {
@@ -3264,13 +3286,15 @@ pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
                     *staged,
                 );
             } else {
-                live_changes(
-                    ui,
-                    cx,
-                    &sn,
-                    &cap,
-                    &live_slot::<GitFilesResult>(props.get("files")),
-                );
+                ui.scroll().w_fill().h_fill().children(|ui| {
+                    live_changes(
+                        ui,
+                        cx,
+                        &sn,
+                        &cap,
+                        &live_slot::<GitFilesResult>(props.get("files")),
+                    );
+                });
             }
         });
 }

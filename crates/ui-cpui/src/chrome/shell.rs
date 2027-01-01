@@ -950,6 +950,11 @@ impl ShellView {
         let (win_w, win_h) = ui.window_size();
         let panel_open = {
             let state = self.panel.store.get(&scope);
+            self.panel.data.retain_git_panels(&machine, |pane| {
+                state.is_open && state.surfaces.iter().any(|s| {
+                    s.kind() == "git" && s.pane_id() == Some(pane)
+                })
+            });
             // Canonical: the panel renders whenever `isOpen` — zero
             // surfaces shows the "Open a surface" launcher, not nothing.
             state.is_open
@@ -6010,6 +6015,7 @@ fn right_panel(
                         // stays live while hidden (canonical keeps all surfaces
                         // mounted); only the active surface paints below.
                         let pump_now = panel.now_ms();
+                        let git_workspace = snapshot.and_then(|s| workspace_id.or(s.focused_workspace_id.as_deref()));
                         for surface in &state.surfaces {
                             match surface.kind() {
                                 "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
@@ -6066,9 +6072,9 @@ fn right_panel(
                                 // Source Control (`git`) — status/files/
                                 // diff ensure keyed by the surface's pane.
                                 "git" => {
-                                    if let Some(pane_id) = surface.pane_id() {
+                                    if let Some(pane_id) = surface.pane_id().filter(|_| state.is_open) {
                                         panel.data.ensure_git_surface(
-                                            bridge, machine, pane_id, pump_now,
+                                            bridge, machine, git_workspace, pane_id, pump_now,
                                         );
                                     }
                                 }
@@ -6100,11 +6106,9 @@ fn right_panel(
                                     );
                                 }
                                 Some("git") => {
-                                    let pane_id = active
-                                        .as_ref()
-                                        .and_then(|s| s.pane_id())
-                                        .map(str::to_string);
-                                    git_surface(ui, panel, bridge, machine, pane_id.as_deref());
+                                    let pane_id = active.as_ref().and_then(|s| s.pane_id()).unwrap_or("");
+                                    let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
+                                    crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
                                 Some(kind) => {
                                     let title =
@@ -6167,10 +6171,10 @@ fn right_panel(
         } else if active_kind == Some("machines") {
             panel.data.machines_action(bridge, machine, &event, now);
             ui.request_repaint();
-        } else if active_kind == Some("git") {
+        } else if active_kind == Some("git") && state.is_open {
             if let Some(pane_id) = active.as_ref().and_then(|s| s.pane_id()) {
-                let pane_id = pane_id.to_string();
-                panel.data.git_action(bridge, machine, &pane_id, &event, now);
+                panel.data.git_action(bridge, machine, pane_id, &event, now);
+                ui.request_repaint();
             }
         }
     }
@@ -6389,22 +6393,6 @@ fn sessions_surface(
     panel.data.ensure_sessions(bridge, machine, now);
     let props = panel.data.sessions_props(bridge, machine, scope);
     crate::components::sessions_surface::render_fixture(ui, &props, &[], &mut panel.cx);
-}
-
-/// `git` surface (Source Control, issue #1753) — the pane-scoped
-/// read surface: change list with real counts → per-file diff, plus
-/// Refresh / Back. Data comes from `SurfaceDataHost`'s git slots
-/// (`ensure_git_surface` runs in the mounted-surface pump above);
-/// clicks drain as `click:*` events into `git_action`.
-fn git_surface(
-    ui: &mut Ui<'_>,
-    panel: &mut PanelState,
-    _bridge: &BridgeHost,
-    machine: &str,
-    pane_id: Option<&str>,
-) {
-    let props = panel.data.git_surface_props(machine, pane_id);
-    crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
 }
 
 /* --------------------- agent-details surface (#922) -------------------- */
