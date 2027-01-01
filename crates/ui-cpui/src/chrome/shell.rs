@@ -6128,6 +6128,10 @@ fn right_panel(
                                         ui, panel, bridge, machine, snapshot, &pane_id,
                                     );
                                 }
+                                Some("mcp") => {
+                                    let props = panel.data.mcp_props(machine);
+                                    crate::components::mcp_surface::render_live(ui, &props, &[], &mut panel.cx);
+                                }
                                 Some("git") => {
                                     let pane_id = active.as_ref().and_then(|s| s.pane_id()).unwrap_or("");
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
@@ -6200,6 +6204,9 @@ fn right_panel(
             );
         } else if active_kind == Some("machines") {
             panel.data.machines_action(bridge, machine, &event, now);
+            ui.request_repaint();
+        } else if active_kind == Some("mcp") {
+            panel.data.mcp_action(bridge, machine, &event, now);
             ui.request_repaint();
         } else if active_kind == Some("git") && state.is_open {
             if let Some(pane_id) = active.as_ref().and_then(|s| s.pane_id()) {

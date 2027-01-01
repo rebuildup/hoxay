@@ -83,6 +83,8 @@ use protocol_codec::{SessionSnapshot};
 pub(crate) mod projects_panel;
 #[path = "usage_panel.rs"]
 mod usage_panel;
+#[path = "mcp_panel.rs"]
+mod mcp_panel;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props

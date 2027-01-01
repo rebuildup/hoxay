@@ -854,3 +854,10 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
     render_view(ui, &parsed, cx);
 }
+
+/// `McpSurface` live leg (#1821) — identical view; the Refresh
+/// button's `click:Refresh mcp` drains to
+/// `SurfaceDataHost::mcp_action`.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
+    render_fixture(ui, props, &[], cx);
+}
