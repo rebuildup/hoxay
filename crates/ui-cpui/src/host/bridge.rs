@@ -2472,6 +2472,9 @@ impl BridgeHost {
                 // the designed silent fallback, not machine ill-health.
                 if v.get("ok").and_then(Value::as_bool) == Some(false)
                     && !id.starts_with(PLUGIN_ID_PREFIX)
+                    // A saved-machine probe failure belongs to the
+                    // Machines panel, not the host's canvas health.
+                    && !id.starts_with("surf-machines-")
                     && !id.starts_with(LINK_ID_PREFIX)
                     && !id.starts_with(WT_ID_PREFIX)
                     && !id.starts_with(crate::workspace_git::WSG_ID_PREFIX)

@@ -6148,7 +6148,9 @@ fn right_panel(
                 &event,
                 now,
             );
-        } else if false {
+        } else if active_kind == Some("machines") {
+            panel.data.machines_action(bridge, machine, &event, now);
+            ui.request_repaint();
         }
     }
 }
