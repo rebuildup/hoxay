@@ -172,10 +172,11 @@ enum PendingCall {
     MachinesCapability { machine: String },
     /// `list` step — terminal read of the refresh chain.
     MachinesList { machine: String },
-    /// `probe --all` — user-initiated live probe (MachinesSurfaceState).
-    MachinesProbeAll { machine: String },
-    /// `probe <selector>` — one saved machine's live probe.
-    MachinesRowProbe { machine: String, selector: String },
+    /// None is the explicit `probe --all` action, never a missing row id.
+    MachinesProbe {
+        machine: String,
+        selector: Option<String>,
+    },
     /// `plugin_list` step of the sessions refresh chain (#990).
     SessionsPluginList { machine: String },
     /// `capability` step — follows a successful plugin_list gate.
@@ -245,8 +246,17 @@ enum PendingCall {
     },
 }
 
-
-
+impl PendingCall {
+    fn machines_host(&self) -> Option<&str> {
+        match self {
+            Self::MachinesPluginList { machine }
+            | Self::MachinesCapability { machine }
+            | Self::MachinesList { machine }
+            | Self::MachinesProbe { machine, .. } => Some(machine),
+            _ => None,
+        }
+    }
+}
 
 /// Which `sliceCache` entry a [`PendingCall::CardSlice`] settles —
 /// the parser each response routes through.
@@ -403,8 +413,17 @@ fn sessions_drive_mode() -> Option<SessionsDriveMode> {
 /// `apply_list`/`apply_list_error` need the ready pair back.
 #[derive(Debug, Clone)]
 struct MachinesFlow {
+    list_id: String,
     contract: String,
     version: String,
+}
+
+/// A registry id can be reassigned to another endpoint. Labels, versions
+/// and connection status changes alone do not change the inventory owner.
+struct MachinesEndpoint {
+    kind: Option<String>,
+    target: Option<String>,
+    session: Option<String>,
 }
 
 /// Sessions-surface interaction context — `(machine, scope)` plus the
@@ -423,12 +442,15 @@ pub struct SessionsTarget<'a> {
 #[derive(Default)]
 pub struct SurfaceDataHost {
     machines: MachinesStore,
+    machines_endpoints: HashMap<String, MachinesEndpoint>,
     /// `MachinesSurfaceState` per host machine — the surface-local
     /// useState slots (probing_all, row probes).
     machines_ui: HashMap<String, MachinesSurfaceState>,
     /// Machines refresh chains in flight (capability→list contract
     /// verdict stashed for the list step).
     machines_flow: HashMap<String, MachinesFlow>,
+    /// Successful probes stay busy until the list reads their saved metadata.
+    machines_readback: HashMap<String, Vec<Option<String>>>,
     /// request id → pending call.
     pending: HashMap<String, PendingCall>,
     next_id: u64,
@@ -591,6 +613,7 @@ impl SurfaceDataHost {
         now_ms: u64,
     ) {
         self.frame_now_ms = now_ms;
+        self.prune_machines(bridge);
         for frame in bridge.drain_rpc_results() {
             if !self.pending.contains_key(&frame.id) {
                 passthrough.push(frame);
@@ -600,16 +623,64 @@ impl SurfaceDataHost {
         }
     }
 
+    /// Invalidate old ids before accepting any queued replies. The request
+    /// counter never resets, including when the same registry id reappears.
+    fn prune_machines(&mut self, bridge: &BridgeHost) {
+        let previous = self.machines_endpoints.len();
+        self.machines_endpoints.retain(|id, endpoint| {
+            let keep = bridge.machines.iter().any(|info| {
+                info.id.as_ref() == Some(id)
+                    && info.enabled != Some(false)
+                    && info.kind == endpoint.kind
+                    && info.target == endpoint.target
+                    && info.session == endpoint.session
+            });
+            if !keep {
+                self.machines.remove_machine(id);
+                self.machines_ui.remove(id);
+                self.machines_flow.remove(id);
+                self.machines_readback.remove(id);
+            }
+            keep
+        });
+        if self.machines_endpoints.len() != previous {
+            self.pending.retain(|_, call| {
+                call.machines_host()
+                    .is_none_or(|id| self.machines_endpoints.contains_key(id))
+            });
+        }
+    }
+
     /// Ensure the machines surface for `machine` has fresh data —
     /// the TS surface's mount effect: refresh when due and not already
     /// in flight.
     pub fn ensure_machines(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
-        if !self.machines.refresh_due(machine, now_ms) || self.machines.is_refreshing(machine) {
-            return;
+        if self.machines.refresh_due(machine, now_ms) {
+            self.refresh_machines_now(bridge, machine, now_ms);
         }
+    }
+
+    /// Explicit refresh and post-probe reads bypass the mount TTL, not
+    /// the per-host in-flight guard. Always stamp the real frame time.
+    fn refresh_machines_now(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        // A stale workspace route can still mount its panel after removal.
+        let Some(info) = bridge
+            .machines
+            .iter()
+            .find(|info| info.id.as_deref() == Some(machine) && info.enabled != Some(false))
+        else {
+            return;
+        };
         if !self.machines.begin_refresh(machine, now_ms) {
             return;
         }
+        self.machines_endpoints
+            .entry(machine.to_owned())
+            .or_insert_with(|| MachinesEndpoint {
+                kind: info.kind.clone(),
+                target: info.target.clone(),
+                session: info.session.clone(),
+            });
         let id = self.call_id("machines-list");
         self.pending.insert(
             id.clone(),
@@ -622,7 +693,23 @@ impl SurfaceDataHost {
             "id": id,
             "machine": machine,
         });
-        let _ = bridge.send_client_frame(frame);
+        if let Err(error) = bridge.send_client_frame(frame) {
+            self.machines_send_failed(machine, &id, error);
+        }
+    }
+
+    /// A codec refusal never queues an rpc_result, so settle it here.
+    fn machines_send_failed(&mut self, machine: &str, id: &str, error: String) {
+        self.pending.remove(id);
+        if let Some(flow) = self.machines_flow.remove(machine) {
+            self.machines
+                .apply_list_error(machine, flow.contract, flow.version, error);
+            self.machines.end_refresh(machine);
+        } else {
+            self.machines
+                .apply_refresh_failed(machine, "plugin_error", &error);
+        }
+        self.finish_machines_readback(machine);
     }
 
     /// `MachinesSurfaceState` for the surface's host machine.
@@ -653,98 +740,103 @@ impl SurfaceDataHost {
         now_ms: u64,
     ) {
         match event {
-            "click:Refresh machines" => {
-                self.machines.end_refresh(machine);
-                self.ensure_machines(bridge, machine, now_ms);
-            }
-            "click:Probe all" => self.start_probe_all(bridge, machine),
+            "click:Refresh machines" => self.refresh_machines_now(bridge, machine, now_ms),
+            "click:Probe all" => self.start_machines_probe(bridge, machine, None),
             // Row probes carry the saved-machine id via the button's
             // `eventId` (`click:Probe:{id}`); the accessible name stays
             // "Probe"/"Probing…".
             e if e.starts_with("click:Probe:") => {
                 let selector = &e["click:Probe:".len()..];
-                if !selector.is_empty() {
-                    self.start_row_probe(bridge, machine, selector);
+                if !selector.is_empty() && selector != "--all" {
+                    self.start_machines_probe(bridge, machine, Some(selector));
                 }
             }
             _ => {}
         }
     }
 
-    fn start_probe_all(&mut self, bridge: &BridgeHost, machine: &str) {
-        let ui = self.machines_ui(machine);
-        if ui.probing_all {
+    fn start_machines_probe(&mut self, bridge: &BridgeHost, machine: &str, selector: Option<&str>) {
+        let Some(list) = self.machines.state(machine).and_then(|s| s.list.as_ref()) else {
+            return;
+        };
+        if list.machines.is_empty()
+            || selector.is_some_and(|id| !list.machines.iter().any(|item| item.machine.id == id))
+        {
             return;
         }
-        ui.probing_all = true;
-        ui.probe_error = None;
-        let id = self.call_id("machines-probe");
-        self.pending.insert(
-            id.clone(),
-            PendingCall::MachinesProbeAll {
-                machine: machine.to_string(),
-            },
-        );
-        let _ = bridge.plugin_call(machine,
-            PluginCallSpec {
-                plugin: (MACHINES_PLUGIN_ID).to_string(),
-                command: ("probe").to_string(),
-                args: machines_probe_args(None),
-                stdin: None,
-                timeout_ms: Some(120_000),
-            },
-            &id);
-    }
-
-    /// `probeRow(id)` — one saved machine's live probe. The selector is
-    /// the saved-machine id (the TS passes `item.machine.id`).
-    fn start_row_probe(&mut self, bridge: &BridgeHost, machine: &str, selector: &str) {
         let ui = self.machines_ui(machine);
-        if ui.row_probe(selector).busy {
+        // A bulk probe includes every row. Independent rows may still
+        // run concurrently, but never overlap a bulk probe or readback.
+        if ui.probing_all || (selector.is_none() && ui.busy()) {
             return;
         }
-        ui.row_probe(selector).busy = true;
-        ui.row_probe(selector).error = None;
-        let id = self.call_id("machines-probe-row");
+        let prefix = if let Some(id) = selector {
+            let row = ui.row_probe(id);
+            if row.busy {
+                return;
+            }
+            row.busy = true;
+            row.error = None;
+            "machines-probe-row"
+        } else {
+            ui.probing_all = true;
+            ui.probe_error = None;
+            "machines-probe"
+        };
+        let id = self.call_id(prefix);
+        if let Err(error) = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: MACHINES_PLUGIN_ID.to_owned(),
+                command: "probe".to_owned(),
+                args: machines_probe_args(selector),
+                stdin: None,
+                timeout_ms: Some(crate::machines::PROBE_TIMEOUT_MS),
+            },
+            &id,
+        ) {
+            self.finish_machines_probe(machine, selector, Some(error));
+            return;
+        }
         self.pending.insert(
-            id.clone(),
-            PendingCall::MachinesRowProbe {
-                machine: machine.to_string(),
-                selector: selector.to_string(),
+            id,
+            PendingCall::MachinesProbe {
+                machine: machine.to_owned(),
+                selector: selector.map(str::to_owned),
             },
         );
-        let _ = bridge.plugin_call(machine,
-            PluginCallSpec {
-                plugin: (MACHINES_PLUGIN_ID).to_string(),
-                command: ("probe").to_string(),
-                args: machines_probe_args(Some(selector)),
-                stdin: None,
-                timeout_ms: Some(120_000),
-            },
-            &id);
     }
 
     /* ------------------------- rpc_result routing -------------------- */
 
     fn handle_rpc_result(&mut self, frame: &RpcResultFrame, bridge: &BridgeHost) {
+        // Do not consume the real pending request on a wrong-host reply.
+        if self
+            .pending
+            .get(&frame.id)
+            .and_then(PendingCall::machines_host)
+            .is_some_and(|host| host != frame.machine.as_str())
+        {
+            return;
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
         match pending {
             PendingCall::MachinesPluginList { machine } => {
                 self.machines_plugin_list_result(&machine, frame, bridge);
+                self.finish_machines_readback(&machine);
             }
             PendingCall::MachinesCapability { machine } => {
                 self.machines_capability_result(&machine, frame, bridge);
+                self.finish_machines_readback(&machine);
             }
             PendingCall::MachinesList { machine } => {
                 self.machines_list_result(&machine, frame);
+                self.finish_machines_readback(&machine);
             }
-            PendingCall::MachinesProbeAll { machine } => {
-                self.machines_probe_result(&machine, frame, bridge, true);
-            }
-            PendingCall::MachinesRowProbe { machine, selector } => {
-                self.machines_row_probe_result(&machine, &selector, frame, bridge);
+            PendingCall::MachinesProbe { machine, selector } => {
+                self.machines_probe_result(&machine, selector, frame, bridge);
             }
             PendingCall::SessionsPluginList { machine } => {
                 self.sessions_plugin_list_result(&machine, frame, bridge);
@@ -1050,15 +1142,19 @@ impl SurfaceDataHost {
                         machine: machine.to_string(),
                     },
                 );
-                let _ = bridge.plugin_call(machine,
-            PluginCallSpec {
-                plugin: (MACHINES_PLUGIN_ID).to_string(),
-                command: ("capability").to_string(),
-                args: Vec::new(),
-                stdin: None,
-                timeout_ms: None,
-            },
-            &id);
+                if let Err(error) = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: MACHINES_PLUGIN_ID.to_owned(),
+                        command: "capability".to_owned(),
+                        args: Vec::new(),
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                ) {
+                    self.machines_send_failed(machine, &id, error);
+                }
             }
         }
     }
@@ -1098,24 +1194,34 @@ impl SurfaceDataHost {
                     version.clone(),
                     capability,
                 );
-                self.machines_flow
-                    .insert(machine.to_string(), MachinesFlow { contract, version });
                 let id = self.call_id("machines-list2");
+                self.machines_flow.insert(
+                    machine.to_owned(),
+                    MachinesFlow {
+                        list_id: id.clone(),
+                        contract,
+                        version,
+                    },
+                );
                 self.pending.insert(
                     id.clone(),
                     PendingCall::MachinesList {
                         machine: machine.to_string(),
                     },
                 );
-                let _ = bridge.plugin_call(machine,
-            PluginCallSpec {
-                plugin: (MACHINES_PLUGIN_ID).to_string(),
-                command: ("list").to_string(),
-                args: machines_list_args(),
-                stdin: None,
-                timeout_ms: None,
-            },
-            &id);
+                if let Err(error) = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: MACHINES_PLUGIN_ID.to_owned(),
+                        command: "list".to_owned(),
+                        args: machines_list_args(),
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                ) {
+                    self.machines_send_failed(machine, &id, error);
+                }
             }
         }
     }
@@ -1123,14 +1229,9 @@ impl SurfaceDataHost {
     /// Step 3 — `list` document; success readies with the report,
     /// failure keeps the ready row and sets `listError`.
     fn machines_list_result(&mut self, machine: &str, frame: &RpcResultFrame) {
-        let flow = self
-            .machines_flow
-            .get(machine)
-            .cloned()
-            .unwrap_or(MachinesFlow {
-                contract: String::new(),
-                version: String::new(),
-            });
+        let Some(flow) = self.machines_flow.remove(machine) else {
+            return;
+        };
         if !frame.ok {
             let (code, detail) = rpc_error_parts(frame);
             let (reason, detail) = classify_machines_error(&code, &detail);
@@ -1165,42 +1266,81 @@ impl SurfaceDataHost {
         self.machines.end_refresh(machine);
     }
 
-    /// Probe result — outcomes are data; the plugin already recorded
-    /// last-known metadata, so the surface re-lists to pick it up
-    /// (the TS probe flow ends with a refresh). An `ok` frame whose
-    /// document fails `machinesProbeFromDoc` is the TS `badOutput`
-    /// throw, surfaced through the same classify path.
+    /// Like `runProbe`, only successful probes require a list readback.
     fn machines_probe_result(
         &mut self,
         machine: &str,
+        selector: Option<String>,
         frame: &RpcResultFrame,
         bridge: &BridgeHost,
-        all: bool,
     ) {
-        let ui = self.machines_ui(machine);
-        if all {
-            ui.probing_all = false;
-            ui.probe_error = probe_frame_error(frame);
+        if let Some(error) = probe_frame_error(frame, selector.as_deref()) {
+            self.finish_machines_probe(machine, selector.as_deref(), Some(error));
+            return;
         }
-        // A settled probe refreshes the list so last-known metadata
-        // shows — same as the TS post-probe refresh.
-        self.ensure_machines(bridge, machine, u64::MAX);
+        self.machines_readback
+            .entry(machine.to_owned())
+            .or_default()
+            .push(selector);
+        // Join an in-flight discovery/capability chain. A list already
+        // sent, however, may predate the probe write: retire just that
+        // request so its late response cannot replace the newer inventory.
+        if let Some(flow) = self.machines_flow.remove(machine) {
+            self.pending.remove(&flow.list_id);
+            self.machines.end_refresh(machine);
+        }
+        self.refresh_machines_now(bridge, machine, self.frame_now_ms);
     }
 
-    /// Row probe result — `probeRow` writes `{busy:false, error}` on
-    /// the row slot; `errorText(e)` is `classifyMachinesError`.
-    fn machines_row_probe_result(
+    fn finish_machines_readback(&mut self, machine: &str) {
+        if self.machines.is_refreshing(machine) {
+            return;
+        }
+        let Some(selectors) = self.machines_readback.remove(machine) else {
+            return;
+        };
+        // Both a failed discovery and a failed list may retain the previous
+        // rows. Their presence does not confirm this probe's readback.
+        let error = match self.machines.state(machine) {
+            Some(MachinesMachineState {
+                status: MachinesMachineStatus::Ready { .. },
+                list_error: Some(error),
+                ..
+            }) => Some(format!("list readback failed: {error}")),
+            Some(MachinesMachineState {
+                status: MachinesMachineStatus::Ready { .. },
+                list: Some(_),
+                ..
+            }) => None,
+            Some(MachinesMachineState {
+                status: MachinesMachineStatus::Unavailable { reason, detail },
+                ..
+            }) => Some(format!(
+                "list readback failed: {}",
+                error_text(*reason, detail.as_deref().unwrap_or_default())
+            )),
+            _ => Some("list readback unavailable".to_owned()),
+        };
+        for selector in selectors {
+            self.finish_machines_probe(machine, selector.as_deref(), error.clone());
+        }
+    }
+
+    fn finish_machines_probe(
         &mut self,
         machine: &str,
-        selector: &str,
-        frame: &RpcResultFrame,
-        bridge: &BridgeHost,
+        selector: Option<&str>,
+        error: Option<String>,
     ) {
         let ui = self.machines_ui(machine);
-        let row = ui.row_probe(selector);
-        row.busy = false;
-        row.error = probe_frame_error(frame);
-        self.ensure_machines(bridge, machine, u64::MAX);
+        if let Some(id) = selector {
+            let row = ui.row_probe(id);
+            row.busy = false;
+            row.error = error;
+        } else {
+            ui.probing_all = false;
+            ui.probe_error = error;
+        }
     }
 
     /* ------------------- sessions surface (#990) --------------------- */
@@ -3907,14 +4047,18 @@ fn plugin_entries_from_doc(doc: Option<&Value>) -> Vec<PluginListEntry> {
 /// Probe outcome for a settled frame — `None` on a parseable `ok`
 /// document, else the `errorText(e)` string the surface renders.
 /// `ok` + unrecognized doc = TS `badOutput("probe")`.
-fn probe_frame_error(frame: &RpcResultFrame) -> Option<String> {
+fn probe_frame_error(frame: &RpcResultFrame, selector: Option<&str>) -> Option<String> {
     if !frame.ok {
         let (code, detail) = rpc_error_parts(frame);
         let (reason, detail) = classify_machines_error(&code, &detail);
         return Some(error_text(reason, &detail));
     }
-    let doc = frame.result.clone().unwrap_or(Value::Null);
-    if machines_probe_from_doc(&doc).is_none() {
+    let report = frame.result.as_ref().and_then(machines_probe_from_doc);
+    if report.is_none_or(|report| {
+        selector.is_some_and(|id| {
+            !matches!(report.results.as_slice(), [row] if row.machine_id == id)
+        })
+    }) {
         let (reason, detail) = classify_machines_error(
             "plugin_bad_output",
             "machines plugin returned an unrecognized probe document",
@@ -4035,14 +4179,61 @@ mod tests {
     }
 
     #[test]
+    fn machines_codec_refusal_settles_readbacks_at_capability_and_list() {
+        // Seed the preceding stage: this intentionally invalid id would
+        // otherwise be rejected by discovery before reaching either send.
+        let machine = "m".repeat(129);
+        for (pending, result) in [
+            (
+                PendingCall::MachinesPluginList {
+                    machine: machine.clone(),
+                },
+                json!({"plugins": [{"plugin_id": "rebuildup.machines", "plugin_root": "/fixture"}]}),
+            ),
+            (
+                PendingCall::MachinesCapability {
+                    machine: machine.clone(),
+                },
+                json!({"contract": "herdr-plugins.machines/v1", "commands": ["capability", "list", "probe"]}),
+            ),
+        ] {
+            let mut bridge = BridgeHost::isolated_for_test();
+            bridge.machines[0].id = Some(machine.clone());
+            let sent = bridge.record_client_frames();
+            let mut host = SurfaceDataHost::new();
+            assert!(host.machines.begin_refresh(&machine, 0));
+            host.pending.insert("previous".into(), pending);
+            host.machines_ui(&machine).row_probe("saved-1").busy = true;
+            host.machines_readback
+                .insert(machine.clone(), vec![Some("saved-1".into())]);
+            bridge.inject_server_frame_for_test(json!({
+                "type": "rpc_result", "machine": machine, "id": "previous", "ok": true, "result": result
+            }));
+            host.poll(&mut bridge, &mut Vec::new(), 1);
+            assert!(sent.borrow().is_empty());
+            assert!(host.pending.is_empty());
+            assert!(host.machines_flow.is_empty());
+            assert!(host.machines_readback.is_empty());
+            assert!(!host.machines_refreshing(&machine));
+            let row = host.machines_ui(&machine).row_probe("saved-1");
+            assert!(!row.busy);
+            assert!(row.error.as_deref().unwrap().contains("invalid client frame"));
+        }
+    }
+
+    #[test]
     fn probe_frame_error_ok_doc_is_none() {
-        assert_eq!(probe_frame_error(&frame(true, probe_doc())), None);
+        assert_eq!(
+            probe_frame_error(&frame(true, probe_doc()), Some("web-1")),
+            None
+        );
+        assert!(probe_frame_error(&frame(true, probe_doc()), Some("web-2")).is_some());
     }
 
     #[test]
     fn probe_frame_error_bad_doc_is_bad_output() {
         // `ok` + unrecognized document = TS `badOutput("probe")`.
-        let err = probe_frame_error(&frame(true, json!({"command": "list"}))).unwrap();
+        let err = probe_frame_error(&frame(true, json!({"command": "list"})), None).unwrap();
         assert!(err.contains("unrecognized probe document"), "{err}");
     }
 
@@ -4050,7 +4241,7 @@ mod tests {
     fn probe_frame_error_failed_frame_classifies() {
         let mut f = frame(false, Value::Null);
         f.error = Some(json!({"code": "machine_unavailable", "message": "ssh down"}));
-        let err = probe_frame_error(&f).unwrap();
+        let err = probe_frame_error(&f, None).unwrap();
         assert!(
             err.contains("machine_unavailable") || err.contains("ssh down"),
             "{err}"

@@ -953,6 +953,10 @@ impl Default for ProductApp {
 }
 
 #[cfg(test)]
+#[path = "machines_tests.rs"]
+mod machines_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use cpui::accesskit::Role;
