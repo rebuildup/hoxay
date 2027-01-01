@@ -526,6 +526,13 @@ impl<'a> Ui<'a> {
         self.ctx.request_widget_focus(response.id);
     }
 
+    /// Focuses a text input and selects its entire value on its next build.
+    pub fn focus_and_select_all(&mut self, response: &Response) {
+        self.focus(response);
+        self.ctx.tabbed = Some(response.id);
+        self.request_rebuild();
+    }
+
     /// A modal's scrim keeps the keyboard in the dialog as well as the pointer.
     pub(crate) fn keyboard_in_scope(&self) -> bool {
         self.in_modal || !(self.ctx.modal.is_some() || self.ctx.modal_before)
@@ -907,11 +914,14 @@ impl<'a> Ui<'a> {
 
     /// A floating panel with a scrolling body, at least `margin` from the window's top and bottom.
     /// Padding goes inside the scroll area, whose clip would otherwise cut focus rings.
+    /// `interactive` false leaves the panel and its contents pointer- and
+    /// focus-transparent — for an overlay still painting its exit fade.
     pub(crate) fn panel_layer<R>(
         &mut self,
         place: Place,
         style: Style,
         margin: f32,
+        interactive: bool,
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, Id, u32) {
         let (_, window) = self.renderer.logical_size();
@@ -926,7 +936,7 @@ impl<'a> Ui<'a> {
             padding: Default::default(),
             ..style
         };
-        self.float_layer(place, panel, true, |ui| ui.scroll_area(body, f))
+        self.float_layer(place, panel, interactive, |ui| ui.scroll_area(body, f))
     }
 
     /// Returns the content width of the current container, to choose a layout by available space.

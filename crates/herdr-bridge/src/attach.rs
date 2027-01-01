@@ -732,6 +732,22 @@ impl AttachManager {
             // of shipping bytes the server silently ignores (#571).
             return;
         }
+        // A resize is the newest announced grid: keep the slot's desired
+        // attach params in step so a later re-attach (retry, mode flip
+        // via `ensure_terminal`) does not resurrect the subscribe-time
+        // size (#1764). `takeover` is subscribe-only and untouched.
+        if let SlotOp::Resize {
+            cols,
+            rows,
+            cell_width_px,
+            cell_height_px,
+        } = &op
+        {
+            slot.attach.cols = *cols;
+            slot.attach.rows = *rows;
+            slot.attach.cell_width_px = *cell_width_px;
+            slot.attach.cell_height_px = *cell_height_px;
+        }
         if let Some(link) = slot.link.clone() {
             apply_op(&link, &op);
         } else {

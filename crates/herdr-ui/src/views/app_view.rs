@@ -654,6 +654,15 @@ pub struct AppView {
     /// `collapsedMachines` `useState` port): session-scoped like the
     /// original, keyed by machine id.
     sidebar_collapsed_machines: HashMap<String, bool>,
+    /// Client-tracked `pane.right_click_passthrough` per
+    /// `"{machine}\n{pane_id}"` (issue #1282). `pane.input.set` is
+    /// one-way — socket-RPC `PaneInfo` does not expose the field
+    /// (upstream herdrdev/herdr#6426) — so the pane right-click menu
+    /// toggles from this map; absent = herdr's `right_click: "herdr"`
+    /// default. Out-of-band changes (herdr TUI, another client,
+    /// `pane.split`'s `right_click` param, server restart) leave
+    /// entries stale until toggled here again.
+    right_click_passthrough: HashMap<String, bool>,
     /// Toast auto-dismiss pause state (issue #805 — the
     /// `ToastVisibleAutoDismiss` port): the hovered notice's id, and
     /// the last-painted `window.is_window_active()` sampled by the
@@ -1516,6 +1525,7 @@ impl AppView {
             tab_rename: None,
             tab_rename_focus: cx.focus_handle(),
             sidebar_collapsed_machines: HashMap::new(),
+            right_click_passthrough: HashMap::new(),
             hovered_notice: None,
             window_active_probe: Rc::new(Cell::new(true)),
             window_activity_gate: true,
@@ -8621,6 +8631,15 @@ impl AppView {
             .unwrap_or_default()
     }
 
+    /// Test hook: the open menu's item labels in render order (issue
+    /// #1282 — the passthrough toggle's label tracks client state).
+    pub fn context_menu_item_labels(&self) -> Vec<String> {
+        self.context_menu
+            .as_ref()
+            .map(|m| m.items.iter().map(|i| i.label.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Shared open path: clamp the cursor anchor into the viewport
     /// (estimated panel footprint — the real height settles on the
     /// next frame), store the items, take keyboard focus like the
@@ -8754,7 +8773,16 @@ impl AppView {
         let Some(pane) = pane.cloned() else {
             return;
         };
-        let items = context_menu::pane_context_menu(content, &pane);
+        // Client-tracked toggle state (issue #1282) — `pane.input.set`
+        // has no `PaneInfo` read-back, so the right-click menu resolves
+        // its label/target from this map; absent = herdr default.
+        let right_click_passthrough = self
+            .right_click_passthrough
+            .get(&format!("{}\n{}", content.machine, pane.pane_id))
+            .copied()
+            .unwrap_or(false);
+        let items =
+            context_menu::pane_context_menu(content, &pane, right_click_passthrough);
         self.show_context_menu(items, position, window, cx);
     }
 
@@ -9092,6 +9120,28 @@ impl AppView {
                     "pane.edit_scrollback",
                     serde_json::json!({ "pane_id": pane_id }),
                 );
+                self.arm_refocus(true);
+            }
+            ContextMenuAction::PaneRightClickPassthrough {
+                machine,
+                pane_id,
+                passthrough,
+            } => {
+                // `PaneInputSetParams.right_click` is absolute, not a
+                // toggle: `"pane"` hands right-clicks to the pane's
+                // mouse reporting, `"herdr"` restores the herdr context
+                // menu (issue #1282). The client-side mirror records
+                // the requested value — there is no snapshot read-back.
+                let key = format!("{machine}\n{pane_id}");
+                self.bridge_rpc_mut(
+                    &machine,
+                    "pane.input.set",
+                    serde_json::json!({
+                        "pane_id": pane_id,
+                        "right_click": if passthrough { "pane" } else { "herdr" },
+                    }),
+                );
+                self.right_click_passthrough.insert(key, passthrough);
                 self.arm_refocus(true);
             }
             ContextMenuAction::RenamePane {
@@ -28009,6 +28059,7 @@ impl AppView {
             PaneFrameEmphasis::Unfocused => Some(p.border.opacity(0.4)),
         };
         let pane_for_click = pane_id.clone();
+        let pane_machine_for_click = machine.to_string();
         let pane_already_focused = focused;
         let pane_rc_id = pane_id.clone();
         // "Take over terminal" (issue #644): the TS banner offers it only
@@ -28241,6 +28292,17 @@ impl AppView {
                         }
                     })
                     .on_click(cx.listener(move |view, _ev, _win, cx| {
+                        // A click is explicit operating intent — the TS
+                        // pane wrapper's `onClick={onOperator}` (issue
+                        // #584): grant the operator role so the writable
+                        // attach resizes the PTY onto the announced grid
+                        // instead of leaving the pane cropped on
+                        // ObserveTerminal (#1764).
+                        if let DataSource::Live(bridge) = &view.data {
+                            bridge
+                                .hub()
+                                .operator_intent(&pane_machine_for_click, &pane_for_click);
+                        }
                         view.focus_pane(pane_for_click.clone(), cx);
                         // Issue #435: `pane.focus` on an already-focused
                         // pane pushes no snapshot — resolve the handoff

@@ -4,7 +4,8 @@
  *
  * 2026-12-18 contract revision: the gate no longer consults
  * scope/content approvals for ordinary diffs — `check-cpui.ts` enforces
- * only the frozen L4 surface path guard plus layer-state integrity.
+ * layer-state integrity and the frozen surface guard. This legacy tool
+ * cannot install #1789 feature grants.
  * This tool is retained so existing ledger records stay well-formed and
  * revocable; new ordinary changes do not need it. It remains the
  * reviewed procedure that produces approval records recorded in

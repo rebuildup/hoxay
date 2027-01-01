@@ -848,6 +848,14 @@ impl TerminalSurface {
         self.scene.borrow().visible_rows()
     }
 
+    /// The cursor cell the overlay paints this frame — `(row, col)` in
+    /// viewport coordinates plus its visual style, `None` while
+    /// blinking off, suppressed or outside the grid (issue #1764
+    /// last-row live evidence).
+    pub fn cursor_cell(&mut self) -> Option<(u16, u16, terminal_core::CursorStyle)> {
+        self.scene.borrow_mut().painted_cursor()
+    }
+
     /// Paint the latest `RenderFrame` output onto `frame` — call after
     /// `tick_frame` (or after any op that applied effects).
     pub fn paint_frame(

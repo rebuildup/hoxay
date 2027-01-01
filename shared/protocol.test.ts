@@ -22,6 +22,7 @@ describe("RPC_METHODS allow-list (issue #113)", () => {
       "worktree.open",
       "worktree.remove",
       "pane.send_input",
+      "pane.input.set",
       "server.reload_config",
     ]) {
       expect(isRpcMethod(method)).toBe(true);

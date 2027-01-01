@@ -25,7 +25,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::inbox::{plugin_boundary_reason, PluginBoundaryReason};
@@ -84,7 +84,7 @@ impl GitUnavailableReason {
 /// `repo_error.code` stays a raw string like the TS
 /// `GitRepoErrorKind | string` (contract kinds plus plugin kinds like
 /// `gh_missing`/`gh_error` that flow through the same channel).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum GitStatusState {
     Loading,
@@ -105,7 +105,7 @@ pub enum GitStatusState {
     },
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitRepoInfo {
     pub root: String,
@@ -114,7 +114,7 @@ pub struct GitRepoInfo {
     pub bare: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitBranchInfo {
     pub name: String,
@@ -124,7 +124,7 @@ pub struct GitBranchInfo {
     pub behind: Option<f64>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitChangesInfo {
     pub staged: f64,
@@ -133,7 +133,7 @@ pub struct GitChangesInfo {
     pub conflicted: f64,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitStatusReport {
     pub pane_id: String,
@@ -210,7 +210,7 @@ const DIFF_FIELD_FOR_FORMAT: [(GitDiffFormat, GitDiffField); 4] = [
 /// Drifted Stage-1 field names, checked after the 0.2.x names.
 const DIFF_DRIFT_FIELDS: [GitDiffField; 2] = [GitDiffField::Diff, GitDiffField::Stat];
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitDiffResult {
     pub format: String,
@@ -236,7 +236,7 @@ impl Default for GitDiffResult {
 
 /* ------------------------------ files -------------------------------- */
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitFileEntry {
     pub path: String,
@@ -251,7 +251,7 @@ pub struct GitFileEntry {
     pub binary: Option<bool>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct GitFilesResult {
     pub files: Vec<GitFileEntry>,
@@ -574,7 +574,10 @@ pub fn git_files_from_doc(doc: &Value) -> Option<GitFilesResult> {
         };
         files.push(GitFileEntry {
             path: path.to_string(),
-            old_path: jstr(raw, "old_path").map(str::to_string),
+            // v0.7.0 emits `oldPath`; retain the earlier wire spelling.
+            old_path: jstr(raw, "old_path")
+                .or_else(|| jstr(raw, "oldPath"))
+                .map(str::to_string),
             index: jstr(raw, "index").map(str::to_string),
             worktree: jstr(raw, "worktree").map(str::to_string),
             kind: jstr(raw, "kind").unwrap_or("modified").to_string(),
@@ -1358,10 +1361,8 @@ impl GitStore {
             .unwrap_or(GitStatusState::Loading)
     }
 
-    /// Record a refresh outcome (the TS `refreshGitStatus` tail): a
-    /// previous `ready` result is kept on failure so a transient
-    /// error does not blank the surface — the state still reports
-    /// the failure.
+    /// Both branches of `refreshGitStatus` call `entries.set`: even a
+    /// transient failure replaces the previous report with its classification.
     pub fn record_status(&mut self, machine: &str, pane_id: &str, state: GitStatusState, now_ms: u64) {
         self.entries.insert(
             key_of(machine, pane_id),
@@ -1401,4 +1402,32 @@ impl GitStore {
         self.capabilities
             .insert(machine.to_string(), (cap, now_ms));
     }
+}
+
+impl GitFileEntry {
+    /// Mixed index/worktree changes have two independently readable sides.
+    /// Conflicts and untracked files belong to the working tree only.
+    pub fn has_side(&self, staged: bool) -> bool {
+        match self.kind.as_str() {
+            "conflicted" | "untracked" | "ignored" => !staged,
+            _ if staged => self.staged,
+            _ => self.unstaged,
+        }
+    }
+}
+
+#[test]
+fn git_files_preserves_rename_source_in_both_wire_spellings() {
+    let listing = git_files_from_doc(&serde_json::json!({
+        "contract": "herdr-plugins.git/v1", "command": "files", "pane_id": "w1:p1",
+        "files": [
+            {"kind": "renamed", "path": "note.txt", "oldPath": "before.txt"},
+            {"kind": "renamed", "path": "next.txt", "old_path": "legacy.txt"},
+            {"kind": "modified", "path": "other.txt", "oldPath": null}
+        ]
+    }))
+    .unwrap();
+    assert_eq!(listing.files[0].old_path.as_deref(), Some("before.txt"));
+    assert_eq!(listing.files[1].old_path.as_deref(), Some("legacy.txt"));
+    assert!(listing.files[2].old_path.is_none());
 }

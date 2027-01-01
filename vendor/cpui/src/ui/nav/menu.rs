@@ -122,14 +122,17 @@ impl<'a> Ui<'a> {
 
     /// Draws an open application-owned context menu. Returns `None` after
     /// Escape or a press outside, or the content result and activation flag.
+    /// `interactive` false leaves the panel and its items pointer- and
+    /// focus-transparent while they still paint — for an exit fade.
     pub fn context_menu_content<R>(
         &mut self,
         place: Place,
         style: Style,
         trigger: &Response,
+        interactive: bool,
         content: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> Option<(R, bool)> {
-        self.custom_menu_content(place, style, trigger, cpui_render::Rect::default(), None, content)
+        self.custom_menu_content(place, style, trigger, cpui_render::Rect::default(), None, interactive, content)
     }
 
     /// Draws an application-owned menu anchored to a button. The named
@@ -143,7 +146,7 @@ impl<'a> Ui<'a> {
         content: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> Option<(R, bool)> {
         let label = self.push_text(name);
-        self.custom_menu_content(place, style, trigger, trigger.rect(), Some(label), content)
+        self.custom_menu_content(place, style, trigger, trigger.rect(), Some(label), true, content)
     }
 
     fn custom_menu_content<R>(
@@ -153,6 +156,7 @@ impl<'a> Ui<'a> {
         trigger: &Response,
         anchor: cpui_render::Rect,
         label: Option<Range<u32>>,
+        interactive: bool,
         content: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> Option<(R, bool)> {
         let panel = self.peek_id(Kind::Overlay);
@@ -164,7 +168,19 @@ impl<'a> Ui<'a> {
             self.request_repaint();
             return None;
         }
-        let result = self.labeled_menu_panel(place, |_| style, accesskit::Role::Menu, label, content);
+        let result = if interactive {
+            self.labeled_menu_panel(place, |_| style, accesskit::Role::Menu, label, true, content)
+        } else {
+            // An exiting menu still paints its fade but owns no input:
+            // disabled keeps every descendant widget from registering,
+            // matching the Web `data-ending-style:pointer-events-none`.
+            let disabled = self.disabled;
+            self.disabled = true;
+            let result =
+                self.labeled_menu_panel(place, |_| style, accesskit::Role::Menu, label, false, content);
+            self.disabled = disabled;
+            result
+        };
         if result.1 {
             self.focus(trigger);
         }
@@ -220,7 +236,7 @@ impl<'a> Ui<'a> {
         role: accesskit::Role,
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, bool) {
-        self.labeled_menu_panel(place, style, role, None, f)
+        self.labeled_menu_panel(place, style, role, None, true, f)
     }
 
     fn labeled_menu_panel<R>(
@@ -229,6 +245,7 @@ impl<'a> Ui<'a> {
         style: impl FnOnce(Style) -> Style,
         role: accesskit::Role,
         label: Option<Range<u32>>,
+        interactive: bool,
         f: impl FnOnce(&mut Ui<'a>) -> R,
     ) -> (R, bool) {
         let radius = self.ctx.theme.radius;
@@ -239,7 +256,7 @@ impl<'a> Ui<'a> {
         let key = (self.peek_id(Kind::Overlay), "icons");
         let reserve = self.local(key, || false);
         let icons = std::mem::replace(&mut self.menu_icons, (reserve, false));
-        let (result, id, node) = self.panel_layer(place, style, FLOAT_GAP, f);
+        let (result, id, node) = self.panel_layer(place, style, FLOAT_GAP, interactive, f);
         let (_, seen) = std::mem::replace(&mut self.menu_icons, icons);
         if seen != reserve {
             self.local_mut(key, || false, |kept| *kept = seen);

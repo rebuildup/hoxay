@@ -33,7 +33,7 @@ use cpui::{Align, Color, CursorIcon, IconName, Key, Side, Ui};
 use crate::automations::{
     automations_schedule_summary, AutomationsMachineStatus, AutomationsTask,
 };
-use crate::bridge_host::BridgeHost;
+use crate::bridge_host::{BridgeHost, PaneMessage};
 use crate::checkpoints::CheckpointEntry;
 use crate::context_card_layout::{resolve_placement, CONTEXT_CARD_GAP, CONTEXT_CARD_WIDTH};
 use crate::conversations::{ConversationsMachineStatus, ConversationsSession};
@@ -1168,11 +1168,7 @@ fn card_body(
     });
     if prompt {
         if let Some(pid) = &pane.pane_id {
-            // `PaneMessageDialog` — the ⋯ menu's Prompt agent… path;
-            // `(pane_id, is_agent, agent, machine)`.
-            let agent_kind = pane.agent.clone().unwrap_or_default();
-            *bridge.message.borrow_mut() =
-                Some((pid.clone(), true, agent_kind, machine.clone()));
+            PaneMessage::open(&bridge.message, pid.clone(), pane.agent.clone(), machine.clone());
         }
     }
     if details {

@@ -3,28 +3,10 @@
 Tracking for #908's 2026-12-04 revision: L1a→L1b→L1c→L1d must hold
 on the real product path before L2+ mass production resumes. Formal lower
 components required by L1b's actual product shell are part of #1015, not
-an excuse to defer its structure. Plugin-specific surfaces and #940/#1006
-application composition remain frozen until their prerequisites hold.
-`cpui-layer-state.json` records machine-readable acceptance and exact scope
-approvals — hunk approvals for protected sources plus exact base/head blob
-`contentApprovals` for every CPUI product input (include_* targets and
-declared generation inputs) regardless of where the file lives.
-`scripts/cpui/scope-approvals.ts` is the reviewed bulk procedure that
-produces those records from an independently reviewed proposal.
-CI enforcement lives in `.github/workflows/cpui-scope.yml`. It is
-staged on `pull_request` (since 2025-12-08 `pull_request_target` only
-resolves workflow definitions from the default branch, so it cannot
-fire for a release-branch-introduced gate until release->main lands):
-the job verifies the workflow file is byte-identical to the base
-version, then checks out the PR *base* SHA for the gate script and
-contract state — candidates cannot weaken the gate or approve their
-own hunks, though workflow-definition trust fully arrives only with
-`pull_request_target` after the file reaches the default branch. The
-check runs on every ticket PR once #1072 lands but stays advisory
-until the repo ruleset promotes `cpui-scope` to a required status
-check; the `integration-path` required check is unchanged.
-This narrative preserves implementation evidence; it does not
-issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
+an excuse to defer its structure. `cpui/layer-state.json` governs layer
+acceptance. Individual feature assignments (#1789) do not change that
+state. Legacy hunk and content approvals, old story results and this
+narrative cannot authorize a feature or a layer transition.
 
 ## Gate rule
 
@@ -38,12 +20,129 @@ issue acceptance, and an old PASS or recorded diff cannot lift a freeze.
   Branch `1006` at `3ef92237` and the `1015-shell` Secrets wiring at
   `5bc3f665` are preserved, unaccepted work. The latter is not on the
   release trunk and must not be imported as L1b acceptance. The checkpoint
-  in `cpui-layer-state.json` preserves the shell/terminal-host WIP without
+  in `cpui/layer-state.json` preserves the shell/terminal-host WIP without
   changing its original worktree. #1071 owns freeze correction; #1015 / PR
   #1070 owns canonical layout re-acceptance, not plugin content. No second
   #1006 implementation stream is authorized.
 - Minimal host wiring needed *for the real terminal* belongs to #938 (L1d),
   not to upper-layer composition.
+
+## Individual feature tickets (#1789)
+
+The following work may start in parallel with missing lower dependencies.
+No other plugin surface or #1006 integration is open. Paths are relative to
+`crates/ui-cpui/src/components/surfaces/`. The table is a ceiling, not a grant.
+
+| Issue | Existing file | Only permitted operation | Required verification |
+| --- | --- | --- | --- |
+| #1753 | `code/git.rs` | List changes, read a diff, go back and refresh per pane | Switch panes and verify read-only results stay with the correct pane |
+| #1790 | `agent/sessions.rs` | Fork with relationship/note and close with note | Check confirmation, cancellation and readback for the targeted session |
+| #1791 | `code/projects.rs` | Registry list, selection, details and refresh | Verify selection and refreshed details without registry writes |
+| #1792 | `platform/usage.rs` | Period, filter and refresh | Check that results follow the selected period and filters |
+| #1788 | `platform/machines.rs` | Refresh, probe one row or probe all, only if a surface edit is necessary | Verify the target and results; do not edit saved machines |
+
+### Companion files
+
+An assigned PR may change only its surface and the files below, even if
+it ends up needing no surface edit. Paths are repository-relative; a
+feature binds only the dependencies its operation actually needs,
+including bridge sources and the crate manifest when the change requires
+them. There is no shared companion pool.
+
+| Issue | Additional files |
+| --- | --- |
+| #1753 | `crates/ui-cpui/src/plugins/code/git.rs`, `crates/ui-cpui/src/app/git_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/herdr-bridge/src/plugins.rs`, `crates/herdr-bridge/tests/plugins.rs`, `crates/herdr-bridge/src/client/session.rs` |
+| #1790 | `crates/ui-cpui/src/plugins/agent/sessions.rs`, `crates/ui-cpui/src/plugins/session_mutation.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
+| #1791 | `crates/ui-cpui/src/plugins/code/projects.rs`, `crates/ui-cpui/src/plugins/code/projects_panel.rs`, `crates/ui-cpui/src/plugins/code/projects_panel_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
+| #1792 | `crates/ui-cpui/src/plugins/platform/usage.rs`, `crates/ui-cpui/src/plugins/usage_panel.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/Cargo.toml` |
+| #1788 | `crates/ui-cpui/src/app/machines_tests.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
+
+A base-side change expires the review only for a permitted companion the
+PR leaves **unedited**: that file is a dependency the reviewed diff never
+saw, so the starting point must be re-established. Files the PR itself
+changes — including shared wiring such as `chrome/shell.rs` or
+`plugins/surface_data.rs` — are reconciled by the integrator when the
+merge lands, so sequential feature integration does not force a uniform
+rebase or re-approval. Changes outside a feature's companion ceiling are
+unrelated and never expire its review. Untouched-companion drift still
+fails closed on additions, deletions and mode changes, and the pinned
+surface and contract blobs must still match at both the merge base and
+the trusted base.
+Only regular, nonempty UTF-8 text edits or additions are eligible. No
+deletions, renames, copies or links. Use separate ordinary lower-layer
+tickets for unrelated changes; these file lists do not constrain them.
+
+### Install, check and revoke
+
+1. Keep the product PR separate from the checker, policy, grants and
+   evidence. Ordinary lower-layer fixes require no hunk or feature records.
+   An independent reviewer checks the issue-to-PR assignment, the exact
+   head (including shared-file behavior and any relocated code), the
+   matching Web contract in `FEATURES`, prerequisites and the checks above
+   on an isolated session. Reject unrelated operations even in a listed file.
+2. Record each actual decision in `cpui/feature-reviews/<issue>.json`.
+   Use numeric `issue` and `pr`, full product `head` SHA, and the exact
+   `path`, `operation` and `contract` from the trusted checker. Pin the
+   starting surface and dependency as `surfaceBlob` and `contractBlob`
+   (`git rev-parse <base>:<path>`). In `verification`, record `checks`
+   (the dependency and behavior checks performed), `result: "pass"` and
+   `evidence` (the supporting reference). Record distinct `implementer` and `reviewer`
+   identities, `review` (a GitHub review or comment permalink on the product
+   PR), `decision: "approved"` and `expiresAt` (UTC ISO timestamp with
+   milliseconds). The checker verifies bindings, not reviewer identity or
+   the truth of a report. Independently verify both before installing.
+   The recorded `review` permalink is only a pointer: at grant
+   registration the independent reviewer must open the GitHub original
+   and confirm it shows a review on the assigned product PR for the full
+   head SHA, authored by someone other than the implementer, carrying an
+   explicit verdict, with its findings resolved. Review requests,
+   neutral comments, status summaries and rate-limit notices do not
+   count, and the confirmation itself is recorded as review evidence.
+3. In a separate reviewed gate PR, batch the records in
+   `cpui/feature-grants.json` under `grants`: one `{issue, pr, head,
+   evidenceBlob}` per assignment. `evidenceBlob` is the Git blob ID of
+   that review file. Both `grants` and `revokedPrs` start empty. Only the
+   integration base supplies permissions. The previous checker validates
+   the proposed ledger structure and continuity, not the authenticity of
+   the proposed review — the GitHub-original cross-check above is what
+   establishes it. Never mix product code into an install. A new head,
+   untouched-companion or surface drift, changed evidence or expiry
+   requires fresh review. Expiry is checked at run time, not by a
+   scheduled job.
+4. `.github/workflows/cpui-scope.yml` checks ticket PRs into `release-*`.
+   It compares the workflow against the merge base, resolves the current
+   remote base and runs its checker. A release push rechecks all pages of
+   open tickets against the pushed SHA, passing the same GitHub PR number.
+   A published denial fails the product check. If a head is invalid or a
+   check cannot be published, the job continues with the remaining PRs,
+   then fails. Retry publication before relying on any stale result. Confirm the
+   actual base and head in the verdict after installation. To reproduce
+   from the trusted checkout with both commits available:
+   `PR_NUMBER=<pr> bun scripts/scope/check-cpui.ts <base-sha> <head-sha>`.
+   A local run is not an integration verdict. The `pull_request` workflow
+   definition itself remains head-controlled.
+
+To revoke a grant, move its PR number to `revokedPrs` in the same ledger
+edit. Active and revoked PR numbers must be unique, positive and disjoint.
+Keep every previous PR in one list or the other. A revoked PR stays denied
+even after dropping its surface changes. Only a separate, independently
+reviewed fresh grant can move it back to `grants`.
+
+Do not delete the ledger or change its regular file mode. If malformed
+base data prevents normal checks, submit a repair changing **only**
+`cpui/feature-grants.json` with an empty `grants` list. Reconstruct
+`revokedPrs` from the reviewed history, including formerly active PRs;
+independently verify it before integration. Reinstall approvals separately.
+
+The checker compares the merge base to the candidate. It accepts only a
+regular text modification of the assigned surface, not a new file, move,
+copy, deletion, binary or symlink. Git similarity detection cannot establish
+semantic equivalence: inspect extractions and shared dependencies in review.
+Release-to-main is `NOT_APPLICABLE`: no ticket checker or workflow guard
+runs on that cumulative diff. This neither trusts release-side permissions
+nor rejects multiple previously integrated tickets. Audit their individual
+base/head verdicts; this workflow cannot certify the aggregate or authorize
+a main merge. Release-train syncs retain the workflow guard only.
 
 ## L0 — conformance / verification foundation
 

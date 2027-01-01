@@ -40,8 +40,8 @@ use super::overlay::{surface, text as txt, text_block, text_center};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
 use crate::sessions::{
-    self, resolve_session_binding_target, sessions_supports_mutation, FORK_RELATIONSHIPS,
-    SESSIONS_PLUGIN_ID,
+    self, resolve_session_binding_target, sessions_supports_mutation, SessionStage, SessionsDialog,
+    FORK_RELATIONSHIPS, SESSIONS_PLUGIN_ID,
 };
 use protocol_codec::SessionSnapshot;
 
@@ -51,6 +51,8 @@ const UI_DIALOG: &str = "src/components/ui/overlays/dialog.tsx";
 const UI_INPUT: &str = "src/components/ui/fields/input.tsx";
 const UI_REFRESH_ICON: &str = "src/components/ui/actions/refresh-icon.tsx";
 const UI_SELECT: &str = "src/components/ui/fields/select.tsx";
+
+pub(crate) const SESSION_DIALOG: &str = "sessions-mutation";
 
 const DESC: &str = "Logical sessions from the rebuildup.sessions plugin — a harness/provider/execution-independent ledger. Reads plus allowlisted close/fork mutations; bindings link native sessions, executions record where the logical session ran.";
 
@@ -80,6 +82,9 @@ struct FixtureProps {
     /// Pinned open mutation dialog (fork/close) inside the expanded
     /// detail — the Web leg reaches it via row buttons.
     dialog: Option<DialogProps>,
+    /// Live editor, independent of row visibility during refresh.
+    editor: Option<SessionsDialog>,
+    confirmed: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -577,6 +582,193 @@ fn field_label(ui: &mut Ui<'_>, s: &str, cx: &MountCx) {
     styled_text(ui, s, 11.0, cx.tokens.muted_foreground, true, false, false);
 }
 
+fn dialog_header(title: &str, description: &str) -> Node {
+    component(
+        UI_DIALOG,
+        "DialogHeader",
+        json!({}),
+        vec![
+            component(UI_DIALOG, "DialogTitle", json!({}), vec![text_node(title)]),
+            component(
+                UI_DIALOG,
+                "DialogDescription",
+                json!({}),
+                vec![text_node(description)],
+            ),
+        ],
+    )
+}
+
+/// Product modal. CPUI owns keyboard traversal, scrim/Escape dismissal
+/// and focus restoration. The dialog's values always come from the
+/// scoped draft, never from a recycled row or fixture input slot.
+fn render_editor(ui: &mut Ui<'_>, draft: &SessionsDialog, cx: &mut MountCx) {
+    let t = cx.tokens;
+    let (width, height) = ui.window_size();
+    let width = (width - 32.0).clamp(1.0, 448.0);
+    let fork = draft.relationship.is_some();
+    let title = if fork {
+        "Fork session"
+    } else {
+        "Close session"
+    };
+    let description = if fork {
+        "Create a child without changing the parent or copying its bindings."
+    } else {
+        "Closed sessions remain readable but accept no new bindings, observations or transfers."
+    };
+    let busy = draft.pending.is_some();
+    let (cancel, action) = match draft.stage {
+        SessionStage::Edit | SessionStage::Review => ("Cancel", Some(title)),
+        SessionStage::Reload => ("Cancel", Some("Reload")),
+        SessionStage::Verify(_) => ("Dismiss", Some("Check again")),
+        SessionStage::Unverified | SessionStage::Closed => ("Dismiss", None),
+    };
+    if !ui.is_dialog_open(SESSION_DIALOG) {
+        ui.open_dialog(SESSION_DIALOG);
+    }
+    let style = cpui::Style::column()
+        .w(width)
+        .rounded(16.0)
+        .border(1.0, t.border)
+        .bg(t.background);
+    let start = cx.events.len();
+    let shown = ui.dialog_content(
+        SESSION_DIALOG,
+        title,
+        cpui::Place::Center,
+        style,
+        t.background.alpha(if cx.dark { 0.64 } else { 0.6 }),
+        |ui| {
+            ui.scroll()
+                .w_fill()
+                .max_h((height - 100.0).max(1.0))
+                .children(|ui| {
+                    render_node(ui, &dialog_header(title, description), cx, false);
+                    ui.column()
+                        .w_fill()
+                        .px(24.0)
+                        .pb(16.0)
+                        .gap(8.0)
+                        .children(|ui| editor_fields(ui, draft, cx));
+                });
+            let button = |label: &str, variant: &str| {
+                // A queued click from the old revision must not count
+                // as confirmation after the conflict read completes.
+                let revision = (label == title && draft.stage == SessionStage::Review)
+                    .then(|| draft.revision.to_string());
+                component(
+                    UI_BUTTON,
+                    "Button",
+                    json!({
+                        "size": "sm", "variant": variant, "disabled": busy,
+                        "eventId": revision,
+                    }),
+                    vec![text_node(label)],
+                )
+            };
+            let mut buttons = vec![button(cancel, "ghost")];
+            if let Some(label) = action {
+                let variant = if label == "Close session" {
+                    "destructive"
+                } else {
+                    "default"
+                };
+                buttons.push(button(label, variant));
+            }
+            if width < 272.0 {
+                ui.column().w_fill().p(12.0).gap(4.0).children(|ui| {
+                    for node in &buttons {
+                        render_node(ui, node, cx, false);
+                    }
+                });
+            } else {
+                let footer = component(UI_DIALOG, "DialogFooter", json!({}), buttons);
+                render_node(ui, &footer, cx, false);
+            }
+        },
+    );
+    if shown.is_none() {
+        if busy {
+            ui.open_dialog(SESSION_DIALOG);
+        } else {
+            cx.events.push("click:Cancel".into());
+        }
+    } else if cx.events[start..]
+        .iter()
+        .any(|e| matches!(e.as_str(), "click:Cancel" | "click:Dismiss"))
+    {
+        ui.close_dialog(SESSION_DIALOG);
+    }
+}
+
+fn editor_fields(ui: &mut Ui<'_>, draft: &SessionsDialog, cx: &mut MountCx) {
+    let target = format!("{} · rev {}", draft.session_id, draft.revision);
+    text_block(ui, &target, 12.0, cx.tokens.foreground);
+    let disabled = !draft.editable();
+    if let Some(relationship) = &draft.relationship {
+        field_label(ui, "Relationship", cx);
+        // The story SelectTrigger is paint-only. Use the native select
+        // for its keyboard-accessible list and arrow-key selection.
+        let mut theme = ui.theme();
+        theme.control_height_sm = 26.0;
+        theme.font_size_sm = 11.0;
+        theme.radius = 6.0;
+        theme.border = cx.tokens.input;
+        theme.surface = cx.tokens.background;
+        let options = FORK_RELATIONSHIPS.map(|r| (r, r));
+        let mut selected = relationship.as_str();
+        ui.column().w_fill().max_w(176.0).children(|ui| {
+            ui.with_theme(theme, |ui| {
+                ui.select(&mut selected, &options)
+                    .w_fill()
+                    .small()
+                    .aria_label("Fork relationship")
+                    .disabled(disabled)
+                    .response();
+            });
+        });
+        if !disabled && selected != relationship.as_str() {
+            cx.events
+                .push(format!("click:sessions:relationship:{selected}"));
+        }
+    }
+    field_label(ui, "Note (optional)", cx);
+    let (label, placeholder) = if draft.relationship.is_some() {
+        ("Fork note", "why this fork exists")
+    } else {
+        ("Close note", "why it is closing")
+    };
+    let mut note = draft.note.clone();
+    crate::components::input::controlled_sm(
+        ui,
+        &cx.tokens,
+        &mut note,
+        label,
+        placeholder,
+        disabled,
+    );
+    if !disabled && note != draft.note {
+        cx.events.push(format!("click:sessions:note:{note}"));
+    }
+    let busy = draft.pending.is_some();
+    let status = match draft.stage {
+        SessionStage::Edit | SessionStage::Review if busy => "Submitting…",
+        SessionStage::Review => "Session changed. Review the new revision and confirm again.",
+        SessionStage::Reload if busy => "Session changed. Reloading…",
+        SessionStage::Reload => "Reload the session before confirming again.",
+        SessionStage::Closed => "This session is already closed.",
+        SessionStage::Verify(_) if busy => "Checking the updated record…",
+        _ => "",
+    };
+    if !status.is_empty() {
+        text_block(ui, status, 12.0, cx.tokens.muted_foreground);
+    }
+    if let Some(error) = &draft.error {
+        error_line(ui, error, cx);
+    }
+}
+
 /// Closed `Select` — `SelectTrigger` + `SelectValue` (the Web leg
 /// drops `aria-label` and renders the raw value).
 fn select_node(value: &str, width: f32) -> Node {
@@ -800,25 +992,7 @@ fn render_mutation_dialog(
                 "DialogContent",
                 json!({ "className": "max-w-md" }),
                 vec![
-                    component(
-                        UI_DIALOG,
-                        "DialogHeader",
-                        json!({}),
-                        vec![
-                            component(
-                                UI_DIALOG,
-                                "DialogTitle",
-                                json!({}),
-                                vec![text_node(&title)],
-                            ),
-                            component(
-                                UI_DIALOG,
-                                "DialogDescription",
-                                json!({}),
-                                vec![text_node(&description)],
-                            ),
-                        ],
-                    ),
+                    dialog_header(&title, &description),
                     // The Web body is a raw `flex flex-col gap-2` div —
                     // no DialogPanel padding on this surface.
                     component(
@@ -1184,7 +1358,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 
     // `flex h-full min-h-0 flex-col` > `… overflow-y-auto p-3`.
     ui.column().w_fill().h_fill().children(|ui| {
-        ui.column().w_fill().h_fill().p(12.0).children(|ui| {
+        ui.scroll().w_fill().h_fill().p(12.0).children(|ui| {
             // header row: `flex items-start justify-between gap-2`.
             ui.row().w_fill().items_start().gap(8.0).children(|ui| {
                 ui.column().w(Sizing::FILL).min_w(0.0).children(|ui| {
@@ -1220,6 +1394,9 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                 );
             });
 
+            if let Some(confirmed) = &props.confirmed {
+                text_block(ui, confirmed, 12.0, t.foreground);
+            }
             match &state.status {
                 StatusProps::Loading => {
                     centered_status(ui, "loading sessions…", cx);
@@ -1330,4 +1507,10 @@ fn fmt_count(total: Option<f64>) -> String {
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
     render_view(ui, &parsed, cx);
+    if let Some(editor) = &parsed.editor {
+        let key = (&editor.machine, &editor.session_id, editor.command());
+        ui.key(key, |ui| render_editor(ui, editor, cx));
+    } else if ui.is_dialog_open(SESSION_DIALOG) {
+        ui.close_dialog(SESSION_DIALOG);
+    }
 }

@@ -724,6 +724,7 @@ export const RPC_METHODS = [
   "pane.send_text",
   "pane.send_input",
   "pane.send_keys",
+  "pane.input.set",
   "agent.get",
   "agent.prompt",
   "agent.rename",

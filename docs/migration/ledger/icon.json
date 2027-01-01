@@ -793,6 +793,18 @@
       ]
     },
     {
+      "electron": "Mouse",
+      "lucide": "mouse",
+      "gpui": "crates/herdr-ui/src/icons/registry.rs",
+      "ui_icon": "UiIcon::Mouse",
+      "asset": "icons/mouse.svg",
+      "status": "mapped",
+      "import_sites": 1,
+      "files": [
+        "web/src/shell/canvas/workspace.tsx"
+      ]
+    },
+    {
       "electron": "MousePointerClick",
       "lucide": "mouse-pointer-click",
       "gpui": "crates/herdr-ui/src/icons/registry.rs",

@@ -1,0 +1,20 @@
+{
+  "issue": 1790,
+  "pr": 1796,
+  "head": "c824ef2e22b8dd60028cb80c493aa713c9a7814d",
+  "path": "crates/ui-cpui/src/components/surfaces/agent/sessions.rs",
+  "operation": "sessions.fork-relationship-note-close-note-confirm-readback",
+  "surfaceBlob": "2ac3161ff54a04fe9bc8a5c162672d49a601c06c",
+  "contract": "web/src/components/plugins/services/SessionsSurface.tsx",
+  "contractBlob": "9a22e9b426308411f9b7459494747b76efc1075d",
+  "verification": {
+    "result": "pass",
+    "checks": "Independent re-review of twice-rebased diff vs contract, companion ceiling and merge-conflict resolutions (three wrong-host guards coexist); session_mutation tests incl. stale-detail invalidation passed natively on Windows",
+    "evidence": "Native test run on device-windows (session_mutation 6 passed); prior head CI green"
+  },
+  "implementer": "devin-agent-workers/1381-batch",
+  "reviewer": "devin-review/db747b23",
+  "review": "https://github.com/rebuildup/hoxay/pull/1796#issuecomment-8277819430",
+  "expiresAt": "2027-02-01T00:00:00.000Z",
+  "decision": "approved"
+}

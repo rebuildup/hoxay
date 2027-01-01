@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "grants": [
+    {
+      "issue": 1753,
+      "pr": 1793,
+      "head": "3c223a9f0a212ee6c51a46e702290481e4713b37",
+      "evidenceBlob": "b9793cd8d73cebbf17393b72fe88817932afe96c"
+    },
+    {
+      "issue": 1790,
+      "pr": 1796,
+      "head": "c824ef2e22b8dd60028cb80c493aa713c9a7814d",
+      "evidenceBlob": "0d11b44a230726396faf5f7f07808f1350e82a74"
+    },
+    {
+      "issue": 1791,
+      "pr": 1797,
+      "head": "1ddb11bb3238295ebbf77548e5232f63f3bc2a73",
+      "evidenceBlob": "ec7abb73678d0b0e16b16b499eadfc68902e657b"
+    },
+    {
+      "issue": 1792,
+      "pr": 1798,
+      "head": "b8ed084860e8c309ac440fe8cd0ffee4dfcc6d06",
+      "evidenceBlob": "9d70de741f1563d2b1a6206f773f141123e6512a"
+    }
+  ],
+  "revokedPrs": []
+}

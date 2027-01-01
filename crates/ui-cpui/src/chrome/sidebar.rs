@@ -236,11 +236,7 @@ pub struct SidebarView {
     /// hovered `agent_row` (`AgentRow`'s `Tooltip`/`AgentHoverCard`,
     /// #1015; shows immediately, no canonical open delay).
     hover_card: Option<(cpui::Rect, Value, String, String)>,
-    /// Hash a context-menu item asked to navigate to — drained by
-    /// `render` after the menu so the `&mut Router` stays out of the
-    /// `FnOnce` item closures. `Rc<RefCell>` lets the item closures
-    /// record the target without a `&mut` borrow chain.
-    pending_nav: Rc<RefCell<Option<String>>>,
+    pending_nav: Rc<RefCell<Option<SidebarNavigation>>>,
     /// `transition-colors` hover ease state (issue #1583): `row_hover`
     /// collects this frame's hovered workspace/agent row keys while
     /// `row_hover_prev` holds last frame's set — the same one-frame
@@ -448,10 +444,15 @@ impl SidebarView {
                 self.confirm_close.clone(),
             );
         }
-        // Drain a context-menu navigation request now that `router` is
-        // free (the item closures only record the target hash).
-        if let Some(hash) = self.pending_nav.borrow_mut().take() {
-            router.navigate(&hash);
+        // Sidebar action closures record their destination without borrowing the router.
+        match self.pending_nav.borrow_mut().take() {
+            Some(SidebarNavigation::Route(hash)) => router.navigate(&hash),
+            Some(SidebarNavigation::CreateWorkspace(machine))
+                if bridge.create_workspace(&machine, router) =>
+            {
+                ui.request_rebuild();
+            }
+            _ => {}
         }
     }
 
@@ -646,6 +647,11 @@ fn history_button(ui: &mut Ui<'_>, router: &mut Router, back: bool) {
     }
 }
 
+enum SidebarNavigation {
+    Route(String),
+    CreateWorkspace(String),
+}
+
 /* ------------------------------- search row ---------------------------- */
 
 fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
@@ -716,8 +722,7 @@ fn search_block(ui: &mut Ui<'_>, view: &mut SidebarView, bridge: &BridgeHost) {
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        bridge.create_workspace(&m);
-                        *view.pending_nav.borrow_mut() = Some("#/".to_string());
+                        *view.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(m));
                     }
                 }
             });
@@ -845,6 +850,16 @@ fn body(
     // routable even while the machine is offline. Disabled machines
     // (`enabled:false`) are configuration-off, not offline — they show
     // no rows, and a machine with no held snapshot shows none either.
+    // In-flight `workspace.create` requests (issue #1766) — the
+    // bridge's pending map drives one identifiable "creating" row per
+    // machine in the frame after the request, until the create
+    // confirms, fails or is interrupted.
+    let pending_creates: HashMap<String, crate::bridge_host::PendingWorkspaceCreate> = bridge
+        .pending_workspace_creates()
+        .into_iter()
+        .map(|pending| (pending.machine.clone(), pending))
+        .collect();
+
     let mut workspaces_by_machine: HashMap<String, Vec<&WorkspaceInfo>> = HashMap::new();
     for m in &machines {
         let id = mid(m).to_string();
@@ -914,7 +929,7 @@ fn body(
                     center_note(ui, "No workspaces found", tokens);
                 }
                 if !searching && total_workspaces == 0 && !snapshots_pending {
-                    empty_state(ui, bridge, &machines, tokens, view.pending_nav.clone());
+                    empty_state(ui, &machines, tokens, view.pending_nav.clone());
                 }
                 // Connection note — canonical `WorkspaceSidebar` status
                 // line (`px-2 py-2 text-center text-2xs
@@ -978,7 +993,7 @@ fn body(
                                     let collapsed = view.collapsed.get(&id).copied().unwrap_or(false);
                                     if let (true, Some(shell)) = (
                                         folder_header(
-                                            ui, view, bridge, m, wss.len(), collapsed,
+                                            ui, view, m, wss.len(), collapsed,
                                         ),
                                         rendered.as_deref_mut(),
                                     ) {
@@ -1065,6 +1080,15 @@ fn body(
                                         if end_insert {
                                             ws_insert_bar(ui, primary);
                                         }
+                                        // Pending `workspace.create`
+                                        // row — non-interactive;
+                                        // the confirmed workspace
+                                        // row replaces it.
+                                        if let Some(pending) = pending_creates.get(&id) {
+                                            pending_workspace_row(
+                                                ui, tokens, m, pending, true,
+                                            );
+                                        }
                                     }
                                 }
                             } else {
@@ -1137,6 +1161,17 @@ fn body(
                                     let tail = per_machine_index.get(dm).copied().unwrap_or(0);
                                     if *d == tail {
                                         ws_insert_bar(ui, primary);
+                                    }
+                                }
+                                // Pending `workspace.create` rows —
+                                // flat mode shows the machine label on
+                                // the row so multi-machine pending
+                                // creates stay distinguishable.
+                                for m in &machines {
+                                    if let Some(pending) = pending_creates.get(mid(m)) {
+                                        pending_workspace_row(
+                                            ui, tokens, m, pending, false,
+                                        );
                                     }
                                 }
                             }
@@ -1263,10 +1298,9 @@ fn center_note(ui: &mut Ui<'_>, s: &str, t: crate::tokens::Tokens) {
 /// `No workspaces yet` + bordered "New workspace" CTA.
 fn empty_state(
     ui: &mut Ui<'_>,
-    bridge: &BridgeHost,
     machines: &[MachineInfo],
     t: crate::tokens::Tokens,
-    pending_nav: Rc<RefCell<Option<String>>>,
+    pending_nav: Rc<RefCell<Option<SidebarNavigation>>>,
 ) {
     let target = machines.first().map(|m| mid(m).to_string());
     ui.row()
@@ -1300,8 +1334,7 @@ fn empty_state(
                 }
                 if btn.clicked() {
                     if let Some(m) = target {
-                        bridge.create_workspace(&m);
-                        *pending_nav.borrow_mut() = Some("#/".to_string());
+                        *pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(m));
                     }
                 }
             });
@@ -1316,7 +1349,6 @@ fn empty_state(
 fn folder_header(
     ui: &mut Ui<'_>,
     view: &mut SidebarView,
-    bridge: &BridgeHost,
     machine: &MachineInfo,
     count: usize,
     collapsed: bool,
@@ -1440,8 +1472,7 @@ fn folder_header(
             ui.set_cursor(CursorIcon::Pointer);
         }
         if plus_clicked {
-            bridge.create_workspace(&id);
-            *view.pending_nav.borrow_mut() = Some("#/".to_string());
+            *view.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(id.clone()));
         } else if response.clicked() {
             view.collapsed.insert(id.clone(), !collapsed);
         }
@@ -1458,7 +1489,7 @@ fn folder_context_menu(
     bridge: &BridgeHost,
     menu: &mut DeviceMenu,
     tokens: crate::tokens::Tokens,
-    pending_nav: &RefCell<Option<String>>,
+    pending_nav: &RefCell<Option<SidebarNavigation>>,
     rendered: Option<&mut CaptureShell>,
 ) -> bool {
     let Some(machine) = bridge.machines.iter().find(|machine| mid(machine) == menu.machine) else {
@@ -1475,10 +1506,21 @@ fn folder_context_menu(
     // Fade in on open, out on `closing` (issue #1589); reduce-motion
     // snaps via theme.motion = 0.
     let open_t = ui.fade("device-menu", !menu.closing);
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), &menu.trigger, |ui| {
+    // The exit fade keeps the panel mounted but must not keep eating
+    // presses: skip the light-dismiss layer once `closing` starts so the
+    // first click after a choice reaches the UI beneath (the Web
+    // `data-ending-style:pointer-events-none` contract). `dismissed`
+    // still unmounts the menu on that press.
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts: the exit fade still
+    // paints, but neither the panel nor its items may claim the press —
+    // the first click after a choice reaches the UI beneath (issue
+    // #1404, Web `data-ending-style:pointer-events-none`).
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), &menu.trigger, !menu.closing, |ui| {
         let (connection, connection_highlighted) = context_action(ui, tokens, label, glyph, connection_enabled, false);
         let (new, new_highlighted) = context_action(ui, tokens, "New workspace here", Icon::SquarePen, true, false);
         let items = [
@@ -1508,8 +1550,7 @@ fn folder_context_menu(
             bridge.machine_connect(device);
         }
     } else if new {
-        bridge.create_workspace(device);
-        *pending_nav.borrow_mut() = Some("#/".to_string());
+        *pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(device.to_owned()));
     }
     // Dispatch runs before the exit check: `open_t` can still read ~0
     // on a reopen whose fade-in has not stepped yet (#1586 ordering).
@@ -1708,6 +1749,64 @@ fn workspace_row(
     row_out
 }
 
+/// In-flight `workspace.create` row (issue #1766): one non-interactive
+/// "New workspace — <phase>" entry per machine, driven by the
+/// bridge's pending map so it appears in the frame after the request
+/// and disappears when the create confirms, fails or is interrupted.
+/// No click, drag or context menu — the confirmed workspace row
+/// replaces it. `in_folder` mirrors [`workspace_row`]: grouped mode
+/// leans on the machine folder header, flat mode prints the machine
+/// label so concurrent creates stay distinguishable.
+fn pending_workspace_row(
+    ui: &mut Ui<'_>,
+    t: crate::tokens::Tokens,
+    machine: &MachineInfo,
+    pending: &crate::bridge_host::PendingWorkspaceCreate,
+    in_folder: bool,
+) {
+    use crate::bridge_host::PendingWorkspaceCreatePhase as Phase;
+    let status_label = match pending.phase {
+        Phase::Connecting => "Connecting…",
+        Phase::Sent => "Creating…",
+        Phase::Confirming => "Confirming…",
+    };
+    let machine_label = mlab(machine);
+    let aria_label = format!("New workspace — {status_label} on {machine_label}");
+    surface(ui, Role::ListItem, &aria_label, true, false, |ui| {
+        ui.row()
+            .style(cpui::Style::row().border(1.0, t.bg_clear))
+            .w_fill()
+            .py(5.0)
+            .pr(ROW_INSET - 1.0)
+            .pl(if in_folder { 27.0 } else { ROW_INSET - 1.0 })
+            .rounded(12.0)
+            .children(|ui| {
+                ui.column().w_fill().gap(2.0).children(|ui| {
+                    ui.row().w_fill().gap(8.0).items_center().children(|ui| {
+                        ui.text("New workspace")
+                            .w_fill()
+                            .truncate()
+                            .text_size(13.0)
+                            .line_height(16.25)
+                            .text_color(t.sidebar_foreground);
+                        ui.text(status_label)
+                            .text_size(11.0)
+                            .line_height(13.75)
+                            .text_color(t.primary);
+                    });
+                    ui.row().w_fill().min_h(14.0).gap(8.0).items_center().children(|ui| {
+                        if !in_folder {
+                            ui.text(machine_label)
+                                .text_size(11.0)
+                                .text_color(t.sidebar_muted_foreground)
+                                .truncate();
+                        }
+                    });
+                });
+            });
+    });
+}
+
 impl SidebarView {
     /// Pen nhwoS workspace menu.
     fn workspace_context_menu(
@@ -1739,13 +1838,19 @@ impl SidebarView {
         // Fade in on open, out on `closing` (issue #1589); reduce-motion
         // snaps via theme.motion = 0.
         let open_t = ui.fade("workspace-menu", !menu.closing);
-        ui.overlay(cpui::Place::Fill).children(|ui| {
-            ui.column().w_fill().h_fill().children_with_response(|_| {});
-        });
+        // Skip the light-dismiss layer during the exit fade so the first
+        // press after a choice reaches the UI beneath (see
+        // `folder_context_menu`).
+        if !menu.closing {
+            ui.overlay(cpui::Place::Fill).children(|ui| {
+                ui.column().w_fill().h_fill().children_with_response(|_| {});
+            });
+        }
         let popup = ui.context_menu_content(
             menu.place,
             context_menu_style(tokens).opacity(open_t),
             &menu.trigger,
+            !menu.closing,
             |ui| {
                 let mut selected = None;
                 let items = [
@@ -1790,7 +1895,7 @@ impl SidebarView {
         match selected {
             Some(Action::Focus) => {
                 bridge.select_workspace(machine, workspace, current_machine);
-                *self.pending_nav.borrow_mut() = Some(Router::workspace_hash(machine, workspace));
+                *self.pending_nav.borrow_mut() = Some(SidebarNavigation::Route(Router::workspace_hash(machine, workspace)));
             }
             Some(Action::Rename) => {
                 *bridge.rename.borrow_mut() = Some(RenameTarget {
@@ -1802,8 +1907,7 @@ impl SidebarView {
                 });
             }
             Some(Action::NewWorkspace) => {
-                bridge.create_workspace(machine);
-                *self.pending_nav.borrow_mut() = Some("#/".to_owned());
+                *self.pending_nav.borrow_mut() = Some(SidebarNavigation::CreateWorkspace(machine.to_owned()));
             }
             Some(Action::CopyId) => ui.copy_text(workspace.to_owned()),
             Some(Action::Close) => {
@@ -2441,7 +2545,7 @@ fn agent_context_menu(
     current_machine: &str,
     menu: &mut AgentMenuTarget,
     tokens: crate::tokens::Tokens,
-    pending_nav: &RefCell<Option<String>>,
+    pending_nav: &RefCell<Option<SidebarNavigation>>,
     inbox_actions: Rc<RefCell<Vec<InboxAction>>>,
     inbox: &InboxView,
 ) -> bool {
@@ -2465,10 +2569,16 @@ fn agent_context_menu(
     // Fade in on open, out on `closing` (issue #1589); reduce-motion
     // snaps via theme.motion = 0.
     let open_t = ui.fade("agent-menu", !menu.closing);
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), trigger, |ui| {
+    // Skip the light-dismiss layer during the exit fade so the first
+    // press after a choice reaches the UI beneath (see
+    // `folder_context_menu`).
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts — see `folder_context_menu`.
+    let popup = ui.context_menu_content(menu.place, context_menu_style(tokens).opacity(open_t), trigger, !menu.closing, |ui| {
         let mut selected = None;
         if context_action(ui, tokens, "Focus", Icon::MousePointerClick, true, false)
             .0
@@ -2582,7 +2692,7 @@ fn agent_context_menu(
     match selected {
         Some(Action::Focus) => {
             bridge.select_workspace(&menu.machine, &menu.workspace, current_machine);
-            *pending_nav.borrow_mut() = Some(Router::workspace_hash(&menu.machine, &menu.workspace));
+            *pending_nav.borrow_mut() = Some(SidebarNavigation::Route(Router::workspace_hash(&menu.machine, &menu.workspace)));
             if has_pane {
                 bridge.focus_pane(&menu.machine, &menu.pane);
             }

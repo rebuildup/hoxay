@@ -189,7 +189,8 @@ pub fn projects_error_text(error: &ProjectsError) -> String {
 /* ------------------------------ model -------------------------------- */
 
 /// `ProjectRepo` — stored repo membership.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(default)]
 pub struct ProjectRepo {
     pub root: String,
     /// Normalized `host/path` remote identity (#69); `None` without
@@ -199,7 +200,8 @@ pub struct ProjectRepo {
 }
 
 /// `Project` — one registry entry.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(default)]
 pub struct Project {
     pub id: String,
     pub title: String,
@@ -255,7 +257,8 @@ pub struct ProjectsDiscover {
 
 /// `ProjectRepoLive` — `repos list` row: stored membership plus
 /// live git inspection.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(default)]
 pub struct ProjectRepoLive {
     pub root: String,
     pub remote: Option<String>,
@@ -272,7 +275,8 @@ pub struct ProjectRepoLive {
 
 /// `ProjectRepoSkipped` — a registered root whose live inspection
 /// failed.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(default)]
 pub struct ProjectRepoSkipped {
     pub root: String,
     pub reason: String,

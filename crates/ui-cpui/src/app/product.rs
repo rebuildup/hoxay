@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 use cpui::{App, Frame, Key, Rect, Ui, Waker, Window};
 use serde_json::json;
 
+use crate::bridge_host::BridgeHost;
 use crate::forensics::{self, Forensics};
 use crate::router::{Router, ShellRoute};
 use protocol_codec::{PaneInfo, TabInfo};
@@ -43,6 +44,54 @@ use protocol_codec::{PaneInfo, TabInfo};
 /// the measured gap stays real UI-thread lag, not the poll interval
 /// (issue #1171).
 const IDLE_TICK: Duration = Duration::from_millis(forensics::HEARTBEAT_MS);
+
+// HiddenOverlay clamps a maximized HWND to the work area (WM_NCCALCSIZE).
+// Restore first so borderless fullscreen can cover the monitor. CPUI applies
+// window requests *after* the frame and can rebuild the UI within a frame,
+// so advance only on host observations, not on the next UI pass.
+#[derive(Clone, Copy)]
+enum MaximizedFullscreen {
+    Idle,
+    WaitingForNormal,
+    WaitingForFullscreen,
+    MaximizeOnExit,
+}
+
+#[derive(Debug, PartialEq)]
+enum WindowRequest {
+    ToggleMaximized,
+    Fullscreen(bool),
+}
+
+impl MaximizedFullscreen {
+    fn update(
+        &mut self,
+        fullscreen: bool,
+        maximized: bool,
+        requested: Option<bool>,
+    ) -> Option<WindowRequest> {
+        match *self {
+            Self::Idle if requested == Some(true) && maximized => {
+                *self = Self::WaitingForNormal;
+                Some(WindowRequest::ToggleMaximized)
+            }
+            Self::WaitingForNormal if !maximized => {
+                *self = Self::WaitingForFullscreen;
+                Some(WindowRequest::Fullscreen(true))
+            }
+            Self::WaitingForFullscreen if fullscreen => {
+                *self = Self::MaximizeOnExit;
+                requested.map(WindowRequest::Fullscreen)
+            }
+            // Covers both the palette and the revealed caption's Restore.
+            Self::MaximizeOnExit if !fullscreen => {
+                *self = Self::Idle;
+                (!maximized).then_some(WindowRequest::ToggleMaximized)
+            }
+            _ => requested.map(WindowRequest::Fullscreen),
+        }
+    }
+}
 
 /// The product root view. Owns shell state that later slices populate:
 /// `router` (#1004, live), bridge-driven stores (#1005), composed
@@ -58,6 +107,7 @@ pub struct ProductApp {
     /// Command palette overlay state (#1006).
     palette: crate::palette::PaletteState,
     palette_jump: Option<crate::palette::PaletteJump>,
+    maximized_fullscreen: MaximizedFullscreen,
     /// Keyboard-shortcut help overlay state (issue #1287).
     help: crate::help::HelpState,
     /// herdr-bridge host — started lazily on the first frame so
@@ -136,6 +186,7 @@ impl ProductApp {
             terminals: crate::terminal_host::TerminalHost::new(fonts),
             palette: crate::palette::PaletteState::new(),
             palette_jump: None,
+            maximized_fullscreen: MaximizedFullscreen::Idle,
             help: crate::help::HelpState::new(),
             bridge: None,
             forensics,
@@ -254,10 +305,18 @@ impl ProductApp {
     /// `"local"`). Codec-guarded like every client→bridge frame; only
     /// declare once the frame is actually accepted.
     fn declare_machine(&mut self) {
+        if self.router.workspace_create_pending() {
+            return;
+        }
         let Some(bridge) = self.bridge.as_mut() else {
             return;
         };
         let desired = self.shell.machine().to_string();
+        if matches!(self.router.route(), ShellRoute::Workspace { machine: Some(_), workspace_id: None })
+            && !bridge.has_session(&desired)
+        {
+            return;
+        }
         if self.declared_machine.as_deref() == Some(desired.as_str()) {
             return;
         }
@@ -270,6 +329,24 @@ impl ProductApp {
         {
             self.declared_machine = Some(desired);
         }
+    }
+
+    fn focused_workspace_pane(&self, bridge: &BridgeHost) -> Option<(String, String)> {
+        if self.router.workspace_create_pending() {
+            return None;
+        }
+        let ShellRoute::Workspace { machine, workspace_id } = self.router.route() else {
+            return None;
+        };
+        let machine = machine.as_deref().unwrap_or_else(|| self.shell.machine());
+        let snapshot = bridge.snapshots.get(machine)?;
+        let view = state_projections::derive_workspace(Some(snapshot), workspace_id.as_deref());
+        if workspace_id.as_deref().is_some_and(|id| {
+            view.workspace.and_then(|ws| ws.workspace_id.as_deref()) != Some(id)
+        }) {
+            return None;
+        }
+        Some((machine.to_owned(), view.focused_pane?.pane_id.clone()?))
     }
 
     /// Execute a registry `global`-context chord against the routed
@@ -289,6 +366,9 @@ impl ProductApp {
             } else {
                 self.router.navigate(&Router::settings_hash(None));
             }
+            return;
+        }
+        if self.router.workspace_create_pending() {
             return;
         }
         let route = self.router.route().clone();
@@ -311,11 +391,9 @@ impl ProductApp {
         match action_id {
             "tab.create" => {
                 if let Some(ws) = view.workspace.and_then(|w| w.workspace_id.as_deref()) {
-                    let _ = bridge.rpc(
-                        &machine,
-                        "tab.create",
-                        json!({ "workspace_id": ws, "focus": true }),
-                    );
+                    // Correlated pending create (issue #1766) — the
+                    // strip pill and dedup guard live in the bridge.
+                    let _ = bridge.create_tab(&machine, ws);
                 }
             }
             "tab.close" => {
@@ -556,7 +634,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             let _ = bridge.rpc(
                                 &machine,
                                 "pane.focus_direction",
@@ -580,7 +658,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             let _ = bridge.rpc(
                                 &machine,
                                 "pane.resize",
@@ -607,7 +685,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             self.shell.pane_equalize.start(bridge, &machine, &pane_id);
                             app_chord = true;
                         }
@@ -646,7 +724,7 @@ impl App for ProductApp {
                 // stays out of the pty like the DOM preventDefault.
                 app_chord = true;
                 if let Some(bridge) = self.bridge.as_ref() {
-                    if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                    if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                         let pane_key =
                             crate::terminal_host::TerminalHost::pane_key(&machine, &pane_id);
                         self.terminals.open_find(&pane_key);
@@ -798,7 +876,7 @@ impl App for ProductApp {
             // live snapshot the sidebar renders.
             let actions = if self.palette.open && !self.palette.is_goto() {
                 bridge.as_ref().map(|bridge| {
-                    crate::palette::PaletteState::actions(bridge, &self.shell)
+                    crate::palette::PaletteState::actions(bridge, &self.shell, ui.is_fullscreen())
                 }).unwrap_or_default()
             } else {
                 Vec::new()
@@ -844,8 +922,8 @@ impl App for ProductApp {
             }
         }
 
-        // Execute a picked palette action after render — navigate +
-        // bridge call for routes, panel store for surfaces.
+        // Dispatch after rendering so the palette releases focus first.
+        let mut fullscreen_request = None;
         if let Some(action) = self.palette.take_pending() {
             self.palette_jump = None;
             match &action.run {
@@ -869,6 +947,9 @@ impl App for ProductApp {
                     self.help.toggle();
                 }
                 crate::palette::PaletteRun::ToggleSidebar => self.shell.toggle_sidebar(),
+                crate::palette::PaletteRun::SetFullscreen(enabled) => {
+                    fullscreen_request = Some(*enabled);
+                }
                 crate::palette::PaletteRun::Machine { machine } => {
                     if let Some(bridge) = self.bridge.as_ref() {
                         self.palette_jump = crate::palette::PaletteJump::start(
@@ -881,6 +962,20 @@ impl App for ProductApp {
                         crate::palette::run_action(&action, bridge, &mut self.router, self.shell.machine());
                     }
                 }
+            }
+        }
+
+        if cfg!(windows) {
+            if let Some(request) = self.maximized_fullscreen.update(
+                ui.is_fullscreen(),
+                ui.is_maximized(),
+                fullscreen_request,
+            ) {
+                match request {
+                    WindowRequest::ToggleMaximized => ui.toggle_maximized(),
+                    WindowRequest::Fullscreen(enabled) => ui.set_fullscreen(enabled),
+                }
+                ui.request_repaint();
             }
         }
 
@@ -923,6 +1018,19 @@ impl Default for ProductApp {
         Self::new()
     }
 }
+
+#[cfg(test)]
+#[path = "machines_tests.rs"]
+mod machines_tests;
+#[cfg(test)]
+#[path = "git_tests.rs"]
+mod git_tests;
+#[cfg(test)]
+#[path = "projects_tests.rs"]
+mod projects_tests;
+#[cfg(test)]
+#[path = "sessions_tests.rs"]
+mod sessions_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1080,6 +1188,117 @@ mod tests {
         cx.frame(&mut window, &mut app);
         assert_eq!(cx.accessibility().focus, sidebar, "the scrim also restores focus");
         assert_eq!(sidebar_value(&cx).as_deref(), Some("kept"));
+    }
+
+    #[test]
+    fn fullscreen_restores_maximized_once_after_palette_or_caption_exit() {
+        use WindowRequest::{Fullscreen, ToggleMaximized};
+
+        for palette_exit in [true, false] {
+            let mut state = MaximizedFullscreen::Idle;
+            assert_eq!(state.update(false, true, Some(true)), Some(ToggleMaximized));
+            assert_eq!(state.update(false, true, None), None, "same-frame rebuild");
+            assert_eq!(state.update(false, false, None), Some(Fullscreen(true)));
+            assert_eq!(state.update(false, false, None), None, "await host entry");
+            assert_eq!(state.update(true, false, None), None);
+            if palette_exit {
+                assert_eq!(
+                    state.update(true, false, Some(false)),
+                    Some(Fullscreen(false))
+                );
+            }
+            assert_eq!(state.update(true, false, None), None, "await host exit");
+            assert_eq!(state.update(false, false, None), Some(ToggleMaximized));
+            assert_eq!(state.update(false, false, None), None);
+            assert_eq!(state.update(false, true, None), None);
+        }
+    }
+
+    #[test]
+    fn fullscreen_from_normal_leaves_placement_to_the_window_host() {
+        let mut state = MaximizedFullscreen::Idle;
+        assert_eq!(
+            state.update(false, false, Some(true)),
+            Some(WindowRequest::Fullscreen(true))
+        );
+        assert_eq!(
+            state.update(true, false, Some(false)),
+            Some(WindowRequest::Fullscreen(false))
+        );
+        assert_eq!(state.update(false, false, None), None);
+    }
+
+    #[test]
+    fn command_palette_fullscreen_is_windows_only_and_preserves_pane_input() {
+        let fonts = crate::tokens::product_fonts();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        bridge.machines[0].status = Some("online".into());
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "active_tab_id": "t1" }],
+            "tabs": [{ "workspace_id": "w1", "tab_id": "t1" }],
+            "panes": [{ "pane_id": "p1", "tab_id": "t1", "focused": true }]
+        }))
+        .unwrap();
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut app = ProductApp::with_shell(
+            fonts.clone(),
+            crate::shell::ShellView::new_for_test(),
+            Arc::new(Mutex::new(Forensics::new(None))),
+        );
+        app.first_frame = true;
+        app.bridge = Some(bridge);
+        app.router.navigate(&Router::workspace_hash("local", "w1"));
+        let mut cx = Context::new(crate::story_app::cpui_theme(true));
+        let mut window = Offscreen::with_fonts(960.0, 620.0, 1.0, &fonts).unwrap();
+        let pane = crate::terminal_host::TerminalHost::pane_key("local", "p1");
+        cx.frame(&mut window, &mut app);
+        assert_eq!(app.terminals.focused(), Some(pane.as_str()));
+
+        for (fullscreen, label) in [(false, "Enter Full Screen"), (true, "Exit Full Screen")] {
+            cx.set_window_fullscreen(fullscreen);
+            cx.inject_input(|input| input.shortcuts.push(Shortcut::new('k').ctrl()));
+            cx.frame(&mut window, &mut app);
+            cx.inject_input(|input| input.text.push_str("fullscreen"));
+            cx.frame(&mut window, &mut app);
+            assert!(app.palette.open && app.terminals.suppress_input);
+            let rows: Vec<_> = cx
+                .accessibility()
+                .nodes
+                .into_iter()
+                .filter(|(_, node)| node.role() == Role::ListBoxOption)
+                .filter_map(|(_, node)| node.label().map(str::to_owned))
+                .collect();
+            if cfg!(windows) {
+                assert_eq!(rows, [label]);
+                cx.inject_input(|input| input.keys.push(Key::Enter));
+            } else {
+                assert!(rows.is_empty());
+                cx.inject_input(|input| input.keys.push(Key::Escape));
+            }
+            let output = cx.frame(&mut window, &mut app);
+            assert_eq!(output.fullscreen, cfg!(windows).then_some(!fullscreen));
+            assert!(!output.toggle_maximized);
+            cx.frame(&mut window, &mut app);
+            assert!(!app.palette.open && !app.terminals.suppress_input);
+            assert_eq!(app.terminals.focused(), Some(pane.as_str()));
+        }
+        assert!(!frames
+            .borrow()
+            .iter()
+            .any(|frame| matches!(frame, protocol_codec::ClientFrame::TerminalInput { .. })));
+        cx.set_window_fullscreen(false);
+        cx.inject_input(|input| {
+            input.shortcuts.push(Shortcut::new(Key::F11));
+            input.keys.push(Key::F11);
+        });
+        let output = cx.frame(&mut window, &mut app);
+        assert_eq!(output.fullscreen, None);
+        assert!(
+            !app.terminals.suppress_input,
+            "F11 stays available to the pane"
+        );
     }
 
     #[test]

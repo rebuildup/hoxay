@@ -19,7 +19,7 @@ hoxay `release-0-4-0` 時点の実装。
 | `session.snapshot` | ✅ | 既存 |
 | `workspace.create` / `focus` / `close` / `rename` | ✅ | 既存 |
 | `workspace.move` | ✅ #111/#115 | `insert_index` 指定の並び替え。sidebar D&D。**`insert_index` は pre-removal の挿入位置** (現在その index にある要素の前に挿入、`length` は末尾追加)。herdr 0.9.5 で実測確認済み — post-removal と誤解すると後方ドロップが 1 つ手前に着地する |
-| `workspace.move_block` | 🔶 #111 | 複数 workspace の一括移動。単一 D&D のみなら不要になる可能性 |
+| `workspace.move_block` | ✅ #1283 | worktree ブロック単位の一括移動。sidebar D&D で `repo_key` 持ち行はブロック全体 (dragged 先頭+表示順) を `workspace.move_block {workspace_ids, before_workspace_id}` へ。Electron/herdr-ui は PR #1300、ui-cpui は PR #1716 (+E2E test #1717)。linked worktree drag と block 内 drop は no-op (herdr `client/shell/mouse.rs` 準拠の `workspaceDropDecision`) |
 | `workspace.report_metadata` | ⏸ | metadata tokens は agent/外部連携向け。hoxay は読み取り側のみでよい。表示が必要になれば `tokens` は既に `WorkspaceInfo` にある |
 | `worktree.list` / `create` / `open` / `remove` | ✅ #114 | herdr ネイティブ worktree。**Worktrunk UI とは別物** (AGENTS.md §5 は Worktrunk を対象外とするが herdr worktree は in-scope)。WorktreesSurface が open/create/remove を提供。`remove` は open 済み linked-worktree workspace の `workspace_id` が必須 (herdr schema) のため、open entry のみ Remove 可 |
 
@@ -37,7 +37,7 @@ hoxay `release-0-4-0` 時点の実装。
 | `pane.layout` | ⏸ | snapshot の `layouts` で代替可能。個別取得の需要なし |
 | `pane.neighbor` / `pane.edges` | ⏸ | レイアウト問い合わせ系。`focus_direction` がナビゲーション需要を全てカバーするため JSON API 追加の必要なし |
 | `pane.focus_direction` | ✅ #113 | キーボード pane ナビゲーション (⌘+Arrow / Ctrl+Alt+Arrow) + コマンドパレット |
-| `pane.input.set` | ⏸ | bracketed paste 等のモード設定。terminal surface が管理 |
+| `pane.input.set` | 🔶 #1282 | pane 右クリック passthrough 切替 (`right_click: herdr/pane`) は全 leg の pane context menu から dispatch。`PaneInfo` に read-back がないため client-side 追跡 (upstream herdrdev/herdr#6426)。bracketed paste 等の他モードは terminal surface が管理 |
 | `pane.link.activate` / `pane.link.resolve` | ✅ #113 | サーバ側 link detection。hover で resolve → pointer cursor、click で activate → `window.open`。herdr 0.9.5 schema で client_shell lane だが JSON API dispatch も存在 |
 | `pane.selection.read` | ⏸ | GUI は DOM selection を使う。herdr copy mode 相当は不要 |
 | `pane.edit_scrollback` | ⏸ | herdr TUI の copy-mode 編集。GUI では編集 UI を持たない |

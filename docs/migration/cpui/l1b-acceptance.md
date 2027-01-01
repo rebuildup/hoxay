@@ -141,11 +141,11 @@ C1/C2 blockers, not deferrable by layer name. Only plugin-specific
 surface *contents* and application wiring are L4/L5 scope: they must
 not be smuggled into the L1b record. The authoritative frozen set is
 `FROZEN_SCOPE_PATH` in `scripts/scope/check-cpui.ts` —
-`components/surfaces/**`, `components/worktrees_surface.rs`, and
-`plugins/**`. The candidate
-diff passes the trusted-base scope gate with every protected hunk
-covered by an independently reviewed exact-hunk approval admitted
-for L1b/foundation.
+`components/surfaces/**` and `components/worktrees_surface.rs`.
+`plugins/**` also hosts lower-layer stores; review shared wiring for
+scope. Ordinary L1b work needs no hunk approvals. Independently assigned
+[feature tickets](../layer-gates.md#individual-feature-tickets-1789)
+cannot supply L1b acceptance.
 
 Verify: `bun scripts/scope/check-cpui.ts <trusted-base> <candidate>`
 PASS with the record's evidence installed at the base.
@@ -169,7 +169,7 @@ blockers; they gate their owning layers instead:
   exercises (L3, #937/#908); shell-exercised composites are C1/C2
   blockers above.
 - Plugin surface contents and application/data integration
-  (L4/L5, #939/#1006) — frozen until L1a–L1d hold.
+  (L4/L5, #939/#1006) — frozen by default; #1789 does not accept a layer.
 - Rendering/input depth (L1c) and terminal attach/PTY contracts
   (L1d) beyond the shell composition that hosts them.
 
