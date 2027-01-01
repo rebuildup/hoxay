@@ -721,8 +721,8 @@ mod tests {
         rig.take(LOCAL_MACHINE, "cost");
         rig.take(LOCAL_MACHINE, "divergence");
         rig.action("usage:provider: team-a ");
-        rig.action("usage:from:2026-02-01T10:00");
-        rig.action("usage:to:2026-02-01T11:00");
+        rig.action("usage:from:2026-02-01T10:00:00.000Z");
+        rig.action("usage:to:2026-02-01T11:00:00.000Z");
         assert!(rig.data.usage_props(LOCAL_MACHINE)["usage"]["report"].is_null());
         rig.data.ensure_usage(&rig.bridge, LOCAL_MACHINE, 399);
         assert_eq!(
@@ -741,19 +741,19 @@ mod tests {
                     "--provider",
                     "team-a",
                     "--from",
-                    "2026-02-01T10:00",
+                    "2026-02-01T10:00:00.000Z",
                     "--to",
-                    "2026-02-01T11:00"
+                    "2026-02-01T11:00:00.000Z"
                 ])
             );
             if command == "usage" {
                 // Independent fixture ledger: only two events match both selectors.
                 let args = call["args"].as_array().unwrap();
                 let selected: Vec<u32> = [
-                    ("team-a", "2026-02-01T09:00", 20),
-                    ("team-a", "2026-02-01T10:00", 30),
-                    ("team-a", "2026-02-01T11:00", 40),
-                    ("team-b", "2026-02-01T10:00", 60),
+                    ("team-a", "2026-02-01T09:00:00.000Z", 20),
+                    ("team-a", "2026-02-01T10:00:00.000Z", 30),
+                    ("team-a", "2026-02-01T11:00:00.000Z", 40),
+                    ("team-b", "2026-02-01T10:00:00.000Z", 60),
                 ]
                 .into_iter()
                 .filter_map(|(provider, at, tokens)| {

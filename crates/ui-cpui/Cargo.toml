@@ -39,6 +39,7 @@ windows-sys = { version = "0.60", features = [
   "Win32_Storage_FileSystem",
   "Win32_System_Kernel",
   "Win32_System_Memory",
+  "Win32_System_Time",
   "Win32_Foundation",
 ] }
 

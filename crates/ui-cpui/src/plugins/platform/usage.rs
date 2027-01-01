@@ -12,7 +12,9 @@
 //!   zero-fabricated; the cache-token accounting tri-state
 //!   (`reported`|`unsupported`|`unknown`) passes through verbatim.
 //! - argv builders reproduce the pinned `cli.ts parseArgs` shapes;
-//!   `--from`/`--to` are ISO-8601 instants passed verbatim.
+//!   `--from`/`--to` are ISO-8601 instants — zone-less local input is
+//!   normalized to a UTC `...Z` instant client-side (the Electron
+//!   `new Date(v).toISOString()` path) before it reaches argv.
 //! - Capability gating: `supports` checks the flat `commands` list;
 //!   `supports_mutation` is fail-closed — usage-v1 is read-only
 //!   (`mutation_commands: []`, empty local allowlist) so it can never
@@ -1520,11 +1522,267 @@ pub enum UsageCapabilityProbe {
     Ready(UsageCapability),
 }
 
+/* ----------------- local date-time → UTC instant --------------------- */
+
+/// Calendar fields of a validated `YYYY-MM-DD[T ]HH:MM[:SS[.fff]]`
+/// value; `millis` is already truncated/padded to milliseconds like
+/// the plugin's `parse_hms_frac`.
+#[derive(Debug, Clone, Copy)]
+struct LocalDateTime {
+    year: i32,
+    month: u32,
+    day: u32,
+    hour: u32,
+    minute: u32,
+    second: u32,
+    millis: i64,
+}
+
+fn is_leap_year(year: i32) -> bool {
+    year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if is_leap_year(year) => 29,
+        2 => 28,
+        _ => 0,
+    }
+}
+
+/// Days since 1970-01-01 for a proleptic Gregorian date (Howard
+/// Hinnant's `days_from_civil`).
+fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (month as i64 + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Inverse of [`days_from_civil`].
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+/// Split a trailing zone designator off the time part, mirroring the
+/// plugin's `split_zone`: `Z`/`z`, or `±HH[:MM|MM|H]`-family suffixes.
+/// Returns `(core, zone)`; `zone` is `None` for local date-times.
+fn split_zone(time: &str) -> Option<(&str, Option<&str>)> {
+    let b = time.as_bytes();
+    if let Some(&last) = b.last() {
+        if last == b'Z' || last == b'z' {
+            return Some((&time[..time.len() - 1], Some("Z")));
+        }
+    }
+    for (i, ch) in time.char_indices() {
+        if (ch == '+' || ch == '-') && i >= 5 {
+            let zone = &time[i..];
+            return valid_zone_offset(zone).then_some((&time[..i], Some(zone)));
+        }
+    }
+    Some((time, None))
+}
+
+/// `±HH`, `±HHMM` or `±HH:MM` with `hh <= 23` and `mm <= 59` — the
+/// shapes JS `Date` and the plugin's `parse_zone_offset` accept.
+fn valid_zone_offset(zone: &str) -> bool {
+    let b = zone.as_bytes();
+    if b.len() < 3 || (b[0] != b'+' && b[0] != b'-') {
+        return false;
+    }
+    let rest = &zone[1..];
+    let (hh, mm) = if let Some(colon) = rest.find(':') {
+        (&rest[..colon], &rest[colon + 1..])
+    } else if rest.len() == 2 {
+        (rest, "00")
+    } else if rest.len() == 4 {
+        (&rest[..2], &rest[2..])
+    } else {
+        return false;
+    };
+    hh.len() == 2
+        && mm.len() == 2
+        && hh.bytes().all(|c| c.is_ascii_digit())
+        && mm.bytes().all(|c| c.is_ascii_digit())
+        && hh.parse::<u32>().is_ok_and(|h| h <= 23)
+        && mm.parse::<u32>().is_ok_and(|m| m <= 59)
+}
+
+/// Parse `HH:MM[:SS[.frac]]` into h/m/s + milliseconds. Two-digit
+/// fields only, matching the `datetime-local` contract shape.
+fn parse_hms(core: &str) -> Option<(u32, u32, u32, i64)> {
+    let b = core.as_bytes();
+    let two_digits = |i: usize| {
+        b.get(i).is_some_and(u8::is_ascii_digit) && b.get(i + 1).is_some_and(u8::is_ascii_digit)
+    };
+    if b.len() < 5 || !two_digits(0) || b[2] != b':' || !two_digits(3) {
+        return None;
+    }
+    let hour: u32 = core[0..2].parse().ok()?;
+    let minute: u32 = core[3..5].parse().ok()?;
+    let (mut second, mut millis) = (0u32, 0i64);
+    if b.len() > 5 {
+        if b[5] != b':' {
+            return None;
+        }
+        let rest = &core[6..];
+        let (sec_s, frac_s) = match rest.find('.') {
+            Some(dot) => (&rest[..dot], &rest[dot + 1..]),
+            None => (rest, ""),
+        };
+        if sec_s.len() != 2 || !sec_s.bytes().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        second = sec_s.parse().ok()?;
+        if rest.contains('.') {
+            if frac_s.is_empty() || !frac_s.bytes().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            let mut padded: String = frac_s.chars().take(3).collect();
+            while padded.len() < 3 {
+                padded.push('0');
+            }
+            millis = padded.parse().ok()?;
+        }
+    }
+    if hour > 23 || minute > 59 || second > 59 {
+        return None;
+    }
+    Some((hour, minute, second, millis))
+}
+
+/// Local wall-clock fields → Unix epoch seconds in the **client's**
+/// timezone (the Electron `new Date(local).getTime()` path), so the
+/// plugin never re-interprets a zone-less value in the host's zone.
+#[cfg(unix)]
+fn local_epoch_secs(local: &LocalDateTime) -> Option<i64> {
+    // `mktime` consults process timezone state that POSIX does not
+    // guarantee thread-safe; filter edits are rare, so serialize.
+    static MKTIME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = MKTIME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    tm.tm_year = local.year - 1900;
+    tm.tm_mon = local.month as i32 - 1;
+    tm.tm_mday = local.day as i32;
+    tm.tm_hour = local.hour as i32;
+    tm.tm_min = local.minute as i32;
+    tm.tm_sec = local.second as i32;
+    tm.tm_isdst = -1;
+    let epoch = unsafe { libc::mktime(&mut tm) };
+    // `mktime` reports failure as -1; a genuine 1969-12-31T23:59:59Z
+    // local time is indistinguishable but irrelevant for usage filters.
+    (epoch != -1).then_some(epoch as i64)
+}
+
+#[cfg(windows)]
+fn local_epoch_secs(local: &LocalDateTime) -> Option<i64> {
+    use windows_sys::Win32::Foundation::SYSTEMTIME;
+    use windows_sys::Win32::System::Time::{
+        GetDynamicTimeZoneInformation, GetTimeZoneInformation, GetTimeZoneInformationForYear,
+        TzSpecificLocalTimeToSystemTime, DYNAMIC_TIME_ZONE_INFORMATION, TIME_ZONE_INFORMATION,
+        TIME_ZONE_ID_INVALID,
+    };
+    let mut dynamic = DYNAMIC_TIME_ZONE_INFORMATION::default();
+    if unsafe { GetDynamicTimeZoneInformation(&mut dynamic) } == TIME_ZONE_ID_INVALID {
+        return None;
+    }
+    let mut zone = TIME_ZONE_INFORMATION::default();
+    // `GetTimeZoneInformationForYear` resolves the rules in effect for
+    // the target year (post-2006 dynamic zones); fall back to the
+    // current-rules snapshot when it is unavailable.
+    let ok = unsafe {
+        GetTimeZoneInformationForYear(local.year as u16, &dynamic, &mut zone) != 0
+            || GetTimeZoneInformation(&mut zone) != TIME_ZONE_ID_INVALID
+    };
+    if !ok {
+        return None;
+    }
+    let local_st = SYSTEMTIME {
+        wYear: local.year as u16,
+        wMonth: local.month as u16,
+        wDayOfWeek: 0,
+        wDay: local.day as u16,
+        wHour: local.hour as u16,
+        wMinute: local.minute as u16,
+        wSecond: local.second as u16,
+        wMilliseconds: 0,
+    };
+    let mut utc = SYSTEMTIME {
+        wYear: 0,
+        wMonth: 0,
+        wDayOfWeek: 0,
+        wDay: 0,
+        wHour: 0,
+        wMinute: 0,
+        wSecond: 0,
+        wMilliseconds: 0,
+    };
+    if unsafe { TzSpecificLocalTimeToSystemTime(&zone, &local_st, &mut utc) } == 0 {
+        return None;
+    }
+    let days = days_from_civil(
+        utc.wYear as i64,
+        utc.wMonth as u32,
+        utc.wDay as u32,
+    );
+    Some(
+        days * 86_400
+            + utc.wHour as i64 * 3_600
+            + utc.wMinute as i64 * 60
+            + utc.wSecond as i64,
+    )
+}
+
+#[cfg(not(any(unix, windows)))]
+fn local_epoch_secs(_local: &LocalDateTime) -> Option<i64> {
+    None
+}
+
+/// `epoch` seconds + `millis` → `YYYY-MM-DDTHH:MM:SS.mmmZ`, the
+/// `Date.prototype.toISOString()` shape the contract consumes.
+fn format_utc_iso(epoch: i64, millis: i64) -> String {
+    let days = epoch.div_euclid(86_400);
+    let secs = epoch.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{millis:03}Z",
+        secs / 3_600,
+        (secs / 60) % 60,
+        secs % 60
+    )
+}
+
 /// `iso_instant` — the `aggregationOptions` date guard reduced to a
-/// text field: empty/whitespace and non-ISO shapes are omitted like
-/// the TS `Number.isNaN(date.getTime())` skip. Accepts `YYYY-MM-DD`
-/// and `YYYY-MM-DD[T ]HH:MM[:SS[.fff]][Z|±hh:mm]` prefixes verbatim.
+/// text field: empty/whitespace, non-ISO shapes and impossible dates
+/// are omitted like the TS `Number.isNaN(date.getTime())` skip.
+/// `YYYY-MM-DD` passes through verbatim (UTC-midnight semantics on
+/// both sides); explicitly zoned date-times pass through verbatim
+/// (the plugin resolves the same instant). Zone-less local
+/// date-times convert to a UTC `...Z` instant here — the client
+/// timezone — matching the Electron `new Date(v).toISOString()` path
+/// instead of leaving the host plugin to guess its own zone.
 pub fn iso_instant(raw: &str) -> Option<String> {
+    iso_instant_at(raw, local_epoch_secs)
+}
+
+fn iso_instant_at(
+    raw: &str,
+    local_epoch: fn(&LocalDateTime) -> Option<i64>,
+) -> Option<String> {
     let t = raw.trim();
     let b = t.as_bytes();
     let date_ok = b.len() >= 10
@@ -1541,22 +1799,42 @@ pub fn iso_instant(raw: &str) -> Option<String> {
     if !date_ok {
         return None;
     }
+    let year: i32 = t[0..4].parse().ok()?;
+    let month: u32 = t[5..7].parse().ok()?;
+    let day: u32 = t[8..10].parse().ok()?;
+    if day == 0 || day > days_in_month(year, month) {
+        return None;
+    }
     if b.len() == 10 {
         return Some(t.to_string());
     }
     // Date-time needs the `T`/space + `HH:MM` shape; anything else is
     // dropped like an unparseable `datetime-local` value.
-    if b.len() >= 16
+    if !(b.len() >= 16
         && (b[10] == b'T' || b[10] == b' ')
         && b[13] == b':'
         && b[11].is_ascii_digit()
         && b[12].is_ascii_digit()
         && b[14].is_ascii_digit()
-        && b[15].is_ascii_digit()
+        && b[15].is_ascii_digit())
     {
+        return None;
+    }
+    let (core, zone) = split_zone(&t[11..])?;
+    let (hour, minute, second, millis) = parse_hms(core)?;
+    if zone.is_some() {
         return Some(t.to_string());
     }
-    None
+    local_epoch(&LocalDateTime {
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        millis,
+    })
+    .map(|epoch| format_utc_iso(epoch, millis))
 }
 
 /// The open `UsageSurface` dialog's client-side state — filter text,
@@ -2529,17 +2807,61 @@ mod tests {
         assert_eq!(iso_instant(""), None);
         assert_eq!(iso_instant("   "), None);
         assert_eq!(iso_instant("not-a-date"), None);
-        assert_eq!(iso_instant("2026-13-99"), Some("2026-13-99".to_string())); // shape only, like Date parse would reject — see below
+        // Impossible calendar dates are rejected like `Date.parse` NaN.
+        assert_eq!(iso_instant("2026-13-99"), None);
+        assert_eq!(iso_instant("2026-02-30"), None);
         assert_eq!(iso_instant("2026-01-01"), Some("2026-01-01".to_string()));
+        // Explicitly zoned values pass through verbatim — the plugin
+        // resolves the same instant regardless of host zone.
         assert_eq!(
-            iso_instant("2026-01-01T12:30"),
-            Some("2026-01-01T12:30".to_string())
+            iso_instant("2026-01-01T12:30:00Z"),
+            Some("2026-01-01T12:30:00Z".to_string())
         );
         assert_eq!(
-            iso_instant("2026-01-01 12:30:45.000Z"),
-            Some("2026-01-01 12:30:45.000Z".to_string())
+            iso_instant("2026-01-01 12:30:45.000+09:00"),
+            Some("2026-01-01 12:30:45.000+09:00".to_string())
         );
+        // Malformed zone suffixes and trailing junk are invalid.
+        assert_eq!(iso_instant("2026-01-01T12:30:00+99:00"), None);
+        assert_eq!(iso_instant("2026-01-01T12:30abc"), None);
+        assert_eq!(iso_instant("2026-01-01T25:00"), None);
         assert_eq!(iso_instant("2026-01-01abc"), None);
+    }
+
+    #[test]
+    fn iso_instant_normalizes_zone_less_local_to_utc() {
+        // Fixed UTC+09:00 client zone: local wall time minus the
+        // offset, formatted like `Date.prototype.toISOString()`.
+        let utc_plus_9 = |l: &LocalDateTime| {
+            let naive = days_from_civil(l.year as i64, l.month, l.day) * 86_400
+                + l.hour as i64 * 3_600
+                + l.minute as i64 * 60
+                + l.second as i64;
+            Some(naive - 9 * 3_600)
+        };
+        assert_eq!(
+            iso_instant_at("2026-06-01T12:30", utc_plus_9).as_deref(),
+            Some("2026-06-01T03:30:00.000Z")
+        );
+        assert_eq!(
+            iso_instant_at("2026-06-01 12:30:15.25", utc_plus_9).as_deref(),
+            Some("2026-06-01T03:30:15.250Z")
+        );
+        // UTC+05:30 pushes a small local time into the previous UTC
+        // day — the conversion must not clamp at midnight.
+        let utc_plus_5_30 = |l: &LocalDateTime| {
+            let naive = days_from_civil(l.year as i64, l.month, l.day) * 86_400
+                + l.hour as i64 * 3_600
+                + l.minute as i64 * 60
+                + l.second as i64;
+            Some(naive - (5 * 3_600 + 30 * 60))
+        };
+        assert_eq!(
+            iso_instant_at("2026-06-01T02:30", utc_plus_5_30).as_deref(),
+            Some("2026-05-31T21:00:00.000Z")
+        );
+        // A failed local-zone lookup drops the filter like NaN.
+        assert_eq!(iso_instant_at("2026-06-01T12:30", |_| None), None);
     }
 
     #[test]
@@ -2560,13 +2882,14 @@ mod tests {
         // Issued key matches → no refetch.
         d.note_sections_issued("claude||".to_string());
         assert_eq!(d.sections_due(9_999), None);
-        // from/to only pass through when ISO-shaped.
-        d.from = "2026-01-01T00:00".to_string();
+        // from/to pass through when ISO-shaped; zoned values stay
+        // verbatim so the assertion is independent of the host zone.
+        d.from = "2026-01-01T00:00:00Z".to_string();
         d.to = "garbage".to_string();
         let args = d.aggregation_args();
-        assert_eq!(args.from.as_deref(), Some("2026-01-01T00:00"));
+        assert_eq!(args.from.as_deref(), Some("2026-01-01T00:00:00Z"));
         assert_eq!(args.to, None);
-        assert_eq!(d.filters_key(), "claude|2026-01-01T00:00|");
+        assert_eq!(d.filters_key(), "claude|2026-01-01T00:00:00Z|");
     }
 
     #[test]
