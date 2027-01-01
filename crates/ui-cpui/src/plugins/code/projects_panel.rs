@@ -172,6 +172,9 @@ impl SurfaceDataHost {
         };
         match event {
             "click:Refresh projects" | "click:Retry projects" => {
+                if !state.offline {
+                    bridge.hub().plugins().invalidate(machine);
+                }
                 self.refresh_projects(bridge, machine, state.archived, state.selected_id.clone());
             }
             "click:Show archived" => {
