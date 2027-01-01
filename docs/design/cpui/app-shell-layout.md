@@ -24,7 +24,9 @@ header/tabs, simultaneous multiple panes/zoom and panel dock/overlay/resize.
 Single-machine lists are flat; multiple machines use canonical folder
 grouping, never invented Machines/Workspaces headings. Necessary lower
 components are final product components within L1b; only plugin-specific
-content and full application integration remain #939/#1006 frozen scope.
+content and full application integration remain #939/#1006 frozen scope
+by default. [Individual assignments](../../migration/layer-gates.md#individual-feature-tickets-1789)
+do not expand L1b.
 
 Window chrome (titlebar, traffic lights, WCO) follows the L1a contract
 (#1014, ADR-0042), including its actual content-area and inset rules.
@@ -97,7 +99,7 @@ The list above preserves an earlier region description, not the accepted
 header inventory. #1015 must reconstruct the actual `WorkspaceHeader`
 structure and its canonical operations, without inventing header buttons
 or deferring basic shell layout to #1006. `wco:`/`drag-region` reservations
-follow L1a. Plugin-specific contents remain frozen.
+follow L1a. Plugin-specific contents are not shell acceptance evidence.
 
 Pen-measured header anatomy (`ObqcY`/`aNN60`/`TdUiN` family, audit §2–§3)
 — visual canonical; ordering above stays the semantic contract:

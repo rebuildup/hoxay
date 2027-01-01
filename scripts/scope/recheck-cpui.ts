@@ -24,9 +24,10 @@
 const WORKFLOW_PATH = ".github/workflows/cpui-scope.yml";
 const CHECK_NAME = "cpui-scope";
 
-const run = (cmd: string[], input?: string): { code: number; out: string } => {
+const run = (cmd: string[], prNumber?: number): { code: number; out: string } => {
   const p = Bun.spawnSync(cmd, {
-    stdin: input === undefined ? "ignore" : new Blob([input]),
+    stdin: "ignore",
+    env: prNumber === undefined ? Bun.env : { ...Bun.env, PR_NUMBER: String(prNumber) },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -44,26 +45,25 @@ if (!/^[0-9a-f]{40}$/.test(trustedBase)) throw new Error("trusted base must be a
 
 interface PullRequest {
   number: number;
-  headRefOid: string;
-  headRefName: string;
-  isDraft: boolean;
+  head: { sha: string; ref: string };
+  draft: boolean;
 }
 
 const list = run([
-  "gh", "pr", "list",
-  "--repo", repo,
-  "--base", baseRef,
-  "--state", "open",
-  "--limit", "100",
-  "--json", "number,headRefOid,headRefName,isDraft",
+  "gh", "api", "--paginate", "--slurp",
+  `repos/${repo}/pulls?state=open&base=${baseRef}&per_page=100`,
 ]);
-if (list.code !== 0) throw new Error(`gh pr list failed: ${list.out}`);
+if (list.code !== 0) throw new Error(`listing open pulls failed: ${list.out}`);
 
 // Same classification as the pull_request job: only ticket PRs
 // (non-release-* head into a release-* base) are evaluated; release
 // train syncs and release->main are NOT_APPLICABLE and keep whatever
 // check state they already have.
-const prs = (JSON.parse(list.out) as PullRequest[]).filter((pr) => !pr.headRefName.startsWith("release-"));
+const pages = JSON.parse(list.out) as PullRequest[][];
+if (!Array.isArray(pages) || !pages.every(Array.isArray)) throw new Error("invalid pulls page");
+const prs = pages.flat().map(({ number, head, draft }) => ({
+  number, headRefOid: head?.sha, headRefName: head?.ref, isDraft: draft,
+})).filter((pr) => typeof pr.headRefName !== "string" || !pr.headRefName.startsWith("release-"));
 console.log(`cpui-scope-recheck: base=${baseRef} trusted_base=${trustedBase} open ticket PRs=${prs.length}`);
 
 const postCheckRun = async (headSha: string, conclusion: "success" | "failure", title: string, summary: string) => {
@@ -81,8 +81,15 @@ const postCheckRun = async (headSha: string, conclusion: "success" | "failure", 
   if (r.code !== 0) throw new Error(`check-run POST failed for ${headSha}: ${r.out}`);
 };
 
+let unpublished = 0;
 for (const pr of prs) {
   const label = `PR #${pr.number} (${pr.headRefName}${pr.isDraft ? ", draft" : ""})`;
+  if (!Number.isSafeInteger(pr.number) || pr.number <= 0 || typeof pr.headRefName !== "string" || !pr.headRefName
+    || typeof pr.headRefOid !== "string" || !/^[0-9a-f]{40}$/.test(pr.headRefOid) || /^0+$/.test(pr.headRefOid)) {
+    console.error(`cpui-scope-recheck: ${label} -> invalid PR or head ${pr.headRefOid}`);
+    unpublished++;
+    continue;
+  }
   let verdict: "success" | "failure" = "failure";
   let detail = "";
   try {
@@ -100,25 +107,27 @@ for (const pr of prs) {
     if (wf.code !== 0) {
       detail = "FAIL: candidate modified .github/workflows/cpui-scope.yml; the gate definition is trusted-base only";
     } else {
-      const check = run(["bun", "scripts/scope/check-cpui.ts", trustedBase, headSha]);
+      const check = run(["bun", "scripts/scope/check-cpui.ts", trustedBase, headSha], pr.number);
       detail = check.out;
       verdict = check.code === 0 ? "success" : "failure";
     }
   } catch (error) {
     detail = `cpui-scope-recheck error: ${error instanceof Error ? error.message : String(error)}`;
   }
-  if (!/^[0-9a-f]{40}$/.test(pr.headRefOid)) {
-    console.log(`cpui-scope-recheck: ${label} -> skipped (invalid headRefOid ${pr.headRefOid})`);
-    continue;
-  }
   const title = `cpui-scope recheck vs ${trustedBase.slice(0, 8)}`;
   const summary = `${label}\ntrusted_base=${trustedBase}\n\n${detail}`;
   try {
     await postCheckRun(pr.headRefOid, verdict, title, summary);
   } catch (error) {
-    console.log(`cpui-scope-recheck: ${label} -> check-run POST failed: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`cpui-scope-recheck: ${label} -> check-run POST failed: ${error instanceof Error ? error.message : String(error)}`);
+    unpublished++;
     continue;
   }
   console.log(`cpui-scope-recheck: ${label} -> ${verdict}`);
   if (detail) console.log(detail.split("\n").map((l) => `  ${l}`).join("\n"));
+}
+// A published rejection is a successful recheck. Missing verdicts are not.
+if (unpublished) {
+  console.error(`cpui-scope-recheck: ${unpublished} check run(s) not published`);
+  process.exitCode = 1;
 }

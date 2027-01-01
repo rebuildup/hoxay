@@ -153,16 +153,13 @@ against the Pen visual canonical (ADR-0043) on top of the existing
 semantic contract, not against the old Electron appearance.
 Build the final sidebar/list, workspace header/tab strip, multi-pane canvas
 and dock/overlay/resize structure with formal lower components, not substitute
-UI. Plugin-specific surfaces and #1006 application/data integration remain
-frozen; preserve existing commits/WIP, and do not start the remaining eight
-surfaces. `docs/migration/cpui/layer-state.json` records acceptance and
-scope bookkeeping; `scripts/scope/check-cpui.ts` checks base/head changes
-using the trusted base, never candidate-supplied permission. Since the
-2026-12-18 contract revision the gate enforces the frozen L4 surface path
-guard (`FROZEN_SCOPE_PATH`) plus layer-state integrity — ordinary
-L0–L1d/foundation changes no longer need per-hunk approval records. Old
-story PASS, ledger diffs, or gate edits do not authorize acceptance or
-unfreezing.
+UI. Preserve #1006 WIP and quarantine. Plugin surfaces remain frozen by
+default. Under #1789 only the five operations listed in
+`docs/migration/layer-gates.md` may proceed as individual tickets; missing
+lower dependencies may be fixed in parallel. This does not restart #1006,
+accept a layer or authorize other operations in the same file.
+`docs/migration/cpui/layer-state.json` governs layer acceptance separately.
+Ordinary L0–L1d/foundation changes need no per-hunk approvals.
 
 ## 6. Delivery workflow
 
@@ -171,6 +168,11 @@ Follow `organization/profiles/release-driven-solo.md`:
 - one top-level GitHub Issue -> branch named only by the Issue number -> one
   ticket PR
 - independent ticket PRs target the current `release-x-y-z` branch
+- Keep feature implementation separate from scope rules, grants and review
+  evidence. An independent reviewer must verify each issue, operation,
+  dependency and exact product PR/head before a gate-only PR installs
+  assignments (one batch is fine). Move withdrawn PR numbers to
+  `revokedPrs`; never silently drop them. Keep unverified product PRs in Draft.
 - `release-* -> main` merges wait for explicit maintainer authorization
 - merge commits only; no squash/rebase merges
 - a ticket PR that passes the quality gates lands on its target release
@@ -183,6 +185,11 @@ Follow `organization/profiles/release-driven-solo.md`:
 - `./scripts/ci.sh` is the fast gate (install, typecheck, unit tests, lint
   basics). Run it before pushing.
 - `bun test` covers `web/server/`, `web/shared/` and `shared/` unit tests.
+- Run `bun test scripts/scope` for scope changes. `cpui-scope` uses the
+  current release base's checker and feature grants, including on recheck.
+  Before integration verify the verdict's base/head, review shared files
+  for scope and confirm the grant is still current. Release-to-main is
+  outside this ticket check; it still needs explicit authorization.
 - UI changes need visual verification against the T3 reference before release
   candidate review; see `docs/design/`.
 

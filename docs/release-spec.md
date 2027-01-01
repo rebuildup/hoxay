@@ -150,10 +150,10 @@ disconnect/restart.
 - Only CPUI results that passed the applicable `#908` layer gate are
   included. Un-established functionality is **not** substituted by
   approximate UI, and a placeholder UI is not a completed surface.
-- The CPUI scope gate (`scripts/scope/check-cpui.ts` + trusted
-  `scope-approvals` state) runs against the trusted base on every
-  CPUI-affecting PR. It is never bypassed, and the candidate is not
-  frozen with a failing gate.
+- The CPUI scope gate runs against the trusted release base on ticket
+  PRs. Check layer integrity and any [feature assignment](migration/layer-gates.md#individual-feature-tickets-1789)
+  before integration. Do not freeze a candidate with a failing gate.
+  Release-to-main does not repeat the ticket check on its cumulative diff.
 - Layer ledger at R0 restart: L0/L1a `accepted`; L1b
   `reacceptance-required` — its evidence scope for this release is the
   **L1b-owned regions** of the Pen frames per #1474 contract C3 (the

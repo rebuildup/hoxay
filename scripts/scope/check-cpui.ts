@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
+import { posix } from "node:path";
 
 /**
  * CPUI freeze scope gate (issue #1071, program #908 / ADR-0041).
@@ -12,9 +13,8 @@ import { execFileSync, spawnSync } from "node:child_process";
  * L0–L1d/foundation product changes now land with normal review only.
  *
  * What the gate still enforces, fail-closed:
- *  - Frozen upper layers: any change under `FROZEN_SCOPE_PATH` (the
- *    L4 ported surface components and worktrees surface) requires the
- *    owning layer's formal unfreeze — a ticket PR cannot admit it.
+ *  - Frozen upper layers: default deny. #1789 permits a single reviewed
+ *    feature on its assigned PR/head, never a layer transition.
  *  - `layer-state.json` integrity: the candidate state is validated
  *    and may only move through trusted `acceptance` records —
  *    self-acceptance, layer-status jumps, acceptance-record tampering
@@ -34,7 +34,7 @@ import { execFileSync, spawnSync } from "node:child_process";
  * `./check-cpui.test.ts` (wired into ci.sh) keeps the validation
  * logic itself honest.
  *
- * Usage: bun scripts/scope/check-cpui.ts <trusted-base-sha> <candidate-head-sha>
+ * Usage: PR_NUMBER=<ticket-pr> bun scripts/scope/check-cpui.ts <trusted-base-sha> <candidate-head-sha>
  */
 
 export const STATE_PATH = "docs/migration/cpui/layer-state.json";
@@ -184,8 +184,7 @@ const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?
   || (path.endsWith(".rs") && !path.startsWith("crates/herdr-ui/"));
 /**
  * Paths whose entire purpose is frozen L4/L5 scope: the ported surface
- * components (#908 2026-12-15/16 — surface content waits for the
- * owning layer's formal unfreeze). `plugins/` is deliberately NOT
+ * components (#908; individual exceptions below). `plugins/` is deliberately NOT
  * listed: it hosts per-plugin surface *data* stores that carry
  * admitted L1b work (agent-details adjudication, #1015 store
  * lifecycle), and its frozen wiring aspects are guarded at the
@@ -193,7 +192,178 @@ const protectedPath = (path: string) => /^(crates\/(?!herdr-ui\/)|vendor\/cpui(?
  * content lives. Mixed files that also carry admitted L1b work
  * (`chrome/shell.rs`, primitives, …) are ordinary development scope.
  */
-export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/components\/(surfaces\/|worktrees_surface\.rs$)/;
+export const FROZEN_SCOPE_PATH = /^crates\/ui-cpui\/src\/components\/(surfaces|worktrees_surface\.rs)(\/|$)/i;
+
+// The trusted checker sets the ceiling. A catalog entry is NOT permission.
+// Review pins the entire PR head, including shared files, not individual hunks.
+const CPUI = "crates/ui-cpui/src/";
+const SURFACES = CPUI + "components/surfaces/";
+const COMMON_COMPANIONS = ["chrome/shell.rs", "plugins/surface_data.rs", "host/bridge.rs", "app/product.rs"];
+const feature = (file: string, operation: string, web: string, companions: string[]) => ({
+  path: SURFACES + file, operation, contract: `web/src/components/plugins/${web}Surface.tsx`,
+  companions: new Set([...COMMON_COMPANIONS, ...companions].map((path) => CPUI + path)),
+});
+export const FEATURES = new Map([
+  [1753, feature("code/git.rs", "git.per-pane.list-changes-read-diff-back-refresh", "code/Git",
+    ["plugins/code/git.rs", "app/git_tests.rs"])],
+  [1790, feature("agent/sessions.rs", "sessions.fork-relationship-note-close-note-confirm-readback", "services/Sessions",
+    ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs"])],
+  [1791, feature("code/projects.rs", "projects.registry.list-select-details-refresh", "code/Projects",
+    ["plugins/code/projects.rs", "plugins/code/projects_panel.rs", "plugins/code/projects_panel_tests.rs"])],
+  [1792, feature("platform/usage.rs", "usage.period-filter-refresh", "services/Usage",
+    ["plugins/platform/usage.rs", "plugins/usage_panel.rs", "components/fields/input.rs"])],
+  [1788, feature("platform/machines.rs", "machines.refresh-probe-row-probe-all", "services/Machines",
+    ["app/machines_tests.rs"])],
+]);
+export const GRANTS_PATH = "docs/migration/cpui/feature-grants.json";
+export const REVIEWS = "docs/migration/cpui/feature-reviews/";
+type Ticket = { base: string; head: string; mergeBase: string; pr: string | undefined; hasRelocation: boolean };
+
+// Read by object ID, never through the filesystem, a symlink or a pathspec.
+function regularBlob(rev: string, path: string): string | undefined {
+  const entry = git("--literal-pathspecs", "ls-tree", "-z", rev, "--", path);
+  if (!entry) return undefined;
+  const id = /^100644 blob ([0-9a-f]{40})\t/.exec(entry)?.[1];
+  if (!id) throw new Error(`expected a regular file: ${path}`);
+  return id;
+}
+
+function textBlob(id: string): string {
+  const bytes = execFileSync("git", ["cat-file", "blob", id], { maxBuffer: 32 * 1024 * 1024 });
+  if (bytes.includes(0)) throw new Error("binary blob");
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+const fields = (value: unknown, names: string[]) => value !== null && typeof value === "object"
+  && !Array.isArray(value) && Object.keys(value).length === names.length
+  && names.every((name) => Object.hasOwn(value, name));
+const objectId = (id: unknown) => typeof id === "string" && /^[a-f0-9]{40}$/.test(id) && !/^0+$/.test(id);
+const nonempty = (s: unknown) => typeof s === "string" && s.trim().length > 0;
+
+type Grant = { issue: number; pr: number; head: string; evidenceBlob: string };
+type FeatureLedger = { grants: Grant[]; revokedPrs: number[] };
+function readLedger(rev: string, allowMissing = false): FeatureLedger {
+  const id = regularBlob(rev, GRANTS_PATH);
+  if (!id && allowMissing) return { grants: [], revokedPrs: [] }; // pre-install base
+  if (!id) throw new Error("feature ledger cannot be deleted");
+  const ledger = JSON.parse(textBlob(id));
+  if (!fields(ledger, ["schemaVersion", "grants", "revokedPrs"]) || ledger.schemaVersion !== 1
+    || !Array.isArray(ledger.grants) || !Array.isArray(ledger.revokedPrs)) throw new Error("invalid feature ledger");
+  const issues = new Set<number>(), prs = new Set<number>();
+  for (const g of ledger.grants) {
+    if (!fields(g, ["issue", "pr", "head", "evidenceBlob"]) || !FEATURES.has(g.issue)
+      || !Number.isSafeInteger(g.pr) || g.pr <= 0 || !objectId(g.head) || !objectId(g.evidenceBlob)
+      || issues.has(g.issue) || prs.has(g.pr)) throw new Error("invalid or duplicate assignment");
+    issues.add(g.issue);
+    prs.add(g.pr);
+  }
+  for (const pr of ledger.revokedPrs) {
+    if (!Number.isSafeInteger(pr) || pr <= 0 || prs.has(pr)) throw new Error("invalid, duplicate or active revoked PR");
+    prs.add(pr);
+  }
+  return ledger;
+}
+
+// Candidate records are only proposals. A PR that once needed review must
+// remain identifiable even if its new head touches only ordinary files.
+function trustedAssignment(ticket: Ticket, paths: string[]): Grant | undefined {
+  const proposal = paths.includes(GRANTS_PATH) ? readLedger(ticket.head) : undefined;
+  let trusted: FeatureLedger;
+  try {
+    trusted = readLedger(ticket.base, true);
+  } catch (error) {
+    // A broken base must not prevent a standalone, deny-only repair.
+    if (proposal && paths.length === 1 && proposal.grants.length === 0) return undefined;
+    throw error;
+  }
+  if (trusted.revokedPrs.some((pr) => String(pr) === ticket.pr)) throw new Error("revoked feature PR");
+  if (proposal) {
+    const retained = new Set([...proposal.revokedPrs, ...proposal.grants.map((g) => g.pr)]);
+    for (const pr of [...trusted.revokedPrs, ...trusted.grants.map((g) => g.pr)]) {
+      if (!retained.has(pr)) throw new Error(`PR #${pr} needs an assignment or explicit revocation`);
+    }
+    if (proposal.grants.some((g) => String(g.pr) === ticket.pr)) throw new Error("PR cannot install its own grant");
+  }
+  return trusted.grants.find((g) => String(g.pr) === ticket.pr);
+}
+
+function verifyFeature(ticket: Ticket, paths: string[], grant: Grant): void {
+  const { base, head, mergeBase } = ticket;
+  const spec = FEATURES.get(grant.issue)!;
+  const { path, companions } = spec;
+  if (grant.head !== head) throw new Error("stale PR head");
+  if (ticket.hasRelocation) throw new Error("feature tickets cannot rename or copy files");
+  for (const file of paths) {
+    if (file !== path && !companions.has(file)) throw new Error(`outside #${grant.issue}: ${file}`);
+  }
+  const evidence = regularBlob(base, `${REVIEWS}${grant.issue}.json`);
+  if (!evidence || grant.evidenceBlob !== evidence) throw new Error("missing or changed independent review");
+  const r = JSON.parse(textBlob(evidence));
+  if (!fields(r, ["issue", "pr", "head", "path", "operation", "surfaceBlob", "contract", "contractBlob",
+    "verification", "implementer", "reviewer", "review", "expiresAt", "decision"])
+    || r.issue !== grant.issue || r.pr !== grant.pr || r.head !== head || r.path !== path
+    || r.operation !== spec.operation || r.contract !== spec.contract
+    || !fields(r.verification, ["result", "checks", "evidence"]) || r.verification.result !== "pass"
+    || !nonempty(r.verification.checks) || !nonempty(r.verification.evidence)
+    || r.decision !== "approved" || !nonempty(r.reviewer) || !nonempty(r.implementer)
+    || r.reviewer.trim().toLowerCase() === r.implementer.trim().toLowerCase()
+    || !nonempty(r.review) || !new RegExp(`^https://github\\.com/rebuildup/hoxay/pull/${grant.pr}#(pullrequestreview|issuecomment)-[1-9][0-9]*$`).test(r.review)) {
+    throw new Error("invalid independent review or operation");
+  }
+  if (typeof r.expiresAt !== "string" || !(Date.parse(r.expiresAt) > Date.now())
+    || new Date(r.expiresAt).toISOString() !== r.expiresAt) throw new Error("expired or invalid review");
+  // A ledger-only base advance needs no candidate rebase. A changed dependency
+  // or surface does: the reviewed starting point must still be current.
+  for (const [file, id] of [[path, r.surfaceBlob], [spec.contract, r.contractBlob]]) {
+    if (!objectId(id) || regularBlob(base, file) !== id || regularBlob(mergeBase, file) !== id) {
+      throw new Error(`stale dependency or surface: ${file}`);
+    }
+    textBlob(id);
+  }
+  const after = regularBlob(head, path);
+  if (!after || !textBlob(after).trim()) throw new Error("expected an existing regular text surface");
+  // Compare the whole dependency set, not only files edited by the PR.
+  // This catches base-only additions, deletions and mode changes too.
+  const drift = git("--literal-pathspecs", "diff", "--no-renames", "--no-ext-diff", "--no-textconv",
+    "--name-only", mergeBase, base, "--", ...companions);
+  if (drift) throw new Error(`stale companion dependencies: ${drift.trim()}`);
+  for (const file of paths) {
+    if (file === path) continue;
+    const before = regularBlob(mergeBase, file);
+    if (before) textBlob(before); // Missing on both starting trees means a new companion.
+    const current = regularBlob(head, file);
+    if (!current || !textBlob(current).trim()) throw new Error(`expected a regular text companion: ${file}`);
+  }
+}
+
+const gateFile = (p: string) => p === GRANTS_PATH || p.startsWith(REVIEWS) || p.startsWith("scripts/scope/")
+  || p === ".github/workflows/cpui-scope.yml" || p === "scripts/cpui/scope-approvals.ts";
+
+function checkFeatureScope(trusted: LayerState, paths: string[], ticket?: Ticket): string[] {
+  const frozen = paths.filter((p) => FROZEN_SCOPE_PATH.test(p));
+  const gate = paths.some(gateFile);
+  if (gate && paths.some((p) => !gateFile(p) && !p.startsWith("docs/") && p !== "AGENTS.md")) {
+    return ["FROZEN_SCOPE: separate gate and product changes"];
+  }
+  try {
+    // Dropping the surface edit must not turn an assigned ticket into
+    // unrestricted lower-layer work. Other tickets keep ordinary review.
+    if (!ticket && paths.includes(GRANTS_PATH)) throw new Error("ledger changes require trusted base context");
+    const grant = ticket && trustedAssignment(ticket, paths);
+    if (!grant && !frozen.length) return [];
+    if (!ticket || !grant) throw new Error("requires one trusted feature assignment for this PR");
+    const evidence = [
+      ...Object.values(trusted.layers).flatMap((layer) => layer.evidence),
+      ...(trusted.acceptance ?? []).flatMap((r) => [r.contract, ...r.evidence]),
+    ];
+    if (evidence.some((e) => paths.includes(e.path))) throw new Error("assigned PR cannot change layer evidence");
+    verifyFeature(ticket, paths, grant);
+    console.log(`cpui-scope: PR #${grant.pr} issue #${grant.issue} ${FEATURES.get(grant.issue)!.operation}`);
+    return [];
+  } catch (error) {
+    return [`FROZEN_SCOPE: ${frozen.join(", ")}: ${error instanceof Error ? error.message : String(error)}`];
+  }
+}
 
 export function validateState(state: LayerState, options: { bootstrap?: boolean } = {}): string[] {
   const errors: string[] = [];
@@ -398,7 +568,7 @@ function checkLayerTransitions(trusted: LayerState, candidate: LayerState, optio
   return errors;
 }
 
-export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Change[], options: { bootstrap?: boolean; readTrusted?: (path: string) => string; readHead?: (path: string) => string } = {}): string[] {
+export function checkChanges(trusted: LayerState, candidate: LayerState, changes: Pick<Change, "path">[], options: { bootstrap?: boolean; readTrusted?: (path: string) => string; readHead?: (path: string) => string; ticket?: Ticket } = {}): string[] {
   const errors = [...validateState(trusted, options), ...validateState(candidate, options)];
   if (trusted.authority !== candidate.authority) errors.push("SELF_ACCEPTANCE: candidate cannot change the state authority");
   if (JSON.stringify(trusted.layers) !== JSON.stringify(candidate.layers)) errors.push(...checkLayerTransitions(trusted, candidate, options));
@@ -449,20 +619,8 @@ export function checkChanges(trusted: LayerState, candidate: LayerState, changes
       }
     }
   }
-  // Path guard (2026-12-18 contract revision): exact-hunk scope
-  // approvals are retired for admitted development scope — protected
-  // product changes land with ordinary review and no per-hunk state
-  // records, so `scopeApprovals`/`contentApprovals`/`productInputs`
-  // are valid ledger state but no longer consulted here. What remains
-  // enforced is the frozen upper layers: any change under
-  // `FROZEN_SCOPE_PATH` fails closed until the owning layer's formal
-  // unfreeze — deletions included, since frozen scope is not ours to
-  // reshape in a ticket PR either.
-  for (const change of changes) {
-    if (FROZEN_SCOPE_PATH.test(change.path)) {
-      errors.push(`FROZEN_SCOPE: ${change.path} is frozen L4/L5 scope (#908/#939/#1006); changes require the owning layer's formal unfreeze — a ticket PR cannot admit them`);
-    }
-  }
+  // Legacy hunk/content records cannot authorize a feature or a layer.
+  errors.push(...checkFeatureScope(trusted, changes.map((c) => c.path), options.ticket));
   return errors;
 }
 
@@ -709,10 +867,10 @@ function git(...args: string[]): string {
 function ensureCompleteHistory(): void {
   if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
     git("fetch", "--unshallow", "--no-tags", "origin");
-  }
-  const pr = process.env.PR_NUMBER;
-  if (pr) {
-    git("fetch", "--no-tags", "origin", `+refs/pull/${pr}/head:refs/remotes/pr/${pr}/head`);
+    const pr = process.env.PR_NUMBER;
+    if (pr && /^[1-9][0-9]*$/.test(pr)) {
+      git("fetch", "--no-tags", "origin", `+refs/pull/${pr}/head:refs/remotes/pr/${pr}/head`);
+    }
   }
 }
 
@@ -787,6 +945,40 @@ export function inspectChanges(base: string, head: string): Change[] {
   });
 }
 
+// Split renames into both sides, even when Git would have paired a move
+// across the boundary. Also inspect unchanged sources: --no-renames alone
+// cannot see a copy out of the frozen tree.
+function ticketDiff(mergeBase: string, head: string): { paths: string[]; errors: string[]; hasRelocation: boolean } {
+  const args = ["--no-ext-diff", "--no-textconv", "-z", mergeBase, head];
+  const records = git("diff", "--no-renames", "--raw", "--no-abbrev", ...args).split("\0");
+  const paths: string[] = [], errors: string[] = [];
+  const sources = new Map<string, string>();
+  for (const rev of [mergeBase, head]) {
+    const tree = git("ls-tree", "-rz", rev, "--", SURFACES, "crates/ui-cpui/src/components/worktrees_surface.rs");
+    for (const row of tree.split("\0")) {
+      const entry = /^\d+ blob (\w+)\t(.*)$/s.exec(row);
+      if (entry && !sources.has(entry[1]!)) sources.set(entry[1]!, entry[2]!);
+    }
+  }
+  for (let i = 0; i < records.length - 1; i += 2) {
+    const path = records[i + 1]!;
+    const [, mode, before, after] = records[i]!.split(" ");
+    paths.push(path);
+    const source = sources.get(after!);
+    if (source && source !== path && after !== before) errors.push(`FROZEN_SCOPE: copy ${source} -> ${path}`);
+    if (mode === "120000") {
+      const target = posix.join(posix.dirname(path), textBlob(after!));
+      if (FROZEN_SCOPE_PATH.test(target)) errors.push(`FROZEN_SCOPE: symlink ${path} -> ${target}`);
+    }
+  }
+  const copies = git("diff", "--find-copies-harder", "-B", "-C", "--diff-filter=CR", "--name-status", ...args).split("\0");
+  for (let i = 0; i < copies.length - 1; i += 3) {
+    const from = copies[i + 1]!, to = copies[i + 2]!;
+    if (FROZEN_SCOPE_PATH.test(from) || FROZEN_SCOPE_PATH.test(to)) errors.push(`FROZEN_SCOPE: rename/copy ${from} -> ${to}`);
+  }
+  return { paths, errors, hasRelocation: copies.length > 1 };
+}
+
 export function run(base: string, head: string): string[] {
   const baseSha = git("rev-parse", "--verify", `${base}^{commit}`).trim();
   const headSha = git("rev-parse", "--verify", `${head}^{commit}`).trim();
@@ -814,11 +1006,13 @@ export function run(base: string, head: string): string[] {
   // candidate-installed record's pinned contract/evidence must match
   // the candidate head, and a trusted record's contract must not have
   // drifted at the base tip (#1071/#1453).
-  return checkChanges(trusted, candidate, inspectChanges(baseSha, headSha), {
+  const diff = ticketDiff(mergeBase, headSha);
+  return diff.errors.concat(checkChanges(trusted, candidate, diff.paths.map((path) => ({ path })), {
     bootstrap,
+    ticket: bootstrap ? undefined : { base: baseSha, head: headSha, mergeBase, pr: process.env.PR_NUMBER, hasRelocation: diff.hasRelocation },
     readTrusted: (path) => git("show", `${baseSha}:${path}`),
     readHead: (path) => git("show", `${headSha}:${path}`),
-  });
+  }));
 }
 
 if (import.meta.main) {

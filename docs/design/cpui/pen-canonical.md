@@ -5,6 +5,11 @@ design document and the CPUI product path: which Pen nodes are
 canonical for what, which existing implementation/owner/layer
 satisfies them, and which acceptance case proves them.
 
+“Frozen” below describes the layer default. For a separately assigned
+[#1789 operation](../../migration/layer-gates.md#individual-feature-tickets-1789),
+apply the relevant Pen target now. Neither the frame nor a feature review
+authorizes adjacent operations or establishes the layer.
+
 ## 1. Authority and precedence
 
 | Source | Role under ADR-0043 |
@@ -415,13 +420,11 @@ evidence.
    `blocked-review`, `invalid-old-basis`). Electron-only evidence is
    `invalid-old-basis` — the old Electron-appearance basis can never
    be visual acceptance (#1318 regression contract).
-5. **Scope-gate linkage**: `canonical` evidence entries in
-   `layer-state.json` may cite `docs/design/` paths — this document
-   and `docs/design/evidence/1303/manifest.json` qualify — so CPUI
-   hunks bind to Pen-derived specs through the existing
-   anti-self-approval mechanism. The `.pen` blob itself may be cited
-   as evidence (path under `docs/design/`); its git blob SHA is the
-   content identity.
+5. **Scope-gate linkage**: legacy `canonical` entries may cite this
+   document, `docs/design/evidence/1303/manifest.json` or the `.pen`
+   blob. They do not authorize changes. Review the applicable Pen
+   references against the exact feature PR head; scope approval is
+   separate from visual acceptance.
 6. **OS-owned chrome hue (#1494)**: where the canonical places
    OS-rendered standard window controls inside the product window
    (macOS `HiddenInset` traffic lights), the OS paints their fill/hue
@@ -480,4 +483,4 @@ evidence.
   catches up; the desktop-bridge interactive path is the route.
 - Follow-up implementation tickets for `visual-change` items are
   filed against the owning layers (#1015 shell, #1016 rendering/input
-  fonts, overlay/panel slices); frozen surfaces stay frozen.
+  fonts, overlay/panel slices); they do not lift a surface freeze.

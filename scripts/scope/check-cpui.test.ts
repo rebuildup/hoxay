@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkChanges, digest, mergeInstallations, revokeInstallations, validateState, type Approval, type Change, type ContentApproval, type InstallProvenance, type LayerState, type ProductInput } from "./check-cpui.ts";
+import { checkChanges, digest, FEATURES, GRANTS_PATH, mergeInstallations, REVIEWS, revokeInstallations, STATE_PATH, validateState, type Approval, type Change, type ContentApproval, type InstallProvenance, type LayerState, type ProductInput } from "./check-cpui.ts";
 
 const canonicalPath = "web/src/shell/panels/RightPanel.tsx";
 const canonical = "const MIN_WIDTH = 360;";
@@ -30,6 +32,307 @@ const contract = (): LayerState => {
   return { ...s, scopeApprovals: [], contentApprovals: [], productInputs: [], acceptance: [] };
 };
 const check = (base: LayerState, head: LayerState, changes: Change[]) => checkChanges(base, head, changes);
+
+// Isolated object graph: the product head and the review install are siblings.
+// Never write synthetic grants, refs or product edits to the checkout.
+type Files = Record<string, string | null | { mode: string; body: string }>;
+const source = "crates/ui-cpui/src/";
+const gitStore = source + "plugins/code/git.rs";
+const gitTests = source + "app/git_tests.rs";
+const ledger = (revokedPrs: number[] = [], grants: unknown[] = []) => JSON.stringify({ schemaVersion: 1, grants, revokedPrs });
+function fixture(issue: number, exercise: (repo: ReturnType<typeof syntheticRepo>) => void) {
+  const dir = mkdtempSync(join(tmpdir(), "cpui-feature-"));
+  try { exercise(syntheticRepo(dir, issue)); }
+  finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+function syntheticRepo(dir: string, issue: number) {
+  const root = join(import.meta.dir, "../..");
+  const env = {
+    ...process.env, GIT_DIR: join(dir, ".git"), GIT_WORK_TREE: dir, GIT_INDEX_FILE: join(dir, ".git/index"),
+    GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid",
+    GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
+  };
+  const git = (args: string[], input = "") => execFileSync("git", args, { cwd: dir, env, input, encoding: "utf8" }).trim();
+  git(["init", "-q"]);
+  const blob = (body: string) => git(["hash-object", "-w", "--stdin"], body);
+  function revision(parent: string | null, edits: Files) {
+    git(["read-tree", parent ?? "--empty"]);
+    for (const [path, edit] of Object.entries(edits)) {
+      if (edit === null) git(["update-index", "--force-remove", path]);
+      else {
+        const { body, mode } = typeof edit === "string" ? { body: edit, mode: "100644" } : edit;
+        git(["update-index", "--add", "--cacheinfo", mode, blob(body), path]);
+      }
+    }
+    return git(["commit-tree", git(["write-tree"]), ...(parent ? ["-p", parent] : []), "-m", "fixture"]);
+  }
+  const spec = FEATURES.get(issue)!;
+  const pr = 9000 + issue;
+  const surface = readFileSync(join(root, spec.path), "utf8");
+  const dependency = readFileSync(join(root, spec.contract), "utf8");
+  const store = readFileSync(join(root, gitStore), "utf8");
+  const initial = revision(null, {
+    [STATE_PATH]: JSON.stringify(contract()), [spec.path]: surface, [spec.contract]: dependency,
+    [gitStore]: store, "original.rs": "fn original() {}\n",
+  });
+  const edit = { [spec.path]: `${surface}\n// synthetic product change\n` };
+  const candidate = (files: Files = {}) => revision(initial, { ...edit, ...files });
+  const head = candidate();
+  const evidencePath = `${REVIEWS}${issue}.json`;
+  function install(at: string, overrides = {}, extra: Files = {}, duplicate = false) {
+    const evidence = JSON.stringify({
+      path: spec.path, operation: spec.operation, contract: spec.contract,
+      issue, pr, head: at, surfaceBlob: blob(surface), contractBlob: blob(dependency),
+      verification: { result: "pass", checks: "synthetic dependency check", evidence: "isolated fixture" },
+      decision: "approved",
+      implementer: "fixture-author", reviewer: "fixture-reviewer",
+      review: `https://github.com/rebuildup/hoxay/pull/${pr}#pullrequestreview-1`,
+      expiresAt: new Date(Date.now() + 3600000).toISOString(), ...overrides,
+    });
+    const g = { issue, pr, head: at, evidenceBlob: blob(evidence) };
+    return revision(initial, {
+      [GRANTS_PATH]: ledger([], duplicate ? [g, g] : [g]),
+      [evidencePath]: evidence, ...extra,
+    });
+  }
+  function verdict(base: string, at = head, number = String(pr)) {
+    const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "check-cpui.ts"), base, at], {
+      cwd: dir, env: { ...env, PR_NUMBER: number }, stdout: "pipe", stderr: "pipe",
+    });
+    const out = result.stdout.toString() + result.stderr.toString();
+    expect(out).toContain(result.exitCode === 0 ? "cpui-scope: PASS" : "FROZEN_SCOPE");
+    return result.exitCode;
+  }
+  return { dir, env, spec, head, initial, install, verdict, pr, candidate, revision, surface, store, evidencePath };
+}
+
+describe("trusted feature assignments (#1789)", () => {
+  test("an empty or revoked ledger grants nothing even with independent evidence present", () => {
+    fixture(1753, ({ install, verdict, head, revision }) => {
+      const revoked = revision(install(head), { [GRANTS_PATH]: ledger() });
+      expect(verdict(revoked)).toBe(1);
+    });
+  });
+  test("revocation persists for companion-only PRs until an independent assignment replaces it", () => {
+    fixture(1753, ({ initial, install, verdict, revision, pr, store }) => {
+      const gate = String(pr + 1);
+      const product = revision(initial, { [gitStore]: `${store}\n// companion only\n` });
+      const base = install(product);
+      expect(verdict(initial, base, gate)).toBe(0);
+      expect(verdict(initial, base)).toBe(1); // cannot propose one's own assignment
+      expect(verdict(base, product)).toBe(0);
+      const dropped = revision(base, { [GRANTS_PATH]: ledger() });
+      expect(verdict(base, dropped, gate)).toBe(1);
+      const revoked = revision(base, { [GRANTS_PATH]: ledger([pr]) });
+      expect(verdict(base, revoked, gate)).toBe(0);
+      expect(verdict(revoked, product)).toBe(1);
+      expect(verdict(revoked, product, gate)).toBe(0);
+      expect(verdict(revoked, revision(revoked, { [GRANTS_PATH]: ledger() }), gate)).toBe(1);
+      const refreshed = revision(product, { [gitTests]: "fn fresh_review() {}\n" });
+      const regrant = install(refreshed);
+      expect(verdict(revoked, regrant, gate)).toBe(0);
+      expect(verdict(revoked, refreshed)).toBe(1);
+      expect(verdict(regrant, refreshed)).toBe(0);
+    });
+  }, 30000);
+  test("candidate ledger is structural only: reject deletion, mode, malformed, overlapping and duplicate records", () => {
+    fixture(1753, ({ initial, head, verdict, revision, pr }) => {
+      const base = revision(initial, { [GRANTS_PATH]: ledger() });
+      const grant = { issue: 1753, pr, head, evidenceBlob: "a".repeat(40) };
+      const gate = String(pr + 1);
+      const proposed = revision(base, { [GRANTS_PATH]: ledger([], [grant]) });
+      expect(verdict(base, proposed, gate)).toBe(0); // no candidate evidence used to authorize
+      expect(verdict(proposed, head)).toBe(1); // missing evidence at trusted base
+      for (const bad of [null, "{", "{}", ledger([0]), ledger([-1]), ledger([1.5]), ledger([pr, pr]),
+        ledger([pr], [grant]), ledger([], [grant, grant]), ledger([], [{ ...grant, head: "bad" }]),
+        { mode: "100755", body: ledger([pr]) }, { mode: "120000", body: "other.json" }]) {
+        expect(verdict(base, revision(base, { [GRANTS_PATH]: bad }), gate)).toBe(1);
+      }
+    });
+  }, 30000);
+  test("malformed base permits only a valid deny-only ledger repair, never product edits", () => {
+    fixture(1753, ({ initial, head, verdict, revision, pr }) => {
+      const bad = revision(initial, { [GRANTS_PATH]: "{" });
+      const repair = { [GRANTS_PATH]: ledger([pr]) };
+      expect(verdict(bad, revision(bad, repair), String(pr + 1))).toBe(0);
+      expect(verdict(bad, head)).toBe(1);
+      expect(verdict(bad, revision(bad, { [gitStore]: "fix" }))).toBe(1);
+      expect(verdict(bad, revision(bad, { ...repair, [gitStore]: "fix" }))).toBe(1);
+      expect(verdict(bad, revision(bad, { ...repair, "docs/other.md": "mixed" }))).toBe(1);
+      expect(verdict(bad, revision(bad, { [GRANTS_PATH]: "{}" }))).toBe(1);
+      const grant = { issue: 1753, pr, head, evidenceBlob: "a".repeat(40) };
+      expect(verdict(bad, revision(bad, { [GRANTS_PATH]: ledger([], [grant]) }), String(pr + 1))).toBe(1);
+    });
+  }, 30000);
+  for (const [issue, file] of [[1753, "code/git"], [1790, "agent/sessions"], [1791, "code/projects"],
+    [1792, "platform/usage"], [1788, "platform/machines"]] as const) {
+    test(`#${issue} real surface: old base denies; independent sibling install admits only the reviewed PR/head`, () => {
+      fixture(issue, ({ spec, head, initial, install, verdict, pr, revision }) => {
+        expect(spec.path).toBe(`crates/ui-cpui/src/components/surfaces/${file}.rs`);
+        expect(verdict(initial)).toBe(1);
+        const base = install(head);
+        expect(verdict(base)).toBe(0);
+        expect(verdict(base, head, "")).toBe(1);
+        expect(verdict(base, head, String(pr + 1))).toBe(1);
+        expect(verdict(base, revision(head, { "shared.rs": "changed after review" }))).toBe(1);
+      });
+    });
+  }
+  test("malformed, stale, self-reviewed, expired and tampered records fail closed", () => {
+    fixture(1753, ({ head, spec, install, verdict, evidencePath }) => {
+      for (const bad of [{ reviewer: " Fixture-Author " }, { review: "" }, { verification: "" },
+        { verification: { result: "failed", checks: "fixture", evidence: "fixture" } },
+        { expiresAt: "2020-01-01T00:00:00.000Z" }, { expiresAt: "not a date" }, { decision: "pending" },
+        { operation: "git.stage" }, { path: "code/*" }, { issue: 1790 }, { head: "a".repeat(40) }]) {
+        expect(verdict(install(head, bad))).toBe(1);
+      }
+      for (const path of [spec.path, spec.contract, evidencePath, GRANTS_PATH]) {
+        expect(verdict(install(head, {}, { [path]: "tampered" }))).toBe(1);
+      }
+      expect(verdict(install(head, {}, {}, true))).toBe(1);
+    });
+  }, 30000);
+  test("each issue has an exact companion ceiling, never a shared directory", () => {
+    const common = ["chrome/shell.rs", "plugins/surface_data.rs", "host/bridge.rs", "app/product.rs"];
+    const perIssue = new Map([
+      [1753, ["plugins/code/git.rs", "app/git_tests.rs"]],
+      [1790, ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs"]],
+      [1791, ["plugins/code/projects.rs", "plugins/code/projects_panel.rs", "plugins/code/projects_panel_tests.rs"]],
+      [1792, ["plugins/platform/usage.rs", "plugins/usage_panel.rs", "components/fields/input.rs"]],
+      [1788, ["app/machines_tests.rs"]],
+    ]);
+    expect(FEATURES.size).toBe(perIssue.size);
+    for (const [issue, specific] of perIssue) {
+      expect(FEATURES.get(issue)?.companions).toEqual(new Set([...common, ...specific].map((p) => source + p)));
+    }
+  });
+  test("a reviewed head may edit the real store and add a new companion but cannot mix unrelated files", () => {
+    fixture(1753, ({ candidate, install, verdict, store }) => {
+      const edits = { [gitStore]: `${store}\n// synthetic change\n`, [gitTests]: "fn fixture_test() {}\n" };
+      const head = candidate(edits);
+      expect(verdict(install(head), head)).toBe(0);
+      for (const path of [source + "plugins/code/projects.rs", source + "app/git_tests.rs.bak", "web/src/AppShell.tsx", "docs/other.md"]) {
+        const mixed = candidate({ ...edits, [path]: "unrelated" });
+        expect(verdict(install(mixed), mixed)).toBe(1);
+      }
+    });
+  }, 30000);
+  test("an assigned PR stays constrained even without a frozen edit; unrelated lower PRs remain ordinary", () => {
+    fixture(1753, ({ initial, install, revision, verdict, pr }) => {
+      const lower = revision(initial, { [source + "plugins/platform/usage.rs"]: "fn lower_fix() {}\n" });
+      const base = install(lower);
+      expect(verdict(base, lower)).toBe(1);
+      expect(verdict(base, lower, String(pr + 1))).toBe(0);
+      expect(verdict(initial, lower)).toBe(0);
+    });
+  });
+  test("companion deletion, rename, copy, binary, empty, executable and symlink fail even for the assigned head", () => {
+    fixture(1753, ({ candidate, install, verdict, store }) => {
+      for (const files of [
+        { [gitStore]: null }, { [gitStore]: null, [gitTests]: store }, { [gitTests]: store },
+        { [gitStore]: "a\0b" }, { [gitStore]: "" }, { [gitTests]: "a\0b" },
+        { [gitStore]: { mode: "100755", body: store } },
+        { [gitTests]: { mode: "120000", body: "../plugins/code/git.rs" } },
+      ]) {
+        const head = candidate(files);
+        expect(verdict(install(head), head)).toBe(1);
+      }
+    });
+  }, 30000);
+  test("base-only drift in existing, new or untouched companion dependencies requires fresh review", () => {
+    fixture(1753, ({ head, candidate, install, verdict, store }) => {
+      const edited = candidate({ [gitStore]: `${store}\n// edit\n`, [gitTests]: "fn test() {}\n" });
+      for (const drift of [{ [gitStore]: "base changed" }, { [gitStore]: null }, { [gitTests]: "base added" },
+        { [gitStore]: { mode: "100755", body: store } }]) {
+        expect(verdict(install(edited, {}, drift), edited)).toBe(1);
+      }
+      expect(verdict(install(head, {}, { [gitStore]: "dependency changed" }), head)).toBe(1);
+    });
+  }, 30000);
+  test("even a matching head cannot combine product and permission, checker, layer evidence or other surfaces", () => {
+    fixture(1753, ({ candidate, install, verdict, spec, evidencePath, initial, revision }) => {
+      for (const path of [GRANTS_PATH, evidencePath, STATE_PATH, "scripts/scope/check-cpui.ts", "scripts/scope/recheck-cpui.ts",
+        "docs/design/evidence/1014_window_smoke_darwin_arm64.json", spec.contract, FEATURES.get(1790)!.path,
+        "crates/ui-cpui/src/components/worktrees_surface.rs", "crates/ui-cpui/src/components/surfaces/new.rs"]) {
+        const head = candidate({ [path]: path === STATE_PATH ? JSON.stringify(contract(), null, 2) : "changed" });
+        expect(verdict(install(head), head)).toBe(1);
+      }
+      const self = candidate({ [GRANTS_PATH]: "self-assignment" });
+      expect(verdict(initial, self)).toBe(1);
+      const wrong = revision(initial, { "crates/ui-cpui/src/components/worktrees_surface.rs": "wrong surface" });
+      expect(verdict(install(wrong), wrong)).toBe(1);
+      const lower = revision(initial, { "crates/ui-cpui/src/plugins/code/git.rs": "lower" });
+      expect(verdict(initial, lower)).toBe(0);
+      expect(verdict(initial, revision(lower, { [GRANTS_PATH]: "{}" }))).toBe(1);
+    });
+  }, 30000);
+  test("both sides of moves, copies out, deletion, mode, binary and symlink are not text edits", () => {
+    fixture(1753, ({ initial, revision, install, verdict, spec, surface }) => {
+      for (const files of [
+        { [spec.path]: null }, { [spec.path]: null, "moved.rs": surface },
+        { "original.rs": null, [spec.path]: "fn original() {}\n" },
+        { [spec.path]: "fn original() {}\n" },
+        { "original.rs": null, "crates/ui-cpui/src/components/surfaces/moved.rs": "fn original() {}\n" },
+        { "copy.rs": surface }, { "copy.rs": surface + "\n// more\n" }, { "original.rs": surface },
+        { [spec.path]: "a\0b" }, { [spec.path]: { mode: "100755", body: surface } },
+        { [spec.path]: { mode: "120000", body: "other.rs" } },
+        { "alias.rs": { mode: "120000", body: spec.path } },
+      ]) {
+        const head = revision(initial, files);
+        expect(verdict(install(head), head)).toBe(1);
+      }
+    });
+  }, 30000);
+  test("offline recheck visits both REST pages and distinguishes denials from publication failures", () => {
+    fixture(1753, ({ dir, env, initial, head, install, pr }) => {
+      const scripts = join(dir, "scripts/scope");
+      mkdirSync(scripts, { recursive: true });
+      writeFileSync(join(scripts, "check-cpui.ts"), readFileSync(join(import.meta.dir, "check-cpui.ts")));
+      // Stub only GitHub I/O. No remote or service credentials are required.
+      writeFileSync(join(dir, "gh"), `#!/bin/sh
+if [ "$*" = "api --paginate --slurp repos/fixture/repo/pulls?state=open&base=release-0-10-7&per_page=100" ]; then
+  echo "$PAGES"
+elif [ "$1" = api ] && [ "$2" = repos/fixture/repo/check-runs ] && [ "$4" = POST ]; then
+  if [ "$FAIL_FIRST" = yes ] && [ ! -f published ]; then
+    touch published
+    exit 1
+  fi
+  cat "$6" >> published
+  echo >> published
+  exit 0
+else exit 1; fi
+`, { mode: 0o755 });
+      writeFileSync(join(dir, "git"), `#!/bin/sh
+if [ "$1" = fetch ]; then exit 0; fi
+if [ "$2" = FETCH_HEAD ]; then echo ${head}; exit 0; fi
+exec "${Bun.which("git")}" "$@"
+`, { mode: 0o755 });
+      const base = install(head);
+      const pull = (number: number, ref: string, sha = head) => ({ number, head: { ref, sha }, draft: true });
+      const recheck = (trusted: string, firstHead = head, failFirst = false) => {
+        const pages = [[pull(pr + 1, "other", firstHead), pull(pr + 2, "release-0-10-6")], [pull(pr, "untrusted")]];
+        const published = join(dir, "published");
+        rmSync(published, { force: true });
+        const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "recheck-cpui.ts"), "release-0-10-7", trusted, "fixture/repo"], {
+          cwd: dir, stdout: "pipe", stderr: "pipe",
+          env: { ...env, PATH: `${dir}:${env.PATH}`, PR_NUMBER: "wrong", RUNNER_TEMP: dir, GH_TOKEN: "fixture",
+            PAGES: JSON.stringify(pages), FAIL_FIRST: failFirst ? "yes" : "no" },
+        });
+        const posts = readFileSync(published, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+        expect(posts.at(-1).output.summary).toContain(`PR #${pr} (untrusted, draft)`);
+        expect(posts.at(-1).output.summary).toContain(`base=${trusted} head=${head}`);
+        return { code: result.exitCode, error: result.stderr.toString(), conclusions: posts.map((p) => p.conclusion) };
+      };
+      expect(recheck(initial)).toMatchObject({ code: 0, conclusions: ["failure", "failure"] });
+      expect(recheck(base)).toMatchObject({ code: 0, conclusions: ["failure", "success"] });
+      for (const failure of [recheck(base, head, true), recheck(base, "bad-sha")]) {
+        expect(failure).toMatchObject({ code: 1, conclusions: ["success"] });
+        expect(failure.error).toContain("1 check run(s) not published");
+      }
+    });
+  }, 30000);
+});
 
 describe("CPUI freeze scope", () => {
   test("canonical state is explicit and L1b is not established", () => {
