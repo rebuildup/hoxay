@@ -199,6 +199,7 @@ describe("trusted feature assignments (#1789)", () => {
     // declared companion, including files outside crates/ui-cpui/src/.
     const realPaths: Record<number, string[]> = {
       1753: ["crates/herdr-bridge/src/plugins.rs", "crates/herdr-bridge/tests/plugins.rs",
+        "crates/herdr-bridge/src/client/session.rs",
         "crates/ui-cpui/src/app/git_tests.rs", "crates/ui-cpui/src/app/product.rs",
         "crates/ui-cpui/src/chrome/shell.rs", "crates/ui-cpui/src/plugins/code/git.rs",
         "crates/ui-cpui/src/plugins/surface_data.rs"],

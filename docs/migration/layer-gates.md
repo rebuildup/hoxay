@@ -51,7 +51,7 @@ them. There is no shared companion pool.
 
 | Issue | Additional files |
 | --- | --- |
-| #1753 | `crates/ui-cpui/src/plugins/code/git.rs`, `crates/ui-cpui/src/app/git_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/herdr-bridge/src/plugins.rs`, `crates/herdr-bridge/tests/plugins.rs` |
+| #1753 | `crates/ui-cpui/src/plugins/code/git.rs`, `crates/ui-cpui/src/app/git_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/src/app/product.rs`, `crates/herdr-bridge/src/plugins.rs`, `crates/herdr-bridge/tests/plugins.rs`, `crates/herdr-bridge/src/client/session.rs` |
 | #1790 | `crates/ui-cpui/src/plugins/agent/sessions.rs`, `crates/ui-cpui/src/plugins/session_mutation.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
 | #1791 | `crates/ui-cpui/src/plugins/code/projects.rs`, `crates/ui-cpui/src/plugins/code/projects_panel.rs`, `crates/ui-cpui/src/plugins/code/projects_panel_tests.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs` |
 | #1792 | `crates/ui-cpui/src/plugins/platform/usage.rs`, `crates/ui-cpui/src/plugins/usage_panel.rs`, `crates/ui-cpui/src/components/fields/input.rs`, `crates/ui-cpui/src/chrome/shell.rs`, `crates/ui-cpui/src/host/bridge.rs`, `crates/ui-cpui/src/plugins/surface_data.rs`, `crates/ui-cpui/Cargo.toml` |

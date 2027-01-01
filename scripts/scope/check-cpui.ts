@@ -209,7 +209,8 @@ const feature = (file: string, operation: string, web: string, companions: strin
 export const FEATURES = new Map([
   [1753, feature("code/git.rs", "git.per-pane.list-changes-read-diff-back-refresh", "code/Git",
     ["plugins/code/git.rs", "app/git_tests.rs", "chrome/shell.rs", "plugins/surface_data.rs",
-      "app/product.rs", "crates/herdr-bridge/src/plugins.rs", "crates/herdr-bridge/tests/plugins.rs"])],
+      "app/product.rs", "crates/herdr-bridge/src/plugins.rs", "crates/herdr-bridge/tests/plugins.rs",
+      "crates/herdr-bridge/src/client/session.rs"])],
   [1790, feature("agent/sessions.rs", "sessions.fork-relationship-note-close-note-confirm-readback", "services/Sessions",
     ["plugins/agent/sessions.rs", "plugins/session_mutation.rs", "components/fields/input.rs",
       "chrome/shell.rs", "plugins/surface_data.rs"])],
