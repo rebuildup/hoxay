@@ -5,12 +5,16 @@
 use super::*;
 use cpui::accesskit::Role;
 use cpui::{Context, Offscreen};
+use herdr_bridge::client_session::SessionHubOptions;
+use herdr_bridge::machines::SavedMachine;
+use herdr_bridge::plugins::{PluginCallRequest, PluginExecOptions, PluginExecOutcome, PluginHost};
 use protocol_codec::ClientFrame;
 use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::AtomicUsize;
 
 const HOST: &str = "git-fixture-remote";
 const PANE: &str = "w1:p1";
@@ -318,4 +322,102 @@ fn source_control_pointer_reads_selected_pane_refreshes_diff_and_returns_to_clea
         n.role() == Role::Button && n.label() == Some("Commit") && !n.is_disabled()
     }));
     rig.capture("clean");
+}
+
+#[derive(Default)]
+struct GitHost(AtomicUsize);
+
+impl PluginHost for GitHost {
+    fn exec(&self, argv: &[String], _: &PluginExecOptions) -> PluginExecOutcome {
+        let doc = if argv
+            .windows(3)
+            .any(|w| w == ["plugin", "list", "--json"])
+        {
+            json!({
+                "id": "fixture",
+                "result": {
+                    "plugins": [{
+                        "plugin_id": "rebuildup.git",
+                        "enabled": true,
+                        "name": "Git",
+                        "version": "0.7.0",
+                        "plugin_root": "/plugins/git"
+                    }]
+                }
+            })
+        } else {
+            match argv.get(1).map(String::as_str) {
+                Some("capability") => document("capability"),
+                Some("status") => document("status"),
+                Some("diff") => document(
+                    if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+                        "diff"
+                    } else {
+                        "refresh"
+                    },
+                ),
+                _ => panic!("unexpected fixture command {argv:?}"),
+            }
+        };
+        PluginExecOutcome {
+            code: Some(0),
+            stdout: doc.to_string(),
+            stderr: String::new(),
+            timed_out: false,
+            cancelled: false,
+            error: None,
+        }
+    }
+}
+
+#[test]
+fn manual_refresh_reloads_a_warm_bridge_diff_without_waiting_for_ttl() {
+    let host = Arc::new(GitHost::default());
+    let fixture = host.clone();
+    let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
+        list_machines: Some(Arc::new(|| {
+            vec![SavedMachine {
+                id: HOST.into(),
+                label: "Fixture".into(),
+                target: "fixture".into(),
+                session: "test".into(),
+                enabled: true,
+            }]
+        })),
+        run_herdr: Some(Arc::new(|_, _| panic!("no registry writes"))),
+        plugin_host: Some(Arc::new(move |machine| {
+            assert_eq!(machine, HOST);
+            Some(fixture.clone() as Arc<dyn PluginHost>)
+        })),
+        ..Default::default()
+    });
+    bridge.machines =
+        serde_json::from_value(json!([{"id": HOST, "status": "online"}])).unwrap();
+    bridge.snapshots.insert(
+        HOST.into(),
+        serde_json::from_value(json!({
+            "panes": [{"pane_id": PANE, "workspace_id": "w1"}]
+        }))
+        .unwrap(),
+    );
+    let mut data = crate::surface_data::SurfaceDataHost::new();
+    data.ensure_git_surface(&bridge, HOST, Some("w1"), PANE, 100);
+    let request = PluginCallRequest {
+        plugin: "rebuildup.git".into(),
+        command: "diff".into(),
+        args: Some(
+            [PANE, "--path", "note.txt", "--max-bytes", "524288"]
+                .map(str::to_owned)
+                .to_vec(),
+        ),
+        stdin: None,
+        timeout_ms: None,
+    };
+    let read = || bridge.hub().plugins().call(HOST, &request).unwrap();
+    assert_eq!(read()["output"], document("diff")["output"]);
+    assert_eq!(read()["output"], document("diff")["output"]);
+    assert_eq!(host.0.load(Ordering::SeqCst), 1);
+    data.git_action(&bridge, HOST, PANE, "click:Refresh:git", 500);
+    assert_eq!(read()["output"], document("refresh")["output"]);
+    assert_eq!(host.0.load(Ordering::SeqCst), 2);
 }

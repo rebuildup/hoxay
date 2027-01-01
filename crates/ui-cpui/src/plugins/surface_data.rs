@@ -4202,6 +4202,8 @@ impl SurfaceDataHost {
         }
         match event {
             "click:Refresh:git" => {
+                // New call IDs alone can still hit the bridge's five-second read cache.
+                bridge.hub().plugins().invalidate(machine);
                 // Clock is elapsed since launch: a stamp of zero can be fresh.
                 self.retire_git(machine, |r| r.pane().is_none_or(|p| p == pane_id));
                 self.git.entries.remove(&crate::git::key_of(machine, pane_id));
