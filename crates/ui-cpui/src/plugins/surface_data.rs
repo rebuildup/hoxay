@@ -509,6 +509,10 @@ struct GitIdentity {
     /// Connection epoch: a reconnect under the same pane/workspace/cwd
     /// must not let a queued reply from the dead connection apply.
     generation: u64,
+    /// Unavailable-transition tick: an online→non-online→online flap
+    /// inside one poll leaves `generation` untouched, so the observed
+    /// transition count is what expires pre-flap reads (issue #1807).
+    availability: u64,
     workspace: Option<String>,
     terminal: Option<String>,
     cwd: Option<String>,
@@ -532,6 +536,7 @@ fn git_identity(bridge: &BridgeHost, machine: &str, pane_id: &str) -> Result<Git
         target: host.target.clone(),
         session: host.session.clone(),
         generation: bridge.hub().connection_epoch(machine),
+        availability: bridge.machine_unavailable_tick(machine),
         workspace: pane.workspace_id.clone(),
         terminal: pane.terminal_id.clone(),
         cwd: pane.cwd.clone(),
@@ -4926,6 +4931,87 @@ mod tests {
         host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
         git_reply(&mut host, &bridge, "files", git_files_doc());
         assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+    }
+
+    #[test]
+    fn git_surface_status_flap_within_poll_discards_stale_reads() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        // A second machine keeps its own git state — the flap must not
+        // touch it (issue #1807 non-interference).
+        host.ensure_git_surface(&bridge, "m2", Some("w1"), "p1", 100);
+        let m2_status = host
+            .pending
+            .iter()
+            .find_map(|(id, call)| match call {
+                PendingCall::Git { machine, .. } if machine == "m2" => Some(id.clone()),
+                _ => None,
+            })
+            .expect("m2 status request");
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let stale_diff = git_request_id(&host, "diff");
+        assert!(host.pending.contains_key(&stale_diff));
+
+        // online → unreachable → online inside one bridge poll: the
+        // session never dropped, so the connection epoch is unchanged
+        // and only the unavailable tick distinguishes pre-flap reads.
+        assert!(bridge.handle_frame_value(&json!({
+            "type": "machine_status",
+            "machine": {"id": "m1", "status": "unreachable", "session": "test"}
+        })));
+        assert!(bridge.handle_frame_value(&json!({
+            "type": "machine_status",
+            "machine": {"id": "m1", "status": "online", "session": "test"}
+        })));
+        host.poll(&mut bridge, &mut Vec::new(), 1001);
+        assert!(!host.pending.contains_key(&stale_diff));
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: stale_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["diff"].is_null());
+        // m2's in-flight read survives untouched.
+        assert!(host.pending.contains_key(&m2_status));
+
+        // After recovery the next ensure refetches status/files.
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+    }
+
+    #[test]
+    fn git_surface_machines_frame_flap_discards_stale_reads() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let stale_diff = git_request_id(&host, "diff");
+
+        // A `machines` frame drops m1 and a later frame in the same poll
+        // restores it online: the merge path must record the same
+        // unavailable transition the status pushes do (issue #1807).
+        assert!(bridge.handle_frame_value(&json!({
+            "type": "machines",
+            "machines": [{"id": "m2", "status": "online", "session": "test"}]
+        })));
+        assert!(bridge.handle_frame_value(&json!({
+            "type": "machines",
+            "machines": [
+                {"id": "m1", "status": "online", "session": "test"},
+                {"id": "m2", "status": "online", "session": "test"}
+            ]
+        })));
+        host.poll(&mut bridge, &mut Vec::new(), 1001);
+        assert!(!host.pending.contains_key(&stale_diff));
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: stale_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["diff"].is_null());
     }
 
     #[test]
