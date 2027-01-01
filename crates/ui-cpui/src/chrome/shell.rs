@@ -6015,7 +6015,13 @@ fn right_panel(
                         // stays live while hidden (canonical keeps all surfaces
                         // mounted); only the active surface paints below.
                         let pump_now = panel.now_ms();
-                        let git_workspace = snapshot.and_then(|s| workspace_id.or(s.focused_workspace_id.as_deref()));
+                        // Resolve the workspace the same way the canvas
+                        // does: a stale route id falls back to the
+                        // snapshot's focused workspace instead of
+                        // leaving Source Control on "Pane unavailable".
+                        let git_workspace = derive_workspace(snapshot, workspace_id)
+                            .workspace
+                            .and_then(|ws| ws.workspace_id.as_deref());
                         for surface in &state.surfaces {
                             match surface.kind() {
                                 "machines" => panel.data.ensure_machines(bridge, machine, pump_now),

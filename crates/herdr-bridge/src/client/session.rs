@@ -1154,6 +1154,35 @@ impl SessionHub {
             .then(|| inner.generations.get(machine).copied().unwrap_or_default())
     }
 
+    /// Connection epoch for stale-work correlation: bumped on every
+    /// connect attempt and disconnect, whether or not a session is
+    /// currently installed. Unlike [`Self::session_generation`] this
+    /// stays observable across the offline gap, so queued work issued
+    /// under an older connection can be told apart after a reconnect.
+    pub fn connection_epoch(&self, machine: &str) -> u64 {
+        self.ctx
+            .inner
+            .lock()
+            .unwrap()
+            .generations
+            .get(machine)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// Test hook: advance the connection epoch without a live session.
+    #[doc(hidden)]
+    pub fn bump_connection_epoch_for_test(&self, machine: &str) {
+        *self
+            .ctx
+            .inner
+            .lock()
+            .unwrap()
+            .generations
+            .entry(machine.to_string())
+            .or_insert(0) += 1;
+    }
+
     /// Open a session if needed without selecting it or restarting a live one.
     pub fn ensure_session(&self, machine: &str) {
         self.ctx.ensure_connect(machine);

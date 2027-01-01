@@ -492,6 +492,9 @@ impl GitRead {
 struct GitIdentity {
     target: Option<String>,
     session: Option<String>,
+    /// Connection epoch: a reconnect under the same pane/workspace/cwd
+    /// must not let a queued reply from the dead connection apply.
+    generation: u64,
     workspace: Option<String>,
     terminal: Option<String>,
     cwd: Option<String>,
@@ -514,6 +517,7 @@ fn git_identity(bridge: &BridgeHost, machine: &str, pane_id: &str) -> Result<Git
     Ok(GitIdentity {
         target: host.target.clone(),
         session: host.session.clone(),
+        generation: bridge.hub().connection_epoch(machine),
         workspace: pane.workspace_id.clone(),
         terminal: pane.terminal_id.clone(),
         cwd: pane.cwd.clone(),
@@ -5104,6 +5108,37 @@ mod tests {
         host.ensure_git_surface(&bridge, "m1", Some("w1"), "p2", 101);
         git_reply_for(&mut host, &bridge, "files", "p2", git_files_doc_for("p2"));
         assert_eq!(host.git_surface_props("m1", Some("p2"))["files"]["state"], "ready");
+        assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
+    }
+
+    #[test]
+    fn git_surface_reconnect_epoch_discards_stale_reads() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = git_bridge();
+        git_surface_ready(&mut host, &bridge);
+        host.git_action(&bridge, "m1", "p1", "click:Git file:u:src/a.rs", 1000);
+        let stale_diff = git_request_id(&host, "diff");
+        assert!(host.pending.contains_key(&stale_diff));
+
+        // Disconnect + reconnect within one UI poll, same pane/workspace/
+        // cwd: only the connection epoch distinguishes the dead
+        // connection's queued reply from the live one.
+        bridge.hub().bump_connection_epoch_for_test("m1");
+        bridge.hub().bump_connection_epoch_for_test("m1");
+        host.poll(&mut bridge, &mut Vec::new(), 1001);
+        assert!(!host.pending.contains_key(&stale_diff));
+        assert!(host.git_surface_props("m1", Some("p1"))["selected"].is_null());
+        host.handle_rpc_result(&RpcResultFrame {
+            id: stale_diff, machine: "m1".into(), ..frame(true, git_diff_doc())
+        }, &bridge);
+        assert!(host.git_surface_props("m1", Some("p1"))["diff"].is_null());
+
+        // The next ensure re-establishes status/files under the new epoch.
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "capability", git_capability_doc());
+        git_reply(&mut host, &bridge, "status", git_status_doc());
+        host.ensure_git_surface(&bridge, "m1", Some("w1"), "p1", 1001);
+        git_reply(&mut host, &bridge, "files", git_files_doc());
         assert_eq!(host.git_surface_props("m1", Some("p1"))["files"]["state"], "ready");
     }
 
