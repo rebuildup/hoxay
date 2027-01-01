@@ -1025,6 +1025,12 @@ mod machines_tests;
 #[cfg(test)]
 #[path = "git_tests.rs"]
 mod git_tests;
+#[cfg(test)]
+#[path = "projects_tests.rs"]
+mod projects_tests;
+#[cfg(test)]
+#[path = "sessions_tests.rs"]
+mod sessions_tests;
 
 #[cfg(test)]
 mod tests {
