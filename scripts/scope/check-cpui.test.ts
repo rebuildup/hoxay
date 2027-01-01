@@ -292,6 +292,7 @@ describe("trusted feature assignments (#1789)", () => {
       // Stub only GitHub I/O. No remote or service credentials are required.
       writeFileSync(join(dir, "gh"), `#!/bin/sh
 if [ "$*" = "api --paginate --slurp repos/fixture/repo/pulls?state=open&base=release-0-10-7&per_page=100" ]; then
+  echo "fixture: client update available" >&2
   echo "$PAGES"
 elif [ "$1" = api ] && [ "$2" = repos/fixture/repo/check-runs ] && [ "$4" = POST ]; then
   if [ "$FAIL_FIRST" = yes ] && [ ! -f published ]; then
@@ -305,7 +306,7 @@ else exit 1; fi
 `, { mode: 0o755 });
       writeFileSync(join(dir, "git"), `#!/bin/sh
 if [ "$1" = fetch ]; then exit 0; fi
-if [ "$2" = FETCH_HEAD ]; then echo ${head}; exit 0; fi
+if [ "$2" = FETCH_HEAD ]; then echo "fixture: git warning" >&2; echo ${head}; exit 0; fi
 exec "${Bun.which("git")}" "$@"
 `, { mode: 0o755 });
       const base = install(head);

@@ -1018,7 +1018,12 @@ export function run(base: string, head: string): string[] {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args.some((arg) => arg.startsWith("-"))) throw new Error("Usage: bun scripts/scope/check-cpui.ts <trusted-base-sha> <candidate-head-sha>");
-  const errors = run(args[0]!, args[1]!);
+  let errors: string[];
+  try {
+    errors = run(args[0]!, args[1]!);
+  } catch (error) {
+    errors = [error instanceof Error ? error.message : String(error)];
+  }
   for (const error of errors) console.error(`cpui-scope: ${error}`);
   console.log(`cpui-scope: ${errors.length ? "FAIL" : "PASS"}`);
   process.exitCode = errors.length ? 1 : 0;

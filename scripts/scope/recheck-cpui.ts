@@ -31,7 +31,9 @@ const run = (cmd: string[], prNumber?: number): { code: number; out: string } =>
     stdout: "pipe",
     stderr: "pipe",
   });
-  return { code: p.exitCode ?? 1, out: (p.stdout.toString() + p.stderr.toString()).trim() };
+  // Successful commands return machine-readable JSON or a commit ID.
+  const code = p.exitCode ?? 1;
+  return { code, out: (code === 0 ? p.stdout.toString() : `${p.stdout}\n${p.stderr}`).trim() };
 };
 
 const token = Bun.env.GH_TOKEN ?? Bun.env.GITHUB_TOKEN;
@@ -95,11 +97,14 @@ for (const pr of prs) {
   try {
     const fetch = run(["git", "fetch", "--no-tags", "origin", `refs/pull/${pr.number}/head`]);
     if (fetch.code !== 0) throw new Error(`fetch refs/pull/${pr.number}/head: ${fetch.out}`);
-    const headSha = run(["git", "rev-parse", "FETCH_HEAD"]).out;
+    const resolved = run(["git", "rev-parse", "FETCH_HEAD"]);
+    if (resolved.code !== 0) throw new Error(`cannot resolve FETCH_HEAD: ${resolved.out}`);
+    const headSha = resolved.out;
     if (headSha !== pr.headRefOid) throw new Error(`head moved: event=${pr.headRefOid} fetched=${headSha}`);
 
-    const mergeBase = run(["git", "merge-base", trustedBase, headSha]).out;
-    if (!/^[0-9a-f]{40}$/.test(mergeBase)) throw new Error(`merge-base unresolvable: ${mergeBase}`);
+    const common = run(["git", "merge-base", trustedBase, headSha]);
+    const mergeBase = common.out;
+    if (common.code !== 0 || !/^[0-9a-f]{40}$/.test(mergeBase)) throw new Error(`merge-base unresolvable: ${mergeBase}`);
 
     // Same guard as the pull_request job: the gate definition is
     // trusted-base only, judged three-dot against the merge-base.
