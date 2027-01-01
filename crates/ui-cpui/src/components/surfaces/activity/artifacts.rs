@@ -68,9 +68,9 @@ const UNAVAILABLE_LABELS: [(&str, &str); 5] = [
 /// `FALLBACK_KINDS` — used when the capability probe has not answered.
 const FALLBACK_KINDS: [&str; 5] = ["html", "image", "pdf", "file", "other"];
 
-// `CREATED_BY_VALUES` (`pane`/`agent`/`handoff`/`script`/`cli`/
-// `unknown`) only feeds the closed creator `SelectContent` — never
-// rendered by the fixture legs.
+/// `CREATED_BY_VALUES` (`model.ts` `CREATED_BY`, verbatim) — feeds the
+/// live creator `Select` options (#1818).
+const CREATED_BY_VALUES: [&str; 6] = ["pane", "agent", "handoff", "script", "cli", "unknown"];
 
 /// `ROW_ACTION_TITLES` / `ROW_ACTION_CONFIRM` / `ROW_ACTION_DESCRIPTIONS`.
 const ROW_ACTION_TITLES: [(&str, &str); 2] = [
@@ -1112,10 +1112,99 @@ fn filter_select(sentinel: &str, display: &str, width: f32) -> Node {
     )
 }
 
+/// Live filter bar (#1818) — the same three controls as the fixture
+/// leg, but kind/creator are keyboard-operable `ui.select`s and pane
+/// is a controlled `ui.input`; edits emit `artifacts:filter:*` events
+/// the host routes to `SurfaceDataHost::artifacts_action`.
+fn live_filter_bar(
+    ui: &mut Ui<'_>,
+    filters: &FiltersProps,
+    kinds: &[String],
+    cx: &mut MountCx,
+) {
+    let t = cx.tokens;
+    ui.row().w_fill().items_center().gap(8.0).children(|ui| {
+        ui.row().items_center().gap(4.0).children(|ui| {
+            styled_text(ui, "kind", 11.0, t.muted_foreground.alpha(0.7), false, false, false);
+            let mut options: Vec<(String, String)> = vec![(
+                "__all__".to_string(),
+                "all kinds".to_string(),
+            )];
+            options.extend(kinds.iter().map(|k| (k.clone(), k.clone())));
+            let mut selected = if filters.kind.is_empty() {
+                "__all__".to_string()
+            } else {
+                filters.kind.clone()
+            };
+            if ui
+                .select(&mut selected, &options)
+                .small()
+                .w(112.0)
+                .aria_label("Kind filter")
+                .changed()
+            {
+                let value = if selected == "__all__" { "" } else { &selected };
+                cx.events.push(format!("artifacts:filter:kind:{value}"));
+            }
+        });
+        ui.row().items_center().gap(4.0).children(|ui| {
+            styled_text(ui, "pane", 11.0, t.muted_foreground.alpha(0.7), false, false, false);
+            ui.container(cpui::Style::default().w(112.0)).children(|ui| {
+                ui.key("artifacts-pane", |ui| {
+                    let mut value = filters.pane_id.clone();
+                    let props = json!({
+                        "size": "sm",
+                        "value": filters.pane_id,
+                        "placeholder": "e.g. w1:p1",
+                        "aria-label": "Pane filter",
+                    });
+                    crate::components::input::render_controlled(ui, &props, cx, &mut value);
+                    if value != filters.pane_id {
+                        cx.events.push(format!("artifacts:filter:pane:{value}"));
+                    }
+                });
+            });
+        });
+        ui.row().items_center().gap(4.0).children(|ui| {
+            styled_text(ui, "creator", 11.0, t.muted_foreground.alpha(0.7), false, false, false);
+            let mut options: Vec<(String, String)> = vec![(
+                "__all__".to_string(),
+                "any creator".to_string(),
+            )];
+            options.extend(CREATED_BY_VALUES.iter().map(|v| (v.to_string(), v.to_string())));
+            let mut selected = if filters.created_by.is_empty() {
+                "__all__".to_string()
+            } else {
+                filters.created_by.clone()
+            };
+            if ui
+                .select(&mut selected, &options)
+                .small()
+                .w(128.0)
+                .aria_label("Created-by filter")
+                .changed()
+            {
+                let value = if selected == "__all__" { "" } else { &selected };
+                cx.events.push(format!("artifacts:filter:creator:{value}"));
+            }
+        });
+    });
+}
+
 /// `FilterBar` — `flex flex-wrap items-center gap-x-2 gap-y-1.5`:
 /// kind Select (w-28), pane Input (w-28), creator Select (w-32), each
 /// led by a `text-2xs text-muted-foreground/70` field label.
-fn filter_bar(ui: &mut Ui<'_>, filters: &FiltersProps, cx: &mut MountCx) {
+fn filter_bar(
+    ui: &mut Ui<'_>,
+    filters: &FiltersProps,
+    kinds: &[String],
+    live: bool,
+    cx: &mut MountCx,
+) {
+    if live {
+        live_filter_bar(ui, filters, kinds, cx);
+        return;
+    }
     let t = cx.tokens;
     // `flex flex-col gap-1.5` wrapper is added by the caller.
     ui.row().w_fill().items_center().gap(8.0).children(|ui| {
@@ -1285,6 +1374,98 @@ fn registry_view(
 
 /* ------------------------------- search -------------------------------- */
 
+/// Live search controls (#1818) — controlled `ui.input`s for the
+/// query and the `datetime-local` bounds plus the submit button's
+/// `eventId`; edits emit `artifacts:query:*` / `artifacts:search:*`
+/// and the submit emits `click:Search:submit`.
+fn live_search_controls(
+    ui: &mut Ui<'_>,
+    slot: &SearchSlotProps,
+    filters: &SearchFiltersProps,
+    loading: bool,
+    query_empty: bool,
+    cx: &mut MountCx,
+) {
+    // `Input type="search" min-w-40 flex-1` — the fill column
+    // approximates `flex-1`.
+    ui.column().w(Sizing::FILL).min_w(160.0).children(|ui| {
+        ui.key("artifacts-query", |ui| {
+            let mut value = slot.query.clone();
+            let props = json!({
+                "size": "sm",
+                "type": "search",
+                "value": slot.query,
+                "placeholder": "Search artifact metadata…",
+                "aria-label": "Search artifacts",
+            });
+            crate::components::input::render_controlled(ui, &props, cx, &mut value);
+            if value != slot.query {
+                cx.events.push(format!("artifacts:query:{value}"));
+            }
+        });
+    });
+    // from — `Input type="datetime-local"` (intrinsic ~186px).
+    ui.row().items_center().gap(4.0).children(|ui| {
+        styled_text(ui, "from", 11.0, cx.tokens.muted_foreground.alpha(0.7), false, false, false);
+        ui.container(cpui::Style::default().w(186.0)).children(|ui| {
+            ui.key("artifacts-since", |ui| {
+                let mut value = filters.since.clone();
+                let props = json!({
+                    "size": "sm",
+                    "type": "datetime-local",
+                    "value": filters.since,
+                    "aria-label": "Since",
+                    "title": "Since (inclusive, created_at)",
+                });
+                crate::components::input::render_controlled(ui, &props, cx, &mut value);
+                if value != filters.since {
+                    cx.events.push(format!("artifacts:search:since:{value}"));
+                }
+            });
+        });
+    });
+    // to — same shape.
+    ui.row().items_center().gap(4.0).children(|ui| {
+        styled_text(ui, "to", 11.0, cx.tokens.muted_foreground.alpha(0.7), false, false, false);
+        ui.container(cpui::Style::default().w(186.0)).children(|ui| {
+            ui.key("artifacts-until", |ui| {
+                let mut value = filters.until.clone();
+                let props = json!({
+                    "size": "sm",
+                    "type": "datetime-local",
+                    "value": filters.until,
+                    "aria-label": "Until",
+                    "title": "Until (inclusive, created_at)",
+                });
+                crate::components::input::render_controlled(ui, &props, cx, &mut value);
+                if value != filters.until {
+                    cx.events.push(format!("artifacts:search:until:{value}"));
+                }
+            });
+        });
+    });
+    render_node(
+        ui,
+        &component(
+            UI_BUTTON,
+            "Button",
+            json!({
+                "size": "sm",
+                "type": "submit",
+                "variant": if loading || query_empty { "secondary" } else { "default" },
+                "disabled": loading || query_empty,
+                "eventId": "submit",
+            }),
+            vec![
+                glyph_node("search", 16.0),
+                text_node(if loading { "Searching…" } else { "Search" }),
+            ],
+        ),
+        cx,
+        false,
+    );
+}
+
 /// `SearchView` — `flex flex-col gap-1.5`: heading, the submit form
 /// (query Input + from/to datetime Inputs + Search button), error,
 /// and the results block (count line, rows, honesty footer).
@@ -1294,6 +1475,7 @@ fn search_view(
     filters: &SearchFiltersProps,
     cap: Option<&CapFixture>,
     mutation_dialog: Option<&MutationDialogFixtureProps>,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -1307,6 +1489,9 @@ fn search_view(
         // `conversations_surface`.
         ui.stack().w_fill().children(|ui| {
             ui.row().w_fill().items_center().gap(6.0).children(|ui| {
+            if live {
+                live_search_controls(ui, slot, filters, loading, query_empty, cx);
+            } else {
             // `Input type="search" min-w-40 flex-1` — the fill column
             // approximates `flex-1`.
             ui.column().w(Sizing::FILL).min_w(160.0).children(|ui| {
@@ -1393,6 +1578,7 @@ fn search_view(
                 cx,
                 false,
             );
+            }
             });
             ui.canvas(Sizing::FILL, Sizing::FILL)
                 .aria_role(Role::Form)
@@ -1508,24 +1694,28 @@ fn verify_row(ui: &mut Ui<'_>, result: &VerificationProps, cx: &mut MountCx) {
 /// `VerifyView` — `flex flex-col gap-1.5`: heading + Verify button
 /// row, the read-only note, error, and the report block (summary
 /// counts, rows, honesty footer).
-fn verify_view(ui: &mut Ui<'_>, slot: &VerifySlotProps, cx: &mut MountCx) {
+fn verify_view(ui: &mut Ui<'_>, slot: &VerifySlotProps, live: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let loading = slot.loading;
     ui.column().w_fill().gap(6.0).children(|ui| {
         // `flex items-center justify-between gap-2`.
         ui.row().w_fill().items_center().justify_between().gap(8.0).children(|ui| {
             section_heading_fit(ui, "Integrity verify", cx);
+            let mut button_props = json!({
+                "size": "xs",
+                "variant": "ghost",
+                "disabled": loading,
+                "title": "Re-check payload existence, sha256, size, mime and oversize flags (read-only; may hash every payload)",
+            });
+            if live {
+                button_props["eventId"] = json!("verify");
+            }
             render_node(
                 ui,
                 &component(
                     UI_BUTTON,
                     "Button",
-                    json!({
-                        "size": "xs",
-                        "variant": "ghost",
-                        "disabled": loading,
-                        "title": "Re-check payload existence, sha256, size, mime and oversize flags (read-only; may hash every payload)",
-                    }),
+                    button_props,
                     vec![
                         glyph_node("shield-check", 14.0),
                         text_node(if loading { "Verifying…" } else { "Verify" }),
@@ -2705,7 +2895,7 @@ fn filters_active(filters: &FiltersProps) -> bool {
 /// `DialogPanel` > padded content column: header row (intro + gated
 /// actions), status/report-error lines, then the filter bar +
 /// registry/search/verify sections when `ready || report`.
-fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
+fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, live: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let sections_visible = matches!(props.status, StatusProps::Ready { .. })
         || props.report.is_some();
@@ -2828,7 +3018,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                 ui.column().w_fill().gap(16.0).children(|ui| {
                     // Filter bar — `flex flex-col gap-1.5`.
                     ui.column().w_fill().gap(6.0).children(|ui| {
-                        filter_bar(ui, &props.filters, cx);
+                        filter_bar(ui, &props.filters, &kinds, live, cx);
                     });
                     registry_view(
                         ui,
@@ -2845,9 +3035,10 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                         &props.search_filters,
                         props.cap.as_ref(),
                         props.mutation_dialog.as_ref(),
+                        live,
                         cx,
                     );
-                    verify_view(ui, &props.verify, cx);
+                    verify_view(ui, &props.verify, live, cx);
                 });
             }
 
@@ -2871,7 +3062,16 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 /// evidence legs, so stories pin the state they need).
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
-    render_view(ui, &parsed, cx);
+    render_view(ui, &parsed, false, cx);
+}
+
+/// `ArtifactsSurface` live leg (#1818) — same props envelope as the
+/// fixture, but the filter/search/verify controls are keyboard-
+/// operable and emit `artifacts:*` / `click:*` events for
+/// `SurfaceDataHost::artifacts_action`.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
+    let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
+    render_view(ui, &parsed, true, cx);
 }
 
 /// `ArtifactsGlyph` — lucide-class icon for fixture internals.

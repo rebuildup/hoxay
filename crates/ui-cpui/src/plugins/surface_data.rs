@@ -67,6 +67,7 @@ use crate::automations::{
     capability_ok as automations_capability_ok, classify_automations_error,
     AutomationsMachineStatus, AutomationsStore,
     AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID, };
+use crate::artifacts::ArtifactsStore;
 use crate::conversations::{
     capability_ok as conversations_capability_ok, classify_conversations_error,
     error_text as conversations_error_text,
@@ -83,6 +84,8 @@ use protocol_codec::{SessionSnapshot};
 pub(crate) mod projects_panel;
 #[path = "usage_panel.rs"]
 mod usage_panel;
+#[path = "artifacts_panel.rs"]
+mod artifacts_panel;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
@@ -246,6 +249,24 @@ enum PendingCall {
         contract: String,
         version: String,
     },
+    /// `plugin_list` step of the artifacts refresh chain.
+    ArtifactsPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate.
+    ArtifactsCapability { machine: String },
+    /// Terminal `export` read of the artifacts refresh chain.
+    ArtifactsExport {
+        machine: String,
+        contract: String,
+        version: String,
+    },
+    /// Surface capability probe (`artifactsCapability` TTL cache).
+    ArtifactsProbe { machine: String },
+    /// Registry-section filtered `export` read.
+    ArtifactsRegistry { machine: String, revision: u64 },
+    /// `search` submit read — `searched` echoes the submitted query.
+    ArtifactsSearch { machine: String, searched: String },
+    /// `verify` read — whole-index integrity re-check.
+    ArtifactsVerify { machine: String },
     /// Context card and Source Control share the same status request.
     Git { machine: String, read: GitRead },
     /// One TTL-cached context-card slice read (`sliceCache` port,
@@ -671,6 +692,19 @@ pub struct SurfaceDataHost {
     /// Machines with a user-initiated automations refresh in flight —
     /// the surface's `refreshing` prop.
     automations_refreshing: HashSet<String>,
+    /// Artifacts store (`artifacts.ts` port) — plugin discovery →
+    /// capability → `export` per machine, 15 s snapshot throttle.
+    artifacts: ArtifactsStore,
+    /// Open `ArtifactsSurface` dialogs per machine — registry/search
+    /// filters, query, lazy read slots and the debounce stamp
+    /// (`ArtifactsDialog` port, issue #1818).
+    artifacts_dialogs: HashMap<String, artifacts_panel::ArtifactsDialog>,
+    /// Machines with a user-initiated artifacts refresh in flight —
+    /// the surface's `refreshing` prop.
+    artifacts_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the artifacts
+    /// lifecycle wiring (`initArtifacts` online-transition arm).
+    artifacts_status: HashMap<String, String>,
     /// Last seen `MachineInfo.status` per machine for the automations
     /// lifecycle wiring (`initAutomations` online-transition arm).
     automations_status: HashMap<String, String>,
@@ -1106,6 +1140,31 @@ impl SurfaceDataHost {
                 version,
             } => {
                 self.automations_list_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::ArtifactsPluginList { machine } => {
+                self.artifacts_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::ArtifactsCapability { machine } => {
+                self.artifacts_capability_result(&machine, frame, bridge);
+            }
+            PendingCall::ArtifactsExport {
+                machine,
+                contract,
+                version,
+            } => {
+                self.artifacts_export_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::ArtifactsProbe { machine } => {
+                self.artifacts_probe_result(&machine, frame);
+            }
+            PendingCall::ArtifactsRegistry { machine, revision } => {
+                self.artifacts_registry_result(&machine, revision, frame);
+            }
+            PendingCall::ArtifactsSearch { machine, searched } => {
+                self.artifacts_search_result(&machine, &searched, frame);
+            }
+            PendingCall::ArtifactsVerify { machine } => {
+                self.artifacts_verify_result(&machine, frame);
             }
             PendingCall::Git { machine, read } => self.git_result(&machine, read, frame),
             PendingCall::CardSlice {
@@ -4541,9 +4600,405 @@ mod tests {
 
     /* -------------------------- automations surface ------------------ */
 
+    /* ------------------------- artifacts surface (#1818) -------------- */
 
+    type SentFrames = std::rc::Rc<std::cell::RefCell<Vec<protocol_codec::ClientFrame>>>;
 
+    fn artifacts_bridge() -> BridgeHost {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines[0].status = Some("online".to_string());
+        bridge
+    }
 
+    fn artifacts_plugin_doc(enabled: bool) -> Value {
+        json!({
+            "plugins": [{
+                "plugin_id": "rebuildup.artifacts",
+                "plugin_root": "/plugins/artifacts",
+                "enabled": enabled,
+            }]
+        })
+    }
+
+    fn artifacts_capability_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.artifacts/v1",
+            "version": "1.2.0",
+            "read_only": false,
+            "commands": ["capability", "export", "search", "verify", "register", "delete", "deliver", "gc"],
+            "mutation_commands": ["register", "delete", "deliver", "gc"],
+            "kinds": ["html", "image"],
+            "storage_modes": ["state_copy", "path_ref"]
+        })
+    }
+
+    fn artifacts_export_doc(artifacts: Value) -> Value {
+        json!({
+            "contract": "herdr-plugins.artifacts/v1",
+            "artifacts": artifacts,
+            "total": artifacts.as_array().map(|a| a.len()).unwrap_or(0) as f64,
+            "returned": artifacts.as_array().map(|a| a.len()).unwrap_or(0) as f64,
+            "complete": true,
+            "orphans": [],
+            "corrupt": [],
+            "session": "s1",
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn artifacts_record(id: &str) -> Value {
+        json!({
+            "artifact_id": id,
+            "kind": "html",
+            "title": "Report",
+            "owner": {"pane_id": "w1:p1", "created_by": "agent"},
+            "storage": {"mode": "state_copy", "ref": "abc123"},
+            "size": 1024.0,
+            "mime": "text/html",
+            "sha256": "deadbeef",
+            "created_at": "2026-01-02T03:04:05Z",
+            "refs": [],
+            "warnings": []
+        })
+    }
+
+    fn artifacts_verify_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.artifacts/v1",
+            "results": [{
+                "artifact_id": "art-1",
+                "status": "ok",
+                "issues": [],
+                "checks": {
+                    "payload_exists": true,
+                    "sha256_match": true,
+                    "size_match": true,
+                    "mime_match": true
+                }
+            }],
+            "summary": {"total": 1.0, "ok": 1.0, "corrupt": 0.0, "missing": 0.0},
+            "orphans": [],
+            "corrupt": []
+        })
+    }
+
+    /// Answer the plugin frame at `index` and pump one poll.
+    fn artifacts_answer_at(
+        bridge: &mut BridgeHost,
+        host: &mut SurfaceDataHost,
+        sent: &SentFrames,
+        index: usize,
+        result: Value,
+        now_ms: u64,
+    ) {
+        let id = match sent.borrow().get(index) {
+            Some(protocol_codec::ClientFrame::PluginList { id, .. })
+            | Some(protocol_codec::ClientFrame::PluginCall { id, .. }) => id.clone(),
+            other => panic!("expected a plugin frame at {index}, got {other:?}"),
+        };
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result",
+            "machine": "local",
+            "id": id,
+            "ok": true,
+            "result": result
+        }));
+        host.poll(bridge, &mut Vec::new(), now_ms);
+    }
+
+    /// Answer the most recently sent plugin frame — each
+    /// refresh/section step emits exactly one client frame.
+    fn artifacts_answer_last(
+        bridge: &mut BridgeHost,
+        host: &mut SurfaceDataHost,
+        sent: &SentFrames,
+        result: Value,
+        now_ms: u64,
+    ) {
+        let index = sent.borrow().len().saturating_sub(1);
+        artifacts_answer_at(bridge, host, sent, index, result, now_ms);
+    }
+
+    /// `(command, args)` of the most recently sent `plugin_call`.
+    fn artifacts_last_call(sent: &SentFrames) -> (String, Vec<String>) {
+        match sent.borrow().last() {
+            Some(protocol_codec::ClientFrame::PluginCall {
+                command, args, ..
+            }) => (command.clone(), args.clone().unwrap_or_default()),
+            other => panic!("expected a plugin_call frame, got {other:?}"),
+        }
+    }
+
+    /// Drive the `plugin_list → capability → export` refresh chain to
+    /// `ready` with one record in the index report.
+    fn artifacts_drive_ready(
+        host: &mut SurfaceDataHost,
+        bridge: &mut BridgeHost,
+        sent: &SentFrames,
+    ) {
+        host.artifacts_sync_machines(bridge, 100);
+        artifacts_answer_last(bridge, host, sent, artifacts_plugin_doc(true), 200);
+        artifacts_answer_last(bridge, host, sent, artifacts_capability_doc(), 300);
+        artifacts_answer_last(
+            bridge,
+            host,
+            sent,
+            artifacts_export_doc(json!([artifacts_record("art-1")])),
+            400,
+        );
+    }
+
+    #[test]
+    fn artifacts_refresh_chain_reaches_ready_and_hides_mutation_chrome() {
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        artifacts_drive_ready(&mut host, &mut bridge, &sent);
+        // The surface capability probe is a separate TTL-cached read —
+        // run one ensure cycle to populate `cap`.
+        host.ensure_artifacts(&bridge, "local", 500);
+        artifacts_answer_at(&mut bridge, &mut host, &sent, 3, artifacts_capability_doc(), 600);
+        artifacts_answer_at(
+            &mut bridge,
+            &mut host,
+            &sent,
+            4,
+            artifacts_export_doc(json!([])),
+            700,
+        );
+        let props = host.artifacts_props("local");
+        assert_eq!(props["status"]["kind"], json!("ready"));
+        assert_eq!(props["report"]["artifacts"].as_array().unwrap().len(), 1);
+        // Read-only unit: even though the capability advertises
+        // register/delete/deliver/gc, the live props force an empty
+        // mutation list so the mutation chrome never renders.
+        assert_eq!(props["cap"]["mutationCommands"], json!([]));
+        assert_eq!(props["cap"]["commands"].as_array().unwrap().len(), 8);
+        // The terminal chain step was an unfiltered `export`.
+        assert_eq!(artifacts_last_call(&sent).0, "export");
+    }
+
+    #[test]
+    fn artifacts_gates_not_installed_disabled_and_skew() {
+        // not_installed — plugin_list without the artifacts entry.
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.artifacts_sync_machines(&bridge, 100);
+        artifacts_answer_last(&mut bridge, &mut host, &sent, json!({"plugins": []}), 200);
+        assert_eq!(
+            host.artifacts_props("local")["status"]["kind"],
+            json!("unavailable")
+        );
+        assert_eq!(
+            host.artifacts_props("local")["status"]["reason"],
+            json!("not_installed")
+        );
+
+        // disabled — entry present but `enabled: false`.
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.artifacts_sync_machines(&bridge, 100);
+        artifacts_answer_last(
+            &mut bridge,
+            &mut host,
+            &sent,
+            artifacts_plugin_doc(false),
+            200,
+        );
+        assert_eq!(
+            host.artifacts_props("local")["status"]["reason"],
+            json!("disabled")
+        );
+
+        // incompatible — `min_herdr_version` above the host version.
+        let mut bridge = artifacts_bridge();
+        bridge.machines[0].version = Some("1.0.0".to_string());
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.artifacts_sync_machines(&bridge, 100);
+        let mut entry_doc = artifacts_plugin_doc(true);
+        entry_doc["plugins"][0]["min_herdr_version"] = json!("99.0.0");
+        artifacts_answer_last(&mut bridge, &mut host, &sent, entry_doc, 200);
+        let status = host.artifacts_props("local")["status"].clone();
+        assert_eq!(status["kind"], json!("unavailable"));
+        assert_eq!(status["reason"], json!("incompatible"));
+        assert!(status["detail"].as_str().unwrap().contains("99.0.0"));
+    }
+
+    #[test]
+    fn artifacts_capability_gate_and_export_failure_stay_distinct() {
+        // capability missing a required command → incompatible.
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.artifacts_sync_machines(&bridge, 100);
+        artifacts_answer_last(&mut bridge, &mut host, &sent, artifacts_plugin_doc(true), 200);
+        artifacts_answer_last(
+            &mut bridge,
+            &mut host,
+            &sent,
+            json!({"contract": "herdr-plugins.artifacts/v1", "commands": ["export"]}),
+            300,
+        );
+        assert_eq!(
+            host.artifacts_props("local")["status"]["reason"],
+            json!("incompatible")
+        );
+
+        // export rpc failure → ready never reached; classified error
+        // surfaces through `reportError` once a report existed — here
+        // the status itself carries the failure.
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.artifacts_sync_machines(&bridge, 100);
+        artifacts_answer_last(&mut bridge, &mut host, &sent, artifacts_plugin_doc(true), 200);
+        artifacts_answer_last(&mut bridge, &mut host, &sent, artifacts_capability_doc(), 300);
+        let id = match sent.borrow().last() {
+            Some(protocol_codec::ClientFrame::PluginCall { id, .. }) => id.clone(),
+            other => panic!("expected plugin_call, got {other:?}"),
+        };
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": id, "ok": false,
+            "error": {"code": "plugin_error", "message": "index locked"}
+        }));
+        host.poll(&mut bridge, &mut Vec::new(), 400);
+        let props = host.artifacts_props("local");
+        // The capability gate already wrote `ready`; the export
+        // failure keeps that status, leaves `report` empty and records
+        // the classified error in `reportError` (the TS
+        // `apply_export_failed` contract).
+        assert_eq!(props["status"]["kind"], json!("ready"));
+        assert!(props["report"].is_null());
+        assert!(props["reportError"].as_str().unwrap().contains("index locked"));
+    }
+
+    #[test]
+    fn artifacts_registry_filter_debounces_then_reads_with_args() {
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        artifacts_drive_ready(&mut host, &mut bridge, &sent);
+
+        // First ensure: capability probe (frame 3) then the mount-time
+        // registry `export` (frame 4, empty filters → no args).
+        host.ensure_artifacts(&bridge, "local", 1000);
+        assert_eq!(sent.borrow().len(), 5);
+        artifacts_answer_at(&mut bridge, &mut host, &sent, 3, artifacts_capability_doc(), 1100);
+        artifacts_answer_at(
+            &mut bridge,
+            &mut host,
+            &sent,
+            4,
+            artifacts_export_doc(json!([])),
+            1200,
+        );
+        assert_eq!(artifacts_last_call(&sent), ("export".to_string(), Vec::new()));
+
+        // Filter edit — inside the 400 ms debounce nothing is sent.
+        host.artifacts_action(&bridge, "local", "artifacts:filter:kind:html", 2000);
+        host.ensure_artifacts(&bridge, "local", 2100);
+        assert_eq!(sent.borrow().len(), 5);
+        host.ensure_artifacts(&bridge, "local", 2500);
+        assert_eq!(sent.borrow().len(), 6);
+        let (command, args) = artifacts_last_call(&sent);
+        assert_eq!(command, "export");
+        assert_eq!(args, vec!["--kind".to_string(), "html".to_string()]);
+        artifacts_answer_last(
+            &mut bridge,
+            &mut host,
+            &sent,
+            artifacts_export_doc(json!([artifacts_record("art-2")])),
+            2600,
+        );
+        let props = host.artifacts_props("local");
+        assert_eq!(props["filters"]["kind"], json!("html"));
+        assert_eq!(
+            props["registry"]["report"]["artifacts"].as_array().unwrap().len(),
+            1
+        );
+        // The store-level report is untouched by the section read.
+        assert_eq!(
+            props["report"]["artifacts"].as_array().unwrap()[0]["artifact_id"],
+            json!("art-1")
+        );
+    }
+
+    #[test]
+    fn artifacts_search_and_verify_slots_track_results_and_errors() {
+        let mut bridge = artifacts_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        artifacts_drive_ready(&mut host, &mut bridge, &sent);
+
+        // Empty query — the submit click is a no-op (button is
+        // disabled live; the host re-checks the trimmed query).
+        host.artifacts_action(&bridge, "local", "click:Search:submit", 1000);
+        assert_eq!(sent.borrow().len(), 3);
+
+        // Valid `since`, invalid `until` — the invalid bound is omitted
+        // like the TS `new Date(v).toISOString()` guard.
+        host.artifacts_action(&bridge, "local", "artifacts:query:weekly report", 1100);
+        host.artifacts_action(&bridge, "local", "artifacts:search:since:2026-01-01T00:00", 1200);
+        host.artifacts_action(&bridge, "local", "artifacts:search:until:not-a-date", 1300);
+        host.artifacts_action(&bridge, "local", "click:Search:submit", 1400);
+        let (command, args) = artifacts_last_call(&sent);
+        assert_eq!(command, "search");
+        assert_eq!(args[0], "weekly report");
+        assert!(args.contains(&"--since".to_string()));
+        assert!(!args.iter().any(|a| a == "--until" || a == "not-a-date"));
+
+        // Zero-result search stays distinguishable: `searched` echoes
+        // the query and the report parses with an empty artifact list.
+        let mut empty = artifacts_export_doc(json!([]));
+        empty["query"] = json!("weekly report");
+        artifacts_answer_last(&mut bridge, &mut host, &sent, empty, 1500);
+        let props = host.artifacts_props("local");
+        assert_eq!(props["search"]["searched"], json!("weekly report"));
+        assert_eq!(
+            props["search"]["report"]["artifacts"].as_array().unwrap().len(),
+            0
+        );
+        assert!(props["search"]["error"].is_null());
+
+        // Fetch failure — slot error set, no report invented.
+        host.artifacts_action(&bridge, "local", "artifacts:query:boom", 2000);
+        host.artifacts_action(&bridge, "local", "click:Search:submit", 2100);
+        let id = match sent.borrow().last() {
+            Some(protocol_codec::ClientFrame::PluginCall { id, .. }) => id.clone(),
+            other => panic!("expected plugin_call, got {other:?}"),
+        };
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": id, "ok": false,
+            "error": {"code": "plugin_unavailable", "message": "host offline"}
+        }));
+        host.poll(&mut bridge, &mut Vec::new(), 2200);
+        let props = host.artifacts_props("local");
+        // The failure is distinguishable from the earlier zero-result
+        // search: `error` carries the classified reason while the last
+        // good report and `searched` echo are retained verbatim.
+        assert!(props["search"]["error"].as_str().unwrap().contains("offline"));
+        assert_eq!(props["search"]["searched"], json!("weekly report"));
+        assert_eq!(
+            props["search"]["report"]["artifacts"].as_array().unwrap().len(),
+            0
+        );
+
+        // Verify — whole-index read, no args.
+        host.artifacts_action(&bridge, "local", "click:Verify:verify", 3000);
+        let (command, args) = artifacts_last_call(&sent);
+        assert_eq!(command, "verify");
+        assert!(args.is_empty());
+        artifacts_answer_last(&mut bridge, &mut host, &sent, artifacts_verify_doc(), 3100);
+        let props = host.artifacts_props("local");
+        assert_eq!(props["verify"]["report"]["summary"]["ok"], json!(1.0));
+        assert_eq!(
+            props["verify"]["report"]["results"][0]["status"],
+            json!("ok")
+        );
+    }
 
 
     /* ------------------------- conversations (#422) -------------------- */
