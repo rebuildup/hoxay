@@ -997,23 +997,51 @@ impl SessionsStore {
 
 /* ------------------------- dialog view state --------------------------- */
 
-/// `SessionsSurface` mutation dialog state — the fixture pins the open
-/// dialog plus its form fields; submit dispatch is #940 scope.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SessionsDialog {
-    Fork {
-        relationship: String,
-        note: String,
-        busy: bool,
-        error: Option<String>,
-        conflict: bool,
-    },
-    Close {
-        note: String,
-        busy: bool,
-        error: Option<String>,
-        conflict: bool,
-    },
+/// The dialog owns the revision the user reviewed, not a pointer into
+/// the changing list/detail cache. `None` relationship means Close.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SessionsDialog {
+    pub machine: String,
+    pub session_id: String,
+    pub revision: f64,
+    pub relationship: Option<String>,
+    pub note: String,
+    pub error: Option<String>,
+    pub stage: SessionStage,
+    pub pending: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum SessionStage {
+    Edit,
+    /// No writes until a newer `show` is displayed for explicit review.
+    Reload,
+    Review,
+    Closed,
+    /// Mutation acknowledged. Only reads are legal from here on.
+    Verify(String),
+    Unverified,
+}
+
+impl SessionsDialog {
+    pub fn command(&self) -> &'static str {
+        if self.relationship.is_some() {
+            "fork"
+        } else {
+            "close"
+        }
+    }
+
+    pub fn editable(&self) -> bool {
+        self.pending.is_none() && matches!(self.stage, SessionStage::Edit | SessionStage::Review)
+    }
+
+    pub fn conflict(&self) -> bool {
+        matches!(
+            self.stage,
+            SessionStage::Reload | SessionStage::Review | SessionStage::Closed
+        )
+    }
 }
 
 #[cfg(test)]
