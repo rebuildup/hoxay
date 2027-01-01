@@ -65,6 +65,7 @@ pub enum UiIcon {
     Wrench,
     Terminal,
     Check,
+    Mouse,
     MousePointerClick,
     Minimize2,
     Wifi,
@@ -168,6 +169,7 @@ impl UiIcon {
             UiIcon::Wrench => "icons/wrench.svg",
             UiIcon::Terminal => "icons/terminal.svg",
             UiIcon::Check => "icons/check.svg",
+            UiIcon::Mouse => "icons/mouse.svg",
             UiIcon::MousePointerClick => "icons/mouse-pointer-click.svg",
             UiIcon::Minimize2 => "icons/minimize-2.svg",
             UiIcon::Wifi => "icons/wifi.svg",
@@ -292,6 +294,7 @@ pub(crate) fn ui_icon_svg(path: &str) -> Option<&'static [u8]> {
         "wrench" => include_bytes!("../../assets/icons/transport/wrench.svg"),
         "terminal" => include_bytes!("../../assets/icons/devices/terminal.svg"),
         "check" => include_bytes!("../../assets/icons/actions/check.svg"),
+        "mouse" => include_bytes!("../../assets/icons/nav/mouse.svg"),
         "mouse-pointer-click" => {
             include_bytes!("../../assets/icons/nav/mouse_pointer_click.svg")
         }
@@ -407,7 +410,7 @@ pub fn for_palette_action(id: &str) -> Option<UiIcon> {
 mod tests {
     use super::*;
 
-    const ALL: [UiIcon; 96] = [
+    const ALL: [UiIcon; 97] = [
         UiIcon::Monitor,
         UiIcon::Columns2,
         UiIcon::SquarePen,
@@ -458,6 +461,7 @@ mod tests {
         UiIcon::Wrench,
         UiIcon::Terminal,
         UiIcon::Check,
+        UiIcon::Mouse,
         UiIcon::MousePointerClick,
         UiIcon::Minimize2,
         UiIcon::Wifi,

@@ -240,6 +240,30 @@ impl Rig {
     }
 }
 
+/// Primary click at the pane mount's rect center — operator intent
+/// that promotes an observe attach to writable and moves herdr focus
+/// (issue #584 contract; the #1764 last-row legs rely on it).
+fn click_pane_center(rig: &mut Rig, key: &str) {
+    let Some((cx, cy)) = rig
+        .probe(key)
+        .and_then(|p| p.rect)
+        .map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0))
+    else {
+        return;
+    };
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.pointer = Some((cx, cy));
+        input.pressed = true;
+        input.down = true;
+    }));
+    rig.frame(Some(&|input: &mut cpui::Input| {
+        input.pointer = Some((cx, cy));
+        input.released = true;
+        input.down = false;
+    }));
+    rig.pump(10);
+}
+
 /* --------------------------- evidence record -------------------------- */
 
 struct Check {
@@ -328,6 +352,734 @@ fn evidence_dir() -> PathBuf {
     }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/design/evidence/938-live")
+}
+
+// Compare the same glyphs on an interior row and the command line.
+// Never derive the expected bottom edge from the host's own grid.
+fn marker_bands(pixels: &[u32], width: u32) -> Vec<(usize, usize)> {
+    let mut bands = Vec::new();
+    let mut start = None;
+    for (y, line) in pixels.chunks_exact(width as usize).enumerate() {
+        let marker = line.iter().filter(|&&pixel| pixel & 0xffffff == 0xd71dae).count() >= 16;
+        match (marker, start) {
+            (true, None) => start = Some(y),
+            (false, Some(top)) => {
+                bands.push((top, y));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(top) = start {
+        bands.push((top, pixels.len() / width as usize));
+    }
+    bands
+}
+
+/* ------------- last-row pixel oracle (issue #1764 audit) ------------- */
+//
+// The Neovim fixture paints WinBar (viewport row 0) and MsgArea (the
+// bottom cmdline row, `rows - 1`) in #d71dae; the statusline between
+// them (`rows - 2`) carries the `HXGRID:RxC` text. `marker_bands`
+// finds the two color bands, but band *symmetry* alone cannot prove
+// the last row rendered: both bands can lose equal amounts to a
+// uniform clip, or shift together off their grid rows. The verdict
+// below therefore checks, in device pixels:
+//
+//   - exactly two marker bands, the first anchored on row 0 and the
+//     second on the LAST grid row, each at full `cell_h` height —
+//     catches equal-amount clipping and position shifts;
+//   - glyph "ink" (pixels differing from the row's dominant
+//     background) in the statusline and cmdline rows — proves text
+//     actually painted, not just band rectangles;
+//   - the engine cursor cell (from the mount probe, independent of
+//     the pixel scan) holds a solid cursor-colored region sized for
+//     its style — proves the cursor on the final row painted inside
+//     the grid.
+//
+// All expectations come from the measured grid + mount rect, never
+// from the host's own layout claims.
+
+/// Band-edge tolerance in device px — adjacent logical edges round to
+/// device pixels differently by ~1px.
+const EDGE_TOL_PX: f64 = 2.5;
+/// Minimum non-background pixels required in the statusline/cmdline
+/// row bands — `HXGRID:`/`HXROW…` glyphs produce hundreds.
+const ROW_INK_MIN: u64 = 24;
+/// Cursor cell: the dominant color that is neither the row background
+/// nor the row's text color must cover this FRACTION of the cell —
+/// per cursor style below (block fills the cell, bar/underline paint
+/// a ~12% strip, hollow strokes the border).
+/// Channel-sum distance treated as "different color".
+const COLOR_DIST_MIN: u32 = 48;
+
+/// Device-px geometry of the painted grid. The surface origin is the
+/// mount rect's top-left; `rows * cell_h` can leave sub-cell slack at
+/// the element's bottom edge, so the last row's bottom is
+/// `y + rows * cell_h`, not the rect bottom.
+struct GridGeom {
+    x: f64,
+    y: f64,
+    cell_w: f64,
+    cell_h: f64,
+    cols: u32,
+    rows: u32,
+}
+
+fn grid_geom(probe: &MountProbe) -> Option<GridGeom> {
+    let r = probe.rect?;
+    let m = probe.metrics?;
+    Some(GridGeom {
+        x: f64::from(r.x) * f64::from(SCALE),
+        y: f64::from(r.y) * f64::from(SCALE),
+        cell_w: m.cell_w * f64::from(SCALE),
+        cell_h: m.cell_h * f64::from(SCALE),
+        cols: m.cols,
+        rows: m.rows,
+    })
+}
+
+fn color_dist(a: u32, b: u32) -> u32 {
+    let chan = |px: u32, s: u32| ((px >> s) & 0xff) as i64;
+    let d = |s: u32| (chan(a, s) - chan(b, s)).abs();
+    (d(16) + d(8) + d(0)) as u32
+}
+
+/// Fractional device-px rect `[x0,y0,x1,y1)`.
+#[derive(Clone, Copy)]
+struct PxRect {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+/// Iterate the integer device pixels covering `rect`, clipped to the
+/// snapshot; the callback gets `(x, y, rgb)` in device px.
+fn for_each_px(
+    pixels: &[u32],
+    width: u32,
+    height: u32,
+    rect: PxRect,
+    mut f: impl FnMut(u32, u32, u32),
+) {
+    let (w, h) = (width as i64, height as i64);
+    for y in (rect.y0.floor() as i64).max(0)..(rect.y1.ceil() as i64).min(h) {
+        for x in (rect.x0.floor() as i64).max(0)..(rect.x1.ceil() as i64).min(w) {
+            f(x as u32, y as u32, pixels[y as usize * width as usize + x as usize] & 0xffffff);
+        }
+    }
+}
+
+/// `(ink_px, bg_rgb, fg_rgb)` for one grid row: `bg` is the row's
+/// dominant exact color, `fg` the dominant color at COLOR_DIST_MIN
+/// from it, `ink` the count of pixels at that distance (glyph/text
+/// coverage — band rectangles alone score ~0). `skip_x` excludes a
+/// device-px x-range from both histograms — the cursor check passes
+/// the cursor cell so a large cursor fill cannot become the row's
+/// "text" color and mask itself.
+fn row_ink(
+    pixels: &[u32],
+    width: u32,
+    height: u32,
+    geom: &GridGeom,
+    row: u32,
+    skip_x: Option<(f64, f64)>,
+) -> (u64, u32, u32) {
+    let y0 = geom.y + f64::from(row) * geom.cell_h;
+    let y1 = y0 + geom.cell_h;
+    let x0 = geom.x;
+    let x1 = geom.x + f64::from(geom.cols) * geom.cell_w;
+    let rect = PxRect { x0, y0, x1, y1 };
+    let mut hist = std::collections::HashMap::<u32, u64>::new();
+    for_each_px(pixels, width, height, rect, |x, _, px| {
+        if skip_x.is_some_and(|(a, b)| f64::from(x) >= a && f64::from(x) < b) {
+            return;
+        }
+        *hist.entry(px).or_default() += 1;
+    });
+    let bg = hist
+        .iter()
+        .max_by_key(|(_, n)| *n)
+        .map(|(c, _)| *c)
+        .unwrap_or(0);
+    let mut ink = 0u64;
+    let mut fg_hist = std::collections::HashMap::<u32, u64>::new();
+    for_each_px(pixels, width, height, rect, |x, _, px| {
+        if skip_x.is_some_and(|(a, b)| f64::from(x) >= a && f64::from(x) < b) {
+            return;
+        }
+        if color_dist(px, bg) > COLOR_DIST_MIN {
+            ink += 1;
+            *fg_hist.entry(px).or_default() += 1;
+        }
+    });
+    let fg = fg_hist
+        .iter()
+        .max_by_key(|(_, n)| *n)
+        .map(|(c, _)| *c)
+        .unwrap_or(0);
+    (ink, bg, fg)
+}
+
+/// `(top_y, marker_rows)` for grid `row`: image rows inside the row's
+/// y-band (clipped to the snapshot) that hold a marker-colored run
+/// within the row's x-extent. The observe leg uses this on row 0 —
+/// herdr renders an observe client's announced grid as a TOP crop of
+/// the pane screen (`render_terminal_virtual` walks the viewport
+/// top-down), so WinBar (screen row 0) is the one marker band every
+/// observer sees regardless of announced height, while the MsgArea
+/// cmdline band is legitimately absent whenever the announced grid is
+/// shorter than the PTY grid.
+fn band_marker_rows(
+    pixels: &[u32],
+    width: u32,
+    height: u32,
+    geom: &GridGeom,
+    row: u32,
+) -> (Option<u32>, usize) {
+    let y0 = (geom.y + f64::from(row) * geom.cell_h).floor().max(0.0) as u32;
+    let y1 = (geom.y + (f64::from(row) + 1.0) * geom.cell_h)
+        .ceil()
+        .min(f64::from(height)) as u32;
+    let x0 = geom.x.floor().max(0.0) as u32;
+    let x1 = (geom.x + f64::from(geom.cols) * geom.cell_w)
+        .ceil()
+        .min(f64::from(width)) as u32;
+    let mut top = None;
+    let mut rows = 0usize;
+    for y in y0..y1.min(height) {
+        let line = &pixels[y as usize * width as usize..(y as usize + 1) * width as usize];
+        let marker = line[x0.min(width) as usize..x1.min(width) as usize]
+            .iter()
+            .filter(|&&px| px & 0xffffff == 0xd71dae)
+            .count()
+            >= 16;
+        if marker {
+            top.get_or_insert(y);
+            rows += 1;
+        }
+    }
+    (top, rows)
+}
+
+struct LastRowVerdict {
+    ok: bool,
+    problems: Vec<String>,
+    bands: Vec<(usize, usize)>,
+    statusline_ink: u64,
+    cmdline_ink: u64,
+    cursor: Option<(u16, u16, terminal_core::CursorStyle)>,
+    cursor_ink: u64,
+}
+
+/// Judge one offscreen snapshot against the expected Neovim layout:
+/// marker band on row 0 (WinBar) and on row `rows - 1` (MsgArea
+/// cmdline), glyph ink on rows `rows - 2`/`rows - 1`, and cursor
+/// pixels in the engine-reported cursor cell when `require_cursor`.
+fn last_row_verdict(
+    pixels: &[u32],
+    width: u32,
+    height: u32,
+    geom: &GridGeom,
+    cursor: Option<(u16, u16, terminal_core::CursorStyle)>,
+    require_cursor: bool,
+) -> LastRowVerdict {
+    let mut problems = Vec::new();
+    let bands = marker_bands(pixels, width);
+    let rows = geom.rows.max(1);
+    let expected_rows = [0u32, rows - 1];
+    if bands.len() != 2 {
+        problems.push(format!("expected 2 marker bands, found {}", bands.len()));
+    } else {
+        for (i, (&(top, bottom), &row)) in bands.iter().zip(expected_rows.iter()).enumerate() {
+            let name = ["winbar", "cmdline"][i];
+            let exp_top = geom.y + f64::from(row) * geom.cell_h;
+            let exp_bot = exp_top + geom.cell_h;
+            let (t, b) = (top as f64, bottom as f64);
+            if (t - exp_top).abs() > EDGE_TOL_PX {
+                problems.push(format!(
+                    "{name} band top {top} vs row {row} edge {exp_top:.1}"
+                ));
+            }
+            if (b - exp_bot).abs() > EDGE_TOL_PX {
+                problems.push(format!(
+                    "{name} band bottom {bottom} vs row {row} edge {exp_bot:.1}"
+                ));
+            }
+            if (b - t - geom.cell_h).abs() > EDGE_TOL_PX {
+                problems.push(format!(
+                    "{name} band height {:.1}px vs cell_h {:.1}px",
+                    b - t,
+                    geom.cell_h
+                ));
+            }
+        }
+    }
+    // The cursor cell's x-extent is excluded from the cmdline row's
+    // color histograms — a large cursor fill would otherwise become
+    // the row's dominant "text" color and be filtered out of its own
+    // pixel check (a short `:HX…` cmdline loses to a block cursor).
+    let cursor_skip_x = match cursor {
+        Some((row, col, _)) if row as u32 == rows - 1 => {
+            let cx = geom.x + f64::from(col) * geom.cell_w;
+            Some((cx, cx + geom.cell_w))
+        }
+        _ => None,
+    };
+    // Glyph ink on the statusline (HXGRID text) and cmdline rows.
+    let (statusline_ink, _, _) = if rows >= 3 {
+        row_ink(pixels, width, height, geom, rows - 2, None)
+    } else {
+        (0, 0, 0)
+    };
+    let (cmdline_ink, cmd_bg, cmd_fg) =
+        row_ink(pixels, width, height, geom, rows - 1, cursor_skip_x);
+    if statusline_ink < ROW_INK_MIN {
+        problems.push(format!("statusline row ink {statusline_ink} < {ROW_INK_MIN}"));
+    }
+    if cmdline_ink < ROW_INK_MIN {
+        problems.push(format!("cmdline row ink {cmdline_ink} < {ROW_INK_MIN}"));
+    }
+    // Cursor: engine says where it is; pixels must show it. The
+    // dominant cell color that is neither the row background nor the
+    // row's text color is the cursor fill (block/bar/underline/hollow
+    // all paint one uniform color).
+    let mut cursor_ink = 0u64;
+    match cursor {
+        Some((row, col, style)) => {
+            if row as u32 != rows - 1 {
+                problems.push(format!(
+                    "cursor on row {row}, expected last row {}",
+                    rows - 1
+                ));
+            }
+            if col as u32 >= geom.cols {
+                problems.push(format!("cursor col {col} outside {} cols", geom.cols));
+            }
+            let cx = geom.x + f64::from(col) * geom.cell_w;
+            let cy = geom.y + f64::from(row) * geom.cell_h;
+            let (x1, y1) = (cx + geom.cell_w, cy + geom.cell_h);
+            if x1 > width as f64 + EDGE_TOL_PX || y1 > height as f64 + EDGE_TOL_PX {
+                problems.push(format!(
+                    "cursor cell ({col},{row}) rect outside snapshot {width}x{height}"
+                ));
+            } else {
+                let mut hist = std::collections::HashMap::<u32, u64>::new();
+                let cell_rect = PxRect { x0: cx, y0: cy, x1, y1 };
+                for_each_px(pixels, width, height, cell_rect, |_, _, px| {
+                    *hist.entry(px).or_default() += 1;
+                });
+                let cell_px = ((x1 - cx) * (y1 - cy)).max(1.0) as u64;
+                let best = hist
+                    .iter()
+                    .filter(|(c, _)| {
+                        color_dist(**c, cmd_bg) > COLOR_DIST_MIN
+                            && color_dist(**c, cmd_fg) > COLOR_DIST_MIN
+                    })
+                    .max_by_key(|(_, n)| *n)
+                    .map(|(c, n)| (*c, *n));
+                cursor_ink = best.map(|(_, n)| n).unwrap_or(0);
+                // Coverage floor per cursor style: a block fill owns
+                // nearly the whole cell, bar/underline paint a ~12%
+                // strip and hollow strokes the border — all well above
+                // anti-aliased fringe noise but below dense-glyph text.
+                let min_frac = match style {
+                    terminal_core::CursorStyle::Block => 0.30,
+                    terminal_core::CursorStyle::Bar
+                    | terminal_core::CursorStyle::Underline => 0.05,
+                    terminal_core::CursorStyle::Hollow => 0.04,
+                };
+                let need = ((cell_px as f64) * min_frac).ceil() as u64;
+                if cursor_ink < need.max(1) {
+                    problems.push(format!(
+                        "cursor cell ({style:?}) ink {cursor_ink}px below {need}px \
+                         (cell {cell_px}px)"
+                    ));
+                }
+            }
+        }
+        None if require_cursor => {
+            problems.push("no painted cursor cell reported".to_string());
+        }
+        None => {}
+    }
+    LastRowVerdict {
+        ok: problems.is_empty(),
+        problems,
+        bands,
+        statusline_ink,
+        cmdline_ink,
+        cursor,
+        cursor_ink,
+    }
+}
+
+#[test]
+fn last_row_oracle_rejects_missing_and_clipped_paint() {
+    // 8 cols x 4 rows, 8x8 px cells: row 0 = WinBar band, row 3 =
+    // MsgArea band, row 2 = statusline text, cursor block on row 3.
+    let (w, h) = (64u32, 32u32);
+    let geom = GridGeom {
+        x: 0.0,
+        y: 0.0,
+        cell_w: 8.0,
+        cell_h: 8.0,
+        cols: 8,
+        rows: 4,
+    };
+    let mut frame = vec![0u32; (w * h) as usize];
+    let put = |frame: &mut [u32], x: usize, y: usize, rgb: u32| {
+        frame[y * w as usize + x] = 0xff00_0000 | rgb;
+    };
+    for y in 0..8 {
+        for x in 0..w as usize {
+            put(&mut frame, x, y, 0xd71dae); // WinBar row 0
+            put(&mut frame, x, 24 + y, 0xd71dae); // MsgArea row 3
+        }
+    }
+    for x in 8..56 {
+        for y in 16..24 {
+            put(&mut frame, x, y, 0xeeeeee); // statusline ink
+        }
+    }
+    for x in 40..48 {
+        for y in 24..32 {
+            put(&mut frame, x, y, 0xb4cbff); // cursor block col 5, row 3
+        }
+    }
+    // Cmdline glyph ink — without it the cursor fill is the row's only
+    // non-background color and the oracle cannot tell it from text.
+    for x in 0..32 {
+        for y in 26..30 {
+            put(&mut frame, x, y, 0xeeeeee);
+        }
+    }
+    let cursor = Some((3u16, 5u16, terminal_core::CursorStyle::Block));
+    let good = last_row_verdict(&frame, w, h, &geom, cursor, true);
+    assert!(good.ok, "{:?}", good.problems);
+    // Missing bottom band.
+    let mut clipped = frame.clone();
+    for y in 24..32 {
+        for x in 0..w as usize {
+            clipped[y * w as usize + x] = 0;
+        }
+    }
+    assert!(!last_row_verdict(&clipped, w, h, &geom, cursor, true).ok);
+    // Equal-amount clip: both bands shrink to 5px, centered — heights
+    // still "match" each other but neither covers its cell.
+    let mut equal_clip = vec![0u32; (w * h) as usize];
+    for y in 1..6 {
+        for x in 0..w as usize {
+            put(&mut equal_clip, x, y, 0xd71dae);
+            put(&mut equal_clip, x, 26 + y, 0xd71dae);
+        }
+    }
+    for x in 8..56 {
+        for y in 16..24 {
+            put(&mut equal_clip, x, y, 0xeeeeee);
+        }
+    }
+    for x in 40..48 {
+        for y in 24..32 {
+            put(&mut equal_clip, x, y, 0xb4cbff);
+        }
+    }
+    assert!(!last_row_verdict(&equal_clip, w, h, &geom, cursor, true).ok);
+    // Position shift: bottom band intact height but moved up 3px.
+    let mut shifted = frame.clone();
+    for y in 24..32 {
+        for x in 0..w as usize {
+            shifted[y * w as usize + x] = 0;
+        }
+    }
+    for y in 21..29 {
+        for x in 0..w as usize {
+            put(&mut shifted, x, y, 0xd71dae);
+        }
+    }
+    assert!(!last_row_verdict(&shifted, w, h, &geom, cursor, true).ok);
+    // No glyph ink on the statusline/cmdline rows.
+    let mut blank = frame.clone();
+    for y in 16..32 {
+        for x in 0..w as usize {
+            if blank[y * w as usize + x] & 0xffffff != 0xd71dae {
+                blank[y * w as usize + x] = 0xffd71dae;
+            }
+        }
+    }
+    // restore cursor block (it sits inside the blanked cmdline band)
+    for x in 40..48 {
+        for y in 24..32 {
+            put(&mut blank, x, y, 0xb4cbff);
+        }
+    }
+    assert!(!last_row_verdict(&blank, w, h, &geom, cursor, true).ok);
+    // Cursor reported but its cell holds no cursor color.
+    assert!(!last_row_verdict(&frame, w, h, &geom, Some((3, 1, terminal_core::CursorStyle::Block)), true).ok);
+    // Cursor required but blinked off.
+    assert!(!last_row_verdict(&frame, w, h, &geom, None, true).ok);
+}
+
+#[test]
+#[ignore = "requires an isolated herdr fixture, Neovim and a dedicated evidence directory"]
+fn live_terminal_last_row() {
+    let env = live_env().expect("isolated HERDR_UI_LIVE_SESSION required");
+    let dir = std::env::var_os("HERDR_UI_LIVE_EVIDENCE_DIR")
+        .filter(|path| !path.is_empty()).map(PathBuf::from).expect("evidence directory required");
+    std::fs::create_dir_all(&dir).unwrap();
+    let created = herdr_json(&env, &["workspace", "create", "--label", "last-row", "--no-focus"]);
+    let ws = created.pointer("/result/workspace/workspace_id").and_then(Value::as_str).unwrap();
+    let pane = created.pointer("/result/root_pane/pane_id").and_then(Value::as_str).unwrap();
+    let key = format!("local\u{1f}{pane}");
+    let mut rig = Rig::new();
+    rig.app.router_mut().navigate(&ui_cpui::router::Router::workspace_hash("local", ws));
+    assert!(rig.pump_until(45, "last-row fixture attach", |rig| {
+        rig.probe(&key).is_some_and(|p| p.subscribed && p.focused)
+    }));
+    // A primary click on the pane frame is operator intent (TS parity,
+    // #1764): it promotes the attach and resizes the PTY to the client
+    // grid. Without it the pane legitimately stays observe-sized and
+    // the TUI/client grids can never agree.
+    click_pane_center(&mut rig, &key);
+    // A real TUI reports its own rows and columns. Its top winbar and
+    // bottom command area share one distinctive background color.
+    let command = concat!(
+        "nvim -u NONE -i NONE -n --noplugin ",
+        "-c \"set termguicolors laststatus=2 noshowcmd noruler cmdheight=1\" ",
+        "-c \"highlight WinBar guibg=#d71dae guifg=#ffffff\" ",
+        "-c \"highlight MsgArea guibg=#d71dae guifg=#ffffff\" ",
+        "-c \"set winbar=HXTOP_gypq\" ",
+        "-c \"set statusline=HXGRID:%{&lines}x%{&columns}\""
+    );
+    assert!(herdr_command(&env, &["pane", "run", pane, command]).status.success());
+    // Neovim may block on its colour-query prompt before drawing the
+    // shell — same fixture flow as quality/terminal-parity/tasks.ts.
+    std::thread::sleep(Duration::from_millis(2500));
+    let _ = herdr_command(&env, &["pane", "send-keys", pane, "Enter"]);
+    rig.pump(10);
+    let grid = |env: &LiveEnv| {
+        let screen = pane_read(env, pane, 120);
+        screen.lines().filter_map(|line| line.trim().strip_prefix("HXGRID:"))
+            .find_map(|text| {
+                let (rows, cols) = text.split_once('x')?;
+                Some((rows.parse::<u32>().ok()?, cols.trim().parse::<u32>().ok()?))
+            })
+    };
+    if !rig.pump_until(30, "Neovim status line", |_| grid(&env).is_some()) {
+        eprintln!("last-row: pane tail\n{}", pane_read(&env, pane, 40));
+        panic!("Neovim status line never appeared");
+    }
+    // One last-row verdict per leg: type a fresh cmdline marker (a
+    // promoting click can move the Neovim cursor off the cmdline, and
+    // `:…` always lands it back on the bottom row), wait for the
+    // engine cursor to be painted (blink-phase safe), then judge the
+    // snapshot against the measured grid — never the host's claims.
+    let check_last_row = |rig: &mut Rig, key: &str, tag: &str, typed: &str| -> LastRowVerdict {
+        rig.frame(Some(&|input| input.text.push_str(typed)));
+        assert!(
+            rig.pump_until(8, &format!("last-row edit echoed ({tag})"), |_| {
+                pane_read(&env, pane, 6).contains(typed)
+            }),
+            "{tag}: edit never echoed by Neovim"
+        );
+        rig.pump(4);
+        rig.pump_until(10, &format!("painted cursor ({tag})"), |rig| {
+            rig.probe(key).is_some_and(|p| p.cursor.is_some())
+        });
+        let probe = rig.probe(key).expect("mount probe after cursor wait");
+        let geom = grid_geom(&probe).expect("mount rect+metrics for oracle");
+        let cursor = probe.cursor;
+        let writable = probe.writable;
+        let snap = rig.off.snapshot();
+        write_png(
+            &dir.join(format!("last-row-{tag}.png")),
+            &snap.pixels,
+            snap.width,
+            snap.height,
+        );
+        let verdict = last_row_verdict(&snap.pixels, snap.width, snap.height, &geom, cursor, true);
+        eprintln!(
+            "last-row[{tag}]: frame={} viewport={}x{} grid={}x{} writable={} bands={:?} \
+             ink=({},{}) cursor={:?} cursor_ink={} ok={}",
+            rig.frames, snap.width, snap.height, geom.cols, geom.rows, writable,
+            verdict.bands, verdict.statusline_ink, verdict.cmdline_ink,
+            verdict.cursor, verdict.cursor_ink, verdict.ok,
+        );
+        verdict
+    };
+    let grid_agrees = |rig: &mut Rig, key: &str| {
+        let Some((rows, cols)) = grid(&env) else { return false };
+        rig.probe(key).and_then(|p| p.metrics).is_some_and(|m| (m.rows, m.cols) == (rows, cols))
+    };
+    for (step, (w, h)) in [(1000.0, 700.0), (809.0, 493.5), (1051.0, 749.0)].into_iter().enumerate() {
+        if step != 0 {
+            rig.off = Offscreen::with_fonts(w, h, SCALE, &rig.fonts).unwrap();
+        }
+        rig.pump(4);
+        if !rig.pump_until(15, "TUI and client resize agreement", |rig| grid_agrees(rig, &key)) {
+            let tui = grid(&env);
+            let client = rig.probe(&key).and_then(|p| p.metrics).map(|m| (m.rows, m.cols));
+            eprintln!("last-row step {step}: tui={tui:?} client={client:?} tail\n{}", pane_read(&env, pane, 20));
+            panic!("TUI and client grid never agreed");
+        }
+        // The command line is the bottom row: text must reach it and be
+        // echoed by the TUI for the edit to count as last-row input.
+        let verdict = check_last_row(&mut rig, &key, &format!("step{step}"), &format!(":HXROW{step}"));
+        assert!(verdict.ok, "step {step}: {:?}", verdict.problems);
+    }
+
+    /* Re-attach leg (issue #1764 audit): leaving the workspace unmounts
+       the pane — the writable attach detaches and its resize lock
+       releases — and returning subscribes a fresh AttachTerminal. The
+       PTY keeps running; the last row must render again once the new
+       attach resizes to the client grid. */
+    // `#/` still resolves to a workspace route and Settings may keep
+    // the canvas mounted — a different workspace is the guaranteed
+    // pane-free route for THIS pane.
+    let away = herdr_json(&env, &["workspace", "create", "--label", "last-row-away", "--no-focus"])
+        .pointer("/result/workspace/workspace_id")
+        .and_then(Value::as_str)
+        .expect("away workspace")
+        .to_owned();
+    rig.app.router_mut()
+        .navigate(&ui_cpui::router::Router::workspace_hash("local", &away));
+    // Mounts are demand-driven: leaving the route unsubscribes the
+    // attach (Detach releases the writable link + resize lock) but the
+    // mount record itself stays for fast revisit — `subscribed`, not
+    // probe presence, is the detach signal.
+    assert!(
+        rig.pump_until(15, "pane detach on navigate away", |rig| {
+            rig.probe(&key).is_some_and(|p| !p.subscribed)
+        }),
+        "pane stayed subscribed after leaving the workspace"
+    );
+    rig.app.router_mut()
+        .navigate(&ui_cpui::router::Router::workspace_hash("local", ws));
+    assert!(
+        rig.pump_until(20, "re-attach after navigate back", |rig| {
+            rig.probe(&key).is_some_and(|p| p.subscribed)
+        }),
+        "pane never re-subscribed after navigate back"
+    );
+    click_pane_center(&mut rig, &key);
+    assert!(
+        rig.pump_until(15, "re-attach grid agreement", |rig| grid_agrees(rig, &key)),
+        "re-attach: TUI and client grid never agreed"
+    );
+    let verdict = check_last_row(&mut rig, &key, "reattach", ":HXREA");
+    assert!(verdict.ok, "reattach: {:?}", verdict.problems);
+
+    /* Split leg (issue #1764 audit + observe contract): a second pane
+       mounts beside the Neovim pane. Promoting it moves herdr focus
+       and the operator role, so the Neovim pane demotes to
+       ObserveTerminal — the read-only contract
+       (docs/migration/contracts/terminal/noninterference.md): it keeps
+       streaming the TOP crop of its screen at its announced size and
+       must NOT resize the PTY. WinBar (screen row 0) is the one band
+       every observer sees; HXGRID proves the PTY size never moved.
+       Input/mouse/scroll dropping for observe links is enforced in the
+       bridge and covered by web/server/bridge/core.test.ts
+       "multi-client non-interference (#572)" — this leg verifies the
+       rendered-stream half of the contract. */
+    let pty_grid_before = grid(&env).expect("HXGRID before split");
+    let split = herdr_json(&env, &["pane", "split", pane, "--direction", "right"]);
+    let pane2 = split
+        .pointer("/result/pane/pane_id")
+        .or_else(|| split.pointer("/result/pane_id"))
+        .and_then(Value::as_str)
+        .expect("split pane ID")
+        .to_owned();
+    let key2 = TerminalHost::pane_key("local", &pane2);
+    if !rig.pump_until(30, "split panes mounted", |rig| {
+        rig.probe(&key).is_some_and(|p| p.subscribed)
+            && rig.probe(&key2).is_some_and(|p| p.subscribed)
+    }) {
+        eprintln!(
+            "last-row: split mount state keys={:?} p1={:?} p2={:?}",
+            rig.mounted_keys(),
+            rig.probe(&key).map(|p| (p.subscribed, p.metrics.map(|m| (m.cols, m.rows)))),
+            rig.probe(&key2).map(|p| (p.subscribed, p.metrics.map(|m| (m.cols, m.rows)))),
+        );
+        panic!("split panes never mounted");
+    }
+    click_pane_center(&mut rig, &key2);
+    assert!(
+        rig.pump_until(15, "Neovim pane demoted to observe", |rig| {
+            rig.probe(&key).is_some_and(|p| !p.writable)
+        }),
+        "Neovim pane never demoted to observe after the split"
+    );
+    rig.pump(10); // let observe frames and any stray resizes land
+    /* The PTY follows herdr's pane layout, not the observer's
+       announced grid: the split re-grids the pane once the writable
+       resize lock releases on demotion (97 -> ~46 cols here) — that is
+       ADR-0010 layout authority, not observe interference. The
+       non-interference contract is narrower: while observing, the
+       client's announced size must never move the PTY, so resizing
+       the WINDOW (new announced grid, unchanged herdr layout) must
+       leave HXGRID untouched. */
+    let pty_grid_observe = grid(&env).expect("HXGRID after observe settle");
+    eprintln!("last-row[observe]: pty grid after demote = {pty_grid_observe:?} (was {pty_grid_before:?} pre-split)");
+    let pre_cols = rig.probe(&key).and_then(|p| p.metrics).map(|m| m.cols);
+    rig.off = Offscreen::with_fonts(900.0, 620.0, SCALE, &rig.fonts).unwrap();
+    assert!(
+        rig.pump_until(10, "observe grid resize", |rig| {
+            rig.probe(&key)
+                .and_then(|p| p.metrics)
+                .is_some_and(|m| Some(m.cols) != pre_cols)
+        }),
+        "observer grid never followed the window resize"
+    );
+    rig.pump(5);
+    let pty_grid_resized = grid(&env).expect("HXGRID after observe window resize");
+    assert_eq!(
+        pty_grid_observe, pty_grid_resized,
+        "observe attach moved the PTY on window resize: \
+         {pty_grid_observe:?} -> {pty_grid_resized:?}"
+    );
+    // Stream proof: the WinBar row reaches the observer's row 0 even
+    // though the announced grid is a top crop of the PTY screen.
+    let op = rig.probe(&key).expect("observe probe");
+    assert!(
+        op.visible_text.contains("HXTOP")
+            || op.visible_rows.iter().any(|(_, t)| t.contains("HXTOP")),
+        "observe stream lost the WinBar row: {:?}",
+        op.visible_rows.iter().take(3).collect::<Vec<_>>()
+    );
+    let ogeom = grid_geom(&op).expect("observe probe rect+metrics");
+    let snap = rig.off.snapshot();
+    write_png(&dir.join("last-row-observe.png"), &snap.pixels, snap.width, snap.height);
+    let (top, band_rows) = band_marker_rows(&snap.pixels, snap.width, snap.height, &ogeom, 0);
+    eprintln!(
+        "last-row[observe]: writable={} grid={}x{} pty={pty_grid_resized:?} \
+         band_top={top:?} band_rows={band_rows} cell_h={}",
+        op.writable, ogeom.cols, ogeom.rows, ogeom.cell_h,
+    );
+    assert!(
+        top.is_some_and(|t| (f64::from(t) - ogeom.y).abs() <= EDGE_TOL_PX)
+            && band_rows >= (ogeom.cell_h * 0.6) as usize,
+        "observe WinBar band missing/misplaced: top={top:?} rows={band_rows} cell_h={}",
+        ogeom.cell_h
+    );
+
+    /* Re-promote the Neovim pane at the split grid: operator intent
+       flips it back to writable, the PTY resizes to the smaller mount
+       and the FULL last-row verdict applies again — the
+       split/viewport-area-change leg for the bottom row. */
+    click_pane_center(&mut rig, &key);
+    assert!(
+        rig.pump_until(15, "Neovim pane re-promoted", |rig| {
+            rig.probe(&key).is_some_and(|p| p.writable)
+        }),
+        "Neovim pane never re-promoted to writable"
+    );
+    assert!(
+        rig.pump_until(15, "split-grid TUI/client agreement", |rig| grid_agrees(rig, &key)),
+        "split: TUI and client grid never agreed"
+    );
+    let verdict = check_last_row(&mut rig, &key, "split", ":HXSP1");
+    assert!(verdict.ok, "split: {:?}", verdict.problems);
 }
 
 /// Run the real product and PTY path without creating a native window.

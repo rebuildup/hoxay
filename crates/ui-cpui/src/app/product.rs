@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 use cpui::{App, Frame, Key, Rect, Ui, Waker, Window};
 use serde_json::json;
 
+use crate::bridge_host::BridgeHost;
 use crate::forensics::{self, Forensics};
 use crate::router::{Router, ShellRoute};
 use protocol_codec::{PaneInfo, TabInfo};
@@ -254,10 +255,18 @@ impl ProductApp {
     /// `"local"`). Codec-guarded like every client→bridge frame; only
     /// declare once the frame is actually accepted.
     fn declare_machine(&mut self) {
+        if self.router.workspace_create_pending() {
+            return;
+        }
         let Some(bridge) = self.bridge.as_mut() else {
             return;
         };
         let desired = self.shell.machine().to_string();
+        if matches!(self.router.route(), ShellRoute::Workspace { machine: Some(_), workspace_id: None })
+            && !bridge.has_session(&desired)
+        {
+            return;
+        }
         if self.declared_machine.as_deref() == Some(desired.as_str()) {
             return;
         }
@@ -270,6 +279,24 @@ impl ProductApp {
         {
             self.declared_machine = Some(desired);
         }
+    }
+
+    fn focused_workspace_pane(&self, bridge: &BridgeHost) -> Option<(String, String)> {
+        if self.router.workspace_create_pending() {
+            return None;
+        }
+        let ShellRoute::Workspace { machine, workspace_id } = self.router.route() else {
+            return None;
+        };
+        let machine = machine.as_deref().unwrap_or_else(|| self.shell.machine());
+        let snapshot = bridge.snapshots.get(machine)?;
+        let view = state_projections::derive_workspace(Some(snapshot), workspace_id.as_deref());
+        if workspace_id.as_deref().is_some_and(|id| {
+            view.workspace.and_then(|ws| ws.workspace_id.as_deref()) != Some(id)
+        }) {
+            return None;
+        }
+        Some((machine.to_owned(), view.focused_pane?.pane_id.clone()?))
     }
 
     /// Execute a registry `global`-context chord against the routed
@@ -289,6 +316,9 @@ impl ProductApp {
             } else {
                 self.router.navigate(&Router::settings_hash(None));
             }
+            return;
+        }
+        if self.router.workspace_create_pending() {
             return;
         }
         let route = self.router.route().clone();
@@ -311,11 +341,9 @@ impl ProductApp {
         match action_id {
             "tab.create" => {
                 if let Some(ws) = view.workspace.and_then(|w| w.workspace_id.as_deref()) {
-                    let _ = bridge.rpc(
-                        &machine,
-                        "tab.create",
-                        json!({ "workspace_id": ws, "focus": true }),
-                    );
+                    // Correlated pending create (issue #1766) — the
+                    // strip pill and dedup guard live in the bridge.
+                    let _ = bridge.create_tab(&machine, ws);
                 }
             }
             "tab.close" => {
@@ -556,7 +584,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             let _ = bridge.rpc(
                                 &machine,
                                 "pane.focus_direction",
@@ -580,7 +608,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             let _ = bridge.rpc(
                                 &machine,
                                 "pane.resize",
@@ -607,7 +635,7 @@ impl App for ProductApp {
                     && !crate::shortcuts::is_editable_target(self.focus_target)
                 {
                     if let Some(bridge) = self.bridge.as_ref() {
-                        if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                        if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                             self.shell.pane_equalize.start(bridge, &machine, &pane_id);
                             app_chord = true;
                         }
@@ -646,7 +674,7 @@ impl App for ProductApp {
                 // stays out of the pty like the DOM preventDefault.
                 app_chord = true;
                 if let Some(bridge) = self.bridge.as_ref() {
-                    if let Some((machine, pane_id)) = self.shell.focused_pane(bridge) {
+                    if let Some((machine, pane_id)) = self.focused_workspace_pane(bridge) {
                         let pane_key =
                             crate::terminal_host::TerminalHost::pane_key(&machine, &pane_id);
                         self.terminals.open_find(&pane_key);

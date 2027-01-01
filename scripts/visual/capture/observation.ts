@@ -46,7 +46,8 @@ const TAB_MENU_ACTIONS = ["focus", "rename", "move-left", "move-right", "close"]
 const WORKSPACE_MENU_ACTIONS = ["focus", "rename", "new-workspace", "copy-id", "close"] as const;
 
 const PANE_MENU_ACTIONS = [
-  "focus", "split-right", "split-down", "zoom", "details", "copy-output", "edit-scrollback", "clear", "close",
+  "focus", "split-right", "split-down", "zoom", "toggle-right-click-passthrough",
+  "details", "copy-output", "edit-scrollback", "clear", "close",
 ] as const;
 
 interface CaptureTabMenuItem {

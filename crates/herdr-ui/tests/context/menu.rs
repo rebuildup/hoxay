@@ -554,6 +554,7 @@ fn pane_right_click_shows_workspacecanvas_menu() {
                 "pane.rc-split-down",
                 "",
                 "pane.rc-zoom",
+                "pane.rc-right-click",
                 "pane.rc-details",
                 "pane.rc-copy",
                 "pane.rc-edit-scrollback",
@@ -615,6 +616,44 @@ fn pane_right_click_shows_workspacecanvas_menu() {
         assert!(
             matches!((focus, edit), (Some(f), Some(e)) if f < e),
             "expected pane.focus before pane.edit_scrollback, got {frames:?}"
+        );
+    });
+
+    // Right-click passthrough toggle (issue #1282): the item sends
+    // `pane.input.set` with the absolute `right_click` target and the
+    // client-tracked label flips on the next open.
+    right_click_selector(vcx, "canvas.pane.w1:p1");
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(
+            v.context_menu_item_labels()[5],
+            "Send right-clicks to pane"
+        );
+    });
+    click_selector(vcx, "contextmenu.item.pane.rc-right-click");
+    view.read_with(&vcx.cx, |v, _| {
+        let frames = v.rpc_requests();
+        assert!(
+            frames.iter().any(|f| f["method"] == "pane.input.set"
+                && f["params"]["pane_id"] == "w1:p1"
+                && f["params"]["right_click"] == "pane"),
+            "expected pane.input.set right_click=pane, got {frames:?}"
+        );
+    });
+    right_click_selector(vcx, "canvas.pane.w1:p1");
+    view.read_with(&vcx.cx, |v, _| {
+        assert_eq!(
+            v.context_menu_item_labels()[5],
+            "Use Herdr right-click menu"
+        );
+    });
+    click_selector(vcx, "contextmenu.item.pane.rc-right-click");
+    view.read_with(&vcx.cx, |v, _| {
+        let frames = v.rpc_requests();
+        assert!(
+            frames.iter().any(|f| f["method"] == "pane.input.set"
+                && f["params"]["pane_id"] == "w1:p1"
+                && f["params"]["right_click"] == "herdr"),
+            "expected pane.input.set right_click=herdr, got {frames:?}"
         );
     });
 }

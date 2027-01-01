@@ -373,6 +373,24 @@ impl<M: TextMetrics> GhosttyScene<M> {
             .collect()
     }
 
+    /// The cursor cell the overlay would paint right now — `(row, col)`
+    /// in viewport coordinates plus its visual style — or `None` while
+    /// the cursor is hidden, blinked off, suppressed (scrollback copy
+    /// mode) or outside the measured grid. Mirrors the gates in
+    /// [`Self::paint_cursor`] without emitting ops; live-evidence checks
+    /// (#1764 last-row verification) correlate it with painted pixels.
+    pub fn painted_cursor(&mut self) -> Option<(u16, u16, CursorStyle)> {
+        if !self.cursor_on || self.cursor_suppressed {
+            return None;
+        }
+        let m = self.metrics.as_ref()?;
+        let c = self.session.cursor_state().ok()?;
+        if !c.visible || c.x as u32 >= m.cols || c.y as u32 >= m.rows {
+            return None;
+        }
+        Some((c.y, c.x, c.style))
+    }
+
     /// Styled visible rows for parity observation (issue #640 probes):
     /// the same row set `visible_text` reports, but each run keeps its
     /// resolved colours and flags so a client can be checked for
@@ -1130,6 +1148,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         let fx = self.selection_fx;
         let p = fx.map(|f| clamp01(f.progress())).unwrap_or(0.0);
         if let Some(range) = selection {
+            let range = self.selection_glyph_bounds(range, viewport_top);
             // enter fades the live selection wash in; the boundary
             // geometry is already final — only the paint alpha follows
             // the fx clock (issue #441)
@@ -1151,6 +1170,7 @@ impl<M: TextMetrics> GhosttyScene<M> {
         // clear: the just-cleared range fades out in place — history
         // coordinates keep it on the same characters while they scroll by
         if let Some(SelectionFx::Clear { progress, range }) = fx {
+            let range = self.selection_glyph_bounds(range, viewport_top);
             self.wash(out, range, &selection_color, 1.0 - clamp01(progress), viewport_top, m);
         }
         let highlights = self.highlights.clone();
@@ -1325,6 +1345,24 @@ impl<M: TextMetrics> GhosttyScene<M> {
                 });
             }
         }
+    }
+
+    /// Ghostty copies an entire wide glyph even when a drag only covers
+    /// its inner half (#1763). Match that coverage for the wash and copy
+    /// accent, leaving the actual pointer cells and mouse reports intact.
+    fn selection_glyph_bounds(&self, mut range: ScreenRange, viewport_top: i64) -> ScreenRange {
+        let wide_head = |point: terminal_core::ScreenPoint| {
+            let row = u16::try_from(i64::from(point.y) - viewport_top).ok()?;
+            let (_, cell, head) = self.cell_info_at(row, usize::from(point.x))?;
+            cell.wide.then_some(head as u16)
+        };
+        if let Some(head) = wide_head(range.start) {
+            range.start.x = head;
+        }
+        if let Some(head) = wide_head(range.end) {
+            range.end.x = head.saturating_add(1);
+        }
+        range
     }
 
     /// The cell covering viewport column `col` on row `y`, with its run's

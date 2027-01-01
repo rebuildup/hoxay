@@ -49,6 +49,7 @@ const PANE_ITEMS = [
   { action: "split-right", highlighted: true },
   { action: "split-down", highlighted: false },
   { action: "zoom", highlighted: false },
+  { action: "toggle-right-click-passthrough", highlighted: false },
   { action: "details", highlighted: false },
   { action: "copy-output", highlighted: false },
   { action: "edit-scrollback", highlighted: false },

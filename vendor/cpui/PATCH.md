@@ -704,6 +704,11 @@ Frame-mixed deltas report precise if any contributor was — consumers
 that need per-event kinds see the coarser answer, which only ever
 *delays* a line boundary, never invents one.
 
+Thirty-ninth addition — programmatic text-input selection
+(`Ui::focus_and_select_all`, `src/ui/mod.rs`, hoxay #1757): focus a
+text input and select its value using the same one-shot selection path
+as Tab navigation, without synthesizing keyboard events.
+
 ## Repository conformance adjustments (guard 0.1.4, hoxay #1232)
 
 Non-functional changes made so the vendored tree satisfies the

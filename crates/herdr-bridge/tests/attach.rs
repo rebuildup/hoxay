@@ -918,3 +918,36 @@ fn absent_cell_px_defaults_to_unknown() {
     let req = &h.factory.reqs()[0];
     assert_eq!((req.cell_width_px, req.cell_height_px), (0, 0));
 }
+
+#[test]
+fn resize_updates_stored_attach_params_for_retry_reattach() {
+    // #1764: a terminal_resize landing while the attach is still
+    // resolving must be what the snapshot-retry attach announces —
+    // not the subscribe-time grid.
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let rx = Mutex::new(rx);
+    let grown = snapshot(&[("p1", "term-1"), ("p2", "term-2")]);
+    let refresh = Arc::new(move || {
+        let _ = rx.lock().unwrap().recv();
+        Ok(grown.clone())
+    });
+    let h = make_harness_with(SINGLE, SnapshotDetail::Full, Some(refresh));
+
+    // p2 is newer than the held snapshot: subscribe starts the
+    // snapshot-retry attach path and parks inside `refresh`.
+    h.mgr.handle_frame(ClientTerminalFrame::SubscribeTerminal {
+        pane_id: "p2".to_string(),
+        cols: 80,
+        rows: 24,
+        takeover: false,
+        writable: true,
+        cell_width_px: 0,
+        cell_height_px: 0,
+    });
+    // The resize lands while the retry refresh is still parked.
+    resize(&h.mgr, "p2", 120, 40);
+    tx.send(()).unwrap();
+    wait_for(|| h.factory.count() == 1, "retry attach open");
+    let req = &h.factory.reqs()[0];
+    assert_eq!((req.cols, req.rows), (120, 40));
+}

@@ -25,7 +25,7 @@ use state_projections::{
     workspace_title,
 };
 
-use crate::bridge_host::{BridgeHost, RenameTarget, WT_ID_PREFIX};
+use crate::bridge_host::{BridgeHost, PaneMessage, RenameTarget, WT_ID_PREFIX};
 use crate::components::menu::{context_action, context_menu_place, context_menu_separator, context_menu_style};
 use crate::components::notice_toasts::toast_entry_for_notice;
 use crate::components::overlay::{
@@ -214,14 +214,6 @@ pub struct PanelState {
     panel_width: f32,
     panel_width_saved: f32,
     panel_drag: Option<PanelDrag>,
-    /// Tab-strip scroll tracking (issue #417 parity — canonical
-    /// `tabScrollState`): last frame's chip rects by surface id, the
-    /// pending scroll-into-view target, and the previous active id +
-    /// overflow edge that drive the reveal effect.
-    panel_tab_rects: std::collections::HashMap<String, cpui::Rect>,
-    panel_scroll_reveal: Option<String>,
-    panel_last_active: Option<String>,
-    panel_had_overflow: bool,
     /// Last frame's hovered chip surface id — canonical `group-hover`
     /// × reveal on inactive panel tabs (`opacity-0
     /// group-hover:opacity-100`); one-frame lag, same as
@@ -237,6 +229,8 @@ pub struct PanelState {
     /// origin + surface id; `active` once the pointer passes the 4px
     /// threshold, `drop` is the live insert index.
     panel_chip_drag: Option<PanelChipDrag>,
+    #[cfg(test)]
+    panel_chip_activations: usize,
 }
 
 /// In-flight right-panel chip drag: surface id + press origin,
@@ -316,14 +310,12 @@ impl PanelState {
             panel_width,
             panel_width_saved: panel_width,
             panel_drag: None,
-            panel_tab_rects: std::collections::HashMap::new(),
-            panel_scroll_reveal: None,
-            panel_last_active: None,
-            panel_had_overflow: false,
             panel_chip_hover: None,
             panel_handle_hover: false,
             panel_handle_focus: false,
             panel_chip_drag: None,
+            #[cfg(test)]
+            panel_chip_activations: 0,
         };
         // §2.6 capture hook — `hoxay-cpui:capture-action` names an
         // interaction state the matrix legs photograph (menus/dialogs
@@ -815,6 +807,14 @@ impl ShellView {
         host: &mut TerminalHost,
     ) -> Option<CaptureShell> {
         let dark = ui.theme().is_dark();
+        for (machine, reason) in bridge.settle_workspace_creates(router) {
+            self.toasts.push_error(&format!("Could not create workspace on {machine}"), Some(reason.to_owned()));
+        }
+        // Pending `tab.create` failures land here too (issue #1766) —
+        // the strip's "creating" pill disappears the same frame.
+        for (machine, reason) in bridge.settle_tab_creates() {
+            self.toasts.push_error(&format!("Could not create tab on {machine}"), Some(reason.to_owned()));
+        }
         // The tab and pane action menus use the panel context even when the panel is closed.
         self.panel.ensure_cx(dark);
         let (route_machine, route_workspace, is_settings) = match router.route() {
@@ -904,7 +904,7 @@ impl ShellView {
         // Managed-install update checks — TTL-gated inside the store;
         // a no-op on unmanaged/dev builds (issue #1606).
         self.update.sync();
-        let snapshot = bridge.snapshots.get(&machine);
+        let snapshot = if router.workspace_create_pending() { None } else { bridge.snapshots.get(&machine) };
         let focused_workspace = snapshot
             .and_then(|s| s.focused_workspace_id.clone())
             .unwrap_or_default();
@@ -1042,6 +1042,7 @@ impl ShellView {
         let overlay_open_at_start = host.ctx_menu.is_some()
             || rename_open_at_start
             || bridge.message.borrow().is_some()
+            || ui.is_dialog_open(PANE_MESSAGE_DIALOG)
             || bridge.tab_rename.borrow().is_some()
             || bridge.copy_session.borrow().is_some()
             || self.panel.cx.pane_menu.borrow().is_some()
@@ -1282,21 +1283,32 @@ impl ShellView {
         }
         // Rename dialog — `RenameDialog` port; `bridge.rename` set by a
         // menu's Rename… item, cleared on submit/cancel.
-        let rename_target = bridge.rename.borrow().clone();
-        if let Some(target) = rename_target {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
+        {
+            let mut rename = bridge.rename.borrow_mut();
+            if let Some(target) = rename.as_mut() {
+                if let Some(shell) = &mut rendered {
+                    shell.overlay(CaptureOverlayKind::Rename, Some(&target.machine), Some(&target.id));
+                }
+                if rename_dialog(ui, bridge, target, rename_open_at_start) {
+                    *rename = None;
+                }
             }
-            rename_dialog(ui, bridge, &target, rename_open_at_start);
         }
         // Pane-message dialog — `PaneMessageDialog` port; `bridge.message`
         // set by the ⋯ menu's Prompt agent…/Send text to pane… item.
-        let message_target = bridge.message.borrow().clone();
-        if let Some((pane_id, is_agent, agent, machine)) = message_target {
-            if let Some(shell) = &mut rendered {
-                shell.overlay(CaptureOverlayKind::PaneMessage, Some(&machine), Some(&pane_id));
+        {
+            let mut slot = bridge.message.borrow_mut();
+            if let Some(message) = slot.as_mut() {
+                if let Some(shell) = &mut rendered {
+                    shell.overlay(CaptureOverlayKind::PaneMessage, Some(&message.machine), Some(&message.pane_id));
+                }
+                if pane_message_dialog(ui, bridge, message) {
+                    *slot = None;
+                }
+            } else if ui.is_dialog_open(PANE_MESSAGE_DIALOG) {
+                ui.close_dialog(PANE_MESSAGE_DIALOG);
+                ui.request_rebuild();
             }
-            pane_message_dialog(ui, bridge, &pane_id, is_agent, &agent, &machine);
         }
         // PaneCopyDialog — `bridge.copy_pane` request (context-menu
         // "Copy output…") drains into a live session: bounded transcript
@@ -1385,13 +1397,13 @@ impl ShellView {
             .map(|m| crate::settings::parse_terminal_settings(&m))
             .unwrap_or_else(|| crate::settings::TERMINAL_DEFAULTS.clone());
         host.set_terminal_settings(&terminal_settings);
-        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard;
+        host.overlay_open = overlay_open_at_start || menu_opened_with_keyboard || router.workspace_create_pending();
         // Keyboard-focus hint (issue #1225): the canvas's layout-focused
         // pane — `panel_focused_pane` is the same derivation the
         // right-panel `focusedPane` uses. `None` on the settings route
         // or when no pane holds layout focus, so terminal keys stay
         // unowned rather than landing on a stale mount.
-        let layout_focus = if is_settings {
+        let layout_focus = if is_settings || router.workspace_create_pending() {
             None
         } else {
             panel_focused_pane(snapshot, route_workspace.as_deref())
@@ -1621,21 +1633,23 @@ pub(crate) fn surface_icon(kind: &str) -> Icon {
 /// (`git`, `agent-details`) suffix the pane's `paneTitle`, falling
 /// back to the raw pane id when the pane is not in the snapshot.
 fn surface_tab_title(surface: &RightPanelSurface, snapshot: Option<&SessionSnapshot>) -> String {
-    let title = surface.title();
-    if !matches!(surface.kind(), "git" | "agent-details") {
-        return title.to_string();
+    match surface_tab_scope(surface, snapshot) {
+        Some(pane) => format!("{} · {pane}", surface.title()),
+        None => surface.title().into(),
     }
-    let pane_label = surface
-        .pane_id()
-        .map(|pid| {
-            snapshot
-                .and_then(|s| s.panes.as_ref())
-                .and_then(|panes| panes.iter().find(|p| p.pane_id.as_deref() == Some(pid)))
-                .map(pane_title)
-                .unwrap_or_else(|| pid.to_string())
-        })
-        .unwrap_or_default();
-    format!("{title} · {pane_label}")
+}
+
+fn surface_tab_scope(surface: &RightPanelSurface, snapshot: Option<&SessionSnapshot>) -> Option<String> {
+    if !matches!(surface.kind(), "git" | "agent-details") {
+        return None;
+    }
+    surface.pane_id().map(|pid| {
+        snapshot
+            .and_then(|s| s.panes.as_ref())
+            .and_then(|panes| panes.iter().find(|p| p.pane_id.as_deref() == Some(pid)))
+            .map(pane_title)
+            .unwrap_or_else(|| pid.to_string())
+    })
 }
 
 /// One `AddAction` — a `PanelEmptyState`/`MenuItem` row: label, icon,
@@ -1754,6 +1768,7 @@ fn content_region(
     context_cards: &mut crate::context_card::ContextCardStore,
     mut rendered: Option<&mut CaptureShell>,
 ) {
+    let snapshot = if router.workspace_create_pending() { None } else { snapshot };
     // `ContextCardTrigger` anchor rect — written by the header, read by
     // the card render below (the popover-mode anchor).
     let trigger_rect_cell = std::cell::Cell::new(None::<cpui::Rect>);
@@ -1789,6 +1804,7 @@ fn content_region(
                 context_cards,
                 panel,
                 scope,
+                frame_area_w + 2.0 * CANVAS_PAD,
                 caption_t > 0.0 && !docked_panel,
                 caption_t,
                 &trigger_rect_cell,
@@ -1951,6 +1967,7 @@ fn workspace_header(
     context_cards: &mut crate::context_card::ContextCardStore,
     panel: &mut PanelState,
     scope: &str,
+    header_w: f32,
     caption_visible: bool,
     caption_t: f32,
     trigger_rect_out: &std::cell::Cell<Option<cpui::Rect>>,
@@ -1991,11 +2008,15 @@ fn workspace_header(
                 let ws_id = ws.workspace_id.as_deref().unwrap_or("");
                 let branch = worktrees.branch(machine, ws_id);
                 let ws_display = workspace_title(ws, branch);
-                ui.row()
+                let caption_slot = if caption_visible { 138.0 + 12.0 } else { CANVAS_PAD };
+                let header_budget = (header_w - CANVAS_PAD - 60.0 - 24.0 - caption_slot).max(0.0);
+                let breadcrumb_cap = (header_budget - 148.0)
+                    .clamp(0.0, if win_w >= 768.0 { 256.0 } else { 144.0 });
+                let breadcrumb_w = ui.row()
                     .h(32.0)
                     .px(12.0)
                     .gap(8.0)
-                    .max_w(if win_w >= 768.0 { 256.0 } else { 144.0 })
+                    .max_w(breadcrumb_cap)
                     .items_center()
                     .rounded(16.0)
                     .bg(t.control_bg)
@@ -2015,11 +2036,12 @@ fn workspace_header(
                             .text_size(13.0)
                             .font_medium()
                             .text_color(theme.foreground);
+                        (ui.available_width() + 24.0).min(breadcrumb_cap)
                     });
 
-                // Keep the switch content-fit inside the flexible header slot.
-                ui.row().w_fill().min_w(0.0).items_center().children(|ui| {
-                    tab_strip(ui, bridge, machine, ws_id, &view, cx);
+                let tabs_w = (header_budget - breadcrumb_w).max(0.0);
+                ui.row().w(tabs_w).items_center().children(|ui| {
+                    tab_strip(ui, bridge, machine, ws_id, &view, cx, tabs_w);
                 });
 
                 ui.row()
@@ -2130,23 +2152,32 @@ fn pane_actions_menu(
 
     // Outside-press dismissal: a full-window layer under the menu swallows
     // the first press anywhere off the panel and closes the dropdown —
-    // the canonical `DropdownMenu` light-dismiss behavior.
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
-        if r.clicked() {
-            if let Some(slot) = cx.pane_menu.borrow_mut().as_mut() {
-                slot.closing = true;
+    // the canonical `DropdownMenu` light-dismiss behavior. During the
+    // exit fade the layer is skipped so that press reaches the UI
+    // beneath (the Web `data-ending-style:pointer-events-none` contract);
+    // the fading panel itself still owns its bounds.
+    if !closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            let (_, r) = ui.column().w_fill().h_fill().children_with_response(|_| {});
+            if r.clicked() {
+                if let Some(slot) = cx.pane_menu.borrow_mut().as_mut() {
+                    slot.closing = true;
+                }
             }
-        }
-    });
+        });
+    }
     // Pen `dropdown-glass` elevation: the float carries the material so
     // the scroll clip cannot cut the shadow (`floating_glass_style`).
+    // `inert` during the exit fade: the panel still paints but takes no
+    // pointer or focus input, so the press after a choice reaches the UI
+    // beneath (issue #1404).
     ui.overlay(cpui::Place::Anchored {
         anchor: anchor.rect,
         side: cpui::Side::Bottom,
         align: cpui::Align::End,
         gap: cpui::FLOAT_GAP,
     })
+    .inert(closing)
     .style(
         cpui::Style::column()
             .rounded(8.0)
@@ -2393,11 +2424,7 @@ fn pane_actions_menu(
                         // "Send text to pane…".
                         let is_agent = agent.as_deref().is_some_and(|a| !a.is_empty());
                         let msg = bridge.message.clone();
-                        let (pid3, agent_name, mm) = (
-                            pid.clone(),
-                            agent.clone().unwrap_or_default(),
-                            m.clone(),
-                        );
+                        let (pid, agent, machine) = (pid.clone(), agent.clone(), m.clone());
                         (
                             if is_agent {
                                 "Prompt agent…"
@@ -2405,7 +2432,7 @@ fn pane_actions_menu(
                                 "Send text to pane…"
                             },
                             Some(Box::new(move || {
-                                *msg.borrow_mut() = Some((pid3, is_agent, agent_name, mm));
+                                PaneMessage::open(&msg, pid, agent, machine);
                             }) as Box<dyn FnOnce()>),
                         )
                     }
@@ -2615,7 +2642,9 @@ fn tab_context_menu(
         (TabMenuAction::Close, "Close tab", Icon::X, true),
     ];
     let mut items = Vec::new();
-    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, |ui| {
+    // The tab menu unmounts on close — no exit fade — so the panel
+    // stays interactive for its whole lifetime.
+    let popup = ui.context_menu_content(menu.place, style, &menu.trigger, true, |ui| {
         let mut chosen = None;
         for (action, label, glyph, enabled) in actions {
             let destructive = action == TabMenuAction::Close;
@@ -2695,16 +2724,40 @@ fn pane_context_menu(
     } else {
         (Action::Zoom, "Zoom", Icon::Maximize2)
     };
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column().w_fill().h_fill().children_with_response(|_| {});
-    });
-    let popup = ui.context_menu_content(menu.place, context_menu_style(t).opacity(open_t), &menu.trigger, |ui| {
+    // Issue #1282: herdr's pane-menu passthrough toggle. The label
+    // mirrors upstream (`context_menu.rs`): "Send right-clicks to
+    // pane" while herdr owns right-clicks, "Use Herdr right-click
+    // menu" once passthrough is on. State is client-tracked on
+    // `TerminalHost` — `pane.input.set` has no snapshot read-back
+    // (upstream herdrdev/herdr#6426).
+    let right_click_passthrough = host
+        .right_click_passthrough
+        .get(&(menu.machine.clone(), menu.pane.clone()))
+        .copied()
+        .unwrap_or(false);
+    let passthrough_label = if right_click_passthrough {
+        "Use Herdr right-click menu"
+    } else {
+        "Send right-clicks to pane"
+    };
+    // Skip the light-dismiss layer during the exit fade so the first
+    // press after a choice reaches the UI beneath (`dismissed` still
+    // unmounts the menu on that press).
+    if !menu.closing {
+        ui.overlay(cpui::Place::Fill).children(|ui| {
+            ui.column().w_fill().h_fill().children_with_response(|_| {});
+        });
+    }
+    // `interactive` drops once `closing` starts — see the sidebar's
+    // `folder_context_menu` (issue #1404).
+    let popup = ui.context_menu_content(menu.place, context_menu_style(t).opacity(open_t), &menu.trigger, !menu.closing, |ui| {
         let mut selected = None;
         let items = [
             (Action::Focus, "Focus", Icon::MousePointerClick),
             (Action::SplitRight, "Split right", Icon::Columns2),
             (Action::SplitDown, "Split down", Icon::Rows2),
             zoom,
+            (Action::ToggleRightClickPassthrough, passthrough_label, Icon::Mouse),
             (Action::Details, "Details…", Icon::Info),
             (Action::CopyOutput, "Copy output…", Icon::Copy),
             (Action::EditScrollback, "Edit scrollback", Icon::ScrollText),
@@ -2763,6 +2816,28 @@ fn pane_context_menu(
             );
         }
         Some(Action::Zoom | Action::Unzoom) => rpc("pane.zoom"),
+        Some(Action::ToggleRightClickPassthrough) => {
+            // `PaneInputSetParams.right_click` is absolute, not a
+            // toggle: `pane` hands right-clicks to the pane's mouse
+            // reporting, `herdr` restores the herdr context menu.
+            let passthrough = host
+                .right_click_passthrough
+                .get(&(machine.clone(), pane.clone()))
+                .copied()
+                .unwrap_or(false);
+            let right_click = if passthrough { "herdr" } else { "pane" };
+            if bridge
+                .rpc(
+                    machine,
+                    "pane.input.set",
+                    serde_json::json!({"pane_id": pane, "right_click": right_click}),
+                )
+                .is_ok()
+            {
+                host.right_click_passthrough
+                    .insert((machine.clone(), pane.clone()), !passthrough);
+            }
+        }
         Some(Action::Details) => {
             *bridge.open_surface.borrow_mut() = Some(RightPanelSurface::agent_details(pane));
         }
@@ -2787,6 +2862,34 @@ fn pane_context_menu(
 }
 
 
+const RENAME_DIALOG: &str = "rename-dialog";
+const PANE_MESSAGE_DIALOG: &str = "pane-message-dialog";
+
+fn dialog_action(ui: &mut Ui<'_>, label: &str, primary: bool, enabled: bool) -> bool {
+    let t = crate::tokens::tokens(ui.theme().is_dark());
+    let (_, response) = aria_row(ui, Role::Button, label)
+        .keyboard_button()
+        .h(30.0)
+        .px(12.0)
+        .items_center()
+        .rounded(6.0)
+        .when(primary, |x| x.bg(t.primary).hover(|s| s.bg(t.primary)))
+        .when(!primary, |x| x.border(1.0, t.border).hover(|s| s.bg(t.muted)))
+        .when(!enabled, |x| x.opacity(0.5))
+        .disabled(!enabled)
+        .children_with_response(|ui| {
+            ui.text(label).text_size(13.0).text_color(if primary {
+                t.primary_foreground
+            } else {
+                t.foreground
+            });
+        });
+    if enabled && response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    enabled && response.clicked()
+}
+
 /// `RenameDialog` — centered modal for workspace/tab/pane rename
 /// (#1015). Title "Rename {kind}", description, `ui.text_input` seeded
 /// from the label, Cancel/Save. Submit sends `{kind}.rename` with the
@@ -2794,130 +2897,67 @@ fn pane_context_menu(
 fn rename_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    target: &RenameTarget,
+    target: &mut RenameTarget,
     open_at_start: bool,
-) {
+) -> bool {
     let RenameTarget { kind, id, label, machine, return_focus } = target;
     let t = crate::tokens::tokens(ui.theme().is_dark());
-    let (win_w, win_h) = ui.window_size();
-    // Seed the draft from the target label on open.
-    {
-        let mut d = bridge.rename_draft.borrow_mut();
-        if d.is_empty() && !label.is_empty() {
-            *d = label.to_string();
-        }
+    let open_t = ui.fade(RENAME_DIALOG, true);
+    let opening = !ui.is_dialog_open(RENAME_DIALOG);
+    if opening {
+        ui.open_dialog(RENAME_DIALOG);
     }
-    let method = format!("{kind}.rename");
-    let param_key = format!("{kind}_id");
-    let m = machine.to_string();
-    let id_owned = id.to_string();
-    let open_t = ui.fade("rename-dialog", true);
-
-    // Backdrop + centered card.
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .items_center()
-            .justify_center()
-            .bg(t.background.alpha(0.6 * open_t))
-            .children(|ui| {
-                let mut submitted = false;
-                let mut cancelled = false;
-                let dialog_label = format!("Rename {kind}");
-                aria_surface(ui, Role::Dialog, &dialog_label, true, false, |ui| {
-                ui.column()
-                    .w(360.0)
-                    .rounded(10.0)
-                    .border(1.0, t.border)
-                    .bg(t.popover)
-                    .opacity(open_t)
-                    .offset(0.0, (1.0 - open_t) * 8.0)
-                    .p(16.0)
-                    .gap(10.0)
-                    .children(|ui| {
-                        ui.text(format!("Rename {kind}"))
-                            .text_size(15.0)
-                            .font_medium()
-                            .text_color(t.foreground);
-                        ui.text(format!("Shown in the {kind} list and tab strip."))
-                            .text_size(12.0)
-                            .text_color(t.muted_foreground);
-                        // Editable draft via rename_draft RefCell —
-                        // scoped borrow_mut + drop (git_surface pattern).
-                        // Canonical focuses (and selects) the input on
-                        // open — claim focus once per dialog session;
-                        // the select-all tail is a recorded gap (cpui
-                        // has no programmatic selection).
-                        let input_resp = {
-                            let mut value = bridge.rename_draft.borrow_mut();
-                            ui.text_input(&mut value).w_fill().placeholder("Name").response()
-                        };
-                        if !open_at_start {
-                            ui.focus(&input_resp);
-                        }
-                        // Do not submit on the Enter that opened this dialog.
-                        if open_at_start {
-                            submitted = ui.input().keys.contains(&Key::Enter);
-                            cancelled = ui.input().keys.contains(&Key::Escape);
-                        }
-                        ui.row().justify_end().gap(8.0).children(|ui| {
-                            let mut btn = |ui: &mut Ui<'_>,
-                                           label: &str,
-                                           primary: bool,
-                                           act: &str| {
-                                let (_, r) = aria_row(ui, Role::Button, label)
-                                    .h(30.0)
-                                    .px(12.0)
-                                    .items_center()
-                                    .rounded(6.0)
-                                    .when(primary, |x| x.bg(t.primary).hover(|s| s.bg(t.primary)))
-                                    .when(!primary, |x| {
-                                        x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                    })
-                                    .children_with_response(|ui| {
-                                        ui.text(label.to_string()).text_size(13.0).text_color(
-                                            if primary {
-                                                t.primary_foreground
-                                            } else {
-                                                t.foreground
-                                            },
-                                        );
-                                    });
-                                if r.hovered() {
-                                    ui.set_cursor(CursorIcon::Pointer);
-                                }
-                                if r.clicked() {
-                                    if act == "save" {
-                                        submitted = true;
-                                    } else {
-                                        cancelled = true;
-                                    }
-                                }
-                            };
-                            btn(ui, "Cancel", false, "cancel");
-                            btn(ui, "Save", true, "save");
-                        });
-                    });
-                });
-                if submitted {
-                    let label_new = bridge.rename_draft.borrow().trim().to_string();
-                    if !label_new.is_empty() {
-                        let params = serde_json::json!({ param_key: id_owned, "label": label_new });
-                        let _ = bridge.rpc(&m, &method, params);
-                    }
-                }
-                if submitted || cancelled {
-                    *bridge.rename.borrow_mut() = None;
-                    *bridge.rename_draft.borrow_mut() = String::new();
-                    if let Some(trigger) = return_focus {
-                        ui.focus(trigger);
-                    }
-                    ui.request_repaint();
-                }
-                let _ = (win_w, win_h);
-            });
-    });
+    let title = format!("Rename {kind}");
+    let style = cpui::Style::column()
+        .w(360.0)
+        .rounded(10.0)
+        .border(1.0, t.border)
+        .bg(t.popover)
+        .opacity(open_t)
+        .offset(0.0, (1.0 - open_t) * 8.0)
+        .p(16.0)
+        .gap(10.0);
+    let shown = ui.dialog_content(RENAME_DIALOG, &title, cpui::Place::Center, style,
+        t.background.alpha(0.6 * open_t), |ui| {
+            ui.text(&title)
+                .text_size(15.0)
+                .font_medium()
+                .text_color(t.foreground);
+            ui.text(format!("Shown in the {kind} list and tab strip."))
+                .text_size(12.0)
+                .text_color(t.muted_foreground);
+            let input_resp = ui.text_input(label).w_fill().placeholder("Name").response();
+            if opening {
+                ui.focus_and_select_all(&input_resp);
+            }
+            let submit = open_at_start && !opening && input_resp.focused()
+                && ui.input().keys.contains(&Key::Enter);
+            ui.row().justify_end().gap(8.0).children(|ui| {
+                let cancel = dialog_action(ui, "Cancel", false, true);
+                let save = dialog_action(ui, "Save", true, !label.trim().is_empty());
+                (submit || save, cancel)
+            })
+        });
+    match shown {
+        Some((false, false)) => return false,
+        Some((true, false)) => {
+            let label = label.trim();
+            if !label.is_empty() {
+                let param_key = format!("{kind}_id");
+                let params = serde_json::json!({ param_key: id.as_str(), "label": label });
+                let _ = bridge.rpc(machine, &format!("{kind}.rename"), params);
+            }
+        }
+        _ => {}
+    }
+    if shown.is_some() {
+        ui.close_dialog(RENAME_DIALOG);
+    }
+    if let Some(trigger) = return_focus {
+        ui.focus(trigger);
+    }
+    ui.request_rebuild();
+    true
 }
 
 
@@ -2929,18 +2969,22 @@ fn rename_dialog(
 fn pane_message_dialog(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
-    pane_id: &str,
-    is_agent: bool,
-    agent: &str,
-    machine: &str,
-) {
+    message: &mut PaneMessage,
+) -> bool {
     let t = crate::tokens::tokens(ui.theme().is_dark());
+    let now = ui.input().time.unwrap_or_else(Instant::now);
+    message.expire(now);
+    if let Some(deadline) = message.deadline() {
+        ui.request_repaint_after(deadline.saturating_duration_since(now));
+    }
+    let pane_id = &message.pane_id;
+    let is_agent = message.agent.is_some();
     let title = if is_agent {
         "Prompt agent"
     } else {
         "Send text"
     };
-    let desc = if is_agent {
+    let desc = if let Some(agent) = &message.agent {
         format!("Submitted through agent.prompt to {agent} in {pane_id}.")
     } else {
         format!("Typed into {pane_id} through pane.send_text + enter.")
@@ -2950,132 +2994,72 @@ fn pane_message_dialog(
     } else {
         "Text to type into the pane…"
     };
-    let send_label = if is_agent { "Send prompt" } else { "Send" };
-    let m = machine.to_string();
-    let pid = pane_id.to_string();
-    let open_t = ui.fade("pane-message-dialog", true);
-
-    ui.overlay(cpui::Place::Fill).children(|ui| {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .items_center()
-            .justify_center()
-            .bg(t.background.alpha(0.6 * open_t))
-            .children(|ui| {
-                let mut sent = false;
-                let mut cancelled = false;
-                aria_surface(ui, Role::Dialog, title, true, false, |ui| {
-                    ui.column()
-                        .w(380.0)
-                        .rounded(10.0)
-                        .border(1.0, t.border)
-                        .bg(t.popover)
-                        .opacity(open_t)
-                        .offset(0.0, (1.0 - open_t) * 8.0)
-                        .p(16.0)
-                        .gap(10.0)
-                        .children(|ui| {
-                            ui.text(title)
-                                .text_size(15.0)
-                                .font_medium()
-                                .text_color(t.foreground);
-                            ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
-                            // Editable draft via message_text RefCell — same
-                            // scoped borrow_mut + drop pattern as
-                            // `git_surface::area_input` (the input persists
-                            // through MountCx ordinal state).
-                            {
-                                let mut value = bridge.message_text.borrow_mut();
-                                let el = ui
-                                    .textarea(&mut value)
-                                    .placeholder(placeholder)
-                                    .w_fill()
-                                    .min_h(96.0);
-                                drop(el);
-                            }
-                            // Cmd/Ctrl+Enter submits, Escape cancels.
-                            let pressed = ui.input().keys.clone();
-                            let cmd = ui.input().command || ui.input().ctrl;
-                            if pressed.contains(&Key::Enter) && cmd {
-                                sent = true;
-                            }
-                            if pressed.contains(&Key::Escape) {
-                                cancelled = true;
-                            }
-                            ui.row().justify_end().gap(8.0).children(|ui| {
-                                let mut btn =
-                                    |ui: &mut Ui<'_>, label: &str, primary: bool, is_send: bool| {
-                                        let enabled = !is_send
-                                            || !bridge.message_text.borrow().trim().is_empty();
-                                        let (_, r) = aria_row(ui, Role::Button, label)
-                                            .h(30.0)
-                                            .px(12.0)
-                                            .items_center()
-                                            .rounded(6.0)
-                                            .when(primary, |x| x.bg(t.primary))
-                                            .when(!primary, |x| {
-                                                x.border(1.0, t.border).hover(|s| s.bg(t.muted))
-                                            })
-                                            .when(!enabled, |x| x.opacity(0.5))
-                                            .disabled(!enabled)
-                                            .children_with_response(|ui| {
-                                                ui.text(label.to_string())
-                                                    .text_size(13.0)
-                                                    .text_color(if primary {
-                                                        t.primary_foreground
-                                                    } else {
-                                                        t.foreground
-                                                    });
-                                            });
-                                        if enabled && r.hovered() {
-                                            ui.set_cursor(CursorIcon::Pointer);
-                                        }
-                                        if enabled && r.clicked() {
-                                            if is_send {
-                                                sent = true;
-                                            } else {
-                                                cancelled = true;
-                                            }
-                                        }
-                                    };
-                                btn(ui, "Cancel", false, false);
-                                btn(ui, send_label, true, true);
-                            });
-                        });
-                });
-                let close = |b: &BridgeHost| {
-                    *b.message.borrow_mut() = None;
-                    *b.message_text.borrow_mut() = String::new();
-                };
-                if sent {
-                    let value = bridge.message_text.borrow().trim().to_string();
-                    if !value.is_empty() {
-                        if is_agent {
-                            let _ = bridge.rpc(
-                                &m,
-                                "agent.prompt",
-                                serde_json::json!({"target": pid, "text": value}),
-                            );
-                        } else {
-                            let _ = bridge.rpc(
-                                &m,
-                                "pane.send_text",
-                                serde_json::json!({"pane_id": pid, "text": value}),
-                            );
-                            let _ = bridge.rpc(
-                                &m,
-                                "pane.send_keys",
-                                serde_json::json!({"pane_id": pid, "keys": ["enter"]}),
-                            );
-                        }
-                    }
-                    close(bridge);
-                } else if cancelled {
-                    close(bridge);
-                }
-            });
-    });
+    let send_label = if message.retry_enter() {
+        "Retry Enter"
+    } else if is_agent {
+        "Send prompt"
+    } else {
+        "Send"
+    };
+    let open_t = ui.fade(PANE_MESSAGE_DIALOG, true);
+    if !ui.is_dialog_open(PANE_MESSAGE_DIALOG) {
+        ui.open_dialog(PANE_MESSAGE_DIALOG);
+    }
+    let style = cpui::Style::column()
+        .w(380.0)
+        .rounded(10.0)
+        .border(1.0, t.border)
+        .bg(t.popover)
+        .opacity(open_t)
+        .offset(0.0, (1.0 - open_t) * 8.0)
+        .p(16.0)
+        .gap(10.0);
+    let shown = ui.dialog_content(PANE_MESSAGE_DIALOG, title, cpui::Place::Center, style,
+        t.background.alpha(0.6 * open_t), |ui| {
+            ui.text(title)
+                .text_size(15.0)
+                .font_medium()
+                .text_color(t.foreground);
+            ui.text(desc).text_size(12.0).text_color(t.muted_foreground);
+            let submit_chord = (ui.input().command || ui.input().ctrl)
+                && !ui.take_key_presses(&[Key::Enter]).is_empty();
+            let read_only = message.read_only();
+            let textarea = ui.textarea(&mut message.text)
+                .autofocus()
+                .when(read_only, |input| input.read_only())
+                .placeholder(placeholder)
+                .w_fill()
+                .min_h(96.0)
+                .response();
+            let submit = submit_chord && textarea.focused() && message.accepts_submit_chord();
+            if let Some((status, failed)) = message.status() {
+                ui.text(status).text_size(12.0)
+                    .text_color(if failed { t.destructive } else { t.muted_foreground });
+            }
+            ui.row().justify_end().gap(8.0).children(|ui| {
+                let cancel = dialog_action(ui, "Cancel", false, true);
+                let send = dialog_action(ui, send_label, true, message.can_submit());
+                (submit || send, cancel)
+            })
+        });
+    match shown {
+        None => {
+            ui.request_rebuild();
+            true
+        }
+        Some((_, true)) => {
+            ui.close_dialog(PANE_MESSAGE_DIALOG);
+            ui.request_rebuild();
+            true
+        }
+        Some((submit, false)) => {
+            if submit && message.can_submit() {
+                message.submit(bridge, now);
+                ui.request_rebuild();
+            }
+            false
+        }
+    }
 }
 
 /// `HeaderIconButton`/`ContextCardTrigger` bottom tooltip — canonical
@@ -3138,13 +3122,6 @@ fn new_tab_button(
     ui.tooltip(&response, label);
 }
 
-/// `TabStrip` — scrollable Pen tab switch:
-/// `AgentIdentityIcon sm` + label, selected = accent fill + medium +
-/// ring, hover-reveal close ×, trailing "+" new-tab button.
-/// Drag-reorder, inline rename (double-click), context menus and
-/// overflow fade/chevrons are recorded gaps; the × close reveals on
-/// the active tab always and on hover for inactive tabs via
-/// `MountCx::tab_hover` (one-frame lag, recorded approximation).
 fn pane_icon_status(has_agent: bool, status: Option<&str>) -> Option<&str> {
     (has_agent || matches!(status, Some("blocked" | "working" | "done")))
         .then_some(status.unwrap_or("idle"))
@@ -3224,6 +3201,170 @@ fn tab_agent_glyph(
     }
 }
 
+#[derive(Default)]
+struct TabReveal {
+    selection: Option<(String, String, String)>,
+    viewport: f32,
+    pending: bool,
+}
+
+impl TabReveal {
+    #[allow(clippy::too_many_arguments)]
+    fn update(
+        ui: &mut Ui<'_>,
+        selection: Option<(&str, &str, &str)>,
+        strip: &TabViewport,
+        chip: Option<cpui::Rect>,
+        first: Option<cpui::Rect>,
+        held_drag: bool,
+        layout_changing: bool,
+        opening_close: bool,
+    ) {
+        let (Some(selection), Some(chip)) = (selection, chip) else {
+            ui.local_mut("tab-reveal", Self::default, |reveal| {
+                reveal.selection = None;
+                reveal.pending = false;
+            });
+            return;
+        };
+        let Some(m) = strip.metrics else {
+            ui.request_repaint();
+            return;
+        };
+        let rect = strip.rect;
+        // Closing a chip can clamp the stored offset before the next
+        // layout has applied it. The first chip marks the offset that
+        // actually produced these rectangles.
+        let scroll_in_sync = first.is_some_and(|first| {
+            first.w > 0.0 && (rect.x - first.x - m.offset).abs() < 1.0
+        });
+        let keep_close_visible = opening_close && !held_drag && scroll_in_sync
+            && chip.x >= rect.x - 0.5 && chip.right() <= rect.right() + 0.5;
+        let (pending, stale) = ui.local_mut("tab-reveal", Self::default, |reveal| {
+            let changed = reveal.selection.as_ref().map(|(m, w, id)| {
+                (m.as_str(), w.as_str(), id.as_str())
+            }) != Some(selection);
+            if changed {
+                let (machine, workspace, id) = selection;
+                reveal.selection = Some((machine.into(), workspace.into(), id.into()));
+            }
+            let valid = m.viewport > 0.0 && (m.viewport - rect.w).abs() < 1.0;
+            let resized = valid && (m.viewport - reveal.viewport).abs() > 0.5;
+            reveal.pending |= changed || keep_close_visible
+                || (valid && (reveal.viewport == 0.0 || m.viewport < reveal.viewport - 0.5));
+            if valid {
+                reveal.viewport = m.viewport;
+            }
+            (reveal.pending, !valid || !scroll_in_sync || changed || resized)
+        });
+        if !pending || held_drag {
+            return;
+        }
+        if chip.w <= 0.0 || chip.h <= 0.0 || stale || layout_changing {
+            if rect.w > 0.0 {
+                ui.request_repaint();
+            }
+            return;
+        }
+        let delta = if chip.x < rect.x || chip.w > rect.w {
+            chip.x - rect.x
+        } else {
+            (chip.x + chip.w - rect.x - rect.w).max(0.0)
+        };
+        let offset = (m.offset + delta).clamp(0.0, (m.extent - m.viewport).max(0.0));
+        if (offset - m.offset).abs() > 0.5 {
+            ui.set_scroll_offset(strip.handle, offset);
+            ui.request_repaint();
+        } else {
+            ui.local_mut("tab-reveal", Self::default, |reveal| reveal.pending = false);
+        }
+    }
+}
+
+struct TabViewport {
+    handle: cpui::ScrollHandle,
+    rect: cpui::Rect,
+    metrics: Option<cpui::ScrollMetrics>,
+}
+
+fn tracked_tab_strip<R>(
+    ui: &mut Ui<'_>,
+    label: &str,
+    max_w: f32,
+    build: impl FnOnce(&mut Ui<'_>, f32) -> R,
+) -> (R, TabViewport) {
+    // Scroll responses do not register a hit rect in CPUI. The fitted
+    // List is the same size as its only child, the scroll viewport.
+    let ((result, handle, metrics), bounds) = aria_row(ui, Role::List, label)
+        .w(Sizing::Fit)
+        .max_w(max_w)
+        .h(26.0)
+        .children_with_response(|ui| {
+            let handle = ui.scroll_handle();
+            let metrics = ui.scroll_metrics(handle);
+            let viewport = metrics
+                .filter(|m| m.overflow && m.viewport > 0.0)
+                .map_or(max_w, |m| m.viewport.min(max_w));
+            let (result, _) = ui.scroll_tracked(handle)
+                .flex_row()
+                .w(Sizing::Fit)
+                .max_w(max_w)
+                .h(26.0)
+                .items_center()
+                .gap(2.0)
+                .children_with_response(|ui| build(ui, viewport));
+            (result, handle, metrics)
+        });
+    (result, TabViewport { handle, rect: bounds.rect(), metrics })
+}
+
+const TAB_LABEL_SIZE: f32 = 13.0;
+
+fn tab_label(ui: &mut Ui<'_>, text: &str, width: f32, selected: bool) {
+    if width < TAB_LABEL_SIZE {
+        return;
+    }
+    let theme = ui.theme();
+    ui.row().max_w(width).children(|ui| {
+        ui.text(text)
+            .truncate()
+            .text_size(TAB_LABEL_SIZE)
+            .when(selected, |x| x.font_medium())
+            .text_color(if selected { theme.foreground } else { theme.muted_foreground });
+    });
+}
+
+fn tab_label_with_suffix(ui: &mut Ui<'_>, title: &str, suffix: &str, width: f32, selected: bool) {
+    ui.row().max_w(width).children(|ui| {
+        tab_label(ui, title, width, selected);
+        if width >= 2.0 * TAB_LABEL_SIZE {
+            ui.row().layout_priority(1.0).children(|ui| {
+                tab_label(ui, suffix, (width * 0.38).max(TAB_LABEL_SIZE), selected);
+            });
+        }
+    });
+}
+
+fn tab_end_fade(ui: &mut Ui<'_>, strip: &TabViewport, active: Option<cpui::Rect>, color: cpui::Color) {
+    let Some(metrics) = strip.metrics else { return };
+    if metrics.offset + metrics.viewport >= metrics.extent - 1.0 {
+        return;
+    }
+    let rect = strip.rect;
+    let fade_w = active
+        .filter(|chip| chip.x < rect.right() && chip.right() > rect.x)
+        .map_or(24.0, |chip| (rect.right() - chip.right()).clamp(0.0, 24.0))
+        .min(rect.w);
+    if fade_w > 0.0 {
+        ui.row().w(0.0).h(26.0).offset(-fade_w, 0.0).children(|ui| {
+            for i in 0..8 {
+                ui.row().w(fade_w / 8.0).h_fill()
+                    .bg(color.alpha((i as f32 + 0.5) / 8.0));
+            }
+        });
+    }
+}
+
 fn tab_strip(
     ui: &mut Ui<'_>,
     bridge: &BridgeHost,
@@ -3231,6 +3372,7 @@ fn tab_strip(
     workspace_id: &str,
     view: &state_projections::WorkspaceView<'_>,
     cx: &mut MountCx,
+    slot_w: f32,
 ) {
     let theme = ui.theme();
     // `ui.theme().accent` is mapped to `primary` for framework widgets;
@@ -3263,10 +3405,9 @@ fn tab_strip(
     // equivalent) — `take` resets so a pointer leaving all pills
     // clears it; each pill re-publishes below when hovered.
     let hovered_tab = cx.tab_hover.take();
-    let slot_w = ui.available_width();
     ui.row()
         .w(Sizing::Fit)
-        .min_w(32.0)
+        .min_w(32.0_f32.min(slot_w))
         .max_w(slot_w)
         .h(32.0)
         .p(2.0)
@@ -3277,18 +3418,8 @@ fn tab_strip(
         .border(1.0, t.border)
         .overflow_hidden()
         .children(|ui| {
-            // Canonical `overflow-x-auto` scroller (hidden scrollbar +
-            // right-edge fade): cpui scroll areas scroll horizontally
-            // after `.flex_row()`; `scroll_tracked` exposes the offset
-            // metrics the canonical `scrollWidth > clientWidth + 1`
-            // overflow check reads. The "+" stays outside as a fixed
-            // sibling. scrollIntoView stays unported (canonical
-            // TabStrip has none — only RightPanel does). The scroller
-            // is content-fit up to the row remainder (canonical
-            // `flex-0 1 auto` + `min-w-0`), so "+" follows the tabs
-            // instead of pinning to the strip's right edge.
-            let tabs_max_w = (slot_w - 36.0).max(0.0);
-            let tabs_handle = ui.scroll_handle();
+            let tabs_max_w = (slot_w - 32.0).max(0.0);
+            let build_tabs = |ui: &mut Ui<'_>| {
             // Drag-reorder render state (canonical `TabStrip` HTML5
             // drag): dragged pill at `opacity-50`, 2px primary insert
             // bar at the live insert index. `drop` is already the
@@ -3298,15 +3429,10 @@ fn tab_strip(
                 .tab_drag
                 .as_ref()
                 .and_then(|d| if d.active { Some((d.id.clone(), d.drop)) } else { None });
-            let mut rects: Vec<(String, cpui::Rect)> = Vec::new();
-            ui.scroll_tracked(tabs_handle)
-                .flex_row()
-                .w(Sizing::Fit)
-                .max_w(tabs_max_w)
-                .h(26.0)
-                .items_center()
-                .gap(2.0)
-                .children(|ui| {
+            let mut close_animating = false;
+            let mut active_close_opening = false;
+            let (rects, strip) = tracked_tab_strip(ui, "Workspace tabs", tabs_max_w, |ui, viewport| {
+                    let mut rects = Vec::new();
                     // Visible-pill counter — insert indexes count
                     // rendered pills only (empty-id tabs skip).
                     let mut vidx = 0usize;
@@ -3356,6 +3482,7 @@ fn tab_strip(
                         let tid = tab_id.clone();
                         let is_renaming = renaming_tab.as_deref() == Some(tab_id.as_str());
                         let pill_label = label.clone();
+                        ui.key((machine, workspace_id, &tab_id), |ui| {
                         aria_surface(ui, Role::ListItem, &pill_label, false, false, |ui| {
                         // The activate region and the close affordance are
                         // sibling buttons: a Button node speaks for its
@@ -3377,9 +3504,10 @@ fn tab_strip(
                         if !selected && pill_hover_t > 0.0 {
                             pill = pill.bg(t.bg_clear.mix(theme.muted, pill_hover_t));
                         }
-                        let mut pill_hovered = false;
-                        let (pill_response, pill_hit) = pill.children_with_response(|ui| {
+                        let ((pill_response, close), pill_hit) = pill.children_with_response(|ui| {
+                        let close_focused = ui.local("close-focused", || false);
                         let (_, pill_response) = aria_row(ui, Role::Button, &pill_label)
+                            .when(!is_renaming, |row| row.keyboard_button())
                             .items_center()
                             .gap(6.0)
                             .min_w(0.0)
@@ -3461,14 +3589,21 @@ fn tab_strip(
                                     return;
                                 }
                                 pane_icon(ui, pane_count, status, selected);
-                                ui.text(label.as_str())
-                                    .text_size(13.0)
-                                    .when(selected, |x| x.font_medium())
-                                    .text_color(if selected {
-                                        theme.foreground
-                                    } else {
-                                        theme.muted_foreground
-                                    });
+                                let icon_w = 16.0 + 4.0 * (pane_count.clamp(1, 3) - 1) as f32;
+                                let label_w = (viewport - 20.0 - icon_w - 6.0 - 20.0).clamp(0.0, 160.0);
+                                let display_label = label.trim_end();
+                                let suffix = display_label.rsplit_once(" · ").or_else(|| {
+                                    display_label.rsplit_once(' ').filter(|(_, number)| {
+                                        !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())
+                                    })
+                                });
+                                if let Some((title, _)) = suffix {
+                                    tab_label_with_suffix(
+                                        ui, title, &display_label[title.len()..], label_w, selected,
+                                    );
+                                } else {
+                                    tab_label(ui, display_label, label_w, selected);
+                                }
                             });
                         // Pen's hovered pill adds the separate close
                         // button; the reveal eases width+opacity through
@@ -3476,17 +3611,16 @@ fn tab_strip(
                         // the pill's layout. Mounted only while the
                         // eased fraction is non-zero so the strip's
                         // `gap` leaves no residue at rest.
-                        let close_t = ui.animate(
-                            ("tab-close", tab_id.as_str()),
-                            if hovered_tab.as_deref() == Some(tab_id.as_str()) {
-                                1.0
-                            } else {
-                                0.0
-                            },
-                        );
-                        if close_t > 0.0 {
+                        let show_close = hovered_tab.as_deref() == Some(tab_id.as_str())
+                            || pill_response.focused() || close_focused;
+                        let close_goal = if show_close { 1.0 } else { 0.0 };
+                        let close_t = ui.animate("tab-close", close_goal);
+                        close_animating |= close_t != close_goal;
+                        active_close_opening |= selected && show_close && close_t < 1.0;
+                        let close = (close_t > 0.0).then(|| {
                             let close_label = format!("Close {label}");
                             let (_, close) = aria_row(ui, Role::Button, &close_label)
+                                .keyboard_button()
                                 .w(14.0 * close_t)
                                 .h(14.0)
                                 .items_center()
@@ -3507,64 +3641,26 @@ fn tab_strip(
                                     serde_json::json!({ "tab_id": tid }),
                                 );
                             }
+                            close
+                        });
+                        if ui.local_mut("close-focused", || false, |focused| {
+                            let next = close.is_some_and(|close| close.focused());
+                            let changed = *focused != next;
+                            *focused = next;
+                            changed
+                        }) {
+                            ui.request_repaint();
                         }
-                        if pill_response.hovered() {
-                            ui.set_cursor(CursorIcon::Pointer);
-                        }
-                        // Press begins a potential drag (canonical
-                        // `draggable` — suppressed while renaming);
-                        // the click-focus below is suppressed once
-                        // the drag passes its threshold.
-                        if pill_response.pressed() && ui.input().pressed && !is_renaming {
-                            if let Some((x, _)) = ui.input().pointer {
-                                cx.tab_drag = Some(crate::mount::TabDragState {
-                                    id: tab_id.clone(),
-                                    start_x: x,
-                                    active: false,
-                                    drop: None,
-                                });
-                            }
-                        }
-                        let dragging = cx
-                            .tab_drag
-                            .as_ref()
-                            .map(|d| d.active)
-                            .unwrap_or(false);
-                        if pill_response.clicked() && !dragging {
-                            bridge.focus_tab(machine, &tab_id);
-                        }
-                        // `ContextMenuTrigger` — right-click opens the
-                        // tab context menu anchored at the pill (issue
-                        // #152 parity). `tab_id` rides along for the
-                        // items' RPC dispatch.
-                        if let Some(place) = context_menu_place(ui, &pill_response) {
-                            cx.tab_menu = Some(TabMenu {
-                                machine: machine.to_owned(),
-                                tab: tab_id.clone(),
-                                place,
-                                trigger: pill_response,
-                            });
-                        }
-                        // `onDoubleClick` → inline rename: seed the draft
-                        // from the current label and mark this tab.
-                        if pill_response.double_clicked() {
-                            *bridge.tab_rename_draft.borrow_mut() = label.clone();
-                            *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
-                        }
-                        pill_hovered = pill_response.hovered();
-                        pill_response
+                        (pill_response, close)
                         });
                         // `pill_hit` covers the pill's padding and the
                         // close slot; `pill_response` the label region.
-                        if pill_hovered || pill_hit.hovered() {
-                            cx.tab_hover = Some(tab_id.clone());
-                        }
                         if pill_hit.hovered() {
+                            cx.tab_hover = Some(tab_id.clone());
                             ui.set_cursor(CursorIcon::Pointer);
                         }
-                        // Padding/close-slot presses start the same
-                        // potential drag the label region does.
-                        if pill_hit.pressed() && ui.input().pressed && !is_renaming {
+                        let close_pressed = close.is_some_and(|close| close.pressed());
+                        if pill_hit.pressed() && ui.input().pressed && !is_renaming && !close_pressed {
                             if let Some((x, _)) = ui.input().pointer {
                                 cx.tab_drag = Some(crate::mount::TabDragState {
                                     id: tab_id.clone(),
@@ -3579,10 +3675,15 @@ fn tab_strip(
                             .as_ref()
                             .map(|d| d.active)
                             .unwrap_or(false);
-                        if pill_hit.clicked() && !tab_dragging {
+                        if (pill_hit.clicked() || pill_response.clicked())
+                            && !tab_dragging && !is_renaming
+                            && !close.is_some_and(|close| close.clicked())
+                        {
                             bridge.focus_tab(machine, &tab_id);
                         }
-                        if let Some(place) = context_menu_place(ui, &pill_hit) {
+                        if let Some(place) = context_menu_place(ui, &pill_response)
+                            .or_else(|| context_menu_place(ui, &pill_hit))
+                        {
                             cx.tab_menu = Some(TabMenu {
                                 machine: machine.to_owned(),
                                 tab: tab_id.clone(),
@@ -3590,7 +3691,7 @@ fn tab_strip(
                                 trigger: pill_response,
                             });
                         }
-                        if pill_hit.double_clicked() {
+                        if !is_renaming && (pill_hit.double_clicked() || pill_response.double_clicked()) {
                             *bridge.tab_rename_draft.borrow_mut() = label.clone();
                             *bridge.tab_rename.borrow_mut() = Some(tab_id.clone());
                         }
@@ -3599,6 +3700,41 @@ fn tab_strip(
                         // union the canonical `draggable` row occupies.
                         rects.push((tab_id.clone(), pill_hit.rect()));
                         });
+                        });
+                    }
+                    // Pending `tab.create` pill (issue #1766): the
+                    // bridge's correlated pending entry renders an
+                    // identifiable non-interactive "New tab…" slot in
+                    // the frame after the request — no fake tab, no
+                    // click/drag/menu target, gone once the
+                    // confirming snapshot lands or the request fails.
+                    if let Some(pending) = bridge.pending_tab_create(machine, workspace_id) {
+                        use crate::bridge_host::PendingTabCreatePhase as TabPhase;
+                        let status = match pending.phase {
+                            TabPhase::Sent => "creating",
+                            TabPhase::AwaitingSnapshot => "confirming",
+                        };
+                        let pill_aria = format!("New tab — {status}");
+                        aria_surface(
+                            ui,
+                            Role::ListItem,
+                            &pill_aria,
+                            false,
+                            false,
+                            |ui| {
+                                ui.row()
+                                    .style(cpui::Style::row().border(1.0, t.bg_clear))
+                                    .items_center()
+                                    .px(9.0)
+                                    .h(26.0)
+                                    .rounded(13.0)
+                                    .children(|ui| {
+                                        ui.text("New tab…")
+                                            .text_size(TAB_LABEL_SIZE)
+                                            .text_color(theme.muted_foreground);
+                                    });
+                            },
+                        );
                     }
                     // Strip-end insert bar (insert == visible count —
                     // the after-half of the last pill).
@@ -3622,6 +3758,7 @@ fn tab_strip(
                                 .children(|_| {});
                             });
                     }
+                    rects
                 });
             // Tab drag state machine — one pass per frame: 4px
             // threshold activation, live insert index from the
@@ -3634,7 +3771,7 @@ fn tab_strip(
             let mut held_tab_drag = cx.tab_drag.take();
             if let Some(drag) = held_tab_drag.as_mut() {
                 if ui.input().down {
-                    if let Some((x, _)) = ui.input().pointer {
+                    if let Some((x, y)) = ui.input().pointer {
                         if !drag.active && (x - drag.start_x).abs() > 4.0 {
                             drag.active = true;
                         }
@@ -3643,7 +3780,7 @@ fn tab_strip(
                                 if *id == drag.id {
                                     continue;
                                 }
-                                if x >= r.x && x < r.x + r.w {
+                                if strip.rect.contains(x, y) && r.contains(x, y) {
                                     drag.drop = Some(
                                         if x < r.x + r.w / 2.0 { idx } else { idx + 1 },
                                     );
@@ -3663,10 +3800,9 @@ fn tab_strip(
                         let over_target = ui
                             .input()
                             .pointer
-                            .map(|(x, _)| {
-                                rects.iter().any(|(id, r)| {
-                                    *id != drag_id && x >= r.x && x < r.x + r.w
-                                })
+                            .map(|(x, y)| {
+                                strip.rect.contains(x, y)
+                                    && rects.iter().any(|(id, r)| *id != drag_id && r.contains(x, y))
                             })
                             .unwrap_or(false);
                         if let (Some(to), true) = (drop, over_target) {
@@ -3689,44 +3825,27 @@ fn tab_strip(
                 }
             }
             cx.tab_drag = held_tab_drag;
-            // Canonical scroll-edge fade (`mask-image` last 2rem →
-            // transparent when `scrollWidth > clientWidth + 1`): cpui
-            // has no mask, so stepped `background`-alpha strips paint
-            // the same ramp over the scroller's right edge. The
-            // zero-width slot + negative offset overlays without
-            // taking layout space (clip defaults off).
-            let tabs_overflow = ui
-                .scroll_metrics(tabs_handle)
-                .map(|m| m.overflow)
-                .unwrap_or(false);
-            ui.row()
-                .w(0.0)
-                .h(26.0)
-                .offset(-24.0, 0.0)
-                .children(|ui| {
-                    if tabs_overflow {
-                        for i in 0..8 {
-                            ui.container(
-                                cpui::Style::default()
-                                    .w(3.0)
-                                    .h(cpui::Sizing::FILL),
-                            )
-                            .bg(t.control_bg.alpha((i as f32 + 0.5) / 8.0))
-                            .children(|_| {});
-                        }
-                    }
-                });
-            // `HeaderIconButton` "New tab" — `tab.create` on the routed
-            // workspace.
+            let selected = (!active_tab_id.is_empty()).then_some((machine, workspace_id, active_tab_id));
+            let chip = rects.iter().find_map(|(id, rect)| (id == active_tab_id).then_some(*rect));
+            let was_animating = ui.local_mut("tab-close-animating", || false, |prev| {
+                std::mem::replace(prev, close_animating)
+            });
+            TabReveal::update(
+                ui, selected, &strip, chip, rects.first().map(|(_, rect)| *rect),
+                cx.tab_drag.is_some(), close_animating || was_animating, active_close_opening,
+            );
+            tab_end_fade(ui, &strip, chip, t.control_bg);
+            };
+            ui.row().max_w(tabs_max_w).items_center().children(build_tabs);
+            // `HeaderIconButton` "New tab" — correlated `tab.create`
+            // on the routed workspace (issue #1766): the pending pill
+            // in the strip shows the request next frame and a second
+            // click while pending is a no-op.
             if !workspace_id.is_empty() {
                 let ws = workspace_id.to_string();
                 let m = machine.to_string();
                 new_tab_button(ui, move || {
-                    let _ = bridge.rpc(
-                        &m,
-                        "tab.create",
-                        serde_json::json!({ "workspace_id": ws, "focus": true }),
-                    );
+                    let _ = bridge.create_tab(&m, &ws);
                 });
             }
         });
@@ -4066,6 +4185,13 @@ fn pane_grid(
         .find(|m| m.id.as_deref().unwrap_or("local") == machine)
         .and_then(|m| m.label.clone().or_else(|| m.id.clone()))
         .unwrap_or_else(|| machine.to_string());
+    if router.workspace_create_pending() {
+        if let Some(shell) = rendered {
+            shell.canvas = "pending-workspace";
+        }
+        canvas_status(ui, format!("Waiting for workspace on {machine_label}…"));
+        return;
+    }
     let machine_status = bridge
         .machines
         .iter()
@@ -4134,13 +4260,10 @@ fn pane_grid(
         Some(CanvasAction::OpenConnections) => {
             router.navigate(&Router::settings_hash(Some("connections")));
         }
-        Some(CanvasAction::NewWorkspace) => {
-            // Canonical `newWorkspace`: ensure-then-create with the
-            // deferred ordering `create_workspace` owns (issue #1604),
-            // then back to the default route so the herdr-focused
-            // workspace shows.
-            bridge.create_workspace(machine);
-            router.navigate("#/");
+        Some(CanvasAction::NewWorkspace)
+            if bridge.create_workspace(machine, router) =>
+        {
+            ui.request_rebuild();
         }
         _ => {}
     }
@@ -4166,9 +4289,8 @@ fn pane_grid(
             "No workspaces".into(),
             format!("{machine_label} has no workspaces in this herdr session."),
             Some(("New workspace", CanvasAction::NewWorkspace)),
-        ) {
-            bridge.create_workspace(machine);
-            router.navigate("#/");
+        ) && bridge.create_workspace(machine, router) {
+            ui.request_rebuild();
         }
         return;
     }
@@ -5299,9 +5421,7 @@ fn right_panel(
     }
     panel.ensure_cx(dark);
     let theme = ui.theme();
-    // See `tab_strip`: canonical accent surfaces use the T3 token,
-    // not the engine `accent` (= primary).
-    let accent = crate::tokens::tokens(ui.theme().is_dark()).accent;
+    let t = tokens(dark);
     // Canonical `bg-primary` drop-insert bar — the real T3 primary.
     let primary = crate::tokens::tokens(ui.theme().is_dark()).primary;
     let active_id = state
@@ -5411,12 +5531,6 @@ fn right_panel(
                                 });
                             ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
                         }
-                        // Tab bar — canonical 52px row (`--workspace-topbar-height`,
-                        // border-b border-border/60): scrollable chip tabs (surface
-                        // icon + title, active accent+ring, hover ×), "+" add
-                        // `Menu`, "Hide panel" button. On Electron the inline panel
-                        // owns the desktop titlebar (`ownsDesktopTitleBar`) — the
-                        // CPUI window's drag regions mark the same strip.
                         ui.row()
                             .w_fill()
                             .h(52.0)
@@ -5427,22 +5541,24 @@ fn right_panel(
                             .overflow_hidden()
                             .window_drag()
                             .children(|ui| {
-                                // Canonical `ScrollArea` + chevron group (issue
-                                // #417): the chip strip scrolls horizontally; while
-                                // it overflows, ghost icon-xs chevrons page it by
-                                // `max(120, viewport * 0.75)` and the active chip
-                                // stays scrolled into view (`scrollIntoView`
-                                // nearest). `scroll_tracked` exposes the offset
-                                // metrics the canonical `tabScrollState` reads.
-                                let tabs_handle = ui.scroll_handle();
-                                let (chip_rects, strip) = ui
-                                    .scroll_tracked(tabs_handle)
-                                    .flex_row()
-                                    .w_fill()
-                                    .h(28.0)
+                                let caption_slot = if caption_visible { 142.0 } else { 0.0 };
+                                let capsule_w = (panel_w - 15.0 - 28.0 - caption_slot).max(0.0);
+                                ui.row()
+                                    .w(Sizing::Fit)
+                                    .max_w(capsule_w)
+                                    .h(32.0)
+                                    .p(2.0)
+                                    .border(1.0, t.border)
+                                    .rounded(16.0)
+                                    .bg(t.control_bg)
+                                    .gap(2.0)
                                     .items_center()
-                                    .gap(4.0)
-                                    .children_with_response(|ui| {
+                                    .overflow_hidden()
+                                    .children(|ui| {
+                                let tabs_w = (capsule_w - 32.0).max(0.0);
+                                let chevrons = ui.local("panel-tab-overflow", || false);
+                                let tabs_max_w = (tabs_w - if chevrons { 52.0 } else { 0.0 }).max(0.0);
+                                let (chip_rects, strip) = tracked_tab_strip(ui, "Panel tabs", tabs_max_w, |ui, viewport| {
                                         let mut rects = Vec::new();
                                         // Drag-reorder render state (canonical HTML5 drag):
                                         // dragged chip at `opacity-50`, 2px primary insert
@@ -5468,8 +5584,13 @@ fn right_panel(
                                                 .and_then(|(_, d)| *d)
                                                 .map(|d| d == index)
                                                 .unwrap_or(false);
-                                            let title = surface_tab_title(surface, snapshot);
-                                            let chip_label = title.clone();
+                                            let title = surface.title();
+                                            let pane = surface_tab_scope(surface, snapshot);
+                                            let chip_label = pane.as_ref().map_or_else(
+                                                || title.to_string(),
+                                                |pane| format!("{title} · {pane}"),
+                                            );
+                                            ui.key((scope, &sid), |ui| {
                                             aria_surface(
                                                 ui,
                                                 Role::ListItem,
@@ -5477,37 +5598,23 @@ fn right_panel(
                                                 false,
                                                 false,
                                                 |ui| {
-                                                    // Chip — canonical `h-6 min-w-0 shrink-0
-                                                    // items-center gap-0.5 rounded-md pl-1 pr-1.5
-                                                    // text-xs`: active = `bg-accent` + inset-ring
-                                                    // (1px border approx) + foreground; inactive =
-                                                    // muted, `hover:bg-accent/60`. Activate
-                                                    // region and close are sibling buttons — a
-                                                    // Button node speaks for its children, so a
-                                                    // nested close would be unreachable (#1162).
                                                     let chip = ui
                                                         .row()
-                                                        .h(24.0)
+                                                        .style(if is_active {
+                                                            Raised::Tab.surface(cpui::Style::row(), t)
+                                                        } else {
+                                                            cpui::Style::row().border(1.0, t.bg_clear)
+                                                        })
+                                                        .h(26.0)
                                                         .items_center()
-                                                        .gap(2.0)
-                                                        .pl(4.0)
-                                                        .pr(6.0)
-                                                        .rounded(6.0)
-                                                        .border(
-                                                            1.0,
-                                                            if is_active {
-                                                                theme.border
-                                                            } else {
-                                                                theme.border.alpha(0.0)
-                                                            },
-                                                        )
-                                                        .when(is_active, |r| r.bg(accent))
+                                                        .gap(6.0)
+                                                        .px(9.0)
+                                                        .rounded(13.0)
                                                         .when(!is_active, |r| {
-                                                            r.hover(|s| s.bg(accent.alpha(0.6)))
+                                                            r.hover(|s| s.bg(theme.muted))
                                                         })
                                                         .when(is_dragged, |r| r.opacity(0.5));
-                                                    let mut chip_hovered = false;
-                                                    let (_, chip_hit) = chip
+                                                    let ((chip_resp, close), chip_hit) = chip
                                                         .children_with_response(|ui| {
                                                             let (_, chip_resp) =
                                                                 aria_row(
@@ -5515,9 +5622,9 @@ fn right_panel(
                                                                     Role::Button,
                                                                     &chip_label,
                                                                 )
-                                                                .h(24.0)
+                                                                .keyboard_button()
                                                                 .items_center()
-                                                                .gap(2.0)
+                                                                .gap(6.0)
                                                                 .min_w(0.0)
                                                                 .children_with_response(|ui| {
                                                                     // Drop-insert indicator — canonical
@@ -5538,70 +5645,37 @@ fn right_panel(
                                                             .w(2.0)
                                                             .h(cpui::Sizing::FILL),
                                                     )
-                                                    .offset(-7.0, 0.0)
+                                                    .offset(-11.0, 0.0)
                                                     .bg(primary)
                                                     .children(|_| {});
                                                                             });
                                                                     }
-                                                                    // Inner tab `<button>` — `flex
-                                                                    // min-w-0 items-center gap-1.5 px-1.5
-                                                                    // py-0.5`: icon size-3.5 + `max-w-36
-                                                                    // truncate` text-xs label.
-                                                                    ui.row()
-                                                                        .items_center()
-                                                                        .gap(6.0)
-                                                                        .px(6.0)
-                                                                        .py(2.0)
-                                                                        .children(|ui| {
-                                                                            icon(
-                                                    ui,
-                                                    surface_icon(surface.kind()),
-                                                    14.0,
-                                                    theme.muted_foreground,
-                                                );
-                                                                            // `max-w-36 truncate` — cpui
-                                                                            // text has no max-width; the
-                                                                            // wrapper row clamps layout
-                                                                            // and clips (ellipsis is the
-                                                                            // recorded diff, same as
-                                                                            // tab_strip's max-w-40).
-                                                                            ui.row()
-                                                                                .max_w(144.0)
-                                                                                .overflow_hidden()
-                                                                                .children(|ui| {
-                                                                                    drop(
-                                                            ui.text(title.clone())
-                                                                .text_size(12.0)
-                                                                .truncate()
-                                                                .text_color(if is_active {
-                                                                    theme.foreground
-                                                                } else {
-                                                                    theme.muted_foreground
-                                                                }),
-                                                        );
-                                                                                });
-                                                                        });
+                                                                    icon(ui, surface_icon(surface.kind()), 16.0, theme.muted_foreground);
+                                                                    let label_w = (viewport - 62.0).clamp(0.0, 160.0);
+                                                                    if let Some(pane) = pane.as_ref() {
+                                                                        tab_label_with_suffix(
+                                                                            ui, title, &format!(" · {pane}"), label_w, is_active,
+                                                                        );
+                                                                    } else {
+                                                                        tab_label(ui, title, label_w, is_active);
+                                                                    }
                                                                 });
-                                                            // Close `Button size="icon-xs" variant=
-                                                            // "ghost"` — 24px box, `XIcon size-3`,
-                                                            // `mr-1` wrapper spacing; canonical
-                                                            // `opacity-0 group-hover:opacity-100`
-                                                            // on inactive chips (active always
-                                                            // visible), 24px slot stays mounted so
-                                                            // chip width doesn't jump.
+                                                            let close_focused = ui.local("close-focused", || false);
                                                             let show_close = is_active
+                                                                || chip_resp.focused() || close_focused
                                                                 || hovered_chip.as_deref()
                                                                     == Some(sid.as_str());
-                                                            if show_close {
+                                                            let close = if show_close {
                                                                 let close_label =
-                                                                    format!("Close {title}");
+                                                                    format!("Close {chip_label}");
                                                                 let (_, x) = aria_row(
                                                                     ui,
                                                                     Role::Button,
                                                                     &close_label,
                                                                 )
-                                                                .w(24.0)
-                                                                .h(24.0)
+                                                                .keyboard_button()
+                                                                .w(14.0)
+                                                                .h(14.0)
                                                                 .items_center()
                                                                 .justify_center()
                                                                 .rounded(4.0)
@@ -5624,59 +5698,28 @@ fn right_panel(
                                                                         .store
                                                                         .close_surface(scope, &sid);
                                                                 }
+                                                                Some(x)
                                                             } else {
-                                                                ui.row().w(24.0).h(24.0);
+                                                                ui.row().w(14.0).h(14.0);
+                                                                None
+                                                            };
+                                                            if ui.local_mut("close-focused", || false, |focused| {
+                                                                let next = close.is_some_and(|close| close.focused());
+                                                                let changed = *focused != next;
+                                                                *focused = next;
+                                                                changed
+                                                            }) {
+                                                                ui.request_repaint();
                                                             }
-                                                            // `mr-1` on the close wrapper.
-                                                            ui.container(
-                                                                cpui::Style::default().w(4.0),
-                                                            )
-                                                            .children(|_| {});
-                                                            if chip_resp.hovered() {
-                                                                ui.set_cursor(CursorIcon::Pointer);
-                                                            }
-                                                            // Press begins a potential drag; the click
-                                                            // activate below is suppressed once the drag
-                                                            // passes its threshold.
-                                                            if chip_resp.pressed() {
-                                                                if let Some((x, _)) =
-                                                                    ui.input().pointer
-                                                                {
-                                                                    panel.panel_chip_drag =
-                                                                        Some(PanelChipDrag {
-                                                                            id: sid.clone(),
-                                                                            start_x: x,
-                                                                            active: false,
-                                                                            drop: None,
-                                                                        });
-                                                                }
-                                                            }
-                                                            let dragging = panel
-                                                                .panel_chip_drag
-                                                                .as_ref()
-                                                                .map(|d| d.active)
-                                                                .unwrap_or(false);
-                                                            if chip_resp.clicked() && !dragging {
-                                                                panel
-                                                                    .store
-                                                                    .activate_surface(scope, &sid);
-                                                            }
-                                                            chip_hovered = chip_resp.hovered();
+                                                            (chip_resp, close)
                                                         });
-                                                    // Publish this frame's chip hover for next
-                                                    // frame's × reveal (see `hovered_chip`).
-                                                    // `chip_hit` covers the chip's padding and
-                                                    // close slot; `chip_resp` the label region.
-                                                    if chip_hovered || chip_hit.hovered() {
-                                                        panel.panel_chip_hover = Some(sid.clone());
-                                                    }
                                                     if chip_hit.hovered() {
+                                                        panel.panel_chip_hover = Some(sid.clone());
                                                         ui.set_cursor(CursorIcon::Pointer);
                                                     }
-                                                    // Padding/close-slot presses start the
-                                                    // same potential drag the label region
-                                                    // does.
-                                                    if chip_hit.pressed() {
+                                                    if chip_hit.pressed() && ui.input().pressed
+                                                        && !close.is_some_and(|close| close.pressed())
+                                                    {
                                                         if let Some((x, _)) = ui.input().pointer {
                                                             panel.panel_chip_drag =
                                                                 Some(PanelChipDrag {
@@ -5692,7 +5735,14 @@ fn right_panel(
                                                         .as_ref()
                                                         .map(|d| d.active)
                                                         .unwrap_or(false);
-                                                    if chip_hit.clicked() && !chip_dragging {
+                                                    if (chip_hit.clicked() || chip_resp.clicked())
+                                                        && !chip_dragging
+                                                        && !close.is_some_and(|close| close.clicked())
+                                                    {
+                                                        #[cfg(test)]
+                                                        {
+                                                            panel.panel_chip_activations += 1;
+                                                        }
                                                         panel.store.activate_surface(scope, &sid);
                                                     }
                                                     // Full-chip rect for the drag state
@@ -5702,6 +5752,7 @@ fn right_panel(
                                                     rects.push((sid.clone(), chip_hit.rect()));
                                                 },
                                             );
+                                            });
                                         }
                                         // Strip-end insert bar (`insertAfter` on the last
                                         // chip has no next sibling to coincide with).
@@ -5724,18 +5775,20 @@ fn right_panel(
                                         }
                                         rects
                                     });
-                                let strip_rect = strip.rect();
-                                let metrics = ui.scroll_metrics(tabs_handle);
+                                let metrics = strip.metrics;
                                 let (overflow, can_left, can_right) = metrics
                                     .map(|m| {
                                         (
-                                            m.overflow,
+                                            m.extent > tabs_w + 0.5,
                                             m.offset > 1.0,
                                             m.offset < (m.extent - m.viewport) - 1.0,
                                         )
                                     })
                                     .unwrap_or((false, false, false));
-                                panel.panel_tab_rects = chip_rects.into_iter().collect();
+                                if chevrons != overflow {
+                                    ui.local_mut("panel-tab-overflow", || false, |value| *value = overflow);
+                                    ui.request_repaint();
+                                }
                                 // Chip drag state machine — one pass per frame:
                                 // 4px threshold activation, live insert index from
                                 // the pointer's chip (canonical midpoint rule; no
@@ -5747,7 +5800,7 @@ fn right_panel(
                                 let mut held_drag = panel.panel_chip_drag.take();
                                 if let Some(drag) = held_drag.as_mut() {
                                     if ui.input().down {
-                                        if let Some((x, _)) = ui.input().pointer {
+                                        if let Some((x, y)) = ui.input().pointer {
                                             if !drag.active && (x - drag.start_x).abs() > 4.0 {
                                                 drag.active = true;
                                             }
@@ -5755,13 +5808,13 @@ fn right_panel(
                                                 for (idx, surface) in
                                                     state.surfaces.iter().enumerate()
                                                 {
-                                                    let id = surface.id().to_string();
+                                                    let id = surface.id();
                                                     if id == drag.id {
                                                         continue;
                                                     }
-                                                    if let Some(r) = panel.panel_tab_rects.get(&id)
+                                                    if let Some((_, r)) = chip_rects.iter().find(|(tab, _)| tab == id)
                                                     {
-                                                        if x >= r.x && x < r.x + r.w {
+                                                        if strip.rect.contains(x, y) && r.contains(x, y) {
                                                             drag.drop =
                                                                 Some(if x < r.x + r.w / 2.0 {
                                                                     idx
@@ -5786,9 +5839,9 @@ fn right_panel(
                                             let over_target = ui
                                                 .input()
                                                 .pointer
-                                                .map(|(x, _)| {
-                                                    panel.panel_tab_rects.iter().any(|(id, r)| {
-                                                        *id != drag_id && x >= r.x && x < r.x + r.w
+                                                .map(|(x, y)| {
+                                                    strip.rect.contains(x, y) && chip_rects.iter().any(|(id, r)| {
+                                                        *id != drag_id && r.contains(x, y)
                                                     })
                                                 })
                                                 .unwrap_or(false);
@@ -5812,47 +5865,20 @@ fn right_panel(
                                     }
                                 }
                                 panel.panel_chip_drag = held_drag;
-                                // `scrollIntoView` nearest — the canonical effect
-                                // re-runs on `activeSurfaceId` change and when the
-                                // strip starts overflowing; last frame's chip rects
-                                // + metrics give the minimal delta.
-                                if active_id != panel.panel_last_active
-                                    || (overflow && !panel.panel_had_overflow)
-                                {
-                                    panel.panel_scroll_reveal = active_id.clone();
-                                }
-                                panel.panel_last_active = active_id.clone();
-                                panel.panel_had_overflow = overflow;
-                                if let Some(aid) = panel.panel_scroll_reveal.clone() {
-                                    if let (Some(m), Some(chip)) =
-                                        (metrics, panel.panel_tab_rects.get(&aid).copied())
-                                    {
-                                        let before = chip.x - strip_rect.x;
-                                        let after =
-                                            (chip.x + chip.w) - (strip_rect.x + strip_rect.w);
-                                        let delta = if before < 0.0 {
-                                            before
-                                        } else if after > 0.0 {
-                                            after
-                                        } else {
-                                            0.0
-                                        };
-                                        if delta != 0.0 {
-                                            let max = (m.extent - m.viewport).max(0.0);
-                                            ui.set_scroll_offset(
-                                                tabs_handle,
-                                                (m.offset + delta).clamp(0.0, max),
-                                            );
-                                        }
-                                        panel.panel_scroll_reveal = None;
-                                    }
-                                }
+                                let selection = active_id.as_deref().map(|id| (machine, workspace_id.unwrap_or(""), id));
+                                let chip = active_id.as_ref().and_then(|id| {
+                                    chip_rects.iter().find_map(|(tab, rect)| (tab == id).then_some(*rect))
+                                });
+                                TabReveal::update(
+                                    ui, selection, &strip, chip, chip_rects.first().map(|(_, rect)| *rect),
+                                    panel.panel_chip_drag.is_some(), chevrons != overflow, false,
+                                );
                                 // Overflow chevron group — canonical renders it
                                 // only while the strip overflows; each ghost
                                 // icon-xs button pages `max(120, viewport * 0.75)`
                                 // and disables at its edge (`TAB_SCROLL_EDGE_
                                 // TOLERANCE = 1`).
-                                if overflow {
+                                if chevrons {
                                     for (dir, enabled, glyph, chev_label) in [
                                         (-1.0_f32, can_left, Icon::ChevronLeft, "Scroll tabs left"),
                                         (
@@ -5862,8 +5888,9 @@ fn right_panel(
                                             "Scroll tabs right",
                                         ),
                                     ] {
-                                        let (_, chev) = ui
-                                            .row()
+                                        let (_, chev) = aria_row(ui, Role::Button, chev_label)
+                                            .keyboard_button()
+                                            .disabled(!enabled)
                                             .w(24.0)
                                             .h(24.0)
                                             .items_center()
@@ -5890,9 +5917,10 @@ fn right_panel(
                                                 let step = (m.viewport * 0.75).max(120.0) * dir;
                                                 let max = (m.extent - m.viewport).max(0.0);
                                                 ui.set_scroll_offset(
-                                                    tabs_handle,
+                                                    strip.handle,
                                                     (m.offset + step).clamp(0.0, max),
                                                 );
+                                                ui.request_repaint();
                                             }
                                         }
                                         ui.tooltip(&chev, chev_label);
@@ -5935,9 +5963,11 @@ fn right_panel(
                                         *panel.cx.capture_action.borrow_mut() = None;
                                     }
                                 }
+                                    });
                                 // "Hide panel" — `setPanelOpen(scope, false)` keeps
                                 // surfaces for reopen.
                                 let (_, hide) = aria_row(ui, Role::Button, "Hide panel")
+                                    .keyboard_button()
                                     .w(24.0)
                                     .h(24.0)
                                     .items_center()
@@ -5967,7 +5997,6 @@ fn right_panel(
                                     caption_buttons(ui, caption_t);
                                 }
                             });
-                        ui.column().w_fill().h(1.0).bg(theme.border.alpha(0.6));
 
                         // `PanelEmptyState` — zero surfaces: centered "Open a
                         // surface" launcher listing the same `AddAction`s as the
@@ -6090,6 +6119,10 @@ fn right_panel(
                 panel_resize_handle(ui, panel, max_w);
             }
         });
+
+    if panel.panel_chip_hover != hovered_chip {
+        ui.request_repaint();
+    }
 
     // Drain component click events — route by the active surface kind:
     // machines Refresh/Probe and sessions row/dialog/binding actions
@@ -6273,7 +6306,7 @@ fn panel_add_menu(
     let place = cpui::Place::Anchored {
         anchor: trigger.rect(),
         side: cpui::Side::Bottom,
-        align: cpui::Align::End,
+        align: cpui::Align::Start,
         gap: 6.0,
     };
     let mut choice = None;
@@ -7007,6 +7040,7 @@ mod tests {
                 PaneMenuAction::SplitRight,
                 PaneMenuAction::SplitDown,
                 PaneMenuAction::Unzoom,
+                PaneMenuAction::ToggleRightClickPassthrough,
                 PaneMenuAction::Details,
                 PaneMenuAction::CopyOutput,
                 PaneMenuAction::EditScrollback,
@@ -7071,6 +7105,78 @@ mod tests {
         assert_eq!(splits(), [(Some("local".into()), Some(serde_json::from_value(json!({
             "direction": "right", "target_pane_id": "p2", "focus": true
         })).unwrap()))]);
+
+        // Issue #1282: the passthrough item dispatches `pane.input.set`
+        // with an absolute `right_click` value; the host client-tracks
+        // the flip so the next open toggles back to `herdr`.
+        let input_sets = || {
+            commands
+                .borrow()
+                .iter()
+                .filter_map(|frame| match frame {
+                    ClientFrame::Rpc { method, machine, params, .. }
+                        if method == "pane.input.set" =>
+                    {
+                        Some((machine.clone(), params.clone()))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let reopen_menu = |context: &mut cpui::Context,
+                           offscreen: &mut cpui::Offscreen,
+                           app: &mut FixtureApp| {
+            context.inject_input(|input| {
+                input.pointer = Some(pointer);
+                input.secondary = true;
+            });
+            context.frame(offscreen, app);
+        };
+        reopen_menu(&mut context, &mut offscreen, &mut app);
+        let items = pane_menu(&app).unwrap().pane_items.unwrap();
+        assert_eq!(items[4].action, PaneMenuAction::ToggleRightClickPassthrough);
+        // The menu opens with no highlight; the first Down selects
+        // index 0, so index 4 takes five Downs.
+        for _ in 0..5 {
+            context.inject_input(|input| input.keys.push(Key::Down));
+            context.frame(&mut offscreen, &mut app);
+        }
+        assert!(pane_menu(&app).unwrap().pane_items.unwrap()[4].highlighted);
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
+        assert_eq!(
+            input_sets(),
+            [(
+                Some("local".into()),
+                Some(
+                    serde_json::from_value(json!({
+                        "pane_id": "p2", "right_click": "pane"
+                    }))
+                    .unwrap()
+                )
+            )]
+        );
+        reopen_menu(&mut context, &mut offscreen, &mut app);
+        for _ in 0..5 {
+            context.inject_input(|input| input.keys.push(Key::Down));
+            context.frame(&mut offscreen, &mut app);
+        }
+        context.inject_input(|input| input.keys.push(Key::Enter));
+        context.frame(&mut offscreen, &mut app);
+        pump_fade(&mut context, &mut offscreen, &mut app, 12);
+        assert_eq!(
+            input_sets()[1],
+            (
+                Some("local".into()),
+                Some(
+                    serde_json::from_value(json!({
+                        "pane_id": "p2", "right_click": "herdr"
+                    }))
+                    .unwrap()
+                )
+            )
+        );
     }
 
     fn tab_to(
@@ -7100,6 +7206,1074 @@ mod tests {
                 check_device_add_tooltip(dark, scale);
             }
         }
+    }
+
+    #[test]
+    fn workspace_create_keeps_the_remote_selected_while_connecting() {
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        assert_eq!(rig.app.terminal.focused(), Some(TerminalHost::pane_key("local", "p1").as_str()));
+        click_device_add(&mut rig, "Remote B");
+        if let Some(dir) = std::env::var_os("HOXAY_WORKSPACE_CREATE_EVIDENCE_DIR") {
+            let snapshot = rig.target.snapshot();
+            image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            })
+            .save(std::path::Path::new(&dir).join("remote-create.png"))
+            .unwrap();
+        }
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-b"));
+        assert_eq!(rig.app.shell.machine, "remote-b");
+        assert_eq!(rig.app.router.route(), &ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        });
+        assert!(rig.app.terminal.focused().is_none());
+        rig.frame(|input| input.text.push_str("must not go to an old pane"));
+        assert!(!frames.borrow().iter().any(|frame| matches!(
+            frame, protocol_codec::ClientFrame::TerminalInput { .. }
+        )));
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+    }
+
+    fn workspace_create_fixture() -> TabFixture {
+        use herdr_bridge::client_session::SessionHubOptions;
+        let mut rig = TabFixture::new();
+        let overlapping: SessionSnapshot = serde_json::from_value(fake_herdr_snapshot()).unwrap();
+        rig.app.shell.capture = Some(CaptureFrame::for_test());
+        rig.app.bridge = BridgeHost::with_fixture_hub(SessionHubOptions {
+            connect: Some(Arc::new(|_, _, _| Err(herdr_bridge::HerdrError {
+                code: "fixture_offline".into(),
+                message: "fixture does not install a live session".into(),
+                fields: None,
+            }))),
+            list_machines: Some(Arc::new(Vec::new)),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
+            ..Default::default()
+        });
+        rig.app.bridge.machines = serde_json::from_value(json!([
+            { "id": "local", "label": "Local fixture", "status": "online" },
+            { "id": "remote-a", "label": "Remote A", "status": "online" },
+            { "id": "remote-b", "label": "Remote B", "status": "online" }
+        ])).unwrap();
+        for machine in ["local", "remote-a", "remote-b"] {
+            rig.app.bridge.snapshots.insert(machine.into(), overlapping.clone());
+        }
+        rig.app.router.navigate(&Router::workspace_hash("local", "w1"));
+        rig.settle();
+        rig
+    }
+
+    fn click_device_add(rig: &mut TabFixture, label: &str) {
+        let row = rig.bounds(Role::Button, label);
+        rig.frame(|input| input.pointer = Some((row.x + row.w / 2.0, row.y + row.h / 2.0)));
+        rig.frame(|_| {});
+        rig.click(&format!("New workspace on {label}"));
+    }
+
+    fn workspace_create_connects(frames: &[protocol_codec::ClientFrame]) -> Vec<String> {
+        frames.iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::MachineConnect { machine, .. } => Some(machine.clone()),
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn workspace_create_correlates_the_ack_and_snapshot_without_stealing_navigation() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let pending = ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        }.hash();
+        for (snapshot_first, detach) in [(true, false), (false, false), (true, true)] {
+            let mut rig = workspace_create_fixture();
+            if !snapshot_first {
+                rig.app.bridge.snapshots.insert("remote-b".into(), SessionSnapshot::default());
+            }
+            let frames = rig.app.bridge.record_client_frames();
+            let requests = || frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { id, machine, method, params, .. } if method == "workspace.create" => {
+                    Some((id.clone(), machine.clone(), params.as_ref().and_then(|p| p.get("focus")).cloned()))
+                }
+                _ => None,
+            }).collect::<Vec<_>>();
+            click_device_add(&mut rig, "Remote B");
+            assert!(requests().is_empty());
+            rig.app.bridge.install_fixture_session("remote-b", fake.connector(), Arc::new(NoAttach));
+            rig.app.bridge.poll();
+            let mut snapshot = fake_herdr_snapshot();
+            snapshot["workspaces"].as_array_mut().unwrap().insert(0, json!({"workspace_id": "someone-else"}));
+            let deliver_snapshot = |rig: &mut TabFixture, machine: &str, snapshot: &Value| {
+                rig.app.bridge.inject_server_frame_for_test(json!({
+                    "type": "snapshot", "machine": machine, "snapshot": snapshot,
+                }));
+                rig.settle();
+            };
+            deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            let sent = requests();
+            assert_eq!(sent.len(), 1);
+            assert_eq!(sent[0].1.as_deref(), Some("remote-b"));
+            assert_eq!(sent[0].2, Some(json!(true)));
+            assert_eq!(rig.app.router.current_hash(), pending);
+            let reply = |rig: &mut TabFixture, machine: &str, id: &str| {
+                rig.app.bridge.inject_server_frame_for_test(json!({
+                    "type": "rpc_result", "machine": machine, "id": id, "ok": true,
+                    "result": { "workspace": { "workspace_id": "actual" } },
+                }));
+                rig.settle();
+            };
+            snapshot["workspaces"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "active_tab_id": "tab-actual", "label": "Created fixture",
+            }));
+            snapshot["tabs"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual",
+            }));
+            snapshot["panes"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual", "pane_id": "pane-actual",
+            }));
+            snapshot["layouts"].as_array_mut().unwrap().push(json!({
+                "workspace_id": "actual", "tab_id": "tab-actual", "focused_pane_id": "pane-actual",
+                "panes": [{ "pane_id": "pane-actual", "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }));
+            deliver_snapshot(&mut rig, "remote-a", &snapshot);
+            if snapshot_first {
+                deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            }
+            reply(&mut rig, "remote-a", &sent[0].0);
+            reply(&mut rig, "remote-b", "workspace-create-stale");
+            assert_eq!(rig.app.router.current_hash(), pending);
+            if detach {
+                rig.app.router.navigate(&Router::workspace_hash("local", "w1"));
+                rig.app.router.navigate(&pending);
+            }
+            reply(&mut rig, "remote-b", &sent[0].0);
+            if !snapshot_first {
+                assert_eq!(rig.app.router.current_hash(), pending);
+                deliver_snapshot(&mut rig, "remote-b", &snapshot);
+            }
+            let expected = if detach { pending.clone() } else { Router::workspace_hash("remote-b", "actual") };
+            assert_eq!(rig.app.router.current_hash(), expected);
+            if !detach {
+                let observation = rig.app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+                assert_eq!(observation.machine, "remote-b");
+                assert_eq!(observation.workspace_id.as_deref(), Some("actual"));
+                assert_eq!(observation.focused_pane_id.as_deref(), Some("pane-actual"));
+                assert_eq!(rig.app.terminal.focused(), Some(TerminalHost::pane_key("remote-b", "pane-actual").as_str()));
+            }
+            reply(&mut rig, "remote-b", &sent[0].0);
+            assert_eq!(rig.app.router.current_hash(), expected);
+            assert_eq!(requests(), sent);
+        }
+    }
+
+    /// One-machine snapshot for the cross-machine rig — every id is
+    /// distinct per machine so a frame routed to the wrong endpoint is
+    /// observable on the wire.
+    fn cross_machine_snapshot(
+        workspace: &str,
+        tab: &str,
+        pane: &str,
+        terminal: &str,
+        label: &str,
+    ) -> Value {
+        json!({
+            "protocol": 22,
+            "version": "test",
+            "focused_workspace_id": workspace,
+            "focused_pane_id": pane,
+            "workspaces": [
+                { "workspace_id": workspace, "label": label,
+                  "active_tab_id": tab, "focused": true,
+                  "tab_count": 1, "pane_count": 1 }
+            ],
+            "tabs": [
+                { "tab_id": tab, "workspace_id": workspace, "focused": true,
+                  "label": "", "number": 1, "pane_count": 1 }
+            ],
+            "panes": [
+                { "pane_id": pane, "tab_id": tab, "workspace_id": workspace,
+                  "focused": true, "terminal_id": terminal, "revision": 1 }
+            ],
+            "agents": [],
+            "layouts": [{
+                "workspace_id": workspace, "tab_id": tab,
+                "focused_pane_id": pane,
+                "panes": [{ "pane_id": pane, "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }]
+        })
+    }
+
+    /// remote-b truth after `workspace.create` confirms: the pre-existing
+    /// `w-rb` workspace plus the new `w-new`/`t-new`/`p-new` triple.
+    fn remote_b_created_snapshot() -> Value {
+        let mut snap = cross_machine_snapshot("w-rb", "t-rb", "p-rb", "term-rb", "Remote base");
+        snap["workspaces"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "label": "Created remote", "active_tab_id": "t-new",
+            "focused": true, "tab_count": 1, "pane_count": 1,
+        }));
+        snap["tabs"].as_array_mut().unwrap().push(json!({
+            "tab_id": "t-new", "workspace_id": "w-new", "focused": true,
+            "label": "", "number": 1, "pane_count": 1,
+        }));
+        snap["panes"].as_array_mut().unwrap().push(json!({
+            "pane_id": "p-new", "tab_id": "t-new", "workspace_id": "w-new",
+            "focused": true, "terminal_id": "term-new", "revision": 1,
+        }));
+        snap["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "tab_id": "t-new", "focused_pane_id": "p-new",
+            "panes": [{ "pane_id": "p-new", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        snap["focused_workspace_id"] = json!("w-new");
+        snap["focused_pane_id"] = json!("p-new");
+        snap
+    }
+
+    /// remote-b truth after `tab.create` on `w-new`: `t-new2`/`p-new2`
+    /// becomes the workspace's active tab and focused pane.
+    fn remote_b_tabbed_snapshot() -> Value {
+        let mut snap = remote_b_created_snapshot();
+        snap["tabs"].as_array_mut().unwrap().push(json!({
+            "tab_id": "t-new2", "workspace_id": "w-new", "focused": true,
+            "label": "", "number": 2, "pane_count": 1,
+        }));
+        snap["panes"].as_array_mut().unwrap().push(json!({
+            "pane_id": "p-new2", "tab_id": "t-new2", "workspace_id": "w-new",
+            "focused": true, "terminal_id": "term-new2", "revision": 1,
+        }));
+        snap["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "w-new", "tab_id": "t-new2", "focused_pane_id": "p-new2",
+            "panes": [{ "pane_id": "p-new2", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        snap["workspaces"].as_array_mut().unwrap().iter_mut()
+            .find(|ws| ws["workspace_id"] == "w-new")
+            .unwrap()["active_tab_id"] = json!("t-new2");
+        snap["workspaces"].as_array_mut().unwrap().iter_mut()
+            .find(|ws| ws["workspace_id"] == "w-new")
+            .unwrap()["tab_count"] = json!(2);
+        snap["focused_pane_id"] = json!("p-new2");
+        snap
+    }
+
+    /// Cross-machine rig (issue #1767): local + two remotes with
+    /// distinct workspace/pane ids; the user sits on the local
+    /// workspace while workspace/tab creation and pane input run
+    /// against remote-b.
+    fn cross_machine_fixture() -> TabFixture {
+        let mut rig = workspace_create_fixture();
+        let parse = |snapshot: Value| -> SessionSnapshot {
+            serde_json::from_value(snapshot).unwrap()
+        };
+        rig.app.bridge.snapshots.insert(
+            "local".into(),
+            parse(cross_machine_snapshot("w-local", "t-local", "p-local", "term-local", "Local ws")),
+        );
+        rig.app.bridge.snapshots.insert(
+            "remote-a".into(),
+            parse(cross_machine_snapshot("w-ra", "t-ra", "p-ra", "term-ra", "Remote A ws")),
+        );
+        rig.app.bridge.snapshots.insert(
+            "remote-b".into(),
+            parse(cross_machine_snapshot("w-rb", "t-rb", "p-rb", "term-rb", "Remote B ws")),
+        );
+        rig.app.router.navigate(&Router::workspace_hash("local", "w-local"));
+        rig.settle();
+        rig
+    }
+
+    /// `workspace.create` RPCs observed on the wire, as
+    /// `(request_id, machine)`.
+    fn workspace_create_requests(
+        frames: &[protocol_codec::ClientFrame],
+    ) -> Vec<(String, Option<String>)> {
+        frames.iter().filter_map(|frame| match frame {
+            protocol_codec::ClientFrame::Rpc { id, machine, method, .. }
+                if method == "workspace.create" =>
+            {
+                Some((id.clone(), machine.clone()))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    fn inject_rpc_result(rig: &mut TabFixture, machine: &str, id: &str, workspace_id: &str) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": machine, "id": id, "ok": true,
+            "result": { "workspace": { "workspace_id": workspace_id } },
+        }));
+        rig.settle();
+    }
+
+    fn inject_snapshot(rig: &mut TabFixture, machine: &str, snapshot: &Value) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": machine, "snapshot": snapshot,
+        }));
+        rig.settle();
+    }
+
+    /// `(terminal_id, bytes)` ledger shared by the link factory and
+    /// its resolved links.
+    type LinkWrites = Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
+
+    /// Attach-link fake for the terminal leg: resolves every open with
+    /// a link whose `writable()` mirrors the request, and records each
+    /// `write` so the test can prove input reached the remote session's
+    /// link — not just the client-side outbox.
+    struct RecordingLinkFactory {
+        opens: Arc<std::sync::Mutex<Vec<(String, bool)>>>,
+        writes: LinkWrites,
+    }
+
+    impl RecordingLinkFactory {
+        fn new() -> Self {
+            Self {
+                opens: Arc::new(std::sync::Mutex::new(Vec::new())),
+                writes: Arc::new(std::sync::Mutex::new(Vec::new())),
+            }
+        }
+    }
+
+    struct FixtureLink {
+        writable: bool,
+        terminal_id: String,
+        writes: LinkWrites,
+    }
+
+    impl herdr_bridge::client_link::TerminalLink for FixtureLink {
+        fn writable(&self) -> bool {
+            self.writable
+        }
+        fn write(&self, data: &[u8]) {
+            self.writes
+                .lock()
+                .unwrap()
+                .push((self.terminal_id.clone(), data.to_vec()));
+        }
+        fn resize(&self, _cols: u16, _rows: u16, _w: u32, _h: u32) {}
+        fn scroll(
+            &self,
+            _direction: herdr_bridge::client_link::ScrollDirection,
+            _lines: u16,
+            _column: Option<u16>,
+            _row: Option<u16>,
+            _modifiers: u8,
+        ) {
+        }
+        fn mouse(
+            &self,
+            _action: herdr_bridge::client_link::MouseAction,
+            _button: Option<herdr_bridge::client_link::MouseButton>,
+            _column: u16,
+            _row: u16,
+            _modifiers: u8,
+        ) {
+        }
+        fn close(&self) {}
+    }
+
+    impl herdr_bridge::attach::LinkFactory for RecordingLinkFactory {
+        fn open(
+            &self,
+            req: herdr_bridge::attach::AttachRequest,
+            _handlers: herdr_bridge::client_link::LinkHandlers,
+            on_ready: herdr_bridge::attach::OnReady,
+        ) {
+            self.opens
+                .lock()
+                .unwrap()
+                .push((req.terminal_id.clone(), req.writable));
+            on_ready(Ok(Arc::new(FixtureLink {
+                writable: req.writable,
+                terminal_id: req.terminal_id.clone(),
+                writes: self.writes.clone(),
+            })));
+        }
+    }
+
+    /// Issue #1767 cross-scenario leg: remote workspace creation → tab
+    /// creation → pane input routing, with the workspace.create
+    /// `rpc_result` and its confirming snapshot delivered delayed and
+    /// independently, plus seeded misrouting faults.
+    ///
+    /// Leg 1 (detector sensitivity, remote-a): a `rpc_result` stamped
+    /// for the wrong machine and one carrying a `workspace_id` that
+    /// only exists in *another* machine's snapshot must never navigate
+    /// or select; a delayed duplicate must not double-send.
+    ///
+    /// Leg 2 (full chain, remote-b): confirm → tab strip → `tab.create`
+    /// on the remote workspace → `terminal_input` routed to the remote
+    /// machine's new pane and nowhere else.
+    #[test]
+    fn workspace_create_tab_and_pane_input_stay_on_the_remote_machine() {
+        use protocol_codec::ClientFrame;
+
+        let fake_a = FakeHerdr::start();
+        fake_a.set_snapshot(cross_machine_snapshot("w-ra", "t-ra", "p-ra", "term-ra", "Remote A ws"));
+        let fake_b = FakeHerdr::start();
+        fake_b.set_snapshot(remote_b_created_snapshot());
+        let links = RecordingLinkFactory::new();
+        let link_writes = links.writes.clone();
+        let link_opens = links.opens.clone();
+
+        let mut rig = cross_machine_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        let pending_a = ShellRoute::Workspace {
+            machine: Some("remote-a".into()),
+            workspace_id: None,
+        }.hash();
+        let pending_b = ShellRoute::Workspace {
+            machine: Some("remote-b".into()),
+            workspace_id: None,
+        }.hash();
+        let confirmed_b = Router::workspace_hash("remote-b", "w-new");
+
+        // ---- Leg 1: seeded faults on remote-a -------------------------
+        click_device_add(&mut rig, "Remote A");
+        rig.app.bridge.install_fixture_session("remote-a", fake_a.connector(), Arc::new(NoAttach));
+        rig.app.bridge.poll();
+        rig.settle();
+        let sent_a = workspace_create_requests(&frames.borrow())
+            .into_iter()
+            .filter(|(_, machine)| machine.as_deref() == Some("remote-a"))
+            .collect::<Vec<_>>();
+        assert_eq!(sent_a.len(), 1, "exactly one workspace.create to remote-a");
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+
+        // rpc_result stamped for a different machine: no pending
+        // remote-b create exists, so it must be ignored entirely.
+        inject_rpc_result(&mut rig, "remote-b", &sent_a[0].0, "w-new");
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-a"));
+
+        // rpc_result carrying a workspace_id that only exists in
+        // remote-b's snapshot — plus remote-b's snapshot itself
+        // arriving early. Neither may confirm or navigate remote-a.
+        inject_rpc_result(&mut rig, "remote-a", &sent_a[0].0, "w-new");
+        inject_snapshot(&mut rig, "remote-b", &remote_b_created_snapshot());
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+        assert!(rig.app.bridge.has_pending_workspace_create("remote-a"));
+
+        // Delayed duplicate of the same rpc_result: still one create,
+        // still no navigation.
+        inject_rpc_result(&mut rig, "remote-a", &sent_a[0].0, "w-new");
+        assert_eq!(
+            workspace_create_requests(&frames.borrow())
+                .into_iter()
+                .filter(|(_, machine)| machine.as_deref() == Some("remote-a"))
+                .count(),
+            1,
+            "duplicate rpc_result must not re-send workspace.create"
+        );
+        assert_eq!(rig.app.router.current_hash(), pending_a);
+
+        // ---- Leg 2: full chain on remote-b ----------------------------
+        click_device_add(&mut rig, "Remote B");
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake_b.connector(),
+            Arc::new(links),
+        );
+        rig.app.bridge.poll();
+        rig.settle();
+        // The fixture session's `ready` push is summary-stripped
+        // (layouts removed); re-deliver the full confirming snapshot so
+        // the canvas has the new workspace's pane geometry again.
+        inject_snapshot(&mut rig, "remote-b", &remote_b_created_snapshot());
+        let sent_b = workspace_create_requests(&frames.borrow())
+            .into_iter()
+            .filter(|(_, machine)| machine.as_deref() == Some("remote-b"))
+            .collect::<Vec<_>>();
+        assert_eq!(sent_b.len(), 1, "exactly one workspace.create to remote-b");
+        assert_eq!(rig.app.router.current_hash(), pending_b);
+
+        // Delayed ACK: the confirming snapshot for remote-b already
+        // landed during leg 1's misroute probe, so the ACK alone
+        // completes the correlation and navigates.
+        inject_rpc_result(&mut rig, "remote-b", &sent_b[0].0, "w-new");
+        assert_eq!(rig.app.router.current_hash(), confirmed_b);
+        // The new workspace's tab strip is on screen.
+        rig.bounds(Role::Button, "New tab");
+        assert_eq!(
+            rig.app.terminal.focused(),
+            Some(TerminalHost::pane_key("remote-b", "p-new").as_str())
+        );
+
+        // User creates a tab on the remote workspace — the RPC must
+        // carry remote-b's machine and the new workspace id.
+        rig.click("New tab");
+        let tab_creates = || frames.borrow().iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { machine, method, params, .. }
+                if method == "tab.create" =>
+            {
+                Some((machine.clone(), params.clone()))
+            }
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(tab_creates().len(), 1, "exactly one tab.create");
+        assert_eq!(tab_creates()[0].0.as_deref(), Some("remote-b"));
+        assert_eq!(
+            tab_creates()[0].1.as_ref().and_then(|p| p.get("workspace_id")),
+            Some(&json!("w-new"))
+        );
+
+        // Remote truth moves forward: the new tab/pane become active.
+        fake_b.set_snapshot(remote_b_tabbed_snapshot());
+        inject_snapshot(&mut rig, "remote-b", &remote_b_tabbed_snapshot());
+        rig.settle();
+        assert_eq!(
+            rig.app.terminal.focused(),
+            Some(TerminalHost::pane_key("remote-b", "p-new2").as_str()),
+            "the new remote pane must hold keyboard focus"
+        );
+
+        // Pane input: one keystroke must produce exactly one
+        // terminal_input, addressed to remote-b's new pane — never a
+        // stale local or remote-a pane.
+        rig.frame(|input| input.text.push('x'));
+        rig.settle();
+
+        let mut inputs = Vec::new();
+        for key in rig.app.terminal.mounted_pane_keys() {
+            let Some(probe) = rig.app.terminal.probe(&key) else { continue };
+            for frame in &probe.outbox {
+                if frame["type"] == "terminal_input" {
+                    inputs.push((
+                        key.clone(),
+                        frame["machine"].as_str().unwrap_or("").to_string(),
+                        frame["paneId"].as_str().unwrap_or("").to_string(),
+                        herdr_bridge::base64_decode(frame["data"].as_str().unwrap_or(""))
+                            .unwrap_or_default(),
+                    ));
+                }
+            }
+        }
+        assert_eq!(inputs.len(), 1, "exactly one terminal_input on the wire: {inputs:?}");
+        assert_eq!(inputs[0].1, "remote-b");
+        assert_eq!(inputs[0].2, "p-new2");
+        assert_eq!(inputs[0].3, b"x".to_vec());
+        assert!(
+            inputs.iter().all(|(_, machine, pane, _)| {
+                machine != "local" && pane != "p-local" && pane != "p-ra"
+            }),
+            "no input may reach a stale local/remote-a pane: {inputs:?}"
+        );
+
+        // The remote session's attach link saw the same bytes on the
+        // pane's own terminal — delivery went through remote-b's
+        // session, not a shared/local channel.
+        let opens = link_opens.lock().unwrap();
+        assert!(
+            opens.iter().any(|(terminal, _)| terminal.as_str() == "term-new2"),
+            "remote-b attach opened for the new pane's terminal: {opens:?}"
+        );
+        drop(opens);
+        let writes = link_writes.lock().unwrap();
+        assert!(!writes.is_empty(), "the remote link received pane input");
+        assert!(
+            writes.iter().all(|(terminal, _)| terminal == "term-new2"),
+            "every delivered byte targets the new pane's terminal: {writes:?}"
+        );
+        let delivered: Vec<u8> = writes.iter().flat_map(|(_, data)| data.iter().copied()).collect();
+        assert_eq!(delivered, b"x".to_vec());
+    }
+
+    /// Accessibility nodes matching `pred` on their label — used to
+    /// pick one machine's row out of several identical workspace
+    /// titles (the fixture gives every machine the same `w1`/`alpha`).
+    fn labeled_bounds(
+        context: &cpui::Context,
+        role: Role,
+        pred: impl Fn(&str) -> bool,
+    ) -> Vec<cpui::Rect> {
+        context
+            .accessibility()
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| {
+                if node.role() != role {
+                    return None;
+                }
+                let label = node.label()?;
+                if !pred(label) {
+                    return None;
+                }
+                node.bounds().map(|b| {
+                    cpui::Rect::new(
+                        b.x0 as f32,
+                        b.y0 as f32,
+                        b.width() as f32,
+                        b.height() as f32,
+                    )
+                })
+            })
+            .collect()
+    }
+
+    fn pointer_click(rig: &mut TabFixture, rect: cpui::Rect) {
+        let point = Some((rect.x + rect.w / 2.0, rect.y + rect.h / 2.0));
+        rig.frame(|i| {
+            i.pointer = point;
+            i.pressed = true;
+            i.down = true;
+        });
+        rig.frame(|i| {
+            i.pointer = point;
+            i.released = true;
+            i.down = false;
+        });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+    }
+
+    #[test]
+    fn workspace_create_pending_row_tracks_phases_and_other_machine_navigation() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        // No creating entry before the request.
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        click_device_add(&mut rig, "Remote B");
+        // The frame after the request already lists the identifiable
+        // per-machine creating entry (Connecting — no session yet).
+        let pending = rig.app.bridge.pending_workspace_creates();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].machine, "remote-b");
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Connecting… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // A duplicate request while pending is a no-op.
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(rig.app.bridge.pending_workspace_creates().len(), 1);
+        assert_eq!(workspace_create_connects(&frames.borrow()), ["remote-b"]);
+        // Other-machine navigation stays usable during the pending
+        // create: the Remote A `alpha` row sits between the Remote A
+        // and Remote B folder headers.
+        let header_y = |label: &str| rig.bounds(Role::Button, label).y;
+        let remote_a_row = labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("alpha —")
+        })
+        .into_iter()
+        .find(|r| r.y > header_y("Remote A") && r.y < header_y("Remote B"))
+        .expect("Remote A workspace row");
+        pointer_click(&mut rig, remote_a_row);
+        assert_eq!(
+            rig.app.router.current_hash(),
+            Router::workspace_hash("remote-a", "w1")
+        );
+        // Navigation released the router's follow intent, but the
+        // bridge-tracked create still shows its pending row — and the
+        // canvas is no longer the pending placeholder.
+        assert!(!rig.app.router.workspace_create_pending());
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l.starts_with("New workspace —")
+            })
+            .len(),
+            1
+        );
+        let observation = rig.app.shell.capture.as_ref().unwrap().last_shell().unwrap();
+        assert_ne!(observation.canvas, "pending-workspace");
+        // Back on a workspace route the row persists; installing the
+        // session moves the phase to Sent ("Creating…").
+        rig.app
+            .router
+            .navigate(&Router::workspace_hash("remote-b", "w1"));
+        rig.settle();
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.app.bridge.poll();
+        rig.frame(|_| {});
+        let creates: Vec<String> = frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "workspace.create" && machine.as_deref() == Some("remote-b") => {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(creates.len(), 1, "duplicate click must not resend");
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Creating… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // Ack → Confirming phase carries the eventual workspace id.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "remote-b", "id": creates[0],
+            "ok": true, "result": { "workspace": { "workspace_id": "actual" } },
+        }));
+        rig.frame(|_| {});
+        let pending = rig.app.bridge.pending_workspace_creates();
+        assert_eq!(pending[0].workspace_id.as_deref(), Some("actual"));
+        assert_eq!(
+            labeled_bounds(&rig.context, Role::ListItem, |l| {
+                l == "New workspace — Confirming… on Remote B"
+            })
+            .len(),
+            1
+        );
+        // The confirming snapshot lands the real workspace and the
+        // pending row disappears.
+        let mut snapshot = fake_herdr_snapshot();
+        snapshot["workspaces"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "active_tab_id": "tab-actual",
+            "label": "Created fixture",
+        }));
+        snapshot["tabs"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+        }));
+        snapshot["panes"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+            "pane_id": "pane-actual",
+        }));
+        snapshot["layouts"].as_array_mut().unwrap().push(json!({
+            "workspace_id": "actual", "tab_id": "tab-actual",
+            "focused_pane_id": "pane-actual",
+            "panes": [{ "pane_id": "pane-actual", "focused": true,
+                "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+            }]
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "remote-b", "snapshot": snapshot,
+        }));
+        rig.settle();
+        assert!(rig.app.bridge.pending_workspace_creates().is_empty());
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        // The earlier navigation detached the follow intent, so the
+        // confirmed create does not steal the route — the real
+        // workspace row is what lands instead (no focus steal).
+        assert_eq!(
+            rig.app.router.current_hash(),
+            Router::workspace_hash("remote-b", "w1")
+        );
+        assert!(!labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("Created fixture")
+        })
+        .is_empty());
+    }
+
+    #[test]
+    fn workspace_create_failure_toasts_and_clears_the_pending_row() {
+        use protocol_codec::ClientFrame;
+        let fake = FakeHerdr::start();
+        let mut rig = workspace_create_fixture();
+        let frames = rig.app.bridge.record_client_frames();
+        click_device_add(&mut rig, "Remote B");
+        rig.app.bridge.install_fixture_session(
+            "remote-b",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.app.bridge.poll();
+        let id = frames
+            .borrow()
+            .iter()
+            .find_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "workspace.create" && machine.as_deref() == Some("remote-b") => {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .expect("workspace.create was sent");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "remote-b", "id": id,
+            "ok": false, "error": { "code": "workspace_failed", "message": "denied" },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_workspace_creates().is_empty());
+        assert!(labeled_bounds(&rig.context, Role::ListItem, |l| {
+            l.starts_with("New workspace —")
+        })
+        .is_empty());
+        assert!(rig.app.shell.toasts.manager.toasts().iter().any(|toast| {
+            toast.title.contains("Could not create workspace")
+        }));
+        // The safe retry path stays open: a fresh request queues again.
+        click_device_add(&mut rig, "Remote B");
+        assert_eq!(rig.app.bridge.pending_workspace_creates().len(), 1);
+    }
+
+    fn tab_create_rig() -> (TabFixture, Rc<RefCell<Vec<protocol_codec::ClientFrame>>>) {
+        let fake = FakeHerdr::start();
+        let mut rig = TabFixture::new();
+        let frames = rig.app.bridge.record_client_frames();
+        rig.app.bridge.install_fixture_session(
+            "local",
+            fake.connector(),
+            Arc::new(NoAttach),
+        );
+        rig.settle();
+        (rig, frames)
+    }
+
+    fn tab_create_ids(
+        frames: &Rc<RefCell<Vec<protocol_codec::ClientFrame>>>,
+    ) -> Vec<String> {
+        frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                protocol_codec::ClientFrame::Rpc {
+                    id,
+                    machine,
+                    method,
+                    ..
+                } if method == "tab.create" && machine.as_deref() == Some("local") => Some(id.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tab_create_pending_pill_dedups_and_clears_on_the_confirming_snapshot() {
+        let (mut rig, frames) = tab_create_rig();
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The frame after the click already shows the identifiable
+        // pending entry in the tab strip.
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
+        // A second click while pending is a no-op — no duplicate RPC.
+        rig.click("New tab");
+        assert_eq!(tab_create_ids(&frames).len(), 1);
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_some());
+        // Ack alone does not clear the pill — the confirming snapshot
+        // must list the tab the ack named (`t9`).
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // An unrelated snapshot still does not confirm it.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "local",
+            "snapshot": fake_herdr_snapshot(),
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The ack named `t9`, so a concurrent client's new tab in the
+        // same workspace cannot satisfy this request's confirm.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("other-client-tab".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The real tab lands in the snapshot → pill gone, no toast.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .all(|toast| !toast.title.contains("Could not create tab")));
+    }
+
+    #[test]
+    fn tab_create_failure_toasts_and_clears_the_pending_pill() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": false, "error": { "code": "tab_failed", "message": "denied" },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // Safe retry: a fresh click queues a new correlated request.
+        rig.click("New tab");
+        assert_eq!(tab_create_ids(&frames).len(), 2);
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_some());
+    }
+
+    #[test]
+    fn tab_create_ack_without_tab_id_fails_closed_and_ignores_a_stray_tab() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_some());
+        // herdr v0.9.5 `ResponseResult::TabCreated` always carries
+        // `tab: TabInfo`; an ack that names no tab id is unconfirmed —
+        // fail closed like `workspace.create`'s missing `workspace_id`
+        // instead of settling on any new tab a snapshot happens to
+        // list (issue #1766 re-audit).
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "workspace_id": "w1" } },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // A snapshot that then lists an unrelated new tab — another
+        // client's create on the same workspace — confirms nothing:
+        // the request already resolved unconfirmed and stays gone.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("other-client-tab".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — creating").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+    }
+
+    #[test]
+    fn tab_create_snapshot_after_the_deadline_expires_instead_of_confirming() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The ack names `t9` while still inside the deadline.
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_some());
+        // The deadline passes before the confirming snapshot lands.
+        rig.app
+            .bridge
+            .expire_tab_create_deadline_for_test("local", "w1");
+        // Even though the snapshot now lists the acked tab, the
+        // expired request fails distinctly — it must not silently
+        // confirm past its deadline.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+    }
+
+    #[test]
+    fn tab_create_ack_after_the_deadline_does_not_resurrect_the_request() {
+        let (mut rig, frames) = tab_create_rig();
+        rig.click("New tab");
+        let ids = tab_create_ids(&frames);
+        assert_eq!(ids.len(), 1);
+        // The ack arrives only after the pending deadline — it must
+        // not move the request into AwaitingSnapshot; the entry
+        // expires distinctly on the next settle.
+        rig.app
+            .bridge
+            .expire_tab_create_deadline_for_test("local", "w1");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": ids[0],
+            "ok": true, "result": { "tab": { "tab_id": "t9" } },
+        }));
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(rig
+            .app
+            .shell
+            .toasts
+            .manager
+            .toasts()
+            .iter()
+            .any(|toast| toast.title.contains("Could not create tab")));
+        // A later snapshot listing the acked tab confirms nothing —
+        // the request is already resolved.
+        rig.snapshot().tabs.as_mut().unwrap().push(
+            protocol_codec::TabInfo {
+                workspace_id: Some("w1".into()),
+                tab_id: Some("t9".into()),
+                ..Default::default()
+            },
+        );
+        rig.frame(|_| {});
+        assert!(rig.app.bridge.pending_tab_create("local", "w1").is_none());
+        assert!(tab_bounds(&rig.context, Role::ListItem, "New tab — confirming").is_none());
     }
 
     fn check_device_add_tooltip(dark: bool, scale: f32) {
@@ -7221,7 +8395,7 @@ mod tests {
         // `workspace.create` RPC defers until `remote` is live, which
         // `isolated_for_test` never reaches; the pending entry is the
         // observable contract here (the flush itself is covered by
-        // `sidebar_new_workspace_button_creates_and_returns_home`).
+        // `sidebar_new_workspace_button_waits_for_a_session`).
         assert_eq!(connects(), ["remote".to_string()]);
         assert!(
             app.bridge.has_pending_workspace_create("remote"),
@@ -7977,6 +9151,7 @@ mod tests {
         use cpui::accesskit::Role;
 
         let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
         bridge.snapshots.insert(
             "local".into(),
             serde_json::from_value(json!({
@@ -8100,9 +9275,23 @@ mod tests {
             context.inject_input(|input| input.time = Some(now.get()));
             context.frame(&mut target, &mut app);
         }
+        context.inject_input(|input| input.text.push('名'));
+        context.frame(&mut target, &mut app);
+        assert_eq!(rename_input_value(&context), "名");
+        context.inject_input(|input| input.keys.push(Key::Backspace));
+        context.frame(&mut target, &mut app);
+        for _ in 0..3 {
+            context.frame(&mut target, &mut app);
+            assert_eq!(rename_input_value(&context), "");
+        }
         context.inject_input(|input| input.keys.push(Key::Escape));
         context.frame(&mut target, &mut app);
         assert!(app.bridge.rename.borrow().is_none());
+        context.frame(&mut target, &mut app);
+        assert_eq!(context.accessibility().focus, trigger);
+        assert!(!frames.borrow().iter().any(|frame| matches!(
+            frame, protocol_codec::ClientFrame::Rpc { method, .. } if method == "workspace.rename"
+        )));
 
         context.inject_input(|input| {
             input.pointer = Some(pointer);
@@ -8209,6 +9398,173 @@ mod tests {
         context.frame(&mut target, &mut app);
         assert!(observe(&app, dialog).is_none());
         assert_eq!(context.accessibility().focus, trigger);
+    }
+
+    /// Issue #1404: once a menu choice starts the exit fade, the
+    /// light-dismiss layer must stop covering the window — the next
+    /// press belongs to the UI beneath (the Web
+    /// `data-ending-style:pointer-events-none` contract), not to the
+    /// fading overlay.
+    #[test]
+    fn workspace_menu_exit_fade_lets_the_next_press_reach_the_row() {
+        use cpui::accesskit::Role;
+        use protocol_codec::ClientFrame;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        let frames = bridge.record_client_frames();
+        bridge.snapshots.insert(
+            "local".into(),
+            serde_json::from_value(json!({
+                "focused_workspace_id": "w1",
+                "workspaces": [
+                    { "workspace_id": "w1", "label": "First fixture", "pane_count": 1 },
+                    { "workspace_id": "w2", "label": "Second fixture", "pane_count": 1 },
+                    { "workspace_id": "w3", "label": "Third fixture", "pane_count": 1 }
+                ]
+            }))
+            .unwrap(),
+        );
+        let shell = ShellView::new_for_test();
+        let router = Router::new_default();
+        let fonts = crate::tokens::product_fonts();
+        let mut offscreen = cpui::Offscreen::with_fonts(1440.0, 900.0, 1.0, &fonts).unwrap();
+        let mut context = cpui::Context::new(crate::story_app::cpui_theme(true));
+        let mut app = FixtureApp {
+            shell,
+            bridge,
+            router,
+            terminal: TerminalHost::new(fonts),
+        };
+
+        let now = std::cell::Cell::new(std::time::Instant::now());
+        let pump = |context: &mut cpui::Context,
+                    offscreen: &mut cpui::Offscreen,
+                    app: &mut FixtureApp| {
+            now.set(now.get() + std::time::Duration::from_millis(16));
+            context.inject_input(|input| input.time = Some(now.get()));
+            context.frame(offscreen, app);
+        };
+        for _ in 0..8 {
+            pump(&mut context, &mut offscreen, &mut app);
+        }
+
+        let row_center = |context: &cpui::Context, prefix: &str| {
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .find_map(|(_, node)| {
+                    (node.role() == Role::Button
+                        && node.label().is_some_and(|label| label.starts_with(prefix)))
+                    .then(|| node.bounds())
+                    .flatten()
+                })
+                .map(|bounds| {
+                    (
+                        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+                    )
+                })
+                .unwrap_or_else(|| panic!("missing workspace row {prefix}"))
+        };
+        let press_at = |context: &mut cpui::Context, point: (f32, f32)| {
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.secondary = false;
+                input.pressed = true;
+                input.down = true;
+            });
+        };
+        let release_at = |context: &mut cpui::Context, point: (f32, f32)| {
+            context.inject_input(|input| {
+                input.pointer = Some(point);
+                input.released = true;
+                input.down = false;
+            });
+        };
+
+        // Right-click the first row: the menu opens at the press point
+        // and its panel hangs over the rows below it.
+        let first = row_center(&context, "First fixture —");
+        context.inject_input(|input| {
+            input.pointer = Some(first);
+            input.secondary = true;
+        });
+        pump(&mut context, &mut offscreen, &mut app);
+
+        // Choose "Focus": the action dispatches and the exit fade starts.
+        let focus_item = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::MenuItem && node.label() == Some("Focus"))
+                    .then(|| node.bounds())
+                    .flatten()
+            })
+            .map(|bounds| {
+                (
+                    ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                    ((bounds.y0 + bounds.y1) / 2.0) as f32,
+                )
+            })
+            .expect("Focus menu item");
+        press_at(&mut context, focus_item);
+        pump(&mut context, &mut offscreen, &mut app);
+        release_at(&mut context, focus_item);
+        pump(&mut context, &mut offscreen, &mut app);
+        assert!(
+            context
+                .accessibility()
+                .nodes
+                .iter()
+                .any(|(_, node)| node.role() == Role::Menu),
+            "menu must stay mounted mid-exit-fade"
+        );
+
+        // The next press lands on the second workspace row — underneath
+        // the still-fading panel — and must reach the row.
+        let menu_bounds = context
+            .accessibility()
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == Role::Menu).then(|| node.bounds()).flatten()
+            })
+            .expect("fading menu bounds");
+        let second = row_center(&context, "Second fixture —");
+        let inside_panel = second.0 >= menu_bounds.x0 as f32
+            && second.0 <= menu_bounds.x1 as f32
+            && second.1 >= menu_bounds.y0 as f32
+            && second.1 <= menu_bounds.y1 as f32;
+        assert!(
+            inside_panel,
+            "the press must land inside the fading panel to cover the inert path"
+        );
+        press_at(&mut context, second);
+        pump(&mut context, &mut offscreen, &mut app);
+        release_at(&mut context, second);
+        pump(&mut context, &mut offscreen, &mut app);
+
+        let focused: Vec<String> = frames
+            .borrow()
+            .iter()
+            .filter_map(|frame| match frame {
+                ClientFrame::Rpc {
+                    method, params, ..
+                } if method == "workspace.focus" => params
+                    .as_ref()
+                    .and_then(|params| params.get("workspace_id"))
+                    .and_then(|id| id.as_str())
+                    .map(str::to_owned),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            focused.last().map(String::as_str),
+            Some("w2"),
+            "the press during the exit fade must reach the second workspace row"
+        );
     }
 
     #[test]
@@ -8579,6 +9935,7 @@ mod tests {
                         crate::tokens::tokens(ui.theme().is_dark()),
                     ),
                     &trigger,
+                    true,
                     |ui| {
                         for i in 0..60 {
                             ui.menu_item(format!("item {i}"));
@@ -8856,43 +10213,55 @@ mod tests {
     /// contract `herdr-bridge/tests/client/session.rs` scripts:
     /// `session.snapshot` answers per connection, `events.subscribe`
     /// stays open, every other RPC echoes a result.
-    #[cfg(unix)]
     struct FakeHerdr {
-        hub: herdr_bridge::mem::MemHubOwned,
-        shutdown: std::sync::atomic::AtomicBool,
-        thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+        hub: Arc<herdr_bridge::mem::MemHubOwned>,
+        shutdown: Arc<std::sync::atomic::AtomicBool>,
+        thread: Option<std::thread::JoinHandle<()>>,
+        /// `session.snapshot` payload — mutable so a test can move the
+        /// fake's remote truth forward (workspace/tab/pane creation)
+        /// between steps without rebuilding the rig.
+        snapshot: Arc<std::sync::Mutex<Value>>,
     }
 
-    #[cfg(unix)]
     impl FakeHerdr {
-        fn start() -> Arc<Self> {
-            let fake = Arc::new(Self {
-                hub: herdr_bridge::mem::MemHubOwned::new(),
-                shutdown: std::sync::atomic::AtomicBool::new(false),
-                thread: std::sync::Mutex::new(None),
+        fn start() -> Self {
+            let hub = Arc::new(herdr_bridge::mem::MemHubOwned::new());
+            let shutdown = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let snapshot = Arc::new(std::sync::Mutex::new(fake_herdr_snapshot()));
+            let worker_hub = hub.clone();
+            let worker_shutdown = shutdown.clone();
+            let worker_snapshot = snapshot.clone();
+            let thread = std::thread::spawn(move || {
+                use std::sync::atomic::Ordering;
+                while !worker_shutdown.load(Ordering::SeqCst) {
+                    let Some(end) = worker_hub.accept(Duration::from_millis(50)) else {
+                        continue;
+                    };
+                    let snapshot = worker_snapshot.clone();
+                    std::thread::spawn(move || Self::handle(end, snapshot));
+                }
             });
-            let worker = fake.clone();
-            *fake.thread.lock().unwrap() =
-                Some(std::thread::spawn(move || worker.run()));
-            fake
+            Self {
+                hub,
+                shutdown,
+                thread: Some(thread),
+                snapshot,
+            }
+        }
+
+        /// Replace the snapshot `session.snapshot` answers with.
+        fn set_snapshot(&self, snapshot: Value) {
+            *self.snapshot.lock().unwrap() = snapshot;
         }
 
         fn connector(&self) -> Arc<dyn herdr_bridge::io::Connector> {
             Arc::new(self.hub.connector())
         }
 
-        fn run(self: &Arc<Self>) {
-            use std::sync::atomic::Ordering;
-            while !self.shutdown.load(Ordering::SeqCst) {
-                let Some(end) = self.hub.accept(Duration::from_millis(50)) else {
-                    continue;
-                };
-                let this = self.clone();
-                std::thread::spawn(move || this.handle(end));
-            }
-        }
-
-        fn handle(&self, mut end: herdr_bridge::mem::MemEnd) {
+        fn handle(
+            mut end: herdr_bridge::mem::MemEnd,
+            snapshot: Arc<std::sync::Mutex<Value>>,
+        ) {
             use std::io::Read;
             let Some(request) = read_request_line(&mut end) else {
                 return;
@@ -8903,7 +10272,7 @@ mod tests {
                         &mut end,
                         &json!({
                             "id": request["id"],
-                            "result": { "snapshot": fake_herdr_snapshot() },
+                            "result": { "snapshot": snapshot.lock().unwrap().clone() },
                         }),
                     );
                     end.close();
@@ -8939,17 +10308,15 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     impl Drop for FakeHerdr {
         fn drop(&mut self) {
             self.shutdown.store(true, std::sync::atomic::Ordering::SeqCst);
-            if let Some(thread) = self.thread.lock().unwrap().take() {
+            if let Some(thread) = self.thread.take() {
                 let _ = thread.join();
             }
         }
     }
 
-    #[cfg(unix)]
     fn fake_herdr_snapshot() -> Value {
         json!({
             "protocol": 22,
@@ -8969,11 +10336,15 @@ mod tests {
                   "focused": true, "terminal_id": "term-1", "revision": 1 }
             ],
             "agents": [],
-            "layouts": []
+            "layouts": [{
+                "workspace_id": "w1", "tab_id": "t1", "focused_pane_id": "p1",
+                "panes": [{ "pane_id": "p1", "focused": true,
+                    "rect": { "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+                }]
+            }]
         })
     }
 
-    #[cfg(unix)]
     fn read_request_line(end: &mut herdr_bridge::mem::MemEnd) -> Option<Value> {
         use std::io::Read;
         let mut byte = [0u8; 1];
@@ -8994,7 +10365,6 @@ mod tests {
         serde_json::from_slice(&line).ok()
     }
 
-    #[cfg(unix)]
     fn write_json_line(end: &mut herdr_bridge::mem::MemEnd, frame: &Value) {
         use std::io::Write;
         let mut bytes = serde_json::to_vec(frame).unwrap();
@@ -9004,10 +10374,8 @@ mod tests {
     }
 
     /// The test never attaches a terminal — refuse link opens.
-    #[cfg(unix)]
     struct NoAttach;
 
-    #[cfg(unix)]
     impl herdr_bridge::attach::LinkFactory for NoAttach {
         fn open(
             &self,
@@ -9023,11 +10391,9 @@ mod tests {
     /// click must emit `machine_connect`, then `workspace.create
     /// {focus: true}` once the machine session lands — the canonical
     /// `newWorkspace` ordering (`connection.ts` awaits `ensureMachine`
-    /// first; the hub refuses RPCs while connecting) — and return the
-    /// route to `#/`.
-    #[cfg(unix)]
+    /// first; the hub refuses RPCs while connecting).
     #[test]
-    fn sidebar_new_workspace_button_creates_and_returns_home() {
+    fn sidebar_new_workspace_button_waits_for_a_session() {
         use cpui::accesskit::Role;
         use herdr_bridge::client_session::{ClientSession, ConnectFactory, SessionHubOptions};
         use herdr_bridge::machines::SavedMachine;
@@ -9067,6 +10433,7 @@ mod tests {
         let mut bridge = BridgeHost::with_test_hub(SessionHubOptions {
             connect: Some(connect),
             list_machines: Some(machines),
+            run_herdr: Some(Arc::new(|_, _| panic!("fixture cannot modify the registry"))),
             refresh_interval: Some(Duration::from_secs(3600)),
             ..Default::default()
         });
@@ -9195,8 +10562,8 @@ mod tests {
         );
         assert_eq!(
             app.router.current_hash(),
-            "#/",
-            "create returns to the default route so the focused workspace shows"
+            ShellRoute::Workspace { machine: Some("local".into()), workspace_id: None }.hash(),
+            "create stays scoped to the selected machine"
         );
     }
 
@@ -9603,6 +10970,88 @@ mod tests {
             matches!(frame, ClientFrame::Rpc { method, .. } if method == "pane.zoom")
         }).count();
         assert_eq!(zooms, 0, "mid-fade item click must not dispatch pane.zoom");
+    }
+
+    fn rename_input_value(context: &cpui::Context) -> String {
+        let tree = context.accessibility();
+        let (_, input) = tree.nodes.iter()
+            .find(|(id, node)| *id == tree.focus && node.role() == Role::TextInput)
+            .expect("rename input is focused");
+        input.value().unwrap_or_default().to_owned()
+    }
+
+    #[test]
+    fn rename_dialog_preserves_blank_draft_and_submits_each_kind_once() {
+        use protocol_codec::ClientFrame;
+
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.snapshots.insert("local".into(), SessionSnapshot::default());
+        let frames = bridge.record_client_frames();
+        let fonts = crate::tokens::product_fonts();
+        let mut target = cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap();
+        let mut theme = crate::story_app::cpui_theme(true);
+        theme.motion = 0.0;
+        let mut context = cpui::Context::new(theme);
+        let mut app = FixtureApp {
+            shell: ShellView::new_for_test(),
+            bridge,
+            router: Router::new_default(),
+            terminal: TerminalHost::new(fonts),
+        };
+        let renames = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { method, machine, params, .. } if method.ends_with(".rename") => {
+                    Some((method.clone(), machine.clone(), params.clone()))
+                }
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
+        let mut expected = Vec::new();
+        context.frame(&mut target, &mut app);
+        for (kind, id) in [("workspace", "w1"), ("tab", "t1"), ("pane", "p1")] {
+            for replacement in ["", "   ", "  更新  "] {
+                *app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind,
+                    id: id.into(),
+                    label: "元の名前 🐈".into(),
+                    machine: "local".into(),
+                    return_focus: None,
+                });
+                context.frame(&mut target, &mut app);
+                let input = context.accessibility().nodes.into_iter()
+                    .find_map(|(id, node)| {
+                        (node.role() == Role::TextInput && node.value() == Some("元の名前 🐈"))
+                            .then_some(id)
+                    })
+                    .expect("rename input");
+                tab_to(&mut context, &mut target, &mut app, input);
+                assert_eq!(rename_input_value(&context), "元の名前 🐈");
+                if replacement.is_empty() {
+                    context.inject_input(|input| input.keys.push(Key::Backspace));
+                } else {
+                    context.inject_input(|input| input.text.push_str(replacement));
+                }
+                for _ in 0..3 {
+                    context.frame(&mut target, &mut app);
+                    assert_eq!(rename_input_value(&context), replacement, "{kind} draft");
+                }
+                assert_eq!(renames(), expected);
+                context.inject_input(|input| input.keys.push(Key::Enter));
+                context.frame(&mut target, &mut app);
+                context.frame(&mut target, &mut app);
+                assert!(app.bridge.rename.borrow().is_none());
+                if !replacement.trim().is_empty() {
+                    let id_key = format!("{kind}_id");
+                    let params = json!({ id_key: id, "label": replacement.trim() });
+                    expected.push((
+                        format!("{kind}.rename"),
+                        Some("local".into()),
+                        params.as_object().cloned(),
+                    ));
+                }
+                assert_eq!(renames(), expected);
+            }
+        }
     }
 
     /// Modal dialogs mount only while open, so their appear transition
@@ -10194,6 +11643,795 @@ mod tests {
             (settled - windowed_top).abs() < 1.0,
             "settled reveal restores the windowed offset: {settled} vs {windowed_top}"
         );
+    }
+
+    fn overflowing_tabs_fixture(dark: bool) -> (cpui::Context, cpui::Offscreen, FixtureApp) {
+        let tabs: Vec<_> = (0..9)
+            .map(|n| json!({
+                "workspace_id": "w1", "tab_id": format!("t{n}"), "label": format!("Workspace tab {n}")
+            }))
+            .collect();
+        let snapshot = serde_json::from_value(json!({
+            "focused_workspace_id": "w1",
+            "workspaces": [{ "workspace_id": "w1", "label": "alpha", "active_tab_id": "t8" }],
+            "tabs": tabs,
+        }))
+        .unwrap();
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines[0].status = Some("offline".into());
+        bridge.snapshots.insert("local".into(), snapshot);
+        let mut shell = ShellView::new_for_test();
+        let scope = scope_key("local", "w1");
+        for surface in [
+            RightPanelSurface::Projects { id: "projects".into() },
+            RightPanelSurface::Scripts { id: "scripts".into() },
+            RightPanelSurface::Worktrees { id: "worktrees".into() },
+            RightPanelSurface::Artifacts { id: "artifacts".into() },
+            RightPanelSurface::Handoffs { id: "handoffs".into() },
+            RightPanelSurface::Textgen { id: "textgen".into() },
+        ] {
+            shell.panel.store.open_surface(&scope, surface);
+        }
+        let fonts = crate::tokens::product_fonts();
+        (
+            cpui::Context::new(crate::story_app::cpui_theme(dark)),
+            cpui::Offscreen::with_fonts(1200.0, 800.0, 1.0, &fonts).unwrap(),
+            FixtureApp {
+                shell,
+                bridge,
+                router: Router::new_default(),
+                terminal: TerminalHost::new(fonts),
+            },
+        )
+    }
+
+    fn tab_bounds(context: &cpui::Context, role: Role, label: &str) -> Option<cpui::Rect> {
+        context.accessibility().nodes.iter().find_map(|(_, node)| {
+            (node.role() == role && node.label() == Some(label))
+                .then(|| node.bounds())
+                .flatten()
+                .map(|b| cpui::Rect::new(b.x0 as f32, b.y0 as f32, b.width() as f32, b.height() as f32))
+        })
+    }
+
+    #[test]
+    fn tab_overflow_fixture_capture() {
+        for (dark, theme) in [(true, "dark"), (false, "light")] {
+            let (mut context, mut target, mut app) = overflowing_tabs_fixture(dark);
+            let start = Instant::now();
+            for frame in 0..24 {
+                context.inject_input(|input| input.time = Some(start + Duration::from_millis(frame * 16)));
+                context.frame(&mut target, &mut app);
+            }
+            let mut geometry = String::new();
+            for (role, label) in [
+                (Role::List, "Workspace tabs"),
+                (Role::ListItem, "Workspace tab 8"),
+                (Role::Button, "New tab"),
+                (Role::List, "Panel tabs"),
+                (Role::ListItem, "Text Generation"),
+                (Role::Button, "Close Text Generation"),
+                (Role::Button, "Add surface"),
+                (Role::Button, "Hide panel"),
+            ] {
+                let bounds = tab_bounds(&context, role, label);
+                geometry.push_str(&format!("{role:?} {label}: {bounds:?}\n"));
+            }
+            assert!(tab_bounds(&context, Role::Button, "Add surface").is_some());
+            if let Some(dir) = std::env::var_os("HOXAY_TAB_EVIDENCE_DIR") {
+                let dir = std::path::Path::new(&dir);
+                let snapshot = target.snapshot();
+                let image = image::RgbaImage::from_fn(snapshot.width, snapshot.height, |x, y| {
+                    let [a, r, g, b] = snapshot.pixels[(y * snapshot.width + x) as usize].to_be_bytes();
+                    image::Rgba([r, g, b, a])
+                });
+                image.save(dir.join(format!("{theme}.png"))).unwrap();
+                std::fs::write(dir.join(format!("{theme}-rects.txt")), geometry).unwrap();
+            }
+        }
+    }
+
+    struct TabFixture {
+        context: cpui::Context,
+        target: cpui::Offscreen,
+        app: FixtureApp,
+        now: Instant,
+    }
+
+    impl TabFixture {
+        fn new() -> Self {
+            let (context, target, app) = overflowing_tabs_fixture(true);
+            Self { context, target, app, now: Instant::now() }
+        }
+
+        fn frame(&mut self, input: impl FnOnce(&mut cpui::Input)) {
+            self.now += Duration::from_millis(16);
+            self.context.inject_input(|i| {
+                i.time = Some(self.now);
+                input(i);
+            });
+            self.context.frame(&mut self.target, &mut self.app);
+        }
+
+        fn settle(&mut self) {
+            for _ in 0..18 {
+                self.frame(|_| {});
+            }
+        }
+
+        fn bounds(&self, role: Role, label: &str) -> cpui::Rect {
+            tab_bounds(&self.context, role, label)
+                .unwrap_or_else(|| panic!("missing {role:?} {label}"))
+        }
+
+        fn assert_revealed(&self, strip: &str, role: Role, label: &str) {
+            let viewport = self.bounds(Role::List, strip);
+            let chip = self.bounds(role, label);
+            assert!(
+                chip.w > 0.0 && chip.x >= viewport.x - 1.0
+                    && chip.x + chip.w <= viewport.x + viewport.w + 1.0,
+                "{label}: {chip:?} not inside {strip}: {viewport:?}",
+            );
+        }
+
+        fn click(&mut self, label: &str) {
+            let r = self.bounds(Role::Button, label);
+            let point = Some((r.x + r.w / 2.0, r.y + r.h / 2.0));
+            self.frame(|i| { i.pointer = point; i.pressed = true; i.down = true; });
+            self.frame(|i| { i.pointer = point; i.released = true; i.down = false; });
+            self.frame(|i| i.pointer = None);
+            self.settle();
+        }
+
+        fn focus_button(&mut self, label: &str) {
+            use cpui::accesskit::{Action, ActionRequest, TreeId};
+            let id = self.context.accessibility().nodes.iter().find_map(|(id, node)| {
+                (node.role() == Role::Button && node.label() == Some(label)).then_some(*id)
+            }).unwrap_or_else(|| panic!("missing button {label}"));
+            assert!(self.context.accessibility_action(ActionRequest {
+                action: Action::Focus,
+                target_tree: TreeId::ROOT,
+                target_node: id,
+                data: None,
+            }));
+            self.frame(|_| {});
+            assert_eq!(self.context.accessibility().focus, id);
+        }
+
+        fn assert_left_overflow(&self, strip: &str, chip: &str) {
+            let viewport = self.bounds(Role::List, strip);
+            let first = self.bounds(Role::ListItem, chip);
+            assert!(first.x < viewport.x - 1.0, "{first:?} does not overflow {viewport:?}");
+        }
+
+        fn select_tab(&mut self, id: &str) {
+            self.snapshot().workspaces.as_mut().unwrap()[0].active_tab_id = Some(id.into());
+        }
+
+        fn snapshot(&mut self) -> &mut SessionSnapshot {
+            self.app.bridge.snapshots.get_mut("local").unwrap()
+        }
+    }
+
+    fn dialog_evidence(rig: &TabFixture, name: &str) {
+        if let Some(dir) = std::env::var_os("HOXAY_DIALOG_EVIDENCE_DIR") {
+            let frame = rig.target.snapshot();
+            image::RgbaImage::from_fn(frame.width, frame.height, |x, y| {
+                let [a, r, g, b] = frame.pixels[(y * frame.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            })
+            .save(std::path::Path::new(&dir).join(format!("{name}.png")))
+            .unwrap();
+        }
+    }
+
+    fn dialog_tab(rig: &mut TabFixture, backwards: bool) {
+        rig.frame(|input| {
+            input.shift = backwards;
+            input.keys.push(Key::Tab);
+        });
+        rig.frame(|input| input.shift = false);
+    }
+
+    fn assert_dialog_focus(rig: &TabFixture, role: Role, label: Option<&str>) {
+        let tree = rig.context.accessibility();
+        let node = tree.nodes.iter().find(|(id, _)| *id == tree.focus).unwrap().1.clone();
+        assert_eq!((node.role(), node.label()), (role, label));
+    }
+
+    #[test]
+    fn rename_modal_traps_focus_and_keyboard_cancel_does_not_submit() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        rig.focus_button("Hide panel");
+        let trigger = rig.context.accessibility().focus;
+        let frames = rig.app.bridge.record_client_frames();
+        let open = |rig: &mut TabFixture, label: &str| {
+            *rig.app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                kind: "workspace",
+                id: "w1".into(),
+                machine: "local".into(),
+                label: label.into(),
+                return_focus: None,
+            });
+            rig.settle();
+            assert_dialog_focus(rig, Role::TextInput, None);
+        };
+        let renames = || {
+            frames.borrow().iter().filter(|frame| matches!(
+                frame, protocol_codec::ClientFrame::Rpc { method, .. } if method == "workspace.rename"
+            )).count()
+        };
+        open(&mut rig, "alpha");
+        dialog_evidence(&rig, "rename-focus");
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::TextInput, None);
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(renames(), 0);
+        assert_eq!(rig.context.accessibility().focus, trigger);
+
+        open(&mut rig, "alpha");
+        rig.frame(|input| input.keys.push(Key::Backspace));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        rig.frame(|input| input.keys.push(Key::Escape));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        assert_eq!(renames(), 0);
+
+        open(&mut rig, "beta");
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Save"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.rename.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        assert_eq!(renames(), 1);
+    }
+
+    #[test]
+    fn pane_message_modal_traps_focus_and_restores_it_on_confirmation() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        rig.focus_button("Hide panel");
+        let trigger = rig.context.accessibility().focus;
+        let bridge = &mut rig.app.bridge;
+        bridge.machines[0].status = Some("online".into());
+        let frames = bridge.record_client_frames();
+        let open = |rig: &mut TabFixture| {
+            PaneMessage::open(&rig.app.bridge.message, "p1".into(), Some("agent".into()), "local".into());
+            rig.settle();
+            assert_dialog_focus(rig, Role::MultilineTextInput, None);
+        };
+        open(&mut rig);
+        dialog_evidence(&rig, "pane-message-focus");
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::MultilineTextInput, None);
+        rig.frame(|input| input.text.push_str("test message"));
+        dialog_tab(&mut rig, false);
+        assert_dialog_focus(&rig, Role::Button, Some("Cancel"));
+        pane_message_chord(&mut rig);
+        assert!(pane_message_requests(&frames.borrow()).is_empty());
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+
+        open(&mut rig);
+        rig.frame(|input| input.text.push_str("confirmed message"));
+        dialog_tab(&mut rig, true);
+        assert_dialog_focus(&rig, Role::Button, Some("Send prompt"));
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        let sent = pane_message_requests(&frames.borrow());
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1, "agent.prompt");
+        assert_eq!(sent[0].2, json!({"target": "p1", "text": "confirmed message"}));
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(rig.context.accessibility().focus, trigger);
+        rig.frame(|input| input.keys.push(Key::Enter));
+        rig.settle();
+        assert!(tab_bounds(&rig.context, Role::Button, "Hide panel").is_none());
+        assert_eq!(pane_message_requests(&frames.borrow()), sent);
+    }
+
+    #[test]
+    fn rename_and_pane_message_scrims_dismiss_without_clicking_through() {
+        let mut rig = TabFixture::new();
+        rig.settle();
+        let hide = rig.bounds(Role::Button, "Hide panel");
+        let point = Some((hide.x + hide.w / 2.0, hide.y + hide.h / 2.0));
+        let frames = rig.app.bridge.record_client_frames();
+        for rename in [true, false] {
+            if rename {
+                *rig.app.bridge.rename.borrow_mut() = Some(RenameTarget {
+                    kind: "workspace",
+                    id: "w1".into(),
+                    machine: "local".into(),
+                    label: "alpha".into(),
+                    return_focus: None,
+                });
+            } else {
+                PaneMessage::open(&rig.app.bridge.message, "p1".into(), None, "local".into());
+            }
+            rig.settle();
+            rig.frame(|input| { input.pointer = point; input.pressed = true; input.down = true; });
+            rig.frame(|input| { input.pointer = point; input.released = true; input.down = false; });
+            rig.frame(|input| input.pointer = None);
+            rig.settle();
+            assert!(rig.app.bridge.rename.borrow().is_none());
+            assert!(rig.app.bridge.message.borrow().is_none());
+            assert!(tab_bounds(&rig.context, Role::Button, "Hide panel").is_some());
+            assert!(!frames.borrow().iter().any(|frame| matches!(frame, protocol_codec::ClientFrame::Rpc { .. })));
+        }
+    }
+
+    fn pane_message_fixture(
+        agent: Option<&str>,
+        text: &str,
+    ) -> (TabFixture, std::rc::Rc<std::cell::RefCell<Vec<protocol_codec::ClientFrame>>>) {
+        let mut rig = TabFixture::new();
+        let bridge = &mut rig.app.bridge;
+        bridge.machines[0].status = Some("online".into());
+        let frames = bridge.record_client_frames();
+        PaneMessage::open(&bridge.message, "p1".into(), agent.map(str::to_owned), "local".into());
+        bridge.message.borrow_mut().as_mut().unwrap().text = text.into();
+        rig.settle();
+        (rig, frames)
+    }
+
+    fn pane_message_requests(frames: &[protocol_codec::ClientFrame]) -> Vec<(String, String, serde_json::Value)> {
+        use protocol_codec::ClientFrame;
+        frames.iter().filter_map(|frame| match frame {
+            ClientFrame::Rpc { id, machine, method, params, .. }
+                if matches!(method.as_str(), "pane.send_text" | "pane.send_keys" | "agent.prompt") =>
+            {
+                assert_eq!(machine.as_deref(), Some("local"));
+                Some((id.clone(), method.clone(), json!(params)))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    fn pane_message_chord(rig: &mut TabFixture) {
+        rig.frame(|input| {
+            input.ctrl = true;
+            input.keys.push(Key::Enter);
+        });
+        rig.frame(|input| input.ctrl = false);
+    }
+
+    fn pane_message_result(rig: &mut TabFixture, id: &str, ok: bool) {
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "id": id, "machine": "local", "ok": ok,
+        }));
+        rig.settle();
+    }
+
+    #[test]
+    fn pane_message_waits_for_text_ack_before_sending_enter() {
+        let (mut rig, frames) = pane_message_fixture(None, "first line\nsecond line");
+        let requests = || pane_message_requests(&frames.borrow());
+        rig.click("Send");
+        let sent = requests();
+        assert_eq!(
+            sent.iter().map(|(_, method, _)| method.as_str()).collect::<Vec<_>>(),
+            ["pane.send_text"],
+            "Enter must wait for an acknowledgment of the text",
+        );
+        assert_eq!(sent[0].2, json!({ "pane_id": "p1", "text": "first line\nsecond line" }));
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_chord(&mut rig);
+        for frame in [
+            json!({"type":"rpc_result", "id":sent[0].0, "machine":"remote", "ok":true}),
+            json!({"type":"rpc_result", "id":sent[0].0, "ok":true}),
+            json!({"type":"rpc_result", "id":"pane-message-old", "machine":"local", "ok":true}),
+        ] {
+            rig.app.bridge.inject_server_frame_for_test(frame);
+        }
+        assert_eq!(requests(), sent);
+        pane_message_result(&mut rig, &sent[0].0, true);
+        let sent = requests();
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[1].1, "pane.send_keys");
+        assert_eq!(sent[1].2, json!({ "pane_id": "p1", "keys": ["enter"] }));
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[1].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(requests(), sent);
+    }
+
+    #[test]
+    fn pane_message_failed_enter_retries_only_enter() {
+        let draft = "  first\n\nsecond  ";
+        let (mut rig, frames) = pane_message_fixture(None, draft);
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        let text_id = requests()[0].0.clone();
+        pane_message_result(&mut rig, &text_id, true);
+        let enter_id = requests()[1].0.clone();
+        pane_message_result(&mut rig, &enter_id, false);
+        pane_message_chord(&mut rig);
+        assert_eq!(requests().len(), 2);
+        PaneMessage::open(&rig.app.bridge.message, "p2".into(), Some("agent".into()), "remote".into());
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!((&*message.pane_id, &*message.machine, &*message.text), ("p1", "local", draft));
+            assert!(message.retry_enter() && message.read_only());
+        }
+        if let Some(file) = std::env::var_os("HOXAY_PANE_MESSAGE_EVIDENCE_FILE") {
+            let frame = rig.target.snapshot();
+            image::RgbaImage::from_fn(frame.width, frame.height, |x, y| {
+                let [a, r, g, b] = frame.pixels[(y * frame.width + x) as usize].to_be_bytes();
+                image::Rgba([r, g, b, a])
+            }).save(file).unwrap();
+        }
+        let dialog = rig.bounds(Role::Dialog, "Send text");
+        assert!((dialog.x + dialog.w / 2.0 - 600.0).abs() <= 1.0, "{dialog:?}");
+        rig.click("Retry Enter");
+        let sent = requests();
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[2].1, "pane.send_keys");
+        assert_eq!(sent[2].2, sent[1].2);
+        assert_ne!(sent[2].0, enter_id);
+        pane_message_result(&mut rig, &enter_id, true);
+        assert!(rig.app.bridge.message.borrow().is_some());
+        pane_message_result(&mut rig, &sent[2].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+    }
+
+    #[test]
+    fn pane_message_does_not_advance_after_failure_or_session_change() {
+        for interruption in [
+            "rejected", "malformed", "disconnect", "remove", "status", "registry", "ready", "closed",
+        ] {
+            let (mut rig, frames) = pane_message_fixture(None, "keep this\n");
+            let requests = || pane_message_requests(&frames.borrow());
+            pane_message_chord(&mut rig);
+            let id = requests()[0].0.clone();
+            match interruption {
+                "rejected" => pane_message_result(&mut rig, &id, false),
+                "disconnect" => rig.app.bridge.machine_disconnect("local"),
+                "remove" => rig.app.bridge.machine_remove("local"),
+                kind => {
+                    let frame = match kind {
+                        "malformed" => json!({"type":"rpc_result", "id":id, "machine":"local", "ok":"true"}),
+                        "status" => json!({"type":"machine_status", "machine":{"id":"local","status":"offline"}}),
+                        "registry" => json!({"type":"machines","machines":[{"id":"local","status":"reconnecting"}]}),
+                        "ready" => {
+                            let snapshot = rig.snapshot().clone();
+                            json!({"type":"ready","machine":"local","snapshot":snapshot})
+                        }
+                        "closed" => json!({"type":"terminal_closed","machine":"local","paneId":"p1"}),
+                        _ => unreachable!(),
+                    };
+                    rig.app.bridge.inject_server_frame_for_test(frame);
+                }
+            }
+            rig.app.bridge.inject_server_frame_for_test(json!({
+                "type":"machine_status", "machine":{"id":"local","status":"online"},
+            }));
+            pane_message_result(&mut rig, &id, true);
+            assert_eq!(requests().len(), 1, "{interruption}");
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "keep this\n", "{interruption}");
+            assert!(matches!(message.status(), Some((_, true))), "{interruption}");
+        }
+    }
+
+    #[test]
+    fn pane_message_cannot_retry_enter_after_reconnect() {
+        let (mut rig, frames) = pane_message_fixture(None, "keep draft");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        pane_message_result(&mut rig, &requests()[0].0, true);
+        let enter_id = requests()[1].0.clone();
+        pane_message_result(&mut rig, &enter_id, false);
+        let snapshot = rig.snapshot().clone();
+        rig.app.bridge.machine_disconnect("local");
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type":"ready","machine":"local","snapshot":snapshot,
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type":"machine_status","machine":{"id":"local","status":"online"},
+        }));
+        pane_message_chord(&mut rig);
+        pane_message_result(&mut rig, &enter_id, true);
+        assert_eq!(requests().len(), 2);
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "keep draft");
+            assert!(!message.can_submit());
+        }
+        rig.click("Cancel");
+        assert!(rig.app.bridge.message.borrow().is_none());
+    }
+
+    #[test]
+    fn pane_message_blank_chord_preserves_draft_and_prompt_is_single_rpc() {
+        let (mut rig, frames) = pane_message_fixture(Some("agent"), "  ");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        assert!(requests().is_empty());
+        assert_eq!(rig.app.bridge.message.borrow().as_ref().unwrap().text, "  ");
+        let tree = rig.context.accessibility();
+        assert!(tree.nodes.iter().any(|(id, node)| {
+            *id == tree.focus && node.role() == Role::MultilineTextInput
+        }));
+        rig.frame(|input| input.text.push_str("first\nsecond"));
+        pane_message_chord(&mut rig);
+        pane_message_chord(&mut rig);
+        rig.frame(|input| input.text.push('x'));
+        let sent = requests();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1, "agent.prompt");
+        assert_eq!(sent[0].2, json!({"target":"p1","text":"first\nsecond"}));
+        assert_eq!(rig.app.bridge.message.borrow().as_ref().unwrap().text, "  first\nsecond");
+        pane_message_result(&mut rig, &sent[0].0, true);
+        assert!(rig.app.bridge.message.borrow().is_none());
+        assert_eq!(requests(), sent);
+    }
+
+    #[test]
+    fn pane_message_timeout_and_cancel_drop_stale_ack_without_sending_enter() {
+        let (mut rig, frames) = pane_message_fixture(None, "draft");
+        let requests = || pane_message_requests(&frames.borrow());
+        pane_message_chord(&mut rig);
+        let timed_out = requests()[0].0.clone();
+        rig.now += Duration::from_secs(31);
+        rig.frame(|_| {});
+        pane_message_result(&mut rig, &timed_out, true);
+        assert_eq!(requests().len(), 1);
+        {
+            let slot = rig.app.bridge.message.borrow();
+            let message = slot.as_ref().unwrap();
+            assert_eq!(message.text, "draft");
+            assert!(matches!(message.status(), Some(("No confirmation arrived. Check the pane before retrying.", true))));
+        }
+        pane_message_chord(&mut rig);
+        assert_eq!(requests().len(), 1);
+        rig.click("Send");
+        let cancelled = requests()[1].0.clone();
+        rig.frame(|input| {
+            input.ctrl = true;
+            input.keys.extend([Key::Enter, Key::Escape]);
+        });
+        assert!(rig.app.bridge.message.borrow().is_none());
+        pane_message_result(&mut rig, &cancelled, true);
+        assert_eq!(requests().len(), 2);
+    }
+
+    #[test]
+    fn pane_message_offline_submit_keeps_draft_without_dispatching() {
+        let (mut rig, frames) = pane_message_fixture(None, "keep draft");
+        rig.app.bridge.machines[0].status = Some("offline".into());
+        pane_message_chord(&mut rig);
+        assert!(pane_message_requests(&frames.borrow()).is_empty());
+        let slot = rig.app.bridge.message.borrow();
+        let message = slot.as_ref().unwrap();
+        assert_eq!(message.text, "keep draft");
+        assert!(matches!(message.status(), Some(("The target machine is offline. Your draft was kept.", true))));
+    }
+
+    #[test]
+    fn tab_workspace_reveal_defers_drag_and_fits_long_new_selection() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Workspace tabs";
+        const FIRST: &str = "Workspace tab 0";
+        const LAST: &str = "Workspace tab 8";
+        rig.app.shell.panel.panel_width = 390.0;
+        rig.select_tab("t0");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, FIRST);
+        let first = rig.bounds(Role::Button, FIRST);
+        let viewport = rig.bounds(Role::List, STRIP);
+        let (x, y) = (first.x + first.w / 2.0, first.y + first.h / 2.0);
+        rig.frame(|i| { i.pointer = Some((x, y)); i.pressed = true; i.down = true; });
+        rig.frame(|i| { i.pointer = Some((x + 8.0, y)); i.down = true; });
+        assert!(rig.app.shell.panel.cx.tab_drag.as_ref().is_some_and(|drag| drag.active));
+        rig.select_tab("t8");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, FIRST);
+        let last = rig.bounds(Role::ListItem, LAST);
+        assert!(last.x >= viewport.x + viewport.w);
+        rig.frame(|i| { i.pointer = Some((x, y + 80.0)); i.released = true; i.down = false; });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+
+        let label = format!("New workspace tab {}", "long descriptive name ".repeat(16));
+        rig.snapshot().tabs.as_mut().unwrap().push(protocol_codec::TabInfo {
+            workspace_id: Some("w1".into()),
+            tab_id: Some("t9".into()),
+            label: Some(label.clone()),
+            ..Default::default()
+        });
+        rig.select_tab("t9");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, &label);
+        rig.assert_revealed(STRIP, Role::Button, &label);
+
+        let wide = rig.bounds(Role::List, STRIP).w;
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.app.shell.panel.panel_width = 540.0;
+        rig.settle();
+        let narrow = rig.bounds(Role::List, STRIP);
+        assert!(narrow.w < wide - 20.0);
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.assert_revealed(STRIP, Role::ListItem, &label);
+
+        let active = rig.bounds(Role::Button, &label);
+        rig.frame(|i| i.pointer = Some((active.x + active.w / 2.0, active.y + active.h / 2.0)));
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::Button, &format!("Close {label}"));
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+
+        rig.frame(|i| {
+            i.pointer = Some((narrow.x + narrow.w / 2.0, narrow.y + narrow.h / 2.0));
+            i.scroll_x = -90.0;
+        });
+        rig.frame(|i| i.pointer = None);
+        rig.settle();
+        let scrolled = rig.bounds(Role::ListItem, &label);
+        assert!(scrolled.x + scrolled.w > narrow.x + narrow.w + 20.0);
+        rig.settle();
+        assert_eq!(rig.bounds(Role::ListItem, &label), scrolled);
+
+        rig.snapshot().tabs.as_mut().unwrap().pop();
+        rig.select_tab("t8");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+
+        rig.snapshot().workspaces.as_mut().unwrap()[0].label = Some("long workspace ".repeat(8));
+        rig.app.shell.panel.panel_width = 1200.0;
+        rig.settle();
+        let viewport = rig.bounds(Role::List, STRIP);
+        assert!(viewport.w >= 100.0, "long breadcrumb crowds tabs: {viewport:?}");
+        rig.assert_left_overflow(STRIP, FIRST);
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+        let new_tab = rig.bounds(Role::Button, "New tab");
+        let context = rig.bounds(Role::Button, "Context");
+        assert!(new_tab.w >= 23.0 && new_tab.x >= viewport.right()
+            && new_tab.right() <= context.x, "clipped New tab: {new_tab:?}");
+    }
+
+    #[test]
+    fn tab_workspace_keyboard_switch_reveals_confirmed_selection_once() {
+        use protocol_codec::ClientFrame;
+
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Workspace tabs";
+        const LAST: &str = "Workspace tab 8";
+        rig.select_tab("t0");
+        let frames = rig.app.bridge.record_client_frames();
+        rig.settle();
+        assert!(rig.bounds(Role::ListItem, LAST).x >= rig.bounds(Role::List, STRIP).right());
+        rig.focus_button(LAST);
+        rig.frame(|i| i.keys.push(Key::Enter));
+        let requests = || {
+            frames.borrow().iter().filter_map(|frame| match frame {
+                ClientFrame::Rpc { id, machine, method, params, .. } if method == "tab.focus" => {
+                    assert_eq!(machine.as_deref(), Some("local"));
+                    assert_eq!(params.as_ref().and_then(|p| p.get("tab_id")), Some(&json!("t8")));
+                    Some(id.clone())
+                }
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
+        let ids = requests();
+        assert_eq!(ids.len(), 1);
+        let mut snapshot = rig.snapshot().clone();
+        snapshot.focused_tab_id = Some("t8".into());
+        snapshot.workspaces.as_mut().unwrap()[0].active_tab_id = Some("t8".into());
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "id": ids[0], "machine": "local", "ok": true, "result": {},
+        }));
+        rig.app.bridge.inject_server_frame_for_test(json!({
+            "type": "snapshot", "machine": "local", "snapshot": snapshot,
+        }));
+        rig.settle();
+        assert_eq!(rig.snapshot().focused_tab_id.as_deref(), Some("t8"));
+        rig.assert_revealed(STRIP, Role::ListItem, LAST);
+        assert_eq!(requests(), ids);
+    }
+
+    #[test]
+    fn tab_panel_keyboard_switch_reveals_chip_and_replaces_body_once() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Panel tabs";
+        const LABEL: &str = "Projects";
+        let scope = scope_key("local", "w1");
+        rig.app.shell.panel.panel_width = 360.0;
+        rig.settle();
+        let before = rig.app.shell.panel.store.get(&scope);
+        assert_eq!(before.active_surface_id.as_deref(), Some("textgen"));
+        assert!(rig.bounds(Role::ListItem, LABEL).right() <= rig.bounds(Role::List, STRIP).x);
+        rig.focus_button(LABEL);
+        assert_eq!(rig.app.shell.panel.store.get(&scope), before);
+        rig.frame(|i| i.keys.push(Key::Enter));
+        rig.settle();
+
+        let after = rig.app.shell.panel.store.get(&scope);
+        assert_eq!(after.active_surface_id.as_deref(), Some("projects"));
+        assert_eq!(after.surfaces, before.surfaces);
+        assert_eq!(rig.app.shell.panel.panel_chip_activations, 1);
+        rig.assert_revealed(STRIP, Role::ListItem, LABEL);
+        rig.assert_revealed(STRIP, Role::Button, "Close Projects");
+        let tree = rig.context.accessibility();
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("projects surface"))
+        }));
+        assert!(!tree.nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("textgen surface"))
+        }));
+    }
+
+    #[test]
+    fn tab_panel_reveal_keeps_overflow_actions_and_selected_body_in_sync() {
+        let mut rig = TabFixture::new();
+        const STRIP: &str = "Panel tabs";
+        let scope = scope_key("local", "w1");
+        rig.settle();
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.assert_revealed(STRIP, Role::Button, "Close Text Generation");
+        rig.assert_left_overflow(STRIP, "Projects");
+        let wide = rig.bounds(Role::List, STRIP).w;
+        rig.app.shell.panel.panel_width = 360.0;
+        rig.settle();
+        let narrow = rig.bounds(Role::List, STRIP);
+        assert!(narrow.w < wide - 20.0);
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.assert_left_overflow(STRIP, "Projects");
+
+        rig.click("Scroll tabs left");
+        let scrolled = rig.bounds(Role::ListItem, "Text Generation");
+        assert!(scrolled.x + scrolled.w > narrow.x + narrow.w + 20.0);
+        rig.settle();
+        assert_eq!(rig.bounds(Role::ListItem, "Text Generation"), scrolled);
+        rig.click("Scroll tabs right");
+        rig.assert_revealed(STRIP, Role::ListItem, "Text Generation");
+        rig.click("Close Text Generation");
+        assert_eq!(rig.app.shell.panel.store.get(&scope).active_surface_id.as_deref(), Some("handoffs"));
+        rig.assert_revealed(STRIP, Role::ListItem, "Handoffs");
+        assert!(rig.context.accessibility().nodes.iter().any(|(_, node)| {
+            node.value().is_some_and(|value| value.starts_with("handoffs surface"))
+        }));
+
+        let pane = "feature-pane-with-a-long-branch-name-".repeat(8);
+        rig.app.shell.panel.store.open_surface(&scope, RightPanelSurface::git(&pane));
+        rig.settle();
+        let name = format!("Source Control · {pane}");
+        rig.assert_revealed(STRIP, Role::ListItem, &name);
+        rig.assert_revealed(STRIP, Role::Button, &format!("Close {name}"));
+
+        rig.click("Add surface");
+        assert!(rig.app.shell.panel.cx.panel_add_menu.borrow().is_some());
+        rig.frame(|i| i.keys.push(Key::Escape));
+        rig.settle();
+        rig.click("Hide panel");
+        let state = rig.app.shell.panel.store.get(&scope);
+        assert!(!state.is_open);
+        assert_eq!(state.active_surface_id.as_deref(), Some(format!("git:{pane}").as_str()));
     }
 
     /// The tab pill's × reveal eases width+opacity through `ui.animate`

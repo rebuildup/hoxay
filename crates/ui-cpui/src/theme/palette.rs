@@ -306,8 +306,7 @@ pub fn run_action(
             jump_to_workspace(machine, workspace_id, current_machine, bridge, router);
         }
         PaletteRun::NewWorkspace { machine } => {
-            bridge.create_workspace(machine);
-            router.navigate("#/");
+            bridge.create_workspace(machine, router);
         }
         PaletteRun::Settings { section } => {
             router.navigate(&crate::router::Router::settings_hash(section.as_deref()));
@@ -374,6 +373,7 @@ impl PaletteJump {
             jump.unavailable(router);
             return None;
         }
+        router.detach_workspace_create_navigation();
         bridge.hub().ensure_session(&jump.machine);
         Some(jump)
     }

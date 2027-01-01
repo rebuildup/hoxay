@@ -17,7 +17,7 @@
     { "assert": "state.selected_workspace", "equals": "$second" },
     { "action": "contextmenu", "target": "terminal.pane", "params": { "id": "$first" } },
     { "wait": { "until": "state.context_menu_open", "equals": true, "timeout_ms": 5000 } },
-    { "assert": "state.context_menu_items", "equals": ["Focus", "Split right", "Split down", "Zoom", "Details…", "Copy output…", "Close pane"] },
+    { "assert": "state.context_menu_items", "equals": ["Focus", "Split right", "Split down", "Zoom", "Send right-clicks to pane", "Details…", "Copy output…", "Close pane"] },
     { "action": "activate", "target": "contextmenu.item", "params": { "label": "Focus" } },
     { "wait": { "until": "state.context_menu_open", "equals": false, "timeout_ms": 5000 } },
     { "assert": "state.focused_pane", "equals": "$first" },
