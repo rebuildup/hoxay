@@ -63,10 +63,13 @@ use crate::sessions::{
     SESSIONS_CONTRACT_PREFIX, SESSIONS_PLUGIN_ID,
 };
 use crate::automations::{
-    bad_output as automations_bad_output, automations_list_args, automations_list_from_doc,
+    automations_runs_args, automations_runs_from_doc, bad_output as automations_bad_output,
+    automations_list_args, automations_list_from_doc,
     capability_ok as automations_capability_ok, classify_automations_error,
-    AutomationsMachineStatus, AutomationsStore,
-    AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID, };
+    mutation_error_text as automations_mutation_error_text,
+    AutomationsDialog, AutomationsMachineStatus, AutomationsRun, AutomationsRunsState,
+    AutomationsStore, AutomationsTask, AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID,
+};
 use crate::conversations::{
     capability_ok as conversations_capability_ok, classify_conversations_error,
     error_text as conversations_error_text,
@@ -246,6 +249,8 @@ enum PendingCall {
         contract: String,
         version: String,
     },
+    /// Lazy `runs --task <id> --limit 20` read for one expanded task.
+    AutomationsRuns { machine: String, task_id: String },
     /// Context card and Source Control share the same status request.
     Git { machine: String, read: GitRead },
     /// One TTL-cached context-card slice read (`sliceCache` port,
@@ -600,6 +605,67 @@ fn git_call_classified(frame: &RpcResultFrame) -> GitClassified {
     classify_git_error(&code, &detail, fields)
 }
 
+/// `AutomationsTask` → the surface component's `TaskProps` JSON
+/// (snake_case fields — the fixture schema is not camelCased below the
+/// top level).
+fn automations_task_prop(task: &AutomationsTask) -> Value {
+    let schedule = &task.schedule;
+    let filter = schedule.filter.as_ref().map(|f| {
+        Value::Object(
+            f.iter()
+                .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+                .collect(),
+        )
+    });
+    json!({
+        "task_id": task.task_id,
+        "name": task.name,
+        "schedule": {
+            "type": schedule.kind,
+            "every_ms": schedule.every_ms,
+            "time_of_day": schedule.time_of_day,
+            "weekdays": schedule.weekdays.as_ref().map(|w| {
+                w.iter().map(|d| *d as u64).collect::<Vec<_>>()
+            }),
+            "time_zone": schedule.time_zone,
+            "run_at": schedule.run_at,
+            "on": schedule.on,
+            "filter": filter,
+        },
+        "enabled": task.enabled,
+        "destination": {
+            "kind": task.destination.kind,
+            "pane_id": task.destination.pane_id,
+            "agent": task.destination.agent,
+            "surface": task.destination.surface,
+        },
+        "next_run_at": task.next_run_at,
+        "run_count": task.run_count as u64,
+        "missed_total": task.missed_total as u64,
+        "missed_truncated": task.missed_truncated,
+        "driver": {
+            "state": task.driver_state,
+            "detail": task.driver_detail,
+        },
+    })
+}
+
+/// `AutomationsRun` → the surface component's `RunProps` JSON.
+fn automations_run_prop(run: &AutomationsRun) -> Value {
+    json!({
+        "trigger": run.trigger,
+        "scheduled_for": run.scheduled_for,
+        "status": run.status,
+        "derived": run.derived,
+        "created_at": run.created_at,
+        "finished_at": run.finished_at,
+        "result_summary": run.result_summary,
+        "agent_status": run.agent_status,
+        "error_code": run.error_code,
+        "error_message": run.error_message,
+    })
+}
+
 /// All product surface data. One instance lives on `ProductApp`;
 /// `poll` runs once per frame before render.
 #[derive(Default)]
@@ -674,6 +740,11 @@ pub struct SurfaceDataHost {
     /// Last seen `MachineInfo.status` per machine for the automations
     /// lifecycle wiring (`initAutomations` online-transition arm).
     automations_status: HashMap<String, String>,
+    /// Open `AutomationsSurface` dialogs per machine — expansion +
+    /// lazy run-history slots (`AutomationsDialog` port; the read-only
+    /// unit never resolves the capability probe, so mutation controls
+    /// stay hidden).
+    automations_dialogs: HashMap<String, AutomationsDialog>,
     /// `pushNotice` queue — mutation/reconcile outcomes drain into the
     /// shell toast pipeline once per frame.
     /// Conversations store (`conversations.ts` port) — plugin discovery
@@ -1106,6 +1177,9 @@ impl SurfaceDataHost {
                 version,
             } => {
                 self.automations_list_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::AutomationsRuns { machine, task_id } => {
+                self.automations_runs_result(&machine, &task_id, frame);
             }
             PendingCall::Git { machine, read } => self.git_result(&machine, read, frame),
             PendingCall::CardSlice {
@@ -3256,6 +3330,7 @@ impl SurfaceDataHost {
             }
         }
         self.automations.prune(&keep);
+        self.automations_dialogs.retain(|m, _| keep.contains(m));
         self.automations_status.retain(|m, _| keep.contains(m));
         self.automations_refreshing.retain(|m| keep.contains(m));
         for machine in transitions {
@@ -3459,6 +3534,146 @@ impl SurfaceDataHost {
     fn automations_settle(&mut self, machine: &str) {
         self.automations.end_refresh(machine);
         self.automations_refreshing.remove(machine);
+    }
+
+    /* -------------------- automations surface (#1817) ----------------- */
+
+    /// The machine's surface dialog — expansion + lazy run slots.
+    /// `AutomationsDialog::new` leaves the capability probe `Probing`,
+    /// which the read-only unit never resolves: `cap` stays null and
+    /// no mutation control renders.
+    fn automations_dialog(&mut self, machine: &str) -> &mut AutomationsDialog {
+        self.automations_dialogs
+            .entry(machine.to_string())
+            .or_insert_with(|| AutomationsDialog::new(machine))
+    }
+
+    /// `AutomationsSurfaceFixture` props built from live store +
+    /// dialog state — `cap: null` keeps the surface read-only.
+    pub fn automations_props(&mut self, machine: &str) -> Value {
+        let state = self.automations.state(machine);
+        let status = match state.and_then(|s| s.status.as_ref()) {
+            None | Some(AutomationsMachineStatus::Loading) => json!({ "kind": "loading" }),
+            Some(AutomationsMachineStatus::Ready { contract, version }) => {
+                json!({ "kind": "ready", "contract": contract, "version": version })
+            }
+            Some(AutomationsMachineStatus::Unavailable { reason, detail }) => {
+                json!({ "kind": "unavailable", "reason": reason.as_str(), "detail": detail })
+            }
+        };
+        let tasks: Vec<Value> = state
+            .map(|s| s.tasks.iter().map(automations_task_prop).collect())
+            .unwrap_or_default();
+        let dialog = self.automations_dialog(machine);
+        let expanded: Vec<String> = dialog.expanded.iter().cloned().collect();
+        let mut runs_by_task = serde_json::Map::new();
+        for task_id in &dialog.expanded {
+            if let Some(slot) = dialog.runs.get(task_id) {
+                runs_by_task.insert(
+                    task_id.clone(),
+                    match slot {
+                        AutomationsRunsState::Loading => json!({ "status": "loading" }),
+                        AutomationsRunsState::Ready(runs) => json!({
+                            "status": "ready",
+                            "runs": runs.iter().map(automations_run_prop).collect::<Vec<_>>(),
+                        }),
+                        AutomationsRunsState::Error(error) => {
+                            json!({ "status": "error", "error": error })
+                        }
+                    },
+                );
+            }
+        }
+        json!({
+            "state": { "status": status, "tasks": tasks },
+            "cap": Value::Null,
+            "refreshing": self.automations_refreshing.contains(machine),
+            "reconcileBusy": false,
+            "expandedTasks": expanded,
+            "runsByTask": Value::Object(runs_by_task),
+            "pending": Value::Null,
+            "busyTaskId": Value::Null,
+        })
+    }
+
+    /// Disclosure toggle + lazy `runs` fetch — the TS `toggleTask`
+    /// handler: collapse drops the cached slot, expand marks loading
+    /// and issues `runs --task <id> --limit 20` once per task.
+    fn automations_toggle_task(&mut self, bridge: &BridgeHost, machine: &str, task_id: &str) {
+        let dialog = self.automations_dialog(machine);
+        if dialog.expanded.contains(task_id) {
+            dialog.expanded.remove(task_id);
+            dialog.end_runs(task_id);
+            return;
+        }
+        dialog.expanded.insert(task_id.to_string());
+        if !dialog.begin_runs(task_id) {
+            return;
+        }
+        let id = self.call_id("auto-runs");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::AutomationsRuns {
+                machine: machine.to_string(),
+                task_id: task_id.to_string(),
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (AUTOMATIONS_PLUGIN_ID).to_string(),
+                command: ("runs").to_string(),
+                args: automations_runs_args(Some(task_id), None, Some(20), false),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `runs` read result — stored into the dialog slot only while the
+    /// task stays expanded (the TS `cancelled` guard).
+    fn automations_runs_result(&mut self, machine: &str, task_id: &str, frame: &RpcResultFrame) {
+        let slot = if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_automations_error(&code, &detail);
+            AutomationsRunsState::Error(automations_mutation_error_text(&classified))
+        } else {
+            let doc = frame.result.clone().unwrap_or(Value::Null);
+            match automations_runs_from_doc(&doc) {
+                Some(runs) => AutomationsRunsState::Ready(runs),
+                None => AutomationsRunsState::Error(automations_bad_output("runs")),
+            }
+        };
+        if let Some(dialog) = self.automations_dialogs.get_mut(machine) {
+            dialog.apply_runs(task_id, slot);
+        }
+    }
+
+    /// Surface click events (`click:*` drained by the shell) — manual
+    /// refresh re-runs the store chain; `click:Automations task:{id}`
+    /// toggles expansion and lazy run history.
+    pub fn automations_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
+        match event {
+            "click:Refresh automations:refresh"
+                if !self.automations_refreshing.contains(machine) =>
+            {
+                self.start_automations_refresh(bridge, machine, now_ms);
+            }
+            e if e.starts_with("click:Automations task:") => {
+                let task_id = &e["click:Automations task:".len()..];
+                if !task_id.is_empty() {
+                    self.automations_toggle_task(bridge, machine, task_id);
+                }
+            }
+            _ => {}
+        }
     }
 
 
@@ -4413,6 +4628,7 @@ fn probe_json(p: &crate::machines::MachinesProbe) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use protocol_codec::ClientFrame;
 
     fn frame(ok: bool, result: Value) -> RpcResultFrame {
         RpcResultFrame {
@@ -4541,10 +4757,188 @@ mod tests {
 
     /* -------------------------- automations surface ------------------ */
 
+    const AUTO_CONTRACT: &str = "herdr-plugins.automations/v1";
 
+    fn auto_task_doc() -> Value {
+        json!({
+            "contract": AUTO_CONTRACT,
+            "task_id": "task_01J",
+            "name": "nightly review",
+            "prompt": "Review open PRs and summarize.",
+            "schedule": {"type": "interval", "every_ms": 86_400_000},
+            "enabled": true,
+            "misfire": "skip",
+            "destination": {"kind": "pane", "pane_id": "w1:t1:p1"},
+            "created_by": "cli",
+            "created_at": "2026-03-01T00:00:00.000Z",
+            "updated_at": "2026-03-01T00:00:00.000Z",
+            "enabled_at": "2026-03-01T00:00:00.000Z",
+            "disabled_at": null,
+            "schedule_anchor_at": "2026-03-01T00:00:00.000Z",
+            "last_run_at": null,
+            "run_count": 2,
+            "next_run_at": "2026-03-02T00:00:00.000Z",
+            "driver": {"state": "os-scheduler", "detail": "launchd entry installed"},
+            "missed_total": 0,
+            "missed_truncated": false,
+        })
+    }
 
+    fn auto_run_doc() -> Value {
+        json!({
+            "contract": AUTO_CONTRACT,
+            "run_id": "run_01J",
+            "task_id": "task_01J",
+            "trigger": "schedule",
+            "scheduled_for": "2026-03-01T09:00:00.000Z",
+            "status": "success",
+            "created_at": "2026-03-01T09:00:01.000Z",
+            "started_at": "2026-03-01T09:00:02.000Z",
+            "finished_at": "2026-03-01T09:05:00.000Z",
+            "destination_snapshot": {"pane_id": "w1:t1:p1"},
+            "result": {"summary": "done", "agent_status": "done"},
+            "error": null,
+        })
+    }
 
+    fn seed_automations_ready(host: &mut SurfaceDataHost, machine: &str) {
+        let task = crate::automations::automations_task_from_doc(&auto_task_doc()).unwrap();
+        host.automations
+            .apply_ready(machine, AUTO_CONTRACT.to_string(), "0.7.0".to_string(), vec![task]);
+    }
 
+    #[test]
+    fn automations_props_reflects_store_and_stays_read_only() {
+        let mut host = SurfaceDataHost::new();
+        seed_automations_ready(&mut host, "local");
+        let props = host.automations_props("local");
+        assert_eq!(props["state"]["status"]["kind"], "ready");
+        assert_eq!(props["state"]["tasks"][0]["task_id"], "task_01J");
+        assert_eq!(props["state"]["tasks"][0]["name"], "nightly review");
+        assert_eq!(props["state"]["tasks"][0]["run_count"], 2);
+        assert!(props["cap"].is_null());
+        assert_eq!(props["expandedTasks"], json!([]));
+        assert!(props["runsByTask"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn automations_toggle_expands_and_fetches_runs_once() {
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        seed_automations_ready(&mut host, "local");
+
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 0);
+        let calls: Vec<_> = sent
+            .borrow()
+            .iter()
+            .filter_map(|f| match f {
+                ClientFrame::PluginCall {
+                    plugin,
+                    command,
+                    args,
+                    ..
+                } => Some((plugin.clone(), command.clone(), args.clone().unwrap_or_default())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(calls.len(), 1, "{calls:?}");
+        assert_eq!(calls[0].0, "rebuildup.automations");
+        assert_eq!(calls[0].1, "runs");
+        assert_eq!(
+            calls[0].2,
+            vec!["--task".to_string(), "task_01J".to_string(), "--limit".to_string(), "20".to_string()]
+        );
+
+        // Collapsing issues no further read.
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 1);
+        assert_eq!(sent.borrow().len(), 1);
+        assert_eq!(host.automations_props("local")["expandedTasks"], json!([]));
+
+        // Re-expanding while a fresh read is issued again.
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 2);
+        assert_eq!(sent.borrow().len(), 2);
+        let props = host.automations_props("local");
+        assert_eq!(props["expandedTasks"], json!(["task_01J"]));
+        assert_eq!(props["runsByTask"]["task_01J"]["status"], "loading");
+    }
+
+    #[test]
+    fn automations_runs_result_lands_only_while_expanded() {
+        let mut bridge = BridgeHost::isolated_for_test();
+        let mut host = SurfaceDataHost::new();
+        seed_automations_ready(&mut host, "local");
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 0);
+
+        // Collapse before the result arrives — the late read drops.
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 1);
+        let pending_id = host
+            .pending
+            .keys()
+            .find(|k| k.starts_with("surf-auto-runs-"))
+            .cloned()
+            .expect("runs call pending");
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": pending_id, "ok": true,
+            "result": {"contract": AUTO_CONTRACT, "ok": true, "runs": [auto_run_doc()]}
+        }));
+        host.poll(&mut bridge, &mut Vec::new(), 2);
+        assert!(host.automations_dialogs["local"].runs.is_empty());
+
+        // Re-expand and deliver — the slot goes ready with the run.
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 3);
+        let pending_id = host
+            .pending
+            .keys()
+            .find(|k| k.starts_with("surf-auto-runs-"))
+            .cloned()
+            .expect("runs call pending");
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": pending_id, "ok": true,
+            "result": {"contract": AUTO_CONTRACT, "ok": true, "runs": [auto_run_doc()]}
+        }));
+        host.poll(&mut bridge, &mut Vec::new(), 4);
+        let props = host.automations_props("local");
+        assert_eq!(props["runsByTask"]["task_01J"]["status"], "ready");
+        assert_eq!(
+            props["runsByTask"]["task_01J"]["runs"][0]["result_summary"],
+            "done"
+        );
+        assert_eq!(props["runsByTask"]["task_01J"]["runs"][0]["status"], "success");
+    }
+
+    #[test]
+    fn automations_runs_error_and_bad_output_classify() {
+        let mut bridge = BridgeHost::isolated_for_test();
+        let mut host = SurfaceDataHost::new();
+        seed_automations_ready(&mut host, "local");
+        host.automations_action(&bridge, "local", "click:Automations task:task_01J", 0);
+        let pending_id = host
+            .pending
+            .keys()
+            .find(|k| k.starts_with("surf-auto-runs-"))
+            .cloned()
+            .unwrap();
+        bridge.inject_server_frame_for_test(json!({
+            "type": "rpc_result", "machine": "local", "id": pending_id, "ok": true,
+            "result": {"unexpected": true}
+        }));
+        host.poll(&mut bridge, &mut Vec::new(), 1);
+        let props = host.automations_props("local");
+        assert_eq!(props["runsByTask"]["task_01J"]["status"], "error");
+    }
+
+    #[test]
+    fn automations_refresh_action_issues_plugin_list() {
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.automations_action(&bridge, "local", "click:Refresh automations:refresh", 0);
+        assert!(sent.borrow().iter().any(|f| matches!(
+            f,
+            ClientFrame::PluginList { machine, .. } if machine.as_deref() == Some("local")
+        )));
+    }
 
     /* ------------------------- conversations (#422) -------------------- */
 

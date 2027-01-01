@@ -6133,6 +6133,10 @@ fn right_panel(
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
                                     crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
+                                Some("automations") => {
+                                    let props = panel.data.automations_props(machine);
+                                    crate::components::automations_surface::render_live(ui, &props, &mut panel.cx);
+                                }
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -6208,6 +6212,9 @@ fn right_panel(
             }
         } else if active_kind == Some("projects") {
             panel.data.projects_action(bridge, machine, &event);
+            ui.request_repaint();
+        } else if active_kind == Some("automations") {
+            panel.data.automations_action(bridge, machine, &event, now);
             ui.request_repaint();
         }
     }

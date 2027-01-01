@@ -776,10 +776,13 @@ fn task_actions(
 /// Semantic button surface for the disclosure row — full-size canvas
 /// carries `Role::Button` + the DOM `textContent` label and records
 /// `click:{label}` (evidence-only; the fixture toggle is a noop here).
+/// `live_id` carries the product routing id — live clicks emit
+/// `click:Automations task:{id}` instead of the composite label.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
+    live_id: Option<&str>,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -797,7 +800,10 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{label}"));
+            match live_id {
+                Some(id) => cx.events.push(format!("click:Automations task:{id}")),
+                None => cx.events.push(format!("click:{label}")),
+            }
         }
     });
 }
@@ -832,6 +838,7 @@ fn task_row(
     expanded: bool,
     runs: Option<&RunsViewProps>,
     ctx: &RowCtx<'_>,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -870,7 +877,12 @@ fn task_row(
             // Disclosure `<button>` — `flex w-full min-w-0
             // items-center gap-2 rounded-md px-2 py-1.5 text-left
             // text-xs`.
-            row_button(ui, cx, &button_label, |ui, cx| {
+            row_button(
+                ui,
+                cx,
+                &button_label,
+                live.then_some(task.task_id.as_str()),
+                |ui, cx| {
                 let t = cx.tokens;
                 ui.row()
                     .w_fill()
@@ -1025,32 +1037,40 @@ fn task_row(
 
 /* --------------------------------- view -------------------------------- */
 
-fn header_node(props: &FixtureProps, cap: Option<&CapProps>) -> Node {
+fn header_node(props: &FixtureProps, cap: Option<&CapProps>, live: bool) -> Node {
     let mut actions: Vec<Node> = Vec::new();
     if supports_mutation(cap, "reconcile") {
+        let mut reconcile = json!({
+            "size": "icon-xs",
+            "variant": "ghost",
+            "disabled": props.reconcile_busy,
+            "ariaLabel": "Reconcile missed runs",
+            "aria-label": "Reconcile missed runs",
+        });
+        if live {
+            reconcile["eventId"] = json!("reconcile");
+        }
         actions.push(component(
             UI_BUTTON,
             "Button",
-            json!({
-                "size": "icon-xs",
-                "variant": "ghost",
-                "disabled": props.reconcile_busy,
-                "ariaLabel": "Reconcile missed runs",
-                "aria-label": "Reconcile missed runs",
-            }),
+            reconcile,
             vec![glyph_node("history", 14.0)],
         ));
+    }
+    let mut refresh = json!({
+        "size": "icon-xs",
+        "variant": "ghost",
+        "disabled": props.refreshing,
+        "ariaLabel": "Refresh automations",
+        "aria-label": "Refresh automations",
+    });
+    if live {
+        refresh["eventId"] = json!("refresh");
     }
     actions.push(component(
         UI_BUTTON,
         "Button",
-        json!({
-            "size": "icon-xs",
-            "variant": "ghost",
-            "disabled": props.refreshing,
-            "ariaLabel": "Refresh automations",
-            "aria-label": "Refresh automations",
-        }),
+        refresh,
         vec![component(
             UI_REFRESH_ICON,
             "RefreshIcon",
@@ -1065,7 +1085,7 @@ fn header_node(props: &FixtureProps, cap: Option<&CapProps>) -> Node {
     )
 }
 
-fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
+fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx, live: bool) {
     let state = &props.state;
     let tasks_empty = state.tasks.is_empty();
     let expanded: HashSet<String> = props.expanded_tasks.iter().cloned().collect();
@@ -1078,7 +1098,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
             .p(24.0)
             .gap(16.0)
             .children(|ui| {
-                render_node(ui, &header_node(props, props.cap.as_ref()), cx, false);
+                render_node(ui, &header_node(props, props.cap.as_ref(), live), cx, false);
 
                 match &state.status {
                     StatusProps::Loading if tasks_empty => {
@@ -1139,6 +1159,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                                 is_expanded,
                                 props.runs_by_task.get(&task.task_id),
                                 &row_ctx,
+                                live,
                                 cx,
                             );
                         }
@@ -1153,7 +1174,17 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 /// `AutomationsSurfaceFixture` — the story entry point.
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
-    render_view(ui, &parsed, cx);
+    render_view(ui, &parsed, cx, false);
+}
+
+/// `render_live` — the real-data Automations surface (issue #1817):
+/// the same `FixtureProps` JSON shape fed from the live store/dialog
+/// state. The read-only unit passes `cap: null`, so mutation controls
+/// never render; live clicks emit structured `click:Automations …`
+/// events the shell routes to `SurfaceDataHost::automations_action`.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
+    let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
+    render_view(ui, &parsed, cx, true);
 }
 
 /// `AutomationsGlyph` — lucide-class icon for fixture internals
