@@ -1,4 +1,4 @@
-//! CPUI fixture-driven port of `src/components/plugins/code/ProjectsSurface.tsx`
+//! CPUI port of `src/components/plugins/code/ProjectsSurface.tsx`
 //! (issue #939, program #908 — `projects.registry`).
 //!
 //! The Web surface splits into `ProjectsSurface` (container:
@@ -47,7 +47,219 @@ use serde_json::{json, Value};
 use super::overlay::{surface, type_line_height};
 use crate::manifest::Node;
 use crate::mount::{render_node, MountCx};
+use crate::projects::{
+    Project as ProjectProps, ProjectRepoLive as ProjectRepoLiveProps,
+    ProjectRepoSkipped as ProjectRepoSkippedProps,
+};
 use crate::tokens::{Tokens, RADIUS_XL};
+
+mod live {
+    //! Product composition: shared picker, section and detail primitives, but
+    //! no discover/register sections and no mutation permissions.
+
+    use super::*;
+    use crate::surface_data::projects_panel::Registry;
+
+    pub(crate) fn render_live(ui: &mut Ui<'_>, registry: &Registry, cx: &mut MountCx) {
+        let t = cx.tokens;
+        let retry = registry.error.is_some()
+            || matches!(&registry.detail.show, Some(Err(_)))
+            || matches!(&registry.detail.repos, Some(Err(_)))
+            || matches!(&registry.detail.settings, Some(Err(_)));
+        let refresh = if retry {
+            "Retry projects"
+        } else {
+            "Refresh projects"
+        };
+        ui.key(("projects", &registry.machine), |ui| {
+            ui.column()
+                .w_fill()
+                .h_fill()
+                .p(16.0)
+                .gap(8.0)
+                .children(|ui| {
+                    // Keep refresh reachable even for a long registry on a narrow sheet.
+                    panel_header(
+                        ui,
+                        cx,
+                        "Projects",
+                        None,
+                        Some(|ui: &mut Ui<'_>, cx: &mut MountCx| {
+                            // Reconnect remounts automatically. There is no read
+                            // to retry until the machine is reachable again.
+                            if registry.offline {
+                                return;
+                            }
+                            let button = if retry {
+                                button_node(
+                                    "sm",
+                                    "secondary",
+                                    false,
+                                    Some(refresh),
+                                    None,
+                                    vec![text_node("Retry")],
+                                )
+                            } else {
+                                button_node(
+                                    "icon-sm",
+                                    "ghost",
+                                    false,
+                                    Some(refresh),
+                                    Some(refresh),
+                                    vec![glyph_node("refresh-cw", 14.0)],
+                                )
+                            };
+                            render_node(ui, &button, cx, false);
+                        }),
+                    );
+                    styled_text(
+                        ui,
+                        &registry.machine,
+                        12.0,
+                        t.muted_foreground,
+                        false,
+                        false,
+                        true,
+                    );
+                    if let Some(error) = &registry.error {
+                        render_node(
+                            ui,
+                            &message_group_node("Projects unavailable", Some(error)),
+                            cx,
+                            false,
+                        );
+                        return;
+                    }
+                    let Some(list) = &registry.list else {
+                        render_node(ui, &skeleton_rows_node(3), cx, false);
+                        return;
+                    };
+                    // The ported switch is visual; the entire labelled row owns
+                    // pointer/Space/Enter activation, including the switch itself.
+                    row_button(ui, cx, "Show archived", "Show archived", |ui, cx| {
+                        ui.row().w_fill().items_center().gap(8.0).children(|ui| {
+                            render_node(
+                                ui,
+                                &component(
+                                    UI_SWITCH,
+                                    "Switch",
+                                    json!({
+                                        "checked": registry.archived, "aria-label": "Show archived"
+                                    }),
+                                    vec![],
+                                ),
+                                cx,
+                                false,
+                            );
+                            styled_text(
+                                ui,
+                                "Show archived",
+                                12.0,
+                                t.muted_foreground,
+                                false,
+                                false,
+                                false,
+                            );
+                        });
+                    });
+                    ui.scroll().w_fill().h_fill().children(|ui| {
+                        ui.column().w_fill().gap(24.0).children(|ui| {
+                            if list.projects.is_empty() {
+                                render_node(
+                                    ui,
+                                    &message_group_node("No projects registered", None),
+                                    cx,
+                                    false,
+                                );
+                                return;
+                            }
+                            group_box(ui, t, 0.0, 0.0, |ui| {
+                                for (i, project) in list.projects.iter().enumerate() {
+                                    if i > 0 {
+                                        hairline(ui, t);
+                                    }
+                                    ui.key(&project.id, |ui| {
+                                        let selected =
+                                            registry.selected_id.as_ref() == Some(&project.id);
+                                        project_row(ui, project, selected, cx, true);
+                                    });
+                                }
+                            });
+                            if let Some(project) = registry.selected() {
+                                render_detail(ui, registry, project, cx);
+                            }
+                        });
+                    });
+                });
+        });
+    }
+
+    fn render_detail(ui: &mut Ui<'_>, registry: &Registry, listed: &ProjectProps, cx: &mut MountCx) {
+        let project = match &registry.detail.show {
+            Some(Ok(project)) => project,
+            Some(Err(message)) => {
+                render_node(
+                    ui,
+                    &message_group_node("Project unavailable", Some(message)),
+                    cx,
+                    false,
+                );
+                return;
+            }
+            None if registry.supports("show") => {
+                render_node(ui, &skeleton_rows_node(2), cx, false);
+                return;
+            }
+            None => listed,
+        };
+        let mut detail = DetailSlotProps::default();
+        match &registry.detail.repos {
+            None => detail.repos_loading = registry.supports("repos"),
+            Some(Err(message)) => detail.repos_error = Some(message.clone()),
+            Some(Ok(result)) => {
+                detail.repos = Some(ProjectReposProps {
+                    project_id: Some(result.project_id.clone()),
+                    repos: result.repos.clone(),
+                    skipped: result.skipped.clone(),
+                    generated_at: result.generated_at.clone(),
+                })
+            }
+        }
+        match &registry.detail.settings {
+            None => detail.settings_loading = registry.supports("settings"),
+            Some(Err(message)) => detail.settings_error = Some(message.clone()),
+            Some(Ok(result)) => {
+                detail.settings = Some(ProjectSettingsProps {
+                    settings: result.settings.as_ref().map(|entries| {
+                        entries
+                            .iter()
+                            .map(|(key, value)| (key.clone(), Value::String(value.clone())))
+                            .collect()
+                    }),
+                    ..Default::default()
+                })
+            }
+        }
+        let cap = CapState::Ready(CapFixture {
+            commands: ["repos", "settings"]
+                .into_iter()
+                .filter(|s| registry.supports(s))
+                .map(str::to_owned)
+                .collect(),
+            read_only: true,
+            ..Default::default()
+        });
+        surface_section(
+            ui,
+            cx,
+            &project.title,
+            None,
+            None::<fn(&mut Ui<'_>, &mut MountCx)>,
+            |ui, cx| detail_view(ui, &cap, project, &detail, cx),
+        );
+    }
+}
+pub(crate) use live::render_live;
 
 const UI_BADGE: &str = "src/components/ui/feedback/status-badge.tsx";
 const UI_BUTTON: &str = "src/components/ui/actions/button.tsx";
@@ -146,54 +358,12 @@ struct RegisterSlotProps {
 
 /* --------------------------- domain objects --------------------------- */
 
-/// `ProjectRepo` — snake_case TS fields.
-#[derive(Debug, Default, Deserialize, Serialize)]
-#[serde(default)]
-struct ProjectRepoProps {
-    root: String,
-    remote: Option<String>,
-    added_at: Option<String>,
-}
-
-/// `Project` — snake_case TS fields.
-#[derive(Debug, Default, Deserialize, Serialize)]
-#[serde(default)]
-struct ProjectProps {
-    id: String,
-    title: String,
-    repos: Vec<ProjectRepoProps>,
-    pinned: bool,
-    archived: bool,
-    created_at: Option<String>,
-    updated_at: Option<String>,
-}
-
 /// `ProjectsListResult` — snake_case TS fields.
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 struct ProjectsListProps {
     projects: Vec<ProjectProps>,
     generated_at: Option<String>,
-}
-
-/// `ProjectRepoLive` — snake_case TS fields.
-#[derive(Debug, Default, Deserialize, Serialize)]
-#[serde(default)]
-struct ProjectRepoLiveProps {
-    root: String,
-    remote: Option<String>,
-    added_at: Option<String>,
-    branch: Option<String>,
-    dirty: Option<bool>,
-    has_submodules: Option<bool>,
-}
-
-/// `ProjectRepoSkipped` — snake_case TS fields.
-#[derive(Debug, Default, Deserialize, Serialize)]
-#[serde(default)]
-struct ProjectRepoSkippedProps {
-    root: String,
-    reason: String,
 }
 
 /// `ProjectReposResult` — snake_case TS fields.
@@ -342,12 +512,12 @@ fn glyph_node(icon: &str, size: f32) -> Node {
 
 /// Semantic button surface for composite picker rows — full-size
 /// canvas carries `Role::Button` + the DOM `textContent` label and
-/// records `click:{label}` (evidence-only; the fixture toggle is a
-/// noop). Mirrors `project_scripts_surface::row_button`.
+/// records a stable action independently of the accessible label.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
+    action: &str,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -358,11 +528,14 @@ fn row_button(
             .aria_label(label.to_string())
             .keys(&[Key::Space, Key::Enter])
             .paint(|_| {});
+        if canvas.hovered() {
+            ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
         if canvas.clicked()
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{label}"));
+            cx.events.push(format!("click:{action}"));
         }
     });
 }
@@ -563,11 +736,28 @@ fn project_row_label(project: &ProjectProps) -> String {
 
 /// One project picker row — `flex w-full min-w-0 items-center gap-2
 /// px-3 py-2.5 text-left` + `bg-accent` when selected.
-fn project_row(ui: &mut Ui<'_>, project: &ProjectProps, selected: bool, cx: &mut MountCx) {
+fn project_row(
+    ui: &mut Ui<'_>,
+    project: &ProjectProps,
+    selected: bool,
+    cx: &mut MountCx,
+    live: bool,
+) {
     let t = cx.tokens;
-    let label = project_row_label(project);
-    row_button(ui, cx, &label, |ui, cx| {
+    let (label, action) = if live {
+        (
+            format!("{} ({})", project.title, project.id),
+            format!("Project:{}", project.id),
+        )
+    } else {
+        let label = project_row_label(project);
+        (label.clone(), label)
+    };
+    row_button(ui, cx, &label, &action, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
+        if live && (project.pinned || project.archived) {
+            row = row.flex_wrap();
+        }
         if selected {
             row = row.bg(t.accent);
         }
@@ -736,6 +926,15 @@ fn detail_view(
         surface_section(ui, cx, "Repos", None, None::<fn(&mut Ui<'_>, &mut MountCx)>, |ui, cx| {
             if repos_supported.is_none() {
                 render_node(ui, &skeleton_rows_node(2), cx, false);
+            } else if repos_supported == Some(false)
+                && matches!(cap, CapState::Ready(c) if c.read_only)
+                && !project.repos.is_empty()
+            {
+                // Older hosts can return stored membership without live
+                // repository inspection. Do not invent branch/dirty state.
+                for repo in &project.repos {
+                    render_node(ui, &message_group_node(&repo.root, repo.remote.as_deref()), cx, false);
+                }
             } else if repos_supported == Some(false) {
                 render_node(
                     ui,
@@ -753,7 +952,7 @@ fn detail_view(
                     false,
                 );
             } else if let Some(repos) = &detail.repos {
-                if repos.repos.is_empty() {
+                if repos.repos.is_empty() && repos.skipped.is_empty() {
                     render_node(ui, &message_group_node("No repos", None), cx, false);
                 } else {
                     group_box(ui, t, 0.0, 0.0, |ui| {
@@ -763,8 +962,10 @@ fn detail_view(
                             }
                             repo_row(ui, repo, cx);
                         }
-                        for entry in &repos.skipped {
-                            hairline(ui, t);
+                        for (i, entry) in repos.skipped.iter().enumerate() {
+                            if i > 0 || !repos.repos.is_empty() {
+                                hairline(ui, t);
+                            }
                             repo_skipped_row(ui, entry, cx);
                         }
                     });
@@ -1415,6 +1616,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cap: &CapState, cx: &mut M
                                             project,
                                             props.selected_id.as_deref() == Some(project.id.as_str()),
                                             cx,
+                                            false,
                                         );
                                     }
                                 });
