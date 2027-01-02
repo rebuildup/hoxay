@@ -487,10 +487,13 @@ fn loading_rows_node(label: &str, rows: Option<u64>, pad: Option<(f64, f64, f64)
 /// Semantic button surface for disclosure rows — full-size canvas
 /// carries `Role::Button` + the DOM `textContent` label and records
 /// `click:{label}` (evidence-only; the fixture toggle is a noop here).
+/// `live_id` carries the product routing id — live clicks emit
+/// `click:{live_id}` instead of the composite label.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
+    live_id: Option<&str>,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -508,7 +511,10 @@ fn row_button(
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{label}"));
+            match live_id {
+                Some(id) => cx.events.push(format!("click:{id}")),
+                None => cx.events.push(format!("click:{label}")),
+            }
         }
     });
 }
@@ -637,12 +643,13 @@ fn event_row(
     interactive: bool,
     expanded: bool,
     label: &str,
+    live_id: Option<&str>,
     cx: &mut MountCx,
 ) {
     if interactive {
         // `flex w-full min-w-0 items-center gap-2 rounded-sm
         // px-1.5 py-1 text-left text-xs` — disclosure button.
-        row_button(ui, cx, label, |ui, cx| {
+        row_button(ui, cx, label, live_id, |ui, cx| {
             event_row_body(ui, event, true, expanded, cx);
         });
     } else {
@@ -739,7 +746,7 @@ fn show_detail(ui: &mut Ui<'_>, slot: Option<&ShowViewProps>, show_ref: &str, cx
                                         }
                                     });
                                 match &item.event {
-                                    Some(event) => event_row(ui, event, false, false, "", cx),
+                                    Some(event) => event_row(ui, event, false, false, "", None, cx),
                                     None => {
                                         render_node(
                                             ui,
@@ -770,6 +777,7 @@ fn session_history(
     show_enabled: bool,
     expanded_events: &HashSet<String>,
     show_by_event: &HashMap<String, ShowViewProps>,
+    live: bool,
     cx: &mut MountCx,
 ) {
     match slot {
@@ -831,6 +839,11 @@ fn session_history(
                                 None
                             };
                             let open = expanded_events.contains(&key);
+                            // Live disclosure id — `session\u{1f}event`
+                            // pair the shell splits back apart.
+                            let live_event_id = live.then(|| {
+                                format!("Conversations event\u{1f}{session_key}\u{1f}{key}", session_key = session.key)
+                            });
                             // `flex flex-col` wrapper per event.
                             ui.column().w_fill().children(|ui| {
                                 event_row(
@@ -839,6 +852,7 @@ fn session_history(
                                     reference.is_some(),
                                     open,
                                     &event_row_label(event),
+                                    live_event_id.as_deref(),
                                     cx,
                                 );
                                 if open {
@@ -871,16 +885,21 @@ fn session_history(
                             .px(8.0)
                             .py(4.0)
                             .children(|ui| {
+                                let mut more = json!({
+                                    "size": "xs",
+                                    "variant": "ghost",
+                                    "disabled": *loading_more,
+                                });
+                                if live {
+                                    more["eventId"] =
+                                        json!(format!("history\u{1f}{}", session.key));
+                                }
                                 render_node(
                                     ui,
                                     &component(
                                         UI_BUTTON,
                                         "Button",
-                                        json!({
-                                            "size": "xs",
-                                            "variant": "ghost",
-                                            "disabled": *loading_more,
-                                        }),
+                                        more,
                                         vec![text_node(if *loading_more {
                                             "Loading…"
                                         } else {
@@ -985,6 +1004,7 @@ fn session_row(
     history: Option<&HistoryViewProps>,
     expanded_events: &HashSet<String>,
     show_by_event: &HashMap<String, ShowViewProps>,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -1015,7 +1035,13 @@ fn session_row(
             // Disclosure `<button>` — `flex w-full min-w-0
             // items-center gap-2 rounded-md px-2 py-1.5 text-left
             // text-xs`.
-            row_button(ui, cx, &session_row_label(session), |ui, cx| {
+            // Live disclosure id — `click:Conversations session:{key}`.
+            row_button(
+                ui,
+                cx,
+                &session_row_label(session),
+                live.then(|| format!("Conversations session:{}", session.key)).as_deref(),
+                |ui, cx| {
                 let t = cx.tokens;
                 ui.row()
                     .w_fill()
@@ -1158,6 +1184,7 @@ fn session_row(
                     show_enabled,
                     expanded_events,
                     show_by_event,
+                    live,
                     cx,
                 );
             }
@@ -1215,7 +1242,7 @@ fn search_result_row(ui: &mut Ui<'_>, result: &SearchResultProps, cx: &mut Mount
 
 /// `SearchPanelView` — `flex flex-col gap-1 border-b border-border/60
 /// px-2 py-2`.
-fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
+fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, live: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     // The web `border-b` has no per-side border API — the panel column
     // carries px/py/gap and a 1px hairline div draws the bottom edge.
@@ -1231,41 +1258,67 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
                 // labelled by its textContent ("Search").
                 ui.stack().w_fill().children(|ui| {
                     ui.row().w_fill().items_center().gap(6.0).children(|ui| {
-                        render_node(
-                            ui,
-                            &component(
-                                UI_INPUT,
-                                "Input",
-                                json!({
+                        if live {
+                            // Live leg: the real controlled input —
+                            // every edit emits `conversations:query:`
+                            // so the shell can keep the draft in the
+                            // dialog state (usage filter precedent).
+                            let mut value = search.query.clone();
+                            crate::components::input::render_controlled(
+                                ui,
+                                &json!({
                                     "size": "sm",
                                     "type": "search",
-                                    "value": search.query,
                                     "placeholder": "Search indexed transcripts…",
-                                    "ariaLabel": "Search conversations",
                                     "aria-label": "Search conversations",
                                 }),
-                                vec![],
-                            ),
-                            cx,
-                            false,
-                        );
+                                cx,
+                                &mut value,
+                            );
+                            if value != search.query {
+                                cx.events.push(format!("conversations:query:{value}"));
+                            }
+                        } else {
+                            render_node(
+                                ui,
+                                &component(
+                                    UI_INPUT,
+                                    "Input",
+                                    json!({
+                                        "size": "sm",
+                                        "type": "search",
+                                        "value": search.query,
+                                        "placeholder": "Search indexed transcripts…",
+                                        "ariaLabel": "Search conversations",
+                                        "aria-label": "Search conversations",
+                                    }),
+                                    vec![],
+                                ),
+                                cx,
+                                false,
+                            );
+                        }
                         // Disabled submit drops to secondary (issue #480).
                         let blank = search.query.trim().is_empty();
+                        let mut submit = json!({
+                            "size": "sm",
+                            "type": "submit",
+                            "variant": if search.loading || blank {
+                                "secondary"
+                            } else {
+                                "default"
+                            },
+                            "disabled": search.loading || blank,
+                        });
+                        if live {
+                            submit["eventId"] = json!("submit");
+                        }
                         render_node(
                             ui,
                             &component(
                                 UI_BUTTON,
                                 "Button",
-                                json!({
-                                    "size": "sm",
-                                    "type": "submit",
-                                    "variant": if search.loading || blank {
-                                        "secondary"
-                                    } else {
-                                        "default"
-                                    },
-                                    "disabled": search.loading || blank,
-                                }),
+                                submit,
                                 vec![
                                     glyph_node("search", 16.0),
                                     text_node(if search.loading {
@@ -1312,16 +1365,20 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
                             // shrink-wraps instead of stretching across
                             // the `flex-col` parent's cross axis.
                             ui.column().items_start().children(|ui| {
+                                let mut more = json!({
+                                    "size": "xs",
+                                    "variant": "ghost",
+                                    "disabled": search.loading_more,
+                                });
+                                if live {
+                                    more["eventId"] = json!("search");
+                                }
                                 render_node(
                                     ui,
                                     &component(
                                         UI_BUTTON,
                                         "Button",
-                                        json!({
-                                            "size": "xs",
-                                            "variant": "ghost",
-                                            "disabled": search.loading_more,
-                                        }),
+                                        more,
                                         vec![text_node(if search.loading_more {
                                             "Loading…"
                                         } else {
@@ -1357,34 +1414,42 @@ fn search_panel(ui: &mut Ui<'_>, search: &SearchProps, cx: &mut MountCx) {
 
 /* --------------------------------- view -------------------------------- */
 
-fn header_node(props: &FixtureProps) -> Node {
+fn header_node(props: &FixtureProps, live: bool) -> Node {
     let mut actions: Vec<Node> = Vec::new();
     // `canIndex` — allowlist ∩ mutation_commands ∩ commands.
     if supports_mutation(props.cap.as_ref(), "index") {
+        let mut index = json!({
+            "size": "icon-xs",
+            "variant": "ghost",
+            "disabled": props.index_busy,
+            "title": "Rescan provider transcripts and rebuild the index (plugin state only)",
+            "ariaLabel": "Index now",
+            "aria-label": "Index now",
+        });
+        if live {
+            index["eventId"] = json!("index");
+        }
         actions.push(component(
             UI_BUTTON,
             "Button",
-            json!({
-                "size": "icon-xs",
-                "variant": "ghost",
-                "disabled": props.index_busy,
-                "title": "Rescan provider transcripts and rebuild the index (plugin state only)",
-                "ariaLabel": "Index now",
-                "aria-label": "Index now",
-            }),
+            index,
             vec![glyph_node("database", 14.0)],
         ));
+    }
+    let mut refresh = json!({
+        "size": "icon-xs",
+        "variant": "ghost",
+        "disabled": props.refreshing,
+        "ariaLabel": "Refresh conversations",
+        "aria-label": "Refresh conversations",
+    });
+    if live {
+        refresh["eventId"] = json!("refresh");
     }
     actions.push(component(
         UI_BUTTON,
         "Button",
-        json!({
-            "size": "icon-xs",
-            "variant": "ghost",
-            "disabled": props.refreshing,
-            "ariaLabel": "Refresh conversations",
-            "aria-label": "Refresh conversations",
-        }),
+        refresh,
         vec![component(
             UI_REFRESH_ICON,
             "RefreshIcon",
@@ -1399,7 +1464,7 @@ fn header_node(props: &FixtureProps) -> Node {
     )
 }
 
-fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
+fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, live: bool, cx: &mut MountCx) {
     let state = &props.state;
     let sessions_empty = state.sessions.is_empty();
     let expanded_sessions: HashSet<&str> =
@@ -1415,9 +1480,9 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
             .p(24.0)
             .gap(16.0)
             .children(|ui| {
-                render_node(ui, &header_node(props), cx, false);
+                render_node(ui, &header_node(props, live), cx, false);
 
-                search_panel(ui, &props.search, cx);
+                search_panel(ui, &props.search, live, cx);
 
                 match &state.status {
                     StatusProps::Loading if sessions_empty => {
@@ -1469,6 +1534,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                                 props.history_by_session.get(&session.key),
                                 &expanded_events,
                                 &props.show_by_event,
+                                live,
                                 cx,
                             );
                         }
@@ -1483,7 +1549,18 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 /// `ConversationsSurfaceFixture` — the story entry point.
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
-    render_view(ui, &parsed, cx);
+    render_view(ui, &parsed, false, cx);
+}
+
+/// `render_live` — the real-data Conversations surface (issue #1816):
+/// the same `FixtureProps` JSON shape fed from the live store/dialog
+/// state. Live clicks emit structured `click:Conversations …` /
+/// `click:{label}:{eventId}` events the shell routes to
+/// `SurfaceDataHost::conversations_action`, and the search field is a
+/// real controlled input emitting `conversations:query:{draft}`.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
+    let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
+    render_view(ui, &parsed, true, cx);
 }
 
 /// `ConversationsGlyph` — lucide-class icon for fixture internals

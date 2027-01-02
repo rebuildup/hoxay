@@ -6133,6 +6133,17 @@ fn right_panel(
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
                                     crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
+                                // `ConversationsSurface` live leg (issue
+                                // #1816) — store + dialog state projected
+                                // into the fixture JSON shape.
+                                Some("conversations") => {
+                                    let props = panel
+                                        .data
+                                        .conversations_props(bridge, machine, pump_now);
+                                    crate::components::conversations_surface::render_live(
+                                        ui, &props, &mut panel.cx,
+                                    );
+                                }
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -6178,6 +6189,16 @@ fn right_panel(
             && (event.starts_with("usage:") || event == "click:Refresh usage")
         {
             panel.data.usage_action(bridge, machine, &event, now);
+            ui.request_repaint();
+            continue;
+        }
+        // Conversations surface (#1816) — `click:*` disclosure/action
+        // events plus the `conversations:query:` draft updates the
+        // controlled search input emits.
+        if active_kind == Some("conversations")
+            && (event.starts_with("click:") || event.starts_with("conversations:"))
+        {
+            panel.data.conversations_action(bridge, machine, &event, now);
             ui.request_repaint();
             continue;
         }

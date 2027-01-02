@@ -68,10 +68,17 @@ use crate::automations::{
     AutomationsMachineStatus, AutomationsStore,
     AutomationsUnavailableReason, AUTOMATIONS_PLUGIN_ID, };
 use crate::conversations::{
+    capability_from_doc as conversations_capability_from_doc,
     capability_ok as conversations_capability_ok, classify_conversations_error,
-    error_text as conversations_error_text,
-    sessions_args, sessions_from_doc, ConversationsMachineStatus, ConversationsStore, ConversationsUnavailableReason, CONVERSATIONS_PLUGIN_ID,
-    };
+    error_text as conversations_error_text, history_args, history_from_doc,
+    index_from_doc, index_notice_text, search_args, search_from_doc, sessions_args,
+    sessions_from_doc, show_args, show_from_doc, show_ref, supports as conversations_supports,
+    supports_mutation as conversations_supports_mutation, ConversationsDialog,
+    ConversationsEvent, ConversationsMachineStatus, ConversationsSearchResult,
+    ConversationsSession, ConversationsShowPage, ConversationsShowState,
+    ConversationsStore, ConversationsUnavailableReason, ReadOptions, SessionHistory,
+    CONVERSATIONS_PLUGIN_ID, HISTORY_PAGE_LIMIT, INDEX_TIMEOUT_MS, SEARCH_PAGE_LIMIT,
+};
 use crate::usage::{
     capability_ok as usage_capability_ok, classify_usage_error, describe_usage_error,
     quota_args, quota_from_doc, QuotaArgs, UsageMachineStatus, UsageStore,
@@ -217,6 +224,38 @@ enum PendingCall {
         contract: String,
         version: String,
     },
+    /// `conversationsCapability` TTL probe — the surface header's
+    /// `cap` gating read (separate from the refresh chain's inline
+    /// capability step, like the TS container effect).
+    ConversationsProbe { machine: String },
+    /// `history` page for one expanded session — `cursor: None` is
+    /// the first page, `Some` a `--cursor` "Load more" read. `seq`
+    /// is the per-(machine, session) fetch generation.
+    ConversationsHistory {
+        machine: String,
+        session_key: String,
+        cursor: Option<String>,
+        seq: u64,
+    },
+    /// `search` page — `cursor: None` a fresh query, `Some` a
+    /// "Load more" read. `seq` is the per-machine search generation;
+    /// a query change bumps it so stale pages drop.
+    ConversationsSearch {
+        machine: String,
+        query: String,
+        cursor: Option<String>,
+        seq: u64,
+    },
+    /// `show` read for one expanded event row (`--session-id` scopes
+    /// the ref to the row's session — cross-session leakage guard).
+    ConversationsShow {
+        machine: String,
+        event_key: String,
+        seq: u64,
+    },
+    /// `index` mutation behind `Index now` — plugin state only,
+    /// bridge-max timeout.
+    ConversationsIndex { machine: String },
     /// `plugin_list` step of the mcp refresh chain.
     McpPluginList { machine: String },
     /// `capability` step — follows a successful plugin_list gate.
@@ -682,6 +721,15 @@ pub struct SurfaceDataHost {
     /// Open `ConversationsSurface` dialogs per machine — expansion,
     /// paged histories, search, `show` slots, index busy
     /// (`ConversationsDialog` port).
+    conversations_dialogs: HashMap<String, ConversationsDialog>,
+    /// Per-(machine, session) history fetch generation — collapse or
+    /// re-expand bumps it so a late page drops.
+    conversations_history_seq: HashMap<(String, String), u64>,
+    /// Per-(machine, event key) `show` fetch generation.
+    conversations_show_seq: HashMap<(String, String), u64>,
+    /// Per-machine search generation — a fresh submit bumps it so a
+    /// superseded query's page (first or cursor) drops.
+    conversations_search_seq: HashMap<String, u64>,
     /// Machines with a user-initiated conversations refresh in flight —
     /// the surface's `refreshing` prop.
     conversations_refreshing: HashSet<String>,
@@ -1067,6 +1115,35 @@ impl SurfaceDataHost {
                 version,
             } => {
                 self.conversations_sessions_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::ConversationsProbe { machine } => {
+                self.conversations_probe_result(&machine, frame);
+            }
+            PendingCall::ConversationsHistory {
+                machine,
+                session_key,
+                cursor,
+                seq,
+            } => {
+                self.conversations_history_result(&machine, &session_key, cursor.is_some(), seq, frame);
+            }
+            PendingCall::ConversationsSearch {
+                machine,
+                query,
+                cursor,
+                seq,
+            } => {
+                self.conversations_search_result(&machine, &query, cursor.is_some(), seq, frame);
+            }
+            PendingCall::ConversationsShow {
+                machine,
+                event_key,
+                seq,
+            } => {
+                self.conversations_show_result(&machine, &event_key, seq, frame);
+            }
+            PendingCall::ConversationsIndex { machine } => {
+                self.conversations_index_result(&machine, frame, bridge);
             }
             PendingCall::McpPluginList { machine } => {
                 self.mcp_plugin_list_result(&machine, frame, bridge);
@@ -2551,6 +2628,12 @@ impl SurfaceDataHost {
         self.conversations.prune(&keep);
         self.conversations_status.retain(|m, _| keep.contains(m));
         self.conversations_refreshing.retain(|m| keep.contains(m));
+        self.conversations_dialogs.retain(|m, _| keep.contains(m));
+        self.conversations_history_seq
+            .retain(|(m, _), _| keep.contains(m));
+        self.conversations_show_seq
+            .retain(|(m, _), _| keep.contains(m));
+        self.conversations_search_seq.retain(|m, _| keep.contains(m));
         for machine in transitions {
             self.start_conversations_refresh(bridge, &machine, now_ms);
         }
@@ -2762,6 +2845,977 @@ impl SurfaceDataHost {
         }
     }
 
+
+    /* -------------------- conversations surface (#1816) --------------- */
+
+    /// The machine's surface dialog — expansion, paged histories,
+    /// search, `show` slots and the index-busy flag
+    /// (`ConversationsDialog` port of the container `useState` map).
+    fn conversations_dialog(&mut self, machine: &str) -> &mut ConversationsDialog {
+        self.conversations_dialogs
+            .entry(machine.to_string())
+            .or_insert_with(|| ConversationsDialog::new(machine))
+    }
+
+    /// `conversationsEventKey` — `{session.key}:{event_id|index}`.
+    fn conv_event_key(session_key: &str, event: &ConversationsEvent, index: usize) -> String {
+        match event.event_id.as_deref().filter(|s| !s.is_empty()) {
+            Some(id) => format!("{session_key}:{id}"),
+            None => format!("{session_key}:{index}"),
+        }
+    }
+
+    /// `findHistoryEvent` — locate the event behind an expansion key
+    /// inside the session's accumulated history pages (the TS numeric
+    /// fast path then the full scan).
+    fn conv_find_history_event(
+        dialog: &ConversationsDialog,
+        session_key: &str,
+        event_key: &str,
+    ) -> Option<ConversationsEvent> {
+        let history = dialog.histories.get(session_key)?;
+        let prefix = format!("{session_key}:");
+        let suffix = event_key.strip_prefix(&prefix)?;
+        let events: Vec<&ConversationsEvent> = history
+            .pages
+            .iter()
+            .flat_map(|p| p.events.iter())
+            .collect();
+        if let Ok(index) = suffix.parse::<usize>() {
+            if let Some(candidate) = events.get(index) {
+                if Self::conv_event_key(session_key, candidate, index) == event_key {
+                    return Some((*candidate).clone());
+                }
+            }
+        }
+        for (i, event) in events.iter().enumerate() {
+            if Self::conv_event_key(session_key, event, i) == event_key {
+                return Some((*event).clone());
+            }
+        }
+        None
+    }
+
+    /// `ConversationsSession` → the surface component's `SessionProps`
+    /// JSON (snake_case fields — the fixture schema is not camelCased
+    /// below the top level).
+    fn conv_session_prop(session: &ConversationsSession) -> Value {
+        json!({
+            "key": session.key,
+            "provider": session.provider,
+            "session_id": session.session_id,
+            "cwd": session.cwd,
+            "status": session.status,
+            "error": session.error,
+            "stale": session.stale,
+            "stale_reason": session.stale_reason,
+            "event_count": session.event_count.map(|n| n as u64),
+            "last_event_at": session.last_event_at,
+            "transcript_present": session.transcript_present,
+            "identity": session.identity.as_ref().map(|i| json!({ "pane_id": i.pane_id })),
+            "live": session.live.as_ref().map(|l| json!({ "pane_id": l.pane_id })),
+        })
+    }
+
+    /// `ConversationsEvent` → the component's `EventProps` JSON
+    /// (`type` is the contract field name the fixture renames to
+    /// `kind`).
+    fn conv_event_prop(event: &ConversationsEvent) -> Value {
+        json!({
+            "event_id": event.event_id,
+            "type": event.event_type,
+            "timestamp": event.timestamp,
+            "turn_index": event.turn_index.map(|n| n as i64),
+            "model": event.model,
+            "text": event.text,
+            "text_truncated": event.text_truncated,
+            "tool_use_id": event.tool_use_id,
+            "tool_name": event.tool_name,
+            "is_error": event.is_error,
+            "subtype": event.subtype,
+            "sidechain": event.sidechain,
+        })
+    }
+
+    /// `SessionHistory` → the component's `HistoryViewProps` JSON —
+    /// accumulated pages flatten into one event list (the TS slot's
+    /// `events` array); paging/meta fields come from the LAST page
+    /// like `historySlotFromPage`'s per-merge overwrite.
+    fn conv_history_slot_prop(
+        slot: Option<&SessionHistory>,
+        session: &ConversationsSession,
+    ) -> Value {
+        let Some(history) = slot else {
+            return json!({ "status": "loading" });
+        };
+        if history.pages.is_empty() {
+            return match &history.error {
+                Some(error) => json!({ "status": "failed", "error": error }),
+                None => json!({ "status": "loading" }),
+            };
+        }
+        let events: Vec<Value> = history
+            .pages
+            .iter()
+            .flat_map(|p| p.events.iter())
+            .map(Self::conv_event_prop)
+            .collect();
+        let last = history.pages.last().cloned().unwrap_or_default();
+        json!({
+            "status": "ready",
+            "events": events,
+            "eventsPresent": last
+                .events_present
+                .or_else(|| last.session.as_ref().and_then(|s| s.events_present))
+                .or(session.events_present),
+            "hasMore": last.has_more,
+            "nextCursor": last.next_cursor,
+            "loadingMore": history.loading_more,
+            "malformedLines": last.malformed_lines as u64,
+            "duplicatesSkipped": last.duplicates_skipped as u64,
+            "loadError": history.error,
+        })
+    }
+
+    /// `ConversationsShowState` → the component's `ShowViewProps` JSON.
+    fn conv_show_slot_prop(slot: Option<&ConversationsShowState>) -> Value {
+        match slot {
+            None | Some(ConversationsShowState::Loading) => {
+                json!({ "status": "loading" })
+            }
+            Some(ConversationsShowState::Error(error)) => {
+                json!({ "status": "failed", "error": error })
+            }
+            Some(ConversationsShowState::Ready(page)) => {
+                json!({ "status": "ready", "page": Self::conv_show_page_prop(page) })
+            }
+        }
+    }
+
+    fn conv_show_page_prop(page: &ConversationsShowPage) -> Value {
+        json!({
+            "ref": page.reference,
+            "resolvedKind": page.resolved_kind,
+            "selector_note": page.selector_note,
+            "results": page.results.iter().map(|m| json!({
+                "session_key": m.session_key,
+                "matched_fields": m.matched_fields,
+                "event": m.event.as_ref().map(Self::conv_event_prop),
+            })).collect::<Vec<_>>(),
+            "matched": page.matched.map(|n| n as u64),
+            "truncated": page.truncated,
+            "sessions": page.sessions.iter().map(Self::conv_session_prop).collect::<Vec<_>>(),
+        })
+    }
+
+    /// `ConversationsSearchPage.results[]` → the component's
+    /// `SearchResultProps` JSON.
+    fn conv_search_result_prop(result: &ConversationsSearchResult) -> Value {
+        json!({
+            "session_key": result.session_key,
+            "event_id": result.event_id,
+            "type": result.event_type,
+            "timestamp": result.timestamp,
+            "matched_fields": result.matched_fields,
+            "event": result.event.as_ref().map(Self::conv_event_prop),
+        })
+    }
+
+    /// `ConversationsSurfaceFixture` props built from the live store +
+    /// dialog state — the same JSON shape the fixture story injects.
+    /// Also runs the `conversationsCapability` TTL probe (the TS
+    /// container effect) so `cap` gates `show`/`index` like the real
+    /// surface.
+    pub fn conversations_props(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        now_ms: u64,
+    ) -> Value {
+        // `conversationsCapability` — TTL-cached probe; `cap` stays
+        // null while probing (the TS `undefined` leg renders the same:
+        // no index button, static event rows).
+        let cap = match self.conversations.capability_lookup(machine, now_ms) {
+            Some(inner) => inner.cloned(),
+            None => {
+                if self.conversations.begin_capability_probe(machine) {
+                    let id = self.call_id("conv-probe");
+                    self.pending.insert(
+                        id.clone(),
+                        PendingCall::ConversationsProbe {
+                            machine: machine.to_string(),
+                        },
+                    );
+                    let _ = bridge.plugin_call(
+                        machine,
+                        PluginCallSpec {
+                            plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                            command: ("capability").to_string(),
+                            args: Vec::new(),
+                            stdin: None,
+                            timeout_ms: None,
+                        },
+                        &id,
+                    );
+                }
+                None
+            }
+        };
+        let cap_prop = cap.map(|c| {
+            let mut commands: Vec<String> = c.commands.iter().cloned().collect();
+            commands.sort();
+            let mut mutation_commands: Vec<String> = c.mutation_commands.iter().cloned().collect();
+            mutation_commands.sort();
+            json!({ "commands": commands, "mutationCommands": mutation_commands })
+        });
+
+        let state = self.conversations.state_or_loading(machine);
+        let status = match &state.status {
+            Some(ConversationsMachineStatus::Loading) | None => {
+                json!({ "kind": "loading" })
+            }
+            Some(ConversationsMachineStatus::Ready { contract, version }) => {
+                json!({ "kind": "ready", "contract": contract, "version": version })
+            }
+            Some(ConversationsMachineStatus::Unavailable { reason, detail }) => {
+                json!({ "kind": "unavailable", "reason": reason.as_str(), "detail": detail })
+            }
+        };
+        if status.get("kind").and_then(Value::as_str) != Some("loading") {
+            note_surface_settled();
+            note_surface_state("conversations", machine, &status);
+        }
+        let sessions_json: Vec<Value> = state.sessions.iter().map(Self::conv_session_prop).collect();
+
+        let dialog = self.conversations_dialogs.get(machine);
+        let mut history_by_session = Map::new();
+        let mut show_by_event = Map::new();
+        let mut expanded_sessions: Vec<String> = Vec::new();
+        let mut expanded_events: Vec<String> = Vec::new();
+        let mut index_busy = false;
+        let search_json;
+        if let Some(dialog) = dialog {
+            index_busy = dialog.index_busy;
+            for key in &dialog.expanded {
+                expanded_sessions.push(key.clone());
+            }
+            expanded_sessions.sort();
+            for session in &state.sessions {
+                if !dialog.expanded.contains(&session.key) {
+                    continue;
+                }
+                history_by_session.insert(
+                    session.key.clone(),
+                    Self::conv_history_slot_prop(dialog.histories.get(&session.key), session),
+                );
+            }
+            for event_key in &dialog.open_shows {
+                expanded_events.push(event_key.clone());
+            }
+            expanded_events.sort();
+            for event_key in &dialog.open_shows {
+                show_by_event.insert(
+                    event_key.clone(),
+                    Self::conv_show_slot_prop(dialog.shows.get(event_key)),
+                );
+            }
+            let last = dialog.search.pages.last();
+            search_json = json!({
+                "query": dialog.search.query,
+                "loading": dialog.search.loading,
+                "loadingMore": dialog.search.loading_more,
+                "error": dialog.search.error,
+                "searched": dialog.search.searched,
+                "results": dialog
+                    .search
+                    .pages
+                    .iter()
+                    .flat_map(|p| p.results.iter())
+                    .map(Self::conv_search_result_prop)
+                    .collect::<Vec<_>>(),
+                "hasMore": last.map(|p| p.has_more).unwrap_or(false),
+                "nextCursor": last.and_then(|p| p.next_cursor.clone()),
+                "restartedSessions": last
+                    .map(|p| p.restarted_sessions.clone())
+                    .unwrap_or_default(),
+            });
+        } else {
+            search_json = json!({
+                "query": "",
+                "loading": false,
+                "loadingMore": false,
+                "error": Value::Null,
+                "searched": Value::Null,
+                "results": [],
+                "hasMore": false,
+                "nextCursor": Value::Null,
+                "restartedSessions": [],
+            });
+        }
+
+        json!({
+            "state": { "status": status, "sessions": sessions_json },
+            "cap": cap_prop,
+            "refreshing": self.conversations_refreshing.contains(machine),
+            "indexBusy": index_busy,
+            "search": search_json,
+            "expandedSessions": expanded_sessions,
+            "historyBySession": Value::Object(history_by_session),
+            "expandedEvents": expanded_events,
+            "showByEvent": Value::Object(show_by_event),
+        })
+    }
+
+    /// Surface click/input events (`click:*` and `conversations:*`
+    /// drained by the shell) — session/event disclosure toggles with
+    /// lazy `history`/`show` fetches, search submit + cursor pages,
+    /// manual refresh and the gated `index` mutation.
+    pub fn conversations_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
+        const SESSION_PREFIX: &str = "click:Conversations session:";
+        const EVENT_PREFIX: &str = "click:Conversations event\u{1f}";
+        const HISTORY_MORE_PREFIX: &str = "click:Load more:history\u{1f}";
+        if event == "click:Refresh conversations:refresh" {
+            if !self.conversations_refreshing.contains(machine) {
+                self.conversations_refreshing.insert(machine.to_string());
+                self.start_conversations_refresh(bridge, machine, now_ms);
+            }
+            return;
+        }
+        if event == "click:Index now:index" {
+            self.conversations_index_now(bridge, machine, now_ms);
+            return;
+        }
+        if let Some(query) = event.strip_prefix("conversations:query:") {
+            self.conversations_dialog(machine).search.query = query.to_string();
+            return;
+        }
+        if let Some(key) = event.strip_prefix(SESSION_PREFIX) {
+            if !key.is_empty() {
+                self.conversations_toggle_session(bridge, machine, key);
+            }
+            return;
+        }
+        if let Some(rest) = event.strip_prefix(EVENT_PREFIX) {
+            if let Some((session_key, event_key)) = rest.split_once('\u{1f}') {
+                if !session_key.is_empty() && !event_key.is_empty() {
+                    self.conversations_toggle_event(bridge, machine, session_key, event_key, now_ms);
+                }
+            }
+            return;
+        }
+        if let Some(key) = event.strip_prefix(HISTORY_MORE_PREFIX) {
+            if !key.is_empty() {
+                self.conversations_load_more_history(bridge, machine, key);
+            }
+            return;
+        }
+        match event {
+            "click:Load more:search" => self.conversations_search_more(bridge, machine),
+            "click:Search:submit" => self.conversations_search_submit(bridge, machine),
+            _ => {}
+        }
+    }
+
+    /// Bump + return the per-(machine, session) history generation.
+    fn conv_history_seq_next(&mut self, machine: &str, session_key: &str) -> u64 {
+        let entry = self
+            .conversations_history_seq
+            .entry((machine.to_string(), session_key.to_string()))
+            .or_insert(0);
+        *entry += 1;
+        *entry
+    }
+
+    /// Bump + return the per-(machine, event key) `show` generation.
+    fn conv_show_seq_next(&mut self, machine: &str, event_key: &str) -> u64 {
+        let entry = self
+            .conversations_show_seq
+            .entry((machine.to_string(), event_key.to_string()))
+            .or_insert(0);
+        *entry += 1;
+        *entry
+    }
+
+    /// Session disclosure + lazy `history` in one handler — the TS
+    /// `toggleSession`: expanding marks the slot loading and fetches
+    /// the first `history` page; collapsing drops the entry, its
+    /// per-event expansion/`show` slots, and invalidates in-flight
+    /// fetches via generation bumps.
+    fn conversations_toggle_session(&mut self, bridge: &BridgeHost, machine: &str, session_key: &str) {
+        let known = self
+            .conversations
+            .state(machine)
+            .map(|s| s.sessions.iter().any(|x| x.key == session_key))
+            .unwrap_or(false);
+        if !known {
+            return;
+        }
+        let expanding = {
+            let dialog = self.conversations_dialog(machine);
+            if dialog.expanded.contains(session_key) {
+                dialog.expanded.remove(session_key);
+                dialog.histories.remove(session_key);
+                let ev_prefix = format!("{session_key}:");
+                dialog.open_shows.retain(|k| !k.starts_with(&ev_prefix));
+                dialog.shows.retain(|k, _| !k.starts_with(&ev_prefix));
+                false
+            } else {
+                dialog.expanded.insert(session_key.to_string());
+                dialog.histories.insert(
+                    session_key.to_string(),
+                    SessionHistory {
+                        requested: true,
+                        ..SessionHistory::default()
+                    },
+                );
+                true
+            }
+        };
+        // Collapse invalidates the in-flight first/more page AND every
+        // `show` fetch under this session's event-key prefix.
+        let seq = self.conv_history_seq_next(machine, session_key);
+        if !expanding {
+            let ev_prefix = format!("{session_key}:");
+            for ((m, k), s) in self.conversations_show_seq.iter_mut() {
+                if m == machine && k.starts_with(&ev_prefix) {
+                    *s += 1;
+                }
+            }
+            return;
+        }
+        let id = self.call_id("conv-history");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsHistory {
+                machine: machine.to_string(),
+                session_key: session_key.to_string(),
+                cursor: None,
+                seq,
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("history").to_string(),
+                args: history_args(&ReadOptions {
+                    session_id: Some(session_key.to_string()),
+                    limit: Some(HISTORY_PAGE_LIMIT),
+                    ..ReadOptions::default()
+                }),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// Event disclosure + lazy `show` in one handler — the TS
+    /// `toggleEvent`: the ref is re-derived from the located event
+    /// (`show_ref` is pure) and the read is scoped by
+    /// `--session-id <session_key>` so another session's body can
+    /// never leak into the row.
+    fn conversations_toggle_event(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        session_key: &str,
+        event_key: &str,
+        now_ms: u64,
+    ) {
+        // Collapse first — it needs no capability and must stay
+        // reachable even after the probe cache expires.
+        let open = self
+            .conversations_dialogs
+            .get(machine)
+            .map(|d| d.open_shows.contains(event_key))
+            .unwrap_or(false);
+        if open {
+            let dialog = self.conversations_dialog(machine);
+            dialog.open_shows.remove(event_key);
+            dialog.shows.remove(event_key);
+            self.conv_show_seq_next(machine, event_key);
+            return;
+        }
+        // `show` is a read command — gated on the advertised commands
+        // list only (issue #457); probing/older builds keep rows static.
+        if conversations_supports(
+            self.conversations.capability_lookup(machine, now_ms),
+            "show",
+        ) != Some(true)
+        {
+            return;
+        }
+        let event = self
+            .conversations_dialogs
+            .get(machine)
+            .and_then(|d| Self::conv_find_history_event(d, session_key, event_key));
+        let Some(reference) = event.as_ref().and_then(show_ref) else {
+            return;
+        };
+        {
+            let dialog = self.conversations_dialog(machine);
+            dialog.open_shows.insert(event_key.to_string());
+            dialog
+                .shows
+                .insert(event_key.to_string(), ConversationsShowState::Loading);
+        }
+        let seq = self.conv_show_seq_next(machine, event_key);
+        let id = self.call_id("conv-show");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsShow {
+                machine: machine.to_string(),
+                event_key: event_key.to_string(),
+                seq,
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("show").to_string(),
+                args: show_args(
+                    &reference,
+                    &ReadOptions {
+                        session_id: Some(session_key.to_string()),
+                        ..ReadOptions::default()
+                    },
+                ),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `loadMoreHistory` — the TS guards verbatim: session expanded,
+    /// slot ready (pages accumulated), not already loading more, and a
+    /// live `next_cursor`.
+    fn conversations_load_more_history(&mut self, bridge: &BridgeHost, machine: &str, session_key: &str) {
+        let (cursor, seq) = {
+            let Some(dialog) = self.conversations_dialogs.get(machine) else {
+                return;
+            };
+            if !dialog.expanded.contains(session_key) {
+                return;
+            }
+            let Some(history) = dialog.histories.get(session_key) else {
+                return;
+            };
+            if history.loading_more || history.pages.is_empty() {
+                return;
+            }
+            let Some(last) = history.pages.last() else {
+                return;
+            };
+            if !last.has_more {
+                return;
+            }
+            let Some(cursor) = last.next_cursor.clone() else {
+                return;
+            };
+            let seq = self
+                .conversations_history_seq
+                .get(&(machine.to_string(), session_key.to_string()))
+                .copied()
+                .unwrap_or(0);
+            (cursor, seq)
+        };
+        {
+            let dialog = self.conversations_dialog(machine);
+            if let Some(history) = dialog.histories.get_mut(session_key) {
+                history.loading_more = true;
+                history.error = None;
+            }
+        }
+        let id = self.call_id("conv-history");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsHistory {
+                machine: machine.to_string(),
+                session_key: session_key.to_string(),
+                cursor: Some(cursor.clone()),
+                seq,
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("history").to_string(),
+                args: history_args(&ReadOptions {
+                    session_id: Some(session_key.to_string()),
+                    limit: Some(HISTORY_PAGE_LIMIT),
+                    cursor: Some(cursor),
+                    ..ReadOptions::default()
+                }),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `runSearch(undefined)` — first page of a fresh query. The
+    /// generation bump is what rejects a still-in-flight response for
+    /// the previous query (the TS had no search generation).
+    fn conversations_search_submit(&mut self, bridge: &BridgeHost, machine: &str) {
+        let query = {
+            let dialog = self.conversations_dialog(machine);
+            let q = dialog.search.query.trim().to_string();
+            // TS guard: blank query or a first-page request already in
+            // flight does nothing.
+            if q.is_empty() || dialog.search.loading {
+                return;
+            }
+            dialog.search.loading = true;
+            dialog.search.loading_more = false;
+            dialog.search.error = None;
+            q
+        };
+        let seq = {
+            let entry = self
+                .conversations_search_seq
+                .entry(machine.to_string())
+                .or_insert(0);
+            *entry += 1;
+            *entry
+        };
+        let id = self.call_id("conv-search");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsSearch {
+                machine: machine.to_string(),
+                query: query.clone(),
+                cursor: None,
+                seq,
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("search").to_string(),
+                args: search_args(
+                    &query,
+                    &ReadOptions {
+                        limit: Some(SEARCH_PAGE_LIMIT),
+                        ..ReadOptions::default()
+                    },
+                ),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `onLoadMoreSearch` — next `search --cursor` page of the query
+    /// that produced the current results (`searched`, not the draft
+    /// `query` — a typed-but-unsubmitted edit must not re-scope the
+    /// cursor page).
+    fn conversations_search_more(&mut self, bridge: &BridgeHost, machine: &str) {
+        let (query, cursor, seq) = {
+            let Some(dialog) = self.conversations_dialogs.get(machine) else {
+                return;
+            };
+            let search = &dialog.search;
+            if search.loading || search.loading_more {
+                return;
+            }
+            let Some(last) = search.pages.last() else {
+                return;
+            };
+            if !last.has_more {
+                return;
+            }
+            let Some(cursor) = last.next_cursor.clone() else {
+                return;
+            };
+            let Some(query) = search.searched.clone() else {
+                return;
+            };
+            let seq = self
+                .conversations_search_seq
+                .get(machine)
+                .copied()
+                .unwrap_or(0);
+            (query, cursor, seq)
+        };
+        {
+            let dialog = self.conversations_dialog(machine);
+            dialog.search.loading_more = true;
+            dialog.search.error = None;
+        }
+        let id = self.call_id("conv-search");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsSearch {
+                machine: machine.to_string(),
+                query: query.clone(),
+                cursor: Some(cursor.clone()),
+                seq,
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("search").to_string(),
+                args: search_args(
+                    &query,
+                    &ReadOptions {
+                        limit: Some(SEARCH_PAGE_LIMIT),
+                        cursor: Some(cursor),
+                        ..ReadOptions::default()
+                    },
+                ),
+                stdin: None,
+                timeout_ms: None,
+            },
+            &id,
+        );
+    }
+
+    /// `capability` probe result — the TTL cache write behind
+    /// `conversationsCapability` (30 s ok / 10 s failure; a foreign or
+    /// malformed doc caches as the boundary-failure `None`).
+    fn conversations_probe_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        self.conversations.end_capability_probe(machine);
+        let cap = if frame.ok {
+            frame
+                .result
+                .as_ref()
+                .and_then(conversations_capability_from_doc)
+        } else {
+            None
+        };
+        self.conversations
+            .cache_capability(machine, cap, self.frame_now_ms);
+    }
+
+    /// `history` page result — generation + expansion guards drop
+    /// stale/collapsed responses; pages accumulate verbatim (the
+    /// plugin already reports `duplicates_skipped`/`malformed_lines`).
+    fn conversations_history_result(
+        &mut self,
+        machine: &str,
+        session_key: &str,
+        more: bool,
+        seq: u64,
+        frame: &RpcResultFrame,
+    ) {
+        let current = self
+            .conversations_history_seq
+            .get(&(machine.to_string(), session_key.to_string()))
+            .copied()
+            .unwrap_or(0);
+        if seq != current {
+            return;
+        }
+        let Some(dialog) = self.conversations_dialogs.get_mut(machine) else {
+            return;
+        };
+        if !dialog.expanded.contains(session_key) {
+            return;
+        }
+        let Some(history) = dialog.histories.get_mut(session_key) else {
+            return;
+        };
+        history.loading_more = false;
+        if !frame.ok {
+            history.error = Some(Self::conversations_frame_error_text(frame));
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match history_from_doc(&doc) {
+            Some(page) => {
+                history.error = None;
+                if !more {
+                    history.pages.clear();
+                }
+                history.pages.push(page);
+            }
+            None => {
+                history.error = Some(Self::conversations_bad_output("history"));
+            }
+        }
+    }
+
+    /// `search` page result — the per-machine generation rejects a
+    /// response for a superseded query; the echoed `query` must also
+    /// match the request (defense in depth against a misrouted page).
+    fn conversations_search_result(
+        &mut self,
+        machine: &str,
+        query: &str,
+        more: bool,
+        seq: u64,
+        frame: &RpcResultFrame,
+    ) {
+        let current = self
+            .conversations_search_seq
+            .get(machine)
+            .copied()
+            .unwrap_or(0);
+        if seq != current {
+            return;
+        }
+        let Some(dialog) = self.conversations_dialogs.get_mut(machine) else {
+            return;
+        };
+        let search = &mut dialog.search;
+        search.loading = false;
+        search.loading_more = false;
+        if !frame.ok {
+            search.error = Some(Self::conversations_frame_error_text(frame));
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match search_from_doc(&doc) {
+            Some(page) => {
+                if page.query.as_deref().is_some_and(|q| q != query) {
+                    return;
+                }
+                search.error = None;
+                search.searched = Some(query.to_string());
+                if !more {
+                    search.pages.clear();
+                }
+                search.pages.push(page);
+            }
+            None => {
+                search.error = Some(Self::conversations_bad_output("search"));
+            }
+        }
+    }
+
+    /// `show` result — keyed by event key; a collapsed row's slot is
+    /// gone so a late response drops (the TS `cancelled` guard).
+    fn conversations_show_result(
+        &mut self,
+        machine: &str,
+        event_key: &str,
+        seq: u64,
+        frame: &RpcResultFrame,
+    ) {
+        let current = self
+            .conversations_show_seq
+            .get(&(machine.to_string(), event_key.to_string()))
+            .copied()
+            .unwrap_or(0);
+        if seq != current {
+            return;
+        }
+        let Some(dialog) = self.conversations_dialogs.get_mut(machine) else {
+            return;
+        };
+        let Some(slot) = dialog.shows.get_mut(event_key) else {
+            return;
+        };
+        *slot = if !frame.ok {
+            ConversationsShowState::Error(Self::conversations_frame_error_text(frame))
+        } else {
+            let doc = frame.result.clone().unwrap_or(Value::Null);
+            match show_from_doc(&doc) {
+                Some(page) => ConversationsShowState::Ready(page),
+                None => {
+                    ConversationsShowState::Error(Self::conversations_bad_output("show"))
+                }
+            }
+        };
+    }
+
+    /// `Index now` — the gated `index` mutation (`index`/`refresh`
+    /// alias, plugin state only, 120 s timeout). Success pushes the
+    /// `pushNotice` summary and re-runs the sessions refresh chain;
+    /// failure pushes the classified error text. Never blocks close.
+    fn conversations_index_now(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if self
+            .conversations_dialogs
+            .get(machine)
+            .map(|d| d.index_busy)
+            .unwrap_or(false)
+        {
+            return;
+        }
+        // `canIndex` — allowlist ∩ `mutation_commands` ∩ `commands`;
+        // re-checked at dispatch like the TS handler's render gate.
+        if conversations_supports_mutation(
+            self.conversations.capability_lookup(machine, now_ms),
+            "index",
+        ) != Some(true)
+        {
+            return;
+        }
+        self.conversations_dialog(machine).index_busy = true;
+        let id = self.call_id("conv-index");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::ConversationsIndex {
+                machine: machine.to_string(),
+            },
+        );
+        let _ = bridge.plugin_call(
+            machine,
+            PluginCallSpec {
+                plugin: (CONVERSATIONS_PLUGIN_ID).to_string(),
+                command: ("index").to_string(),
+                args: Vec::new(),
+                stdin: None,
+                timeout_ms: Some(INDEX_TIMEOUT_MS),
+            },
+            &id,
+        );
+    }
+
+    /// `index` result — notice + post-index refresh on success,
+    /// classified error notice on failure; `indexBusy` always clears.
+    fn conversations_index_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if let Some(dialog) = self.conversations_dialogs.get_mut(machine) {
+            dialog.index_busy = false;
+        }
+        if !frame.ok {
+            self.card_notices.push((
+                "error",
+                "Index failed".to_string(),
+                Some(Self::conversations_frame_error_text(frame)),
+            ));
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match index_from_doc(&doc) {
+            Some(summary) => {
+                self.card_notices
+                    .push(("info", index_notice_text(&summary), None));
+                // TS `indexNow` awaits `refreshConversations(machine)`
+                // after a successful index.
+                if !self.conversations_refreshing.contains(machine) {
+                    self.conversations_refreshing.insert(machine.to_string());
+                    self.start_conversations_refresh(bridge, machine, self.frame_now_ms);
+                }
+            }
+            None => {
+                self.card_notices.push((
+                    "error",
+                    "Index failed".to_string(),
+                    Some(Self::conversations_bad_output("index")),
+                ));
+            }
+        }
+    }
 
     /// `McpSurface` mount effect — `state.status.kind === "loading"`
     /// → `refreshMcp(machine)`. The store's inflight dedup makes
@@ -4550,12 +5604,478 @@ mod tests {
 
     const CONV_CONTRACT: &str = "herdr-plugins.conversations/v1";
 
+    fn conv_session(provider: &str, session_id: &str) -> Value {
+        json!({
+            "key": format!("{provider}:{session_id}"),
+            "provider": provider,
+            "session_id": session_id,
+            "cwd": "/repo",
+            "status": "ok",
+            "event_count": 2.0,
+            "last_event_at": "2026-01-02T00:00:00Z",
+        })
+    }
 
+    fn conv_sessions_doc() -> Value {
+        json!({
+            "contract": CONV_CONTRACT,
+            "ok": true,
+            "sessions": [conv_session("claude", "s1"), conv_session("claude", "s2")],
+        })
+    }
 
+    fn seed_conversations(host: &mut SurfaceDataHost, machine: &str) {
+        let sessions = sessions_from_doc(&conv_sessions_doc()).expect("sessions doc");
+        host.conversations.apply_ready(
+            machine,
+            CONV_CONTRACT.to_string(),
+            "1.0.0".to_string(),
+            sessions,
+        );
+    }
 
+    fn conv_capability_doc() -> Value {
+        json!({
+            "contract": CONV_CONTRACT,
+            "version": "1.0.0",
+            "commands": ["sessions", "history", "search", "show", "index"],
+            "mutation_commands": ["index"],
+        })
+    }
 
+    fn conv_cache_capability(host: &mut SurfaceDataHost, machine: &str) {
+        let cap = conversations_capability_from_doc(&conv_capability_doc())
+            .expect("capability doc");
+        host.conversations.cache_capability(machine, Some(cap), 0);
+    }
 
+    fn conv_event(event_id: &str, kind: &str) -> Value {
+        json!({
+            "event_id": event_id,
+            "type": kind,
+            "timestamp": "2026-01-02T00:00:01Z",
+        })
+    }
 
+    fn conv_history_doc(
+        session: &Value,
+        events: Vec<Value>,
+        has_more: bool,
+        next_cursor: Option<&str>,
+    ) -> Value {
+        json!({
+            "contract": CONV_CONTRACT,
+            "session": session,
+            "events": events,
+            "page": {
+                "limit": 100.0,
+                "has_more": has_more,
+                "next_cursor": next_cursor,
+                "malformed_lines": 0.0,
+                "duplicates_skipped": 1.0,
+            },
+        })
+    }
+
+    fn conv_search_doc(query: &str, has_more: bool, next_cursor: Option<&str>) -> Value {
+        json!({
+            "contract": CONV_CONTRACT,
+            "query": query,
+            "results": [{
+                "session_key": "claude:s1",
+                "event_id": "e1",
+                "type": "message",
+                "timestamp": "2026-01-02T00:00:01Z",
+                "matched_fields": ["text"],
+            }],
+            "sessions": [conv_session("claude", "s1")],
+            "page": {
+                "limit": 50.0,
+                "has_more": has_more,
+                "next_cursor": next_cursor,
+            },
+        })
+    }
+
+    /// Id of the single pending call matching `pred`.
+    fn conv_pending_id(host: &SurfaceDataHost, pred: impl Fn(&PendingCall) -> bool) -> String {
+        let ids: Vec<String> = host
+            .pending
+            .iter()
+            .filter(|(_, call)| pred(call))
+            .map(|(id, _)| id.clone())
+            .collect();
+        assert_eq!(ids.len(), 1, "expected exactly one matching pending call");
+        ids.into_iter().next().unwrap()
+    }
+
+    fn conv_reply(host: &mut SurfaceDataHost, bridge: &BridgeHost, id: &str, doc: Value) {
+        host.handle_rpc_result(
+            &RpcResultFrame {
+                id: id.to_string(),
+                machine: "local".to_string(),
+                ..frame(true, doc)
+            },
+            bridge,
+        );
+    }
+
+    /// `(command, args)` of every recorded `plugin_call` client frame.
+    fn conv_plugin_calls(
+        sent: &std::rc::Rc<std::cell::RefCell<Vec<protocol_codec::ClientFrame>>>,
+    ) -> Vec<(String, Vec<String>)> {
+        sent.borrow()
+            .iter()
+            .filter_map(|f| match f {
+                protocol_codec::ClientFrame::PluginCall {
+                    command, args, ..
+                } => Some((
+                    command.clone(),
+                    args.clone().unwrap_or_default(),
+                )),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn conversations_expand_loads_first_history_page() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        seed_conversations(&mut host, "local");
+
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            0,
+        );
+        let calls = conv_plugin_calls(&sent);
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "history");
+        assert_eq!(
+            calls[0].1,
+            vec![
+                "--session-id".to_string(),
+                "claude:s1".to_string(),
+                "--limit".to_string(),
+                "100".to_string(),
+            ]
+        );
+
+        let id = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsHistory { session_key, cursor: None, .. }
+                if session_key == "claude:s1")
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &id,
+            conv_history_doc(
+                &conv_session("claude", "s1"),
+                vec![conv_event("e1", "message"), conv_event("e2", "tool")],
+                false,
+                None,
+            ),
+        );
+
+        let props = host.conversations_props(&bridge, "local", 1);
+        assert_eq!(props["expandedSessions"], json!(["claude:s1"]));
+        let slot = &props["historyBySession"]["claude:s1"];
+        assert_eq!(slot["status"], "ready");
+        assert_eq!(slot["events"].as_array().unwrap().len(), 2);
+        assert_eq!(slot["events"][0]["event_id"], "e1");
+        assert_eq!(slot["duplicatesSkipped"], 1.0);
+        // The untouched session has no history slot.
+        assert!(props["historyBySession"].get("claude:s2").is_none());
+    }
+
+    #[test]
+    fn conversations_collapse_drops_state_and_rejects_late_page() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = BridgeHost::isolated_for_test();
+        seed_conversations(&mut host, "local");
+
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            0,
+        );
+        let first = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsHistory { .. })
+        });
+        // Collapse before the first page lands — the slot is dropped
+        // and the generation bumps, so the late reply must not
+        // resurrect it.
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            1,
+        );
+        conv_reply(
+            &mut host,
+            &bridge,
+            &first,
+            conv_history_doc(
+                &conv_session("claude", "s1"),
+                vec![conv_event("e1", "message")],
+                false,
+                None,
+            ),
+        );
+        let dialog = host.conversations_dialogs.get("local").unwrap();
+        assert!(dialog.expanded.is_empty());
+        assert!(dialog.histories.is_empty());
+        let props = host.conversations_props(&bridge, "local", 2);
+        assert!(props["historyBySession"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn conversations_load_more_appends_pages() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        seed_conversations(&mut host, "local");
+
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            0,
+        );
+        let first = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsHistory { cursor: None, .. })
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &first,
+            conv_history_doc(
+                &conv_session("claude", "s1"),
+                vec![conv_event("e1", "message")],
+                true,
+                Some("cursor-2"),
+            ),
+        );
+
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Load more:history\u{1f}claude:s1",
+            1,
+        );
+        let calls = conv_plugin_calls(&sent);
+        let more = calls
+            .iter()
+            .find(|(cmd, args)| {
+                cmd == "history"
+                    && args.windows(2).any(|w| w == ["--cursor", "cursor-2"])
+            })
+            .expect("cursor page call");
+        assert_eq!(more.0, "history");
+
+        let second = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsHistory { cursor: Some(c), .. }
+                if c == "cursor-2")
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &second,
+            conv_history_doc(
+                &conv_session("claude", "s1"),
+                vec![conv_event("e2", "message")],
+                false,
+                None,
+            ),
+        );
+
+        let props = host.conversations_props(&bridge, "local", 2);
+        let slot = &props["historyBySession"]["claude:s1"];
+        assert_eq!(slot["events"].as_array().unwrap().len(), 2);
+        assert_eq!(slot["hasMore"], false);
+        assert_eq!(slot["duplicatesSkipped"], 1.0);
+    }
+
+    #[test]
+    fn conversations_search_submit_pages_and_rejects_stale_cursor() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        seed_conversations(&mut host, "local");
+
+        host.conversations_action(&bridge, "local", "conversations:query:alpha", 0);
+        host.conversations_action(&bridge, "local", "click:Search:submit", 0);
+        let first = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsSearch { query, cursor: None, .. }
+                if query == "alpha")
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &first,
+            conv_search_doc("alpha", true, Some("sc-2")),
+        );
+
+        // A cursor page for "alpha" goes in flight…
+        host.conversations_action(&bridge, "local", "click:Load more:search", 1);
+        let cursor_call = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsSearch { cursor: Some(c), .. }
+                if c == "sc-2")
+        });
+        // …then the query changes and a fresh submit bumps the
+        // generation — the stale cursor reply must drop.
+        host.conversations_action(&bridge, "local", "conversations:query:beta", 2);
+        host.conversations_action(&bridge, "local", "click:Search:submit", 2);
+        conv_reply(&mut host, &bridge, &cursor_call, conv_search_doc("alpha", false, None));
+        let props = host.conversations_props(&bridge, "local", 3);
+        assert_eq!(props["search"]["loading"], true);
+        assert_eq!(props["search"]["results"].as_array().unwrap().len(), 1);
+
+        let second = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsSearch { query, cursor: None, .. }
+                if query == "beta")
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &second,
+            conv_search_doc("beta", false, None),
+        );
+        let props = host.conversations_props(&bridge, "local", 4);
+        assert_eq!(props["search"]["searched"], "beta");
+        assert_eq!(props["search"]["results"].as_array().unwrap().len(), 1);
+        assert_eq!(props["search"]["loading"], false);
+        let _ = sent;
+    }
+
+    #[test]
+    fn conversations_event_show_scoped_and_session_collapse_isolates() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = BridgeHost::isolated_for_test();
+        let sent = bridge.record_client_frames();
+        seed_conversations(&mut host, "local");
+
+        // Without a cached capability `show` stays a static row.
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            0,
+        );
+        let id1 = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsHistory { session_key, .. }
+                if session_key == "claude:s1")
+        });
+        conv_reply(
+            &mut host,
+            &bridge,
+            &id1,
+            conv_history_doc(
+                &conv_session("claude", "s1"),
+                vec![json!({
+                    "event_id": "e1",
+                    "type": "tool_use",
+                    "timestamp": "2026-01-02T00:00:01Z",
+                    "tool_use_id": "tu-1",
+                    "tool_name": "Bash",
+                })],
+                false,
+                None,
+            ),
+        );
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations event\u{1f}claude:s1\u{1f}claude:s1:e1",
+            1,
+        );
+        assert!(host
+            .pending
+            .values()
+            .all(|c| !matches!(c, PendingCall::ConversationsShow { .. })));
+
+        conv_cache_capability(&mut host, "local");
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations event\u{1f}claude:s1\u{1f}claude:s1:e1",
+            2,
+        );
+        let show_id = conv_pending_id(&host, |c| {
+            matches!(c, PendingCall::ConversationsShow { event_key, .. }
+                if event_key == "claude:s1:e1")
+        });
+        let calls = conv_plugin_calls(&sent);
+        let show_call = calls
+            .iter()
+            .find(|(cmd, _)| cmd == "show")
+            .expect("show call");
+        // `show_ref` → `tool:tu-1`, scoped to the row's session.
+        assert_eq!(
+            show_call.1,
+            vec![
+                "tool:tu-1".to_string(),
+                "--session-id".to_string(),
+                "claude:s1".to_string(),
+            ]
+        );
+        conv_reply(
+            &mut host,
+            &bridge,
+            &show_id,
+            json!({
+                "contract": CONV_CONTRACT,
+                "ref": "tool:tu-1",
+                "resolved": {"kind": "tool_use_id"},
+                "results": [{
+                    "session_key": "claude:s1",
+                    "matched_fields": ["tool_use_id"],
+                    "event": conv_event("e1", "tool_use"),
+                }],
+                "matched": 1.0,
+                "truncated": false,
+                "sessions": [conv_session("claude", "s1")],
+            }),
+        );
+        let props = host.conversations_props(&bridge, "local", 3);
+        assert_eq!(
+            props["showByEvent"]["claude:s1:e1"]["status"],
+            "ready"
+        );
+
+        // Expand the second session, then collapse the first — its
+        // history/show slots and event expansions drop while s2's
+        // state is untouched (cross-session isolation).
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s2",
+            4,
+        );
+        host.conversations_action(
+            &bridge,
+            "local",
+            "click:Conversations session:claude:s1",
+            5,
+        );
+        let dialog = host.conversations_dialogs.get("local").unwrap();
+        assert!(dialog.expanded.contains("claude:s2"));
+        assert!(!dialog.expanded.contains("claude:s1"));
+        assert!(!dialog.histories.contains_key("claude:s1"));
+        assert!(!dialog.shows.contains_key("claude:s1:e1"));
+        assert!(!dialog.open_shows.contains("claude:s1:e1"));
+        let props = host.conversations_props(&bridge, "local", 6);
+        assert!(props["expandedSessions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|k| k == "claude:s2"));
+        assert!(props["showByEvent"].get("claude:s1:e1").is_none());
+    }
 
     /* ---------------------------- secrets (#939) ---------------------- */
 

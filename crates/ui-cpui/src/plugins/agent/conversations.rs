@@ -1349,9 +1349,12 @@ pub struct ConversationsDialog {
     /// `session.key` → paged history state.
     pub histories: HashMap<String, SessionHistory>,
     pub search: ConversationsSearchState,
-    /// `show_key` → resolution state.
+    /// Event keys (`{session.key}:{event_id|index}`) → resolution
+    /// state — the TS `showByKey[showCacheKey(machine, eventKey)]`
+    /// slot; each expanded event row owns one `show` read.
     pub shows: HashMap<String, ConversationsShowState>,
-    /// `show_key`s whose detail is expanded (`ShowableEventRow.open`).
+    /// Event keys whose detail is expanded (`ShowableEventRow.open`,
+    /// the TS `expandedEvents` set).
     pub open_shows: HashSet<String>,
     /// `indexNow` in flight — disables the action, never blocks close.
     pub index_busy: bool,
