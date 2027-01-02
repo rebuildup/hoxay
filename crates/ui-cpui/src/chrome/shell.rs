@@ -865,6 +865,12 @@ impl ShellView {
         self.panel.data.automations_sync_machines(bridge, now);
         // `initConversations` lifecycle — same shape (conversations.ts, #422).
         self.panel.data.conversations_sync_machines(bridge, now);
+        // `initSecrets` lifecycle — same shape plus the 800 ms
+        // snapshot-quiet debounce (secrets.ts, #1823).
+        self.panel.data.secrets_sync_machines(bridge, now);
+        if let Some(ms) = self.panel.data.secrets_debounce_remaining(now) {
+            ui.request_repaint_after(Duration::from_millis(ms));
+        }
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -6051,6 +6057,11 @@ fn right_panel(
                                 "conversations" => {
                                     panel.data.ensure_conversations(bridge, machine, pump_now)
                                 }
+                                // `SecretsSurface` mount path — refresh
+                                // while the status reads `loading`.
+                                "secrets" => {
+                                    panel.data.ensure_secrets(bridge, machine, pump_now)
+                                }
                                 // `usePaneDiagnostics` mount effect — fires once
                                 // per (machine, paneId, isAgent) signature; only
                                 // when the pane resolves in the snapshot (the
@@ -6133,6 +6144,12 @@ fn right_panel(
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
                                     crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
+                                Some("secrets") => {
+                                    let props = panel.data.secrets_props(machine);
+                                    crate::components::secrets_surface::render_live(
+                                        ui, &props, &[], &mut panel.cx,
+                                    );
+                                }
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -6178,6 +6195,14 @@ fn right_panel(
             && (event.starts_with("usage:") || event == "click:Refresh usage")
         {
             panel.data.usage_action(bridge, machine, &event, now);
+            ui.request_repaint();
+            continue;
+        }
+        // `SecretsSurface` — every drained event belongs to the active
+        // secrets surface (Refresh/Probe/Resolve clicks plus the
+        // `click:{acc}:{binding}` row toggles).
+        if active_kind == Some("secrets") {
+            panel.data.secrets_action(bridge, machine, &event, now);
             ui.request_repaint();
             continue;
         }

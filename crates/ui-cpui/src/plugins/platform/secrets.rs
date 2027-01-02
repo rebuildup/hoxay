@@ -830,6 +830,67 @@ impl SecretsStore {
         self.states.retain(|m, _| keep.contains(m));
         self.inflight.retain(|m| keep.contains(m));
     }
+
+    /// `states.keys()` — the `initSecrets` `scheduleRefresh` refresh
+    /// set: every machine that has ever resolved revalidates after a
+    /// snapshot push's 800 ms debounce.
+    pub fn machine_ids(&self) -> Vec<String> {
+        self.states.keys().cloned().collect()
+    }
+}
+
+/* --------------------------- dialog state ----------------------------- */
+
+/// `SecretsSurface`'s per-machine `useState` slots — the surface-local
+/// state the TS component keeps beside the store: binding selection,
+/// the provider probe and the lazy resolve report (issue #1823).
+/// The mutation section's slots (`pending`, `busy`, inject/run form
+/// fields, `injectResult`) are deliberately absent — `run`/`inject`
+/// are outside this ticket's accepted operations and stay
+/// fixture-only, so the live surface never holds mutation state.
+#[derive(Debug, Default)]
+pub struct SecretsDialog {
+    /// `selected` — binding names toggled for resolve / inject / run.
+    pub selected: HashSet<String>,
+    /// `ProviderSection` `probing` — a `capability --probe` read is in
+    /// flight.
+    pub probing: bool,
+    /// `ProviderSection` `probe` — fresh `capability --probe`
+    /// reachability; `None` = the view shows the capability
+    /// document's last report (`probe ?? provider.reachability`).
+    pub probe: Option<SecretsReachability>,
+    /// `ProviderSection` `probeError` — `errorText` output verbatim.
+    pub probe_error: Option<String>,
+    /// `ResolveSection` `loading`.
+    pub resolve_loading: bool,
+    /// `ResolveSection` `report` — `ok:false` is a REPORT (per-binding
+    /// statuses), not an error.
+    pub resolve_report: Option<SecretsResolveReport>,
+    /// `ResolveSection` `error`.
+    pub resolve_error: Option<String>,
+}
+
+impl SecretsDialog {
+    /// Toggle one binding name — `setSelected` add/delete.
+    pub fn toggle_binding(&mut self, name: &str) {
+        if !self.selected.remove(name) {
+            self.selected.insert(name.to_string());
+        }
+    }
+
+    /// `selectedBindings`/`selectedNames` — the capability's binding
+    /// order filtered by the selection (the TS `useMemo` pair).
+    pub fn selected_names<'a>(&self, capability: Option<&'a SecretsCapability>) -> Vec<&'a str> {
+        capability
+            .map(|cap| {
+                cap.bindings
+                    .iter()
+                    .filter(|b| self.selected.contains(&b.name))
+                    .map(|b| b.name.as_str())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
 }
 
 #[cfg(test)]

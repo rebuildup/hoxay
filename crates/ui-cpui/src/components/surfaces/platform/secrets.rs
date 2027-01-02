@@ -40,7 +40,7 @@
 use std::collections::HashSet;
 
 use cpui::accesskit::Role;
-use cpui::{IconName, Ui};
+use cpui::{CursorIcon, IconName, Key, Sizing, Ui};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -61,6 +61,9 @@ const UI_DIALOG: &str = "src/components/ui/overlays/dialog.tsx";
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct FixtureProps {
+    /// Live-render marker — `secrets_props` always emits the machine
+    /// id; the story fixture leaves it absent (`live == false`).
+    machine: Option<String>,
     status: StatusProps,
     capability_error: Option<String>,
     /// `cap` tri-state collapses: absent and explicit `null` both
@@ -77,6 +80,7 @@ struct FixtureProps {
 impl Default for FixtureProps {
     fn default() -> Self {
         FixtureProps {
+            machine: None,
             // TS fixture default: ready on the pinned contract.
             status: StatusProps::Ready {
                 contract: "herdr-plugins.secrets/v1".to_string(),
@@ -618,69 +622,109 @@ fn provider_section(
 
 /* ---------------------------- bindings section ------------------------ */
 
-/// One selectable binding card — Web `<button aria-pressed>` with
-/// `border-primary/60 bg-accent/40` when selected.
-fn binding_card(
-    ui: &mut Ui<'_>,
-    binding: &BindingProps,
-    selected: bool,
-    cx: &mut MountCx,
-) {
-    let t = cx.tokens;
-    // Accessible name = the card's textContent — Web concatenates the
-    // child text nodes with no separator.
+/// The card's accessible name — Web concatenates the child text
+/// nodes with no separator.
+fn binding_acc(binding: &BindingProps) -> String {
     let mut acc = binding.name.clone();
     acc.push_str(binding.env.as_deref().unwrap_or("—"));
     if let Some(pid) = &binding.project_id {
         acc.push_str(&format!("project {pid}"));
     }
     acc.push_str(binding.refr.as_deref().unwrap_or("—"));
-    surface(ui, Role::Button, &acc, true, false, |ui| {
-        ui.column()
-            .w_fill()
-            .min_w(0.0)
-            .gap(2.0)
-            .px(8.0)
-            .py(6.0)
-            .rounded(6.0)
-            .border(1.0, if selected { t.primary.alpha(0.6) } else { t.border.alpha(0.6) })
-            .when(selected, |el| el.bg(t.accent.alpha(0.4)))
-            .children(|ui| {
-                ui.row().w_fill().min_w(0.0).items_center().gap(8.0).children(|ui| {
-                    txt(ui, &binding.name, 11.0, t.muted_foreground);
-                    ui.column().w_fill().min_w(0.0).children(|ui| {
-                        styled_text(
-                            ui,
-                            binding.env.as_deref().unwrap_or("—"),
-                            11.0,
-                            t.foreground,
-                            false,
-                            true,
-                            true,
-                        );
-                    });
-                    if let Some(pid) = &binding.project_id {
-                        styled_text(
-                            ui,
-                            &format!("project {pid}"),
-                            11.0,
-                            t.muted_foreground.alpha(0.7),
-                            false,
-                            false,
-                            false,
-                        );
-                    }
+    acc
+}
+
+/// Card body — `flex min-w-0 flex-col gap-0.5 rounded-md border px-2
+/// py-1.5`, `border-primary/60 bg-accent/40` when selected.
+fn binding_card_body(ui: &mut Ui<'_>, binding: &BindingProps, selected: bool, cx: &mut MountCx) {
+    let t = cx.tokens;
+    ui.column()
+        .w_fill()
+        .min_w(0.0)
+        .gap(2.0)
+        .px(8.0)
+        .py(6.0)
+        .rounded(6.0)
+        .border(1.0, if selected { t.primary.alpha(0.6) } else { t.border.alpha(0.6) })
+        .when(selected, |el| el.bg(t.accent.alpha(0.4)))
+        .children(|ui| {
+            ui.row().w_fill().min_w(0.0).items_center().gap(8.0).children(|ui| {
+                txt(ui, &binding.name, 11.0, t.muted_foreground);
+                ui.column().w_fill().min_w(0.0).children(|ui| {
+                    styled_text(
+                        ui,
+                        binding.env.as_deref().unwrap_or("—"),
+                        11.0,
+                        t.foreground,
+                        false,
+                        true,
+                        true,
+                    );
                 });
-                styled_text(
-                    ui,
-                    binding.refr.as_deref().unwrap_or("—"),
-                    11.0,
-                    t.muted_foreground.alpha(0.8),
-                    false,
-                    true,
-                    true,
-                );
+                if let Some(pid) = &binding.project_id {
+                    styled_text(
+                        ui,
+                        &format!("project {pid}"),
+                        11.0,
+                        t.muted_foreground.alpha(0.7),
+                        false,
+                        false,
+                        false,
+                    );
+                }
             });
+            styled_text(
+                ui,
+                binding.refr.as_deref().unwrap_or("—"),
+                11.0,
+                t.muted_foreground.alpha(0.8),
+                false,
+                true,
+                true,
+            );
+        });
+}
+
+/// One selectable binding card — Web `<button aria-pressed>` with
+/// `border-primary/60 bg-accent/40` when selected.
+fn binding_card(
+    ui: &mut Ui<'_>,
+    binding: &BindingProps,
+    selected: bool,
+    live: bool,
+    cx: &mut MountCx,
+) {
+    let acc = binding_acc(binding);
+    if live {
+        // Live row — the Web `<button onClick={onToggle}>` becomes a
+        // click-canvas emitting `click:{acc}:{name}` (the
+        // `click:{label}:{eventId}` convention; the host validates
+        // the id against the capability's declared bindings).
+        ui.stack().w_fill().children(|ui| {
+            let (_, response) = ui
+                .column()
+                .w_fill()
+                .children_with_response(|ui| binding_card_body(ui, binding, selected, cx));
+            if response.hovered() {
+                ui.set_cursor(CursorIcon::Pointer);
+            }
+            let canvas = ui
+                .canvas(Sizing::FILL, Sizing::FILL)
+                .aria_role(Role::Button)
+                .aria_label(acc.clone())
+                .keys(&[Key::Space, Key::Enter])
+                .paint(|_| {});
+            let activated = canvas.clicked()
+                || ui.key_pressed_on(&canvas, Key::Space)
+                || ui.key_pressed_on(&canvas, Key::Enter);
+            if activated {
+                cx.events.push(format!("click:{acc}:{}", binding.name));
+            }
+        });
+        return;
+    }
+    surface(ui, Role::Button, &acc, true, false, |ui| {
+        binding_card_body(ui, binding, selected, cx);
     });
 }
 
@@ -688,6 +732,7 @@ fn bindings_section(
     ui: &mut Ui<'_>,
     cap: &CapProps,
     selected: &HashSet<String>,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -710,7 +755,7 @@ fn bindings_section(
         } else {
             ui.column().w_fill().gap(4.0).children(|ui| {
                 for binding in &cap.bindings {
-                    binding_card(ui, binding, selected.contains(&binding.name), cx);
+                    binding_card(ui, binding, selected.contains(&binding.name), live, cx);
                 }
                 for invalid in &cap.invalid_bindings {
                     // `border-destructive/40` card.
@@ -1176,7 +1221,7 @@ fn warnings_section(ui: &mut Ui<'_>, cap: &CapProps, cx: &MountCx) {
 
 /* --------------------------------- view -------------------------------- */
 
-fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
+fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, live: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let cap = props.cap.as_ref();
     let selected: HashSet<String> = props.selected.iter().cloned().collect();
@@ -1273,7 +1318,7 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                                 } else {
                                     provider_section(ui, cap, &ProviderFixtureProps::default(), cx);
                                 }
-                                bindings_section(ui, cap, &selected, cx);
+                                bindings_section(ui, cap, &selected, live, cx);
                                 if let Some(slot) = props.resolve.as_ref() {
                                     resolve_section(ui, cap, &selected_names, slot, cx);
                                 } else {
@@ -1285,7 +1330,13 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                                         cx,
                                     );
                                 }
-                                mutations_section(ui, cap, &selected_bindings, props, cx);
+                                // `run`/`inject` mutations stay
+                                // fixture-only (issue #1823) — the
+                                // live surface never renders the
+                                // Mutations section.
+                                if !live {
+                                    mutations_section(ui, cap, &selected_bindings, props, cx);
+                                }
                                 warnings_section(ui, cap, cx);
                                 // footer — `contract … · plugin …
                                 // v… · reported …`.
@@ -1317,7 +1368,24 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 /// `SecretsSurfaceFixture` — the story entry point.
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
-    render_view(ui, &parsed, cx);
+    render_view(ui, &parsed, false, cx);
+}
+
+/// Mounted `SecretsSurface` — the live right-panel render fed by
+/// `secrets_props`. Read side only: binding rows toggle selection,
+/// Refresh re-runs the capability chain, Probe/Resolve issue their
+/// metadata-only reads; `run`/`inject` never render. Scrolls like
+/// the canonical `overflow-y-auto` body; `ui.key` scopes per-machine
+/// widget state.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
+    let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
+    let machine = parsed.machine.clone().unwrap_or_default();
+    ui.key(("secrets", &machine), |ui| {
+        ui.scroll()
+            .w_fill()
+            .h_fill()
+            .children(|ui| render_view(ui, &parsed, true, cx));
+    });
 }
 
 /* ------------------------------ glyph --------------------------------- */

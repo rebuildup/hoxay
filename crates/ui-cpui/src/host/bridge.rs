@@ -2182,6 +2182,14 @@ impl BridgeHost {
         self.note_pane_scroll(machine, pane_id, offset, max, viewport_rows, true);
     }
 
+    /// Bump `snapshot_seq` without a wire frame — the seq-gated
+    /// consumers' test injection path (the secrets debounce reads it,
+    /// #1823).
+    #[doc(hidden)]
+    pub fn bump_snapshot_seq_for_test(&mut self) {
+        self.snapshot_seq += 1;
+    }
+
     /// Inject one ServerFrame JSON value — the same entry `poll()`
     /// uses for session-emitted frames (issue #1635 isolated fixture:
     /// a compatible sender exercising `terminal_clipboard` /
