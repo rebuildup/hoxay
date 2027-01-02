@@ -109,6 +109,10 @@ struct FixtureProps {
     capability: Option<CapFixture>,
     capability_error: Option<String>,
     refreshing: bool,
+    /// Live unit's selected task kind (`textgen:task:{kind}` events);
+    /// `""` resolves to the first advertised task like the TS
+    /// `effectiveTaskKind` fallback. Fixture legs leave it empty.
+    task: String,
     generate: Option<GenerateFixture>,
     git_context: Option<GitContextFixture>,
 }
@@ -547,6 +551,197 @@ fn paint_glyph(ui: &mut Ui<'_>, cx: &mut MountCx, name: IconName, size: f32, col
             color,
         );
     });
+}
+
+/* ------------------------- task route (live) ------------------------- */
+
+/// `TaskRouteSection` — the live unit's per-task provider / usage
+/// route / unavailability readout (issue #1822). Every verdict derives
+/// from the fetched capability document, so "unsupported" is always a
+/// definitive plugin answer; "not yet fetched" lives one level up
+/// (loading status / missing capability document), never inside this
+/// section. Generation stays fixture-only.
+fn task_route_section(ui: &mut Ui<'_>, cap: &CapFixture, selected: &str, cx: &mut MountCx) {
+    let t = cx.tokens;
+    let effective = effective_task_kind(cap, selected);
+
+    ui.column().w_fill().gap(6.0).children(|ui| {
+        // `flex items-center justify-between gap-2` heading row.
+        ui.row().w_fill().items_center().justify_between().gap(8.0).children(|ui| {
+            section_heading_sized(ui, "Task route", false, cx);
+            if cap.tasks.len() > 1 {
+                // `ui.select` controlled input — the usage live-filter
+                // pattern; change events carry the picked kind.
+                let options: Vec<(&str, &str)> = cap
+                    .tasks
+                    .iter()
+                    .map(|task| (task.kind.as_str(), task.kind.as_str()))
+                    .collect();
+                let mut current = effective;
+                if ui
+                    .select(&mut current, &options)
+                    .small()
+                    .w(176.0)
+                    .aria_label("Task")
+                    .changed()
+                {
+                    cx.events.push(format!("textgen:task:{current}"));
+                }
+            } else {
+                styled_text(ui, effective, 11.0, t.muted_foreground, false, true, false);
+            }
+        });
+
+        let Some(task) = task_for(cap, effective) else {
+            muted_line(ui, "no tasks advertised by this plugin build", 1.0, cx);
+            return;
+        };
+
+        // Task description + opt-in verdict.
+        if let Some(description) = &task.description {
+            styled_text(ui, description, 11.0, t.muted_foreground.alpha(0.7), false, false, false);
+        }
+        if task.requires_opt_in {
+            render_node(
+                ui,
+                &badge_title_node(
+                    "warning",
+                    "opt-in",
+                    task.opt_in.as_deref().unwrap_or(
+                        "requires explicit opt-in (guards.expensiveTaskOptIn or --allow-expensive)",
+                    ),
+                ),
+                cx,
+                false,
+            );
+            if let Some(opt_in) = &task.opt_in {
+                styled_text(ui, opt_in, 11.0, t.muted_foreground.alpha(0.7), false, false, false);
+            }
+        }
+
+        // Per-path provider resolution + usage-route note.
+        if task.paths.is_empty() {
+            styled_text(
+                ui,
+                "unsupported — this task advertises no execution paths",
+                11.0,
+                t.warning,
+                false,
+                false,
+                false,
+            );
+        } else {
+            ui.column().w_fill().gap(4.0).children(|ui| {
+                for path in &task.paths {
+                    route_path(ui, cap, path, cx);
+                }
+            });
+        }
+    });
+}
+
+/// The usage-route note per execution path — agent panes spend no
+/// per-token API budget; api generators do (paid, never invoked by
+/// this surface); cli is unsupported per ADR-0017.
+fn route_note(path: &str) -> &'static str {
+    match path {
+        "agent" => "dedicated herdr pane — no per-token API spend",
+        "api" => "per-token billing — paid API; this surface never invokes it",
+        "cli" => "unsupported per ADR-0017",
+        _ => "",
+    }
+}
+
+/// One execution path of the selected task: the route note plus the
+/// provider rows that could serve it (enabled agent/api providers
+/// verbatim from the capability; the cli verdict line). A path with
+/// no eligible provider reports its unavailability reason instead of
+/// silently dropping.
+fn route_path(ui: &mut Ui<'_>, cap: &CapFixture, path: &str, cx: &mut MountCx) {
+    let t = cx.tokens;
+    ui.column()
+        .w_fill()
+        .gap(2.0)
+        .px(8.0)
+        .py(6.0)
+        .rounded(6.0)
+        .border(1.0, t.border.alpha(0.6))
+        .children(|ui| {
+            ui.row().w_fill().min_w(0.0).items_center().gap(8.0).children(|ui| {
+                styled_text(ui, path, 11.0, t.muted_foreground, false, true, false);
+                let note = route_note(path);
+                if !note.is_empty() {
+                    ui.column().w(Sizing::FILL).min_w(0.0).children(|ui| {
+                        styled_text(ui, note, 11.0, t.muted_foreground.alpha(0.7), false, false, true);
+                    });
+                }
+            });
+            match path {
+                "agent" => {
+                    let mut served = false;
+                    for provider in &cap.agent_providers {
+                        if provider.enabled {
+                            served = true;
+                            agent_provider_row(ui, provider, cx);
+                        }
+                    }
+                    if !served {
+                        styled_text(
+                            ui,
+                            "unavailable — no enabled agent provider",
+                            11.0,
+                            t.warning,
+                            false,
+                            false,
+                            false,
+                        );
+                    }
+                }
+                "api" => {
+                    let mut served = false;
+                    for provider in &cap.api_providers {
+                        if provider.enabled {
+                            served = true;
+                            api_provider_row(ui, provider, cx);
+                        }
+                    }
+                    if !served {
+                        styled_text(
+                            ui,
+                            "unavailable — no enabled api provider",
+                            11.0,
+                            t.warning,
+                            false,
+                            false,
+                            false,
+                        );
+                    }
+                }
+                "cli" => {
+                    let mut line = "cli path: ".to_string();
+                    if let Some(cli) = &cap.cli_provider {
+                        line.push_str(cli.status.as_deref().unwrap_or("unsupported"));
+                        if let Some(reason) = &cli.reason {
+                            line.push_str(&format!(" — {reason}"));
+                        }
+                    } else {
+                        line.push_str("unsupported");
+                    }
+                    styled_text(ui, &line, 11.0, t.muted_foreground, false, false, false);
+                }
+                other => {
+                    styled_text(
+                        ui,
+                        &format!("unsupported path '{other}'"),
+                        11.0,
+                        t.warning,
+                        false,
+                        false,
+                        false,
+                    );
+                }
+            }
+        });
 }
 
 /* ------------------------------ domain helpers ------------------------ */
@@ -1916,7 +2111,7 @@ fn git_integration_section(ui: &mut Ui<'_>, cap: &CapFixture, cx: &mut MountCx) 
 
 /* -------------------------------- view --------------------------------- */
 
-fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
+fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx, live: bool) {
     let t = cx.tokens;
     let cap = props.capability.as_ref();
     // `generate?.provider ?? "auto"` — serde field defaults only apply
@@ -1934,17 +2129,23 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                 ui.column().w(Sizing::FILL).min_w(0.0).children(|ui| {
                     styled_text(ui, DESC, 11.0, t.muted_foreground, false, false, false);
                 });
+                // Live legs carry `eventId` so the click routes as
+                // `click:Refresh textgen:refresh` (issue #1822).
+                let mut refresh_props = json!({
+                    "size": "xs",
+                    "variant": "ghost",
+                    "disabled": props.refreshing,
+                    "aria-label": "Refresh textgen",
+                });
+                if live {
+                    refresh_props["eventId"] = json!("refresh");
+                }
                 render_node(
                     ui,
                     &component(
                         UI_BUTTON,
                         "Button",
-                        json!({
-                            "size": "xs",
-                            "variant": "ghost",
-                            "disabled": props.refreshing,
-                            "aria-label": "Refresh textgen",
-                        }),
+                        refresh_props,
                         vec![
                             glyph_node("refresh-cw", 14.0),
                             text_node("Refresh"),
@@ -1982,12 +2183,21 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
                     // `flex flex-col gap-4` — Generate first, then the
                     // capability sections, warnings and footer.
                     ui.column().w_fill().gap(16.0).children(|ui| {
-                        generate_section(ui, cap, &gen, &props.machine, cx);
+                        if live {
+                            // Read-only unit (issue #1822): the task
+                            // route replaces the generate form — no
+                            // mutation controls render.
+                            task_route_section(ui, cap, &props.task, cx);
+                        } else {
+                            generate_section(ui, cap, &gen, &props.machine, cx);
+                        }
                         tasks_section(ui, cap, cx);
                         providers_section(ui, cap, cx);
                         guards_section(ui, cap, cx);
                         git_integration_section(ui, cap, cx);
-                        git_context_section(ui, cap, &git, cx);
+                        if !live {
+                            git_context_section(ui, cap, &git, cx);
+                        }
                         if !cap.config_warnings.is_empty() {
                             ui.column().w_fill().gap(4.0).children(|ui| {
                                 section_heading(ui, "Config warnings", cx);
@@ -2029,7 +2239,26 @@ fn render_view(ui: &mut Ui<'_>, props: &FixtureProps, cx: &mut MountCx) {
 /// is prop-driven; section/dialog state arrives pre-seeded.
 pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
     let parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
-    render_view(ui, &parsed, cx);
+    render_view(ui, &parsed, cx, false);
+}
+
+/// `render_live` — the real-data TextGen surface (issue #1822): the
+/// same `FixtureProps` JSON shape fed from the live store/dialog
+/// state. Generation, the lazy `git-context` fetch and clipboard stay
+/// fixture-only; live clicks emit `click:Refresh textgen:refresh` and
+/// `textgen:task:{kind}` routed to `SurfaceDataHost::textgen_action`.
+/// Docked panel and narrow sheet share the same vertical scroll owner.
+pub fn render_live(ui: &mut Ui<'_>, props: Value, cx: &mut MountCx) {
+    let Ok(parsed) = serde_json::from_value::<FixtureProps>(props) else {
+        centered_status(ui, "unable to display textgen", cx);
+        return;
+    };
+    ui.key(("textgen", &parsed.machine), |ui| {
+        ui.scroll()
+            .w_fill()
+            .h_fill()
+            .children(|ui| render_view(ui, &parsed, cx, true));
+    });
 }
 
 /// `TextGenGlyph` — lucide-class icon for fixture internals.

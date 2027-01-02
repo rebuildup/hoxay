@@ -865,6 +865,8 @@ impl ShellView {
         self.panel.data.automations_sync_machines(bridge, now);
         // `initConversations` lifecycle — same shape (conversations.ts, #422).
         self.panel.data.conversations_sync_machines(bridge, now);
+        // `initTextgen` lifecycle — same shape (textgen.ts, #442).
+        self.panel.data.textgen_sync_machines(bridge, now);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -6051,6 +6053,11 @@ fn right_panel(
                                 "conversations" => {
                                     panel.data.ensure_conversations(bridge, machine, pump_now)
                                 }
+                                // `TextGenSurface` mount path — store refresh
+                                // while loading + the `refresh_due` heartbeat.
+                                "textgen" => {
+                                    panel.data.ensure_textgen(bridge, machine, pump_now)
+                                }
                                 // `usePaneDiagnostics` mount effect — fires once
                                 // per (machine, paneId, isAgent) signature; only
                                 // when the pane resolves in the snapshot (the
@@ -6133,6 +6140,10 @@ fn right_panel(
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
                                     crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
+                                Some("textgen") => {
+                                    let props = panel.data.textgen_props(machine);
+                                    crate::components::textgen_surface::render_live(ui, props, &mut panel.cx);
+                                }
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -6178,6 +6189,13 @@ fn right_panel(
             && (event.starts_with("usage:") || event == "click:Refresh usage")
         {
             panel.data.usage_action(bridge, machine, &event, now);
+            ui.request_repaint();
+            continue;
+        }
+        if active_kind == Some("textgen")
+            && (event.starts_with("textgen:") || event.starts_with("click:Refresh textgen"))
+        {
+            panel.data.textgen_action(bridge, machine, &event, now);
             ui.request_repaint();
             continue;
         }
