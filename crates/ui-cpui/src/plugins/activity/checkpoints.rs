@@ -27,6 +27,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::inbox::{plugin_boundary_reason, PluginBoundaryReason};
@@ -271,7 +272,7 @@ pub fn error_field_string(classified: &ClassifiedCheckpointsError, key: &str) ->
 /// `CheckpointsCapability` — the `capability` probe document.
 /// `contract_ok` is always true for a parsed doc (foreign contracts
 /// reject upstream); kept for parity with the TS shape.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointsCapability {
     pub contract_ok: bool,
     pub contract: String,
@@ -373,7 +374,7 @@ pub const CHECKPOINT_KINDS: &[&str] = &["manual", "auto", "pre_restore"];
 
 /// `CheckpointEntry` — one checkpoint state entry. Wire optionals
 /// become `None`/defaults; `ref_` is the wire `ref` field.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointEntry {
     pub id: String,
     pub repo_root: String,
@@ -446,7 +447,7 @@ pub fn checkpoint_entry_from_doc(raw: Option<&Value>) -> Option<CheckpointEntry>
 /// `AutoCaptureSkipped` — one skipped work-unit mark; `reason` is
 /// free-form (`stale_generation`, `pane_or_agent_gone`, `no_pane_cwd`
 /// or a git/checkpoint error kind).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoCaptureSkipped {
     pub pane_id: String,
     pub reason: String,
@@ -454,7 +455,7 @@ pub struct AutoCaptureSkipped {
 
 /// `AutoCapturesReport` — the optional `auto_captures` drain block
 /// every command payload may carry (omitted upstream when empty).
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutoCapturesReport {
     /// Checkpoint ids produced by this drain, in capture order.
     pub captured: Vec<String>,
@@ -498,7 +499,7 @@ pub fn auto_captures_from_doc(doc: &Value) -> Option<AutoCapturesReport> {
 
 /// `CheckpointsListResult` — `list` document, newest
 /// `created_at` first, plugin-paginated.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointsListResult {
     pub repo_root: Option<String>,
     /// Active `--group` filter echoed by the plugin.
@@ -541,7 +542,7 @@ pub fn checkpoints_list_from_doc(doc: &Value) -> Option<CheckpointsListResult> {
 
 /// `CheckpointRefStatus` — hidden-ref probe; `exists:false` is
 /// honest, never hidden.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointRefStatus {
     pub name: String,
     pub exists: bool,
@@ -563,7 +564,7 @@ fn ref_status_from_doc(raw: Option<&Value>) -> Option<CheckpointRefStatus> {
 
 /// `CheckpointSummary` — bounded `git show --stat`; `bytes` falls
 /// back to `output.length` when absent.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointSummary {
     pub output: String,
     pub truncated: bool,
@@ -571,7 +572,7 @@ pub struct CheckpointSummary {
 }
 
 /// `CheckpointShowResult` — entry + ref probe + bounded stat.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointShowResult {
     pub checkpoint: CheckpointEntry,
     pub repo_root: Option<String>,
@@ -616,7 +617,7 @@ pub fn checkpoint_show_from_doc(doc: &Value) -> Option<CheckpointShowResult> {
 /// `CheckpointDiffSide` — `HEAD` or a checkpoint resolved to its
 /// hidden ref; `rev` is always emitted upstream (a side without it is
 /// malformed, not an empty diff).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointDiffSide {
     pub kind: String,
     pub id: Option<String>,
@@ -642,7 +643,7 @@ fn diff_side_from_doc(raw: Option<&Value>) -> Option<CheckpointDiffSide> {
 /// `CheckpointDiffResult` — bounded `git diff --no-color`; `patch`
 /// may be `""` (renders `(empty diff)`); `bytes` falls back to
 /// `patch.length`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointDiffResult {
     pub repo_root: Option<String>,
     pub a: CheckpointDiffSide,
