@@ -77,12 +77,15 @@ use crate::usage::{
     quota_args, quota_from_doc, QuotaArgs, UsageMachineStatus, UsageStore,
     UsageUnavailableReason, USAGE_PLUGIN_ID,
 };
+use crate::secrets::{SecretsCapabilityCache, SecretsDialog, SecretsStore};
 use protocol_codec::{SessionSnapshot};
 
 #[path = "code/projects_panel.rs"]
 pub(crate) mod projects_panel;
 #[path = "usage_panel.rs"]
 mod usage_panel;
+#[path = "secrets_panel.rs"]
+mod secrets_panel;
 
 /// Capture-harness readiness hook (#1015): when
 /// `HOXAY_CPUI_SURFACE_READY_FILE` is set, the first surface props
@@ -235,6 +238,22 @@ enum PendingCall {
         machine: String,
         command: &'static str,
         revision: u64,
+    },
+    /// `plugin_list` step of the secrets refresh chain.
+    SecretsPluginList {
+        machine: String,
+    },
+    /// `capability` step — follows a successful plugin_list gate.
+    SecretsCapability {
+        machine: String,
+    },
+    /// `capability --probe` — the provider reachability read.
+    SecretsProbe {
+        machine: String,
+    },
+    /// `resolve --binding ...` — the metadata-only status check.
+    SecretsResolve {
+        machine: String,
     },
     /// `plugin_list` step of the automations refresh chain.
     AutomationsPluginList { machine: String },
@@ -689,22 +708,32 @@ pub struct SurfaceDataHost {
     /// lifecycle wiring (`initConversations` online-transition arm).
     conversations_status: HashMap<String, String>,
     /// `pushNotice` queue — `Index now` outcomes.
-    /// Secrets store (`secrets.ts` port) — plugin discovery →
-    /// `capability` per machine; the capability document IS the read.
+    /// Secrets store (`secrets.ts` port, issue #1823) — plugin
+    /// discovery → `capability` per machine; the capability document
+    /// IS the read.
+    secrets: SecretsStore,
     /// `secretsCapability`'s 30 s/10 s TTL cache — the probe path is
     /// unused by the surface today (the refresh chain reads
     /// capability inline) but the port keeps parity for future
     /// consumers.
     #[allow(dead_code)]
+    secrets_capability: SecretsCapabilityCache,
     /// Open `SecretsSurface` dialogs per machine — selection,
-    /// provider probe, resolve report, mutation form + pending
-    /// confirm (`SecretsDialog` port of the four section
-    /// components' `useState` slots).
+    /// provider probe and resolve report (`SecretsDialog` port of the
+    /// section components' read-side `useState` slots; the mutation
+    /// slots stay fixture-only).
+    secrets_dialogs: HashMap<String, SecretsDialog>,
+    /// Machines with a user-initiated secrets refresh in flight — the
+    /// surface's `refreshing` prop.
+    secrets_refreshing: HashSet<String>,
     /// Last seen `MachineInfo.status` per machine for the secrets
     /// lifecycle wiring (`initSecrets` online-transition arm).
+    secrets_status: HashMap<String, String>,
     /// `initSecrets`' `scheduleRefresh` debounce — last delivered
-    /// `snapshot_seq` and the 800 ms quiet deadline after which every
+    /// `snapshot_seq` and the 800 ms deadline after which every
     /// known machine revalidates (the TS `onSnapshot` timer port).
+    secrets_last_snapshot_seq: u64,
+    secrets_quiet_deadline: Option<u64>,
     /// Project-scripts surface state per machine
     /// (`ProjectScriptsSurface` + section `useState` port).
     /// `pushNotice` queue — scripts run/stop outcomes.
@@ -1002,7 +1031,7 @@ impl SurfaceDataHost {
         if let Some(machine) = self
             .pending
             .get(&frame.id)
-            .and_then(PendingCall::usage_machine)
+            .and_then(|call| call.usage_machine().or_else(|| call.secrets_machine()))
         {
             if machine != frame.machine {
                 return;
@@ -1093,6 +1122,18 @@ impl SurfaceDataHost {
                 revision,
             } => {
                 self.usage_section_result(&machine, command, revision, frame);
+            }
+            PendingCall::SecretsPluginList { machine } => {
+                self.secrets_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::SecretsCapability { machine } => {
+                self.secrets_capability_result(&machine, frame);
+            }
+            PendingCall::SecretsProbe { machine } => {
+                self.secrets_probe_result(&machine, frame);
+            }
+            PendingCall::SecretsResolve { machine } => {
+                self.secrets_resolve_result(&machine, frame);
             }
             PendingCall::AutomationsPluginList { machine } => {
                 self.automations_plugin_list_result(&machine, frame, bridge);
@@ -4557,7 +4598,245 @@ mod tests {
 
 
 
-    /* ---------------------------- secrets (#939) ---------------------- */
+    /* ---------------------------- secrets (#1823) ---------------------- */
+
+    fn secrets_bridge() -> BridgeHost {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines.clear();
+        bridge.machines.push(
+            serde_json::from_value(json!({
+                "id": "m1", "status": "online", "session": "test"
+            }))
+            .unwrap(),
+        );
+        bridge
+    }
+
+    fn secrets_plugin_doc() -> Value {
+        json!({"plugins": [{
+            "plugin_id": "rebuildup.secrets",
+            "plugin_root": "/plugins/secrets",
+            "enabled": true
+        }]})
+    }
+
+    fn secrets_cap_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.secrets/v1",
+            "version": "0.9.0",
+            "plugin": "rebuildup.secrets",
+            "provider": {
+                "name": "infisical",
+                "domain": "https://app.infisical.com",
+                "cli": {"bin": "infisical", "available": true, "version": "0.43.0", "detail": null},
+                "project_id_configured": true,
+                "reachability": {"status": "ok", "detail": null}
+            },
+            "bindings": [
+                {"name": "DB_PASSWORD", "env": "DB_PASSWORD", "ref": "prod#DB_PASSWORD", "projectId": "p1"},
+                {"name": "API_KEY", "env": "API_KEY", "ref": "prod#API_KEY", "projectId": null}
+            ],
+            "invalid_bindings": [{"name": "BAD", "error": "missing ref"}],
+            "config_warnings": ["deprecated key"],
+            "commands": ["capability", "resolve", "run", "inject", "config"],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn secrets_resolve_doc() -> Value {
+        json!({
+            "contract": "herdr-plugins.secrets/v1",
+            "command": "resolve",
+            "ok": true,
+            "bindings": [
+                {"name": "DB_PASSWORD", "env": "DB_PASSWORD", "ref": "prod#DB_PASSWORD",
+                 "status": "resolved", "detail": null}
+            ],
+            "generated_at": "2026-01-03T00:00:00Z"
+        })
+    }
+
+    fn secrets_call_id(host: &SurfaceDataHost, stage: &str) -> String {
+        let ids: Vec<String> = host
+            .pending
+            .iter()
+            .filter_map(|(id, call)| {
+                let hit = matches!(
+                    (stage, call),
+                    ("list", PendingCall::SecretsPluginList { .. })
+                        | ("cap", PendingCall::SecretsCapability { .. })
+                        | ("probe", PendingCall::SecretsProbe { .. })
+                        | ("resolve", PendingCall::SecretsResolve { .. })
+                );
+                hit.then(|| id.clone())
+            })
+            .collect();
+        assert_eq!(ids.len(), 1, "expected exactly one pending secrets {stage}");
+        ids[0].clone()
+    }
+
+    fn secrets_reply(host: &mut SurfaceDataHost, bridge: &BridgeHost, stage: &str, doc: Value) {
+        let id = secrets_call_id(host, stage);
+        host.handle_rpc_result(
+            &RpcResultFrame {
+                id,
+                machine: "m1".into(),
+                ..frame(true, doc)
+            },
+            bridge,
+        );
+    }
+
+    /// Drive the `plugin_list` → `capability` chain to `ready`.
+    fn secrets_surface_ready(host: &mut SurfaceDataHost, bridge: &BridgeHost) {
+        host.secrets_sync_machines(bridge, 0);
+        secrets_reply(host, bridge, "list", secrets_plugin_doc());
+        secrets_reply(host, bridge, "cap", secrets_cap_doc());
+    }
+
+    #[test]
+    fn secrets_refresh_chain_reaches_ready() {
+        let mut host = SurfaceDataHost::new();
+        let bridge = secrets_bridge();
+        secrets_surface_ready(&mut host, &bridge);
+
+        let props = host.secrets_props("m1");
+        assert_eq!(props["status"]["kind"], "ready");
+        assert_eq!(props["status"]["contract"], "herdr-plugins.secrets/v1");
+        assert_eq!(props["machine"], "m1");
+        assert_eq!(props["cap"]["bindings"].as_array().unwrap().len(), 2);
+        // Mutations stay fixture-only — never advertised live.
+        assert_eq!(props["cap"]["mutationCommands"], json!([]));
+        assert_eq!(props["selected"], json!([]));
+        assert_eq!(props["resolve"]["report"], Value::Null);
+        assert!(host.pending.is_empty());
+    }
+
+    #[test]
+    fn secrets_sentinel_never_leaks() {
+        // ADR-0027: a value-shaped field in an unknown position must
+        // never reach props (rendering/AX input), events, argv or
+        // persisted state — the parser only lifts declared fields.
+        const SENTINEL: &str = "S3NT1NEL-do-not-leak";
+        let mut doc = secrets_cap_doc();
+        doc["debug_dump"] = json!(SENTINEL);
+        doc["provider"]["token"] = json!(SENTINEL);
+        doc["bindings"][0]["secret_value"] = json!(SENTINEL);
+        doc["bindings"][0]["nested"] = json!({"deep": SENTINEL});
+
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = secrets_bridge();
+        let sent = bridge.record_client_frames();
+        host.secrets_sync_machines(&bridge, 0);
+        secrets_reply(&mut host, &bridge, "list", secrets_plugin_doc());
+        secrets_reply(&mut host, &bridge, "cap", doc);
+
+        let props = host.secrets_props("m1");
+        assert!(
+            !props.to_string().contains(SENTINEL),
+            "props leaked sentinel"
+        );
+
+        // Select + resolve: argv carries binding NAMES only.
+        host.secrets_action(&bridge, "m1", "click:acc:DB_PASSWORD", 0);
+        host.secrets_action(&bridge, "m1", "click:Preview resolve", 0);
+        let resolve_args: Vec<String> = sent
+            .borrow()
+            .iter()
+            .filter_map(|f| match f {
+                protocol_codec::ClientFrame::PluginCall { command, args, .. }
+                    if command == "resolve" =>
+                {
+                    Some(args.clone().unwrap_or_default())
+                }
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(
+            resolve_args,
+            vec!["--binding".to_string(), "DB_PASSWORD".to_string()]
+        );
+        assert!(!resolve_args.iter().any(|a| a.contains(SENTINEL)));
+
+        // The resolve reply + re-serialized props stay clean too.
+        secrets_reply(&mut host, &bridge, "resolve", secrets_resolve_doc());
+        let props = host.secrets_props("m1");
+        assert!(!props.to_string().contains(SENTINEL));
+        assert_eq!(props["resolve"]["report"]["ok"], true);
+    }
+
+    #[test]
+    fn secrets_binding_toggle_and_probe() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = secrets_bridge();
+        let sent = bridge.record_client_frames();
+        secrets_surface_ready(&mut host, &bridge);
+
+        // Unknown names are rejected; declared bindings toggle.
+        host.secrets_action(&bridge, "m1", "click:acc:NOT_A_BINDING", 0);
+        assert_eq!(host.secrets_props("m1")["selected"], json!([]));
+        host.secrets_action(&bridge, "m1", "click:acc:DB_PASSWORD", 0);
+        assert_eq!(host.secrets_props("m1")["selected"], json!(["DB_PASSWORD"]));
+        host.secrets_action(&bridge, "m1", "click:acc:DB_PASSWORD", 0);
+        assert_eq!(host.secrets_props("m1")["selected"], json!([]));
+
+        // Probe — `capability --probe`, reachability lands on the
+        // provider slot.
+        host.secrets_action(&bridge, "m1", "click:Probe reachability", 0);
+        let probe_args: Vec<String> = sent
+            .borrow()
+            .iter()
+            .filter_map(|f| match f {
+                protocol_codec::ClientFrame::PluginCall { command, args, .. }
+                    if command == "capability" =>
+                {
+                    Some(args.clone().unwrap_or_default())
+                }
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert_eq!(probe_args, vec!["--probe".to_string()]);
+        secrets_reply(&mut host, &bridge, "probe", {
+            let mut doc = secrets_cap_doc();
+            doc["provider"]["reachability"] =
+                json!({"status": "unreachable", "detail": "cli missing"});
+            doc
+        });
+        let props = host.secrets_props("m1");
+        assert_eq!(props["provider"]["probe"]["status"], "unreachable");
+        assert_eq!(props["provider"]["probing"], false);
+    }
+
+    #[test]
+    fn secrets_sync_debounce_revalidates_known_machines() {
+        let mut host = SurfaceDataHost::new();
+        let mut bridge = secrets_bridge();
+        let sent = bridge.record_client_frames();
+        secrets_surface_ready(&mut host, &bridge);
+        let calls_after_ready = sent.borrow().len();
+
+        // No snapshot push → no debounce arm.
+        host.secrets_sync_machines(&bridge, 100);
+        assert!(host.secrets_quiet_deadline.is_none());
+        assert_eq!(sent.borrow().len(), calls_after_ready);
+
+        // First push of a burst arms the 800 ms deadline; later pushes
+        // inside the window do NOT extend it (TS `if (snapshotTimer)`).
+        bridge.bump_snapshot_seq_for_test();
+        host.secrets_sync_machines(&bridge, 200);
+        assert_eq!(host.secrets_debounce_remaining(200), Some(800));
+        bridge.bump_snapshot_seq_for_test();
+        host.secrets_sync_machines(&bridge, 500);
+        assert_eq!(host.secrets_debounce_remaining(500), Some(500));
+
+        // Expiry revalidates every resolved machine — a fresh
+        // plugin_list goes out.
+        host.secrets_sync_machines(&bridge, 1000);
+        secrets_call_id(&host, "list");
+        assert!(sent.borrow().len() > calls_after_ready);
+    }
 
 
 
