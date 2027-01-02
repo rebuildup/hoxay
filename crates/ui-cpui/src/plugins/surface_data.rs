@@ -72,6 +72,11 @@ use crate::conversations::{
     error_text as conversations_error_text,
     sessions_args, sessions_from_doc, ConversationsMachineStatus, ConversationsStore, ConversationsUnavailableReason, CONVERSATIONS_PLUGIN_ID,
     };
+use crate::textgen::{
+    capability_ok as textgen_capability_ok, classify_textgen_error,
+    textgen_capability_from_doc, TextgenCapability, TextgenDialog,
+    TextgenMachineStatus, TextgenStore, TextgenUnavailableReason, TEXTGEN_PLUGIN_ID,
+};
 use crate::usage::{
     capability_ok as usage_capability_ok, classify_usage_error, describe_usage_error,
     quota_args, quota_from_doc, QuotaArgs, UsageMachineStatus, UsageStore,
@@ -246,6 +251,11 @@ enum PendingCall {
         contract: String,
         version: String,
     },
+    /// `plugin_list` step of the textgen refresh chain.
+    TextgenPluginList { machine: String },
+    /// `capability` step — follows a successful plugin_list gate; the
+    /// capability document IS the terminal read of the chain.
+    TextgenCapability { machine: String },
     /// Context card and Source Control share the same status request.
     Git { machine: String, read: GitRead },
     /// One TTL-cached context-card slice read (`sliceCache` port,
@@ -265,6 +275,17 @@ impl PendingCall {
             | Self::MachinesCapability { machine }
             | Self::MachinesList { machine }
             | Self::MachinesProbe { machine, .. } => Some(machine),
+            _ => None,
+        }
+    }
+
+    /// Machine a textgen chain call belongs to — the lifecycle prune
+    /// retires outstanding ids before a same-named machine can mount.
+    fn textgen_machine(&self) -> Option<&str> {
+        match self {
+            Self::TextgenPluginList { machine } | Self::TextgenCapability { machine } => {
+                Some(machine)
+            }
             _ => None,
         }
     }
@@ -688,6 +709,20 @@ pub struct SurfaceDataHost {
     /// Last seen `MachineInfo.status` per machine for the conversations
     /// lifecycle wiring (`initConversations` online-transition arm).
     conversations_status: HashMap<String, String>,
+    /// Textgen store (`textgen.ts` port) — plugin discovery →
+    /// `capability` per machine; the capability document is the eager
+    /// read (task×path matrix, provider matrix, guards, git status).
+    textgen: TextgenStore,
+    /// Open `TextGenSurface` dialogs per machine — the task-kind
+    /// selector slot (`TextgenDialog` port; generation stays
+    /// fixture-only, this unit is read-only).
+    textgen_dialogs: HashMap<String, TextgenDialog>,
+    /// Machines with a user-initiated textgen refresh in flight —
+    /// the surface's `refreshing` prop.
+    textgen_refreshing: HashSet<String>,
+    /// Last seen `MachineInfo.status` per machine for the textgen
+    /// lifecycle wiring (`initTextgen` online-transition arm).
+    textgen_status: HashMap<String, String>,
     /// `pushNotice` queue — `Index now` outcomes.
     /// Secrets store (`secrets.ts` port) — plugin discovery →
     /// `capability` per machine; the capability document IS the read.
@@ -1106,6 +1141,12 @@ impl SurfaceDataHost {
                 version,
             } => {
                 self.automations_list_result(&machine, &contract, &version, frame);
+            }
+            PendingCall::TextgenPluginList { machine } => {
+                self.textgen_plugin_list_result(&machine, frame, bridge);
+            }
+            PendingCall::TextgenCapability { machine } => {
+                self.textgen_capability_result(&machine, frame);
             }
             PendingCall::Git { machine, read } => self.git_result(&machine, read, frame),
             PendingCall::CardSlice {
@@ -3461,6 +3502,294 @@ impl SurfaceDataHost {
         self.automations_refreshing.remove(machine);
     }
 
+    /* -------------------- textgen surface (#1822) ------------------- */
+
+    /// `TextGenSurface` mount path — the canonical container refreshes
+    /// while `state.status.kind === "loading"`; the mounted heartbeat
+    /// arm revalidates on the store's `SNAPSHOT_REFRESH_MIN_MS`
+    /// throttle (the `scheduleRefresh` quiet-window port, same shape
+    /// as `ensure_usage`/`ensure_automations`). Offline/disabled
+    /// machines never reach this — `textgen_sync_machines` drops
+    /// their state first.
+    pub fn ensure_textgen(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.textgen_status.contains_key(machine) {
+            return;
+        }
+        let loading = match self.textgen.state(machine) {
+            None => true, // TS `EMPTY` — `{kind:"loading"}`.
+            Some(s) => matches!(
+                s.status,
+                None | Some(TextgenMachineStatus::Loading)
+            ),
+        };
+        if (loading || self.textgen.refresh_due(machine, now_ms))
+            && !self.textgen.is_refreshing(machine)
+        {
+            self.start_textgen_refresh(bridge, machine, now_ms);
+        }
+    }
+
+    /// `refreshTextgen` step 0 — the TS inflight dedup plus the "reset
+    /// to loading unless already ready" transition (inside
+    /// `begin_refresh`), then `plugin_list`.
+    fn start_textgen_refresh(&mut self, bridge: &BridgeHost, machine: &str, now_ms: u64) {
+        if !self.textgen.begin_refresh(machine, now_ms) {
+            return;
+        }
+        let id = self.call_id("textgen-list");
+        self.pending.insert(
+            id.clone(),
+            PendingCall::TextgenPluginList {
+                machine: machine.to_string(),
+            },
+        );
+        let frame = json!({
+            "type": "plugin_list",
+            "id": id,
+            "machine": machine,
+        });
+        let _ = bridge.send_client_frame(frame);
+    }
+
+    /// `initTextgen` lifecycle — beside `usage_sync_machines`:
+    /// online → refresh, offline|disabled → drop state, first
+    /// sight/prune via `onMachines`.
+    pub fn textgen_sync_machines(&mut self, bridge: &BridgeHost, now_ms: u64) {
+        let mut keep = HashSet::new();
+        let mut transitions = Vec::new();
+        for m in &bridge.machines {
+            let Some(id) = m.id.clone() else { continue };
+            let status = m.status.clone().unwrap_or_default();
+            if matches!(status.as_str(), "offline" | "disabled") {
+                // `states.delete(machine.id)` — the id stays out of
+                // `keep`, so the `prune` below drops its state,
+                // inflight slot, refresh stamp and probe caches.
+                self.textgen.remove(&id);
+                self.textgen_status.insert(id, status);
+                continue;
+            }
+            keep.insert(id.clone());
+            let prev = self.textgen_status.insert(id.clone(), status.clone());
+            if (prev.is_none() || prev.as_deref() != Some(status.as_str()))
+                && status == "online"
+            {
+                transitions.push(id);
+            }
+        }
+        self.textgen.prune(&keep);
+        self.textgen_status.retain(|m, _| keep.contains(m));
+        self.textgen_refreshing.retain(|m| keep.contains(m));
+        self.textgen_dialogs.retain(|m, _| keep.contains(m));
+        self.pending.retain(|_, call| {
+            call.textgen_machine()
+                .is_none_or(|machine| keep.contains(machine))
+        });
+        for machine in transitions {
+            self.start_textgen_refresh(bridge, &machine, now_ms);
+        }
+    }
+
+    /// `refreshTextgen` step 1 — `plugin_list`; gate chain mirrors
+    /// the TS: not_installed → disabled → skew → capability.
+    fn textgen_plugin_list_result(
+        &mut self,
+        machine: &str,
+        frame: &RpcResultFrame,
+        bridge: &BridgeHost,
+    ) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_textgen_error(&code, &detail);
+            self.textgen.apply_refresh_failed(
+                machine,
+                classified.reason,
+                classified.detail,
+            );
+            self.textgen_settle(machine);
+            return;
+        }
+        let entries = plugin_entries_from_doc(frame.result.as_ref());
+        let entry = entries.iter().find(|e| e.plugin_id == TEXTGEN_PLUGIN_ID);
+        match entry {
+            None => {
+                self.textgen
+                    .apply_unavailable(machine, TextgenUnavailableReason::NotInstalled, None);
+                self.textgen_settle(machine);
+            }
+            Some(e) if !e.enabled => {
+                self.textgen.apply_unavailable(
+                    machine,
+                    TextgenUnavailableReason::Disabled,
+                    Some(e.plugin_id.clone()),
+                );
+                self.textgen_settle(machine);
+            }
+            Some(e) => {
+                // ADR-0011 §10 skew — host herdr version from the
+                // machine registry, same source the TS reads.
+                let host_version = bridge
+                    .machines
+                    .iter()
+                    .find(|m| m.id.as_deref() == Some(machine))
+                    .and_then(|m| m.version.clone());
+                if let Some(detail) =
+                    plugin_herdr_skew(e.min_herdr_version.as_deref(), host_version.as_deref())
+                {
+                    self.textgen.apply_unavailable(
+                        machine,
+                        TextgenUnavailableReason::Incompatible,
+                        Some(detail),
+                    );
+                    self.textgen_settle(machine);
+                    return;
+                }
+                let id = self.call_id("textgen-cap");
+                self.pending.insert(
+                    id.clone(),
+                    PendingCall::TextgenCapability {
+                        machine: machine.to_string(),
+                    },
+                );
+                let _ = bridge.plugin_call(
+                    machine,
+                    PluginCallSpec {
+                        plugin: (TEXTGEN_PLUGIN_ID).to_string(),
+                        command: ("capability").to_string(),
+                        args: Vec::new(),
+                        stdin: None,
+                        timeout_ms: None,
+                    },
+                    &id,
+                );
+            }
+        }
+    }
+
+    /// `refreshTextgen` step 2 — `capabilityOk` gate → `incompatible`,
+    /// tolerant parse feeds `apply_ready` (a `None` parse keeps the
+    /// previous capability, TS `parsed ?? previous`). The capability
+    /// document IS the terminal read — no list/generate legs.
+    fn textgen_capability_result(&mut self, machine: &str, frame: &RpcResultFrame) {
+        if !frame.ok {
+            let (code, detail) = rpc_error_parts(frame);
+            let classified = classify_textgen_error(&code, &detail);
+            self.textgen.apply_refresh_failed(
+                machine,
+                classified.reason,
+                classified.detail,
+            );
+            self.textgen_settle(machine);
+            return;
+        }
+        let doc = frame.result.clone().unwrap_or(Value::Null);
+        match textgen_capability_ok(&doc) {
+            None => {
+                let detail = doc
+                    .get("contract")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.textgen.apply_unavailable(
+                    machine,
+                    TextgenUnavailableReason::Incompatible,
+                    detail,
+                );
+                self.textgen_settle(machine);
+            }
+            Some((contract, version)) => {
+                let parsed = textgen_capability_from_doc(&doc);
+                self.textgen.apply_ready(machine, contract, version, parsed);
+                self.textgen_settle(machine);
+            }
+        }
+    }
+
+    /// Refresh settle — the TS `.finally` releases the store inflight
+    /// slot and the surface `refreshing` flag together.
+    fn textgen_settle(&mut self, machine: &str) {
+        self.textgen.end_refresh(machine);
+        self.textgen_refreshing.remove(machine);
+    }
+
+    /// `TextGenSurfaceFixture` props JSON built from the live store +
+    /// per-machine dialog state — the product leg of the fixture
+    /// contract. `generate`/`gitContext` stay `null`: generation, the
+    /// lazy `git-context` fetch and clipboard are out of scope for
+    /// this read-only unit.
+    pub fn textgen_props(&mut self, machine: &str) -> Value {
+        let state = self.textgen.state(machine);
+        let status = match state.and_then(|s| s.status.as_ref()) {
+            None | Some(TextgenMachineStatus::Loading) => json!({ "kind": "loading" }),
+            Some(TextgenMachineStatus::Ready { contract, version }) => {
+                json!({ "kind": "ready", "contract": contract, "version": version })
+            }
+            Some(TextgenMachineStatus::Unavailable { reason, detail }) => {
+                json!({ "kind": "unavailable", "reason": reason.as_str(), "detail": detail })
+            }
+        };
+        if status.get("kind").and_then(Value::as_str) != Some("loading") {
+            note_surface_settled();
+            note_surface_state("textgen", machine, &status);
+        }
+        let capability = state
+            .and_then(|s| s.capability.as_ref())
+            .map(textgen_capability_json);
+        let task_kind = self
+            .textgen_dialogs
+            .get(machine)
+            .map(|d| d.task_kind.clone())
+            .unwrap_or_default();
+        json!({
+            "machine": machine,
+            "status": status,
+            "capability": capability,
+            "capabilityError": state.and_then(|s| s.capability_error.as_deref()),
+            "refreshing": self.textgen.is_refreshing(machine),
+            "task": task_kind,
+            "generate": Value::Null,
+            "gitContext": Value::Null,
+        })
+    }
+
+    /// Surface events (`click:*`/`textgen:*` drained by the shell) —
+    /// manual refresh re-runs the store chain; `textgen:task:{kind}`
+    /// switches the displayed task (the `GenerateSection` task select
+    /// slot, kept read-only here).
+    pub fn textgen_action(
+        &mut self,
+        bridge: &BridgeHost,
+        machine: &str,
+        event: &str,
+        now_ms: u64,
+    ) {
+        match event {
+            "click:Refresh textgen:refresh" | "click:Refresh textgen" => {
+                if !self.textgen.is_refreshing(machine) {
+                    self.start_textgen_refresh(bridge, machine, now_ms);
+                }
+            }
+            e if e.starts_with("textgen:task:") => {
+                let kind = &e["textgen:task:".len()..];
+                if kind.is_empty() {
+                    return;
+                }
+                // Only kinds the capability advertises are selectable —
+                // the `effectiveTaskKind` fallback resolves stale picks.
+                let known = self
+                    .textgen
+                    .state(machine)
+                    .and_then(|s| s.capability.as_ref())
+                    .is_some_and(|cap| cap.tasks.iter().any(|t| t.kind == kind));
+                if known {
+                    self.textgen_dialogs
+                        .entry(machine.to_string())
+                        .or_default()
+                        .task_kind = kind.to_string();
+                }
+            }
+            _ => {}
+        }
+    }
+
 
     pub fn ensure_context_card_data(
         &mut self,
@@ -4259,6 +4588,78 @@ fn rpc_error_parts(frame: &RpcResultFrame) -> (String, String) {
     (code, detail)
 }
 
+/* ------------------------- textgen props helpers --------------------- */
+
+/// `TextgenCapability` → the surface component's `CapFixture` JSON —
+/// the camelCase view-type field names the fixture schema declares
+/// (the snake_case doc shape only exists in the parsers).
+fn textgen_capability_json(cap: &TextgenCapability) -> Value {
+    let commands: Vec<String> = cap.commands.iter().cloned().collect();
+    let mutation_commands: Vec<String> = cap.mutation_commands.iter().cloned().collect();
+    json!({
+        "contractOk": cap.contract_ok,
+        "contract": cap.contract,
+        "version": cap.version,
+        "plugin": cap.plugin,
+        "tasks": cap.tasks.iter().map(|t| json!({
+            "kind": t.kind,
+            "description": t.description,
+            "paths": t.paths,
+            "inputFields": t.input_fields,
+            "requiredInput": t.required_input,
+            "output": t.output,
+            "maxOutputChars": t.max_output_chars,
+            "requiresOptIn": t.requires_opt_in,
+            "optIn": t.opt_in,
+        })).collect::<Vec<_>>(),
+        "guards": cap.guards.as_ref().map(|g| json!({
+            "expensiveTaskOptIn": g.expensive_task_opt_in,
+            "quotaEnabled": g.quota_enabled,
+            "quotaMaxUsedPercent": g.quota_max_used_percent,
+            "quotaProvider": g.quota_provider,
+        })),
+        "agentProviders": cap.agent_providers.iter().map(|p| json!({
+            "id": p.id,
+            "path": p.path,
+            "kind": p.kind,
+            "enabled": p.enabled,
+            "availability": p.availability,
+            "warning": p.warning,
+            "model": p.model,
+            "costNote": p.cost_note,
+        })).collect::<Vec<_>>(),
+        "apiProviders": cap.api_providers.iter().map(|p| json!({
+            "id": p.id,
+            "path": p.path,
+            "generator": p.generator,
+            "kind": p.kind,
+            "endpoint": p.endpoint,
+            "model": p.model,
+            "enabled": p.enabled,
+            "credentialConfigured": p.credential_configured,
+            "costNote": p.cost_note,
+        })).collect::<Vec<_>>(),
+        "cliProvider": cap.cli_provider.as_ref().map(|c| json!({
+            "status": c.status,
+            "reason": c.reason,
+        })),
+        "agentManifests": cap.agent_manifests,
+        "gitIntegration": cap.git_integration.as_ref().map(|g| json!({
+            "status": g.status,
+            "pluginId": g.plugin_id,
+            "pluginRoot": g.plugin_root,
+            "resolvedVia": g.resolved_via,
+            "contract": g.contract,
+            "gitTasks": g.git_tasks,
+            "error": g.error,
+        })),
+        "commands": commands,
+        "mutationCommands": mutation_commands,
+        "configWarnings": cap.config_warnings,
+        "generatedAt": cap.generated_at,
+    })
+}
+
 /// `plugin_list` result doc → entries (the `herdr-ui` PluginEntry
 /// parse rule: skip rows missing `plugin_id`/`plugin_root`).
 fn plugin_entries_from_doc(doc: Option<&Value>) -> Vec<PluginListEntry> {
@@ -4413,6 +4814,8 @@ fn probe_json(p: &crate::machines::MachinesProbe) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+    use std::rc::Rc;
 
     fn frame(ok: bool, result: Value) -> RpcResultFrame {
         RpcResultFrame {
@@ -5254,5 +5657,372 @@ mod tests {
         git_pump(&mut host, &bridge);
         assert!(host.pending.is_empty());
         assert_eq!(host.git_panel_props(&bridge, "m1", Some("w1"), "p1")["unavailable"], "Pane unavailable");
+    }
+
+    /* -------------------------- textgen surface ---------------------- */
+
+    fn textgen_bridge() -> BridgeHost {
+        let mut bridge = BridgeHost::isolated_for_test();
+        bridge.machines.clear();
+        for machine in ["m1", "m2"] {
+            bridge.machines.push(serde_json::from_value(json!({
+                "id": machine, "status": "online", "session": "test"
+            })).unwrap());
+        }
+        bridge
+    }
+
+    /// A `capability` plugin_call document that passes `capabilityOk`
+    /// and the tolerant parser — two tasks, one agent + one api
+    /// provider, the cli unsupported verdict.
+    fn textgen_capability_doc() -> Value {
+        json!({
+            "command": "capability",
+            "ok": true,
+            "contract": "herdr-plugins.textgen/v1",
+            "version": "0.9.0",
+            "plugin": "rebuildup.textgen",
+            "commands": ["capability", "generate", "git-context"],
+            "mutation_commands": ["generate"],
+            "tasks": [
+                {
+                    "kind": "thread_title",
+                    "description": "Short thread title",
+                    "paths": ["agent", "api"],
+                    "input_fields": ["prompt"],
+                    "required_input": ["prompt"],
+                    "output": "text",
+                },
+                {
+                    "kind": "commit_message",
+                    "paths": ["agent"],
+                    "input_fields": ["diff"],
+                    "required_input": ["diff"],
+                    "output": "text_list",
+                },
+            ],
+            "providers": {
+                "agent": [{ "id": "claude", "enabled": true, "availability": "manifest" }],
+                "api": [{ "id": "openai", "enabled": true, "credential_configured": true }],
+                "cli": { "status": "unsupported", "reason": "ADR-0017" },
+            },
+            "guards": {
+                "expensive_task_opt_in": true,
+                "quota_check": { "enabled": true, "max_used_percent": 90, "provider": "claude" },
+            },
+            "integrations": {
+                "git": { "status": "resolved", "plugin_id": "rebuildup.git", "git_tasks": ["branch_name"] },
+            },
+            "generated_at": "2026-12-02T10:00:00Z",
+        })
+    }
+
+    fn textgen_plugin_list_doc(enabled: bool) -> Value {
+        json!({
+            "plugins": [{
+                "plugin_id": TEXTGEN_PLUGIN_ID,
+                "plugin_root": "/plugins/textgen",
+                "enabled": enabled,
+            }],
+        })
+    }
+
+    /// The single in-flight textgen chain call for `machine` —
+    /// `capability` selects the step-2 `plugin_call` pending entry.
+    fn textgen_pending_id(host: &SurfaceDataHost, machine: &str, capability: bool) -> String {
+        let ids: Vec<String> = host
+            .pending
+            .iter()
+            .filter_map(|(id, call)| {
+                let hit = match call {
+                    PendingCall::TextgenPluginList { machine: m } if !capability => m == machine,
+                    PendingCall::TextgenCapability { machine: m } if capability => m == machine,
+                    _ => false,
+                };
+                hit.then(|| id.clone())
+            })
+            .collect();
+        assert_eq!(ids.len(), 1, "expected one pending textgen call for {machine}");
+        ids[0].clone()
+    }
+
+    /// Answer the pending chain step directly — the same entry
+    /// `poll`'s rpc_result drain would take.
+    fn textgen_answer(
+        host: &mut SurfaceDataHost,
+        bridge: &BridgeHost,
+        machine: &str,
+        capability: bool,
+        frame: RpcResultFrame,
+    ) {
+        let id = textgen_pending_id(host, machine, capability);
+        host.handle_rpc_result(
+            &RpcResultFrame {
+                id,
+                machine: machine.to_string(),
+                ..frame
+            },
+            bridge,
+        );
+    }
+
+    /// plugin_list (enabled) → capability → ready, asserting the
+    /// `plugin_call` wire frame between the two steps.
+    fn textgen_drive_ready(host: &mut SurfaceDataHost, bridge: &BridgeHost, sent: &Rc<RefCell<Vec<protocol_codec::ClientFrame>>>, machine: &str) {
+        textgen_answer(host, bridge, machine, false, frame(true, textgen_plugin_list_doc(true)));
+        assert!(sent.borrow().iter().any(|f| matches!(
+            f,
+            protocol_codec::ClientFrame::PluginCall {
+                machine: Some(m),
+                plugin,
+                command,
+                ..
+            } if m == machine && plugin == TEXTGEN_PLUGIN_ID && command == "capability"
+        )));
+        textgen_answer(host, bridge, machine, true, frame(true, textgen_capability_doc()));
+    }
+
+    #[test]
+    fn textgen_chain_reaches_ready_and_props_expose_capability() {
+        let mut bridge = textgen_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        // First-sight online transition starts the chain for both machines.
+        let lists = sent
+            .borrow()
+            .iter()
+            .filter(|f| matches!(f, protocol_codec::ClientFrame::PluginList { .. }))
+            .count();
+        assert_eq!(lists, 2);
+        // m2 stays at the TS EMPTY projection — "loading", no capability.
+        assert_eq!(host.textgen_props("m2")["status"]["kind"], "loading");
+        assert!(host.textgen_props("m2")["capability"].is_null());
+
+        textgen_drive_ready(&mut host, &bridge, &sent, "m1");
+        let state = host.textgen.state("m1").expect("m1 state");
+        assert!(matches!(
+            state.status,
+            Some(TextgenMachineStatus::Ready { .. })
+        ));
+        assert_eq!(state.capability.as_ref().map(|c| c.tasks.len()), Some(2));
+        assert!(!host.textgen.is_refreshing("m1"));
+
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["kind"], "ready");
+        assert_eq!(props["status"]["contract"], "herdr-plugins.textgen/v1");
+        assert_eq!(props["capability"]["tasks"][0]["kind"], "thread_title");
+        assert_eq!(props["capability"]["agentProviders"][0]["id"], "claude");
+        assert_eq!(props["capability"]["cliProvider"]["status"], "unsupported");
+        assert_eq!(props["refreshing"], false);
+        assert_eq!(props["task"], "");
+        assert!(props["generate"].is_null() && props["gitContext"].is_null());
+    }
+
+    #[test]
+    fn textgen_plugin_list_gates_not_installed_disabled_and_skew() {
+        // Empty registry → not_installed.
+        let bridge = textgen_bridge();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, json!({ "plugins": [] })),
+        );
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "not_installed");
+        assert!(props["capability"].is_null());
+        assert!(host.pending.is_empty() || !host
+            .pending
+            .values()
+            .any(|c| matches!(c, PendingCall::TextgenCapability { machine } if machine == "m1")));
+
+        // Disabled entry → disabled, no capability step.
+        let bridge = textgen_bridge();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, textgen_plugin_list_doc(false)),
+        );
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["reason"], "disabled");
+
+        // min_herdr_version above the host's → incompatible (ADR-0011 §10).
+        let mut bridge = textgen_bridge();
+        bridge.machines[0].version = Some("0.9.0".into());
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        let mut doc = textgen_plugin_list_doc(true);
+        doc["plugins"][0]["min_herdr_version"] = json!("99.0.0");
+        textgen_answer(&mut host, &bridge, "m1", false, frame(true, doc));
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["reason"], "incompatible");
+        assert!(props["status"]["detail"]
+            .as_str()
+            .unwrap_or("")
+            .contains("herdr >= 99.0.0"));
+    }
+
+    #[test]
+    fn textgen_capability_gate_and_error_classification() {
+        // A document missing the required `capability` command fails
+        // `capabilityOk` → incompatible with the contract as detail.
+        let bridge = textgen_bridge();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, textgen_plugin_list_doc(true)),
+        );
+        let mut bad = textgen_capability_doc();
+        bad["commands"] = json!(["generate"]);
+        textgen_answer(&mut host, &bridge, "m1", true, frame(true, bad));
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "incompatible");
+        assert_eq!(props["status"]["detail"], "herdr-plugins.textgen/v1");
+
+        // A coded plugin_call failure classifies through the shared
+        // boundary table — unreachable here.
+        let bridge = textgen_bridge();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, textgen_plugin_list_doc(true)),
+        );
+        let mut failed = frame(false, Value::Null);
+        failed.error = Some(json!({
+            "code": "plugin_host_unreachable",
+            "message": "ssh down",
+        }));
+        textgen_answer(&mut host, &bridge, "m1", true, failed);
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "unreachable");
+        assert!(props["status"]["detail"]
+            .as_str()
+            .unwrap_or("")
+            .contains("ssh down"));
+        assert!(!host.textgen.is_refreshing("m1"));
+    }
+
+    #[test]
+    fn textgen_failed_refresh_retains_last_good_capability() {
+        let mut bridge = textgen_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_drive_ready(&mut host, &bridge, &sent, "m1");
+
+        // Manual refresh re-runs the chain; the capability leg fails —
+        // the TS store keeps `previous.capability` on every path.
+        host.textgen_action(&bridge, "m1", "click:Refresh textgen:refresh", 20_000);
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, textgen_plugin_list_doc(true)),
+        );
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            true,
+            frame(false, Value::Null),
+        );
+        // The failed frame carries no error payload → `plugin_error`
+        // classification (reason `error`), detail is the code itself.
+        let props = host.textgen_props("m1");
+        assert_eq!(props["status"]["kind"], "unavailable");
+        assert_eq!(props["status"]["reason"], "error");
+        assert_eq!(props["capability"]["tasks"][0]["kind"], "thread_title");
+    }
+
+    #[test]
+    fn textgen_task_selection_is_per_machine_and_gated() {
+        let mut bridge = textgen_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_drive_ready(&mut host, &bridge, &sent, "m1");
+        textgen_drive_ready(&mut host, &bridge, &sent, "m2");
+
+        // Unknown kinds are rejected — only advertised tasks select.
+        host.textgen_action(&bridge, "m1", "textgen:task:bogus", 100);
+        assert_eq!(host.textgen_props("m1")["task"], "");
+
+        host.textgen_action(&bridge, "m1", "textgen:task:commit_message", 100);
+        assert_eq!(host.textgen_props("m1")["task"], "commit_message");
+        // Machine isolation — m2's dialog slot is untouched.
+        assert_eq!(host.textgen_props("m2")["task"], "");
+
+        host.textgen_action(&bridge, "m2", "textgen:task:thread_title", 100);
+        assert_eq!(host.textgen_props("m2")["task"], "thread_title");
+        assert_eq!(host.textgen_props("m1")["task"], "commit_message");
+
+        // Offline machines drop their dialog state on the next sync.
+        bridge.machines[0].status = Some("offline".into());
+        host.textgen_sync_machines(&bridge, 200);
+        assert!(host.textgen.state("m1").is_none());
+        assert_eq!(host.textgen_props("m1")["status"]["kind"], "loading");
+        assert_eq!(host.textgen_props("m1")["task"], "");
+    }
+
+    #[test]
+    fn textgen_refresh_action_dedupes_in_flight_chain() {
+        let mut bridge = textgen_bridge();
+        let sent = bridge.record_client_frames();
+        let mut host = SurfaceDataHost::new();
+        host.textgen_sync_machines(&bridge, 0);
+        textgen_drive_ready(&mut host, &bridge, &sent, "m1");
+        let before = sent.borrow().len();
+
+        host.textgen_action(&bridge, "m1", "click:Refresh textgen:refresh", 20_000);
+        assert!(host.textgen.is_refreshing("m1"));
+        // A second click while the chain is in flight is a no-op.
+        host.textgen_action(&bridge, "m1", "click:Refresh textgen:refresh", 20_001);
+        let lists = sent
+            .borrow()
+            .iter()
+            .filter(|f| matches!(f, protocol_codec::ClientFrame::PluginList { machine: Some(m), .. } if m == "m1"))
+            .count();
+        // m1's initial list + exactly one manual-refresh list.
+        assert_eq!(lists, 2);
+        assert_eq!(sent.borrow().len(), before + 1);
+
+        // Settle the in-flight chain, then refresh again — allowed.
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            false,
+            frame(true, textgen_plugin_list_doc(true)),
+        );
+        textgen_answer(
+            &mut host,
+            &bridge,
+            "m1",
+            true,
+            frame(true, textgen_capability_doc()),
+        );
+        assert!(!host.textgen.is_refreshing("m1"));
+        host.textgen_action(&bridge, "m1", "click:Refresh textgen", 40_000);
+        assert!(host.textgen.is_refreshing("m1"));
     }
 }

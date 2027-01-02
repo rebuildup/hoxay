@@ -823,6 +823,28 @@ impl TextgenStore {
         self.inflight.remove(machine);
     }
 
+    /// A refresh chain is in flight for `machine` (the TS `inflight`
+    /// dedup map membership).
+    pub fn is_refreshing(&self, machine: &str) -> bool {
+        self.inflight.contains(machine)
+    }
+
+    /// Whether `machine` has ever entered the store (the TS `states`
+    /// membership the `onMachines` first-sight refresh checks).
+    pub fn seen(&self, machine: &str) -> bool {
+        self.states.contains_key(machine)
+    }
+
+    /// Drop one machine's state — the `onMachineStatus`
+    /// offline/disabled arm of `initTextgen`.
+    pub fn remove(&mut self, machine: &str) {
+        self.states.remove(machine);
+        self.inflight.remove(machine);
+        self.last_refresh_at.remove(machine);
+        self.capabilities.remove(machine);
+        self.capability_inflight.remove(machine);
+    }
+
     /// `setState(unavailable)` — a boundary/plugin-list verdict.
     /// Unlike artifacts, the TS store carries
     /// `previous?.capability ?? null` forward on EVERY path, so the
@@ -938,6 +960,18 @@ impl TextgenStore {
         self.capabilities
             .insert(machine.to_string(), (cap, now_ms));
     }
+}
+
+/// Open `TextGenSurface` selection state per machine — the live
+/// unit's task-kind slot. This read-only port carries only the task
+/// selector; the generate/git-context form fields stay fixture-only
+/// because generation and the lazy `git-context` fetch are out of
+/// scope for the surface's live leg.
+#[derive(Debug, Default)]
+pub struct TextgenDialog {
+    /// Selected task kind — `""` resolves to the first advertised
+    /// task like the TS `effectiveTaskKind` fallback.
+    pub task_kind: String,
 }
 
 /// `GitContextSection` — the read-only `git-context` preview form and
