@@ -865,6 +865,9 @@ impl ShellView {
         self.panel.data.automations_sync_machines(bridge, now);
         // `initConversations` lifecycle — same shape (conversations.ts, #422).
         self.panel.data.conversations_sync_machines(bridge, now);
+        // Checkpoints surface prune — departed/offline machines drop
+        // their panel state and pending calls (#1815).
+        self.panel.data.checkpoints_sync_machines(bridge);
         let (wt_results, rest): (Vec<_>, Vec<_>) = passthrough
             .into_iter()
             .partition(|f| f.id.starts_with(WT_ID_PREFIX));
@@ -6051,6 +6054,17 @@ fn right_panel(
                                 "conversations" => {
                                     panel.data.ensure_conversations(bridge, machine, pump_now)
                                 }
+                                // `CheckpointsSurface` mount path —
+                                // capability TTL probe + gated
+                                // list/show/diff reads (#1815).
+                                "checkpoints" => {
+                                    panel.data.ensure_checkpoints(
+                                        bridge,
+                                        machine,
+                                        &format!("{scope}\ncheckpoints"),
+                                        pump_now,
+                                    );
+                                }
                                 // `usePaneDiagnostics` mount effect — fires once
                                 // per (machine, paneId, isAgent) signature; only
                                 // when the pane resolves in the snapshot (the
@@ -6133,6 +6147,15 @@ fn right_panel(
                                     let props = panel.data.git_panel_props(bridge, machine, git_workspace, pane_id);
                                     crate::components::git_surface::render_live(ui, &props, &mut panel.cx);
                                 }
+                                Some("checkpoints") => {
+                                    let props = panel.data.checkpoints_props(
+                                        machine,
+                                        &format!("{scope}\ncheckpoints"),
+                                    );
+                                    crate::components::checkpoints_surface::render_live(
+                                        ui, &props, &mut panel.cx,
+                                    );
+                                }
                                 Some(kind) => {
                                     let title =
                                         active.as_ref().map(|s| s.title()).unwrap_or("Surface");
@@ -6206,6 +6229,15 @@ fn right_panel(
                 panel.data.git_action(bridge, machine, pane_id, &event, now);
                 ui.request_repaint();
             }
+        } else if active_kind == Some("checkpoints") && state.is_open {
+            panel.data.checkpoints_action(
+                bridge,
+                machine,
+                &format!("{scope}\ncheckpoints"),
+                &event,
+                now,
+            );
+            ui.request_repaint();
         } else if active_kind == Some("projects") {
             panel.data.projects_action(bridge, machine, &event);
             ui.request_repaint();

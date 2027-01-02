@@ -42,7 +42,7 @@ use crate::project_scripts::{
 };
 use crate::checkpoints::{
     checkpoints_list_args, checkpoints_list_from_doc, CheckpointEntry, CheckpointsListOpts,
-    CHECKPOINTS_PLUGIN_ID,
+    CheckpointsStore, CHECKPOINTS_PLUGIN_ID,
 };
 use crate::machines::{
     capability_ok, classify_machines_error, error_text, machines_capability_from_doc,
@@ -81,6 +81,8 @@ use protocol_codec::{SessionSnapshot};
 
 #[path = "code/projects_panel.rs"]
 pub(crate) mod projects_panel;
+#[path = "checkpoints_panel.rs"]
+mod checkpoints_panel;
 #[path = "usage_panel.rs"]
 mod usage_panel;
 
@@ -248,6 +250,29 @@ enum PendingCall {
     },
     /// Context card and Source Control share the same status request.
     Git { machine: String, read: GitRead },
+    /// Checkpoints panel reads (`rebuildup.checkpoints`, issue #1815):
+    /// the TTL `capability` probe, repo-scoped `list`, the lazy `show`
+    /// for the selected entry and the A/B `diff` compare. Mutations
+    /// stay fixture-only.
+    CheckpointsCapability { machine: String },
+    CheckpointsList {
+        machine: String,
+        scope: String,
+        repo: Option<String>,
+        revision: u64,
+    },
+    CheckpointsShow {
+        machine: String,
+        scope: String,
+        id: String,
+    },
+    CheckpointsDiff {
+        machine: String,
+        scope: String,
+        a: String,
+        b: String,
+        revision: u64,
+    },
     /// One TTL-cached context-card slice read (`sliceCache` port,
     /// issue #567): `pr:{pane}` / `projects` / `scripts:{project}:{root}`
     /// / `checkpoints:{root}`.
@@ -721,6 +746,14 @@ pub struct SurfaceDataHost {
     /// keyed `{scope}\n{project_id}\n{name}`.
     /// `pushNotice` queue — `runScript` outcomes.
     card_notices: Vec<AutomationsNotice>,
+    /// Checkpoints store (`checkpoints.ts` port) — the `capability`
+    /// TTL cache only; the surface's reads live in `checkpoints_ui`.
+    checkpoints_store: CheckpointsStore,
+    /// Checkpoints surface UI state per right-panel scope — the
+    /// `CheckpointsSurfaceView` `useState` slots port (`repo`/`repos`
+    /// filter, `list`/`show`/`diff` read slots, selection, open
+    /// select) keyed `"{machine}\n{pane}"` like `sessions_ui`.
+    checkpoints_ui: HashMap<String, checkpoints_panel::CheckpointsPanel>,
 }
 
 /// One queued `pushNotice` — `(kind, title, body)`; the shell maps
@@ -1008,6 +1041,16 @@ impl SurfaceDataHost {
                 return;
             }
         }
+        // A misrouted result must not consume the intended machine's id.
+        if let Some(machine) = self
+            .pending
+            .get(&frame.id)
+            .and_then(PendingCall::checkpoints_machine)
+        {
+            if machine != frame.machine {
+                return;
+            }
+        }
         let Some(pending) = self.pending.remove(&frame.id) else {
             return;
         };
@@ -1108,6 +1151,33 @@ impl SurfaceDataHost {
                 self.automations_list_result(&machine, &contract, &version, frame);
             }
             PendingCall::Git { machine, read } => self.git_result(&machine, read, frame),
+            PendingCall::CheckpointsCapability { machine } => {
+                self.checkpoints_capability_result(&machine, frame);
+            }
+            PendingCall::CheckpointsList {
+                machine: _,
+                scope,
+                repo,
+                revision,
+            } => {
+                self.checkpoints_list_result(&scope, &repo, revision, frame);
+            }
+            PendingCall::CheckpointsShow {
+                machine: _,
+                scope,
+                id,
+            } => {
+                self.checkpoints_show_result(&scope, &id, frame);
+            }
+            PendingCall::CheckpointsDiff {
+                machine: _,
+                scope,
+                a,
+                b,
+                revision,
+            } => {
+                self.checkpoints_diff_result(&scope, &a, &b, revision, frame);
+            }
             PendingCall::CardSlice {
                 machine,
                 kind,

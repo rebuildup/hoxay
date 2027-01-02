@@ -4402,3 +4402,796 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
     delete_dialog(ui, cx, &st);
 }
 
+
+/* --------------------------- live mount (#1815) ------------------------ */
+//
+// `render_live` is the mounted `CheckpointsSurface` — the read path
+// only (repo filter → list → show → diff). The fixture's mutation
+// chrome (create/save forms, restore/delete dialogs, maintenance
+// footer) never mounts: the emitted capability carries an empty
+// `mutation_commands`, and this renderer has no mutation branches at
+// all. State lives in `SurfaceDataHost.checkpoints_ui`; every
+// interactive element emits the same `click:*` records the host's
+// `checkpoints_action` routes (`Checkpoints select:`, `Checkpoints
+// open:`, `Checkpoints pick:`, `Checkpoints compare`, `Refresh
+// checkpoints`, `Back to checkpoints:checkpoints`).
+
+/// Props slot → the fixture's synchronous `Res<T>`: `idle` = never
+/// fetched (`None`), `loading`/`ready`/`error` map one-to-one. The
+/// payload round-trips through the same serde shapes the host
+/// serialized (`CpSlot` props).
+fn live_slot<T>(v: Option<&Value>) -> Option<Res<T>>
+where
+    T: serde::de::DeserializeOwned,
+{
+    let slot = v?;
+    match slot.get("state")?.as_str()? {
+        "idle" => None,
+        "loading" => Some(Res::Loading),
+        "ready" => slot
+            .get("result")
+            .and_then(|r| serde_json::from_value(r.clone()).ok())
+            .map(Res::Ready),
+        "error" => Some(Res::Failed(
+            slot.get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+        )),
+        _ => None,
+    }
+}
+
+/// Live `btn` — the fixture button's chrome minus the fixture-state
+/// action: activation pushes `click:{event}` and the host routes it.
+/// The event fires only on real activation (unlike the fixture's
+/// per-render record), matching `button::render`'s contract.
+#[allow(clippy::too_many_arguments)]
+fn live_btn(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: Option<&Sink>,
+    label: &str,
+    acc: &str,
+    kind: BtnKind,
+    size: BtnSize,
+    disabled: bool,
+    icon: Option<(IconName, f32)>,
+    event: &str,
+) {
+    let t = cx.tokens;
+    let (h, px, font, gap) = match size {
+        BtnSize::Xs => (24.0, 7.0, 12.0, 4.0),
+        BtnSize::Sm => (28.0, 9.0, 14.0, 6.0),
+        BtnSize::IconXs => (24.0, 0.0, 12.0, 0.0),
+    };
+    let clear = cpui::Color::hex(0x000000).alpha(0.0);
+    let (bg, fg, border) = match kind {
+        BtnKind::Secondary => (Some(t.secondary), t.secondary_foreground, clear),
+        BtnKind::Ghost => (None, t.foreground, clear),
+        BtnKind::Destructive => (Some(t.destructive), cpui::Color::hex(0xffffff), t.destructive),
+    };
+    if let Some(sn) = sn {
+        push(sn, label);
+    }
+    let a11y = if acc.is_empty() { label } else { acc };
+    ui.stack().disabled(disabled).children(|ui| {
+        let mut row = ui
+            .row()
+            .h(h)
+            .when(size == BtnSize::IconXs, |r| r.w(24.0))
+            .rounded(RADIUS)
+            .items_center()
+            .justify_center()
+            .gap(gap)
+            .px(px);
+        if let Some(bg) = bg {
+            row = row.bg(bg);
+        }
+        row = row.border(1.0, border);
+        row = row.hover(move |s| match kind {
+            BtnKind::Ghost => s.bg(t.accent),
+            BtnKind::Secondary => s.bg(t.secondary.alpha(0.9)),
+            BtnKind::Destructive => s.bg(t.destructive.alpha(0.9)),
+        });
+        if disabled {
+            row = row.opacity(0.64);
+        }
+        let (_, response) = row.children_with_response(|ui| {
+            if let Some((name, sz)) = icon {
+                paint_glyph(ui, cx, name, sz, fg);
+            }
+            if !label.is_empty() {
+                tx(ui, None, label, font, fg, Tx { medium: true, ..Tx::default() });
+            }
+        });
+        if !disabled && response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        let canvas = ui
+            .canvas(Sizing::FILL, Sizing::FILL)
+            .rounded(RADIUS)
+            .aria_role(Role::Button)
+            .aria_label(a11y.to_string())
+            .keys(&[Key::Space, Key::Enter])
+            .paint(|_| {});
+        let activated = !disabled
+            && (canvas.clicked()
+                || ui.key_pressed_on(&canvas, Key::Space)
+                || ui.key_pressed_on(&canvas, Key::Enter));
+        if activated {
+            cx.events.push(format!("click:{event}"));
+        }
+    });
+}
+
+/// Live `select_ctl` — the fixture select's chrome and in-flow popup,
+/// emitting `click:Checkpoints open:{which}` on the trigger and
+/// `click:Checkpoints pick:{which}:{index}` per option (index into
+/// the emitted option order — the host resolves it identically).
+#[allow(clippy::too_many_arguments)]
+fn live_select(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: Option<&Sink>,
+    which: &str,
+    sel: &str,
+    display: &str,
+    options: &[(String, String)],
+    width: Option<f32>,
+    open: bool,
+) {
+    let t = cx.tokens;
+    ui.overlay(Place::At(0.0, 0.0))
+        .children(|ui| hidden(ui, Role::TextInput, ""));
+    if let Some(sn) = sn {
+        push(sn, display);
+    }
+    let list_label: String = options.iter().map(|(_, l)| l.clone()).collect();
+    overlay_surface(ui, Role::ComboBox, which, width.is_none(), false, |ui| {
+        let mut row = ui
+            .row()
+            .min_h(24.0)
+            .px(8.0)
+            .py(4.0)
+            .gap(6.0)
+            .rounded(6.0)
+            .border(1.0, t.input)
+            .bg(t.background)
+            .items_center()
+            .justify_between();
+        if let Some(w) = width {
+            row = row.w(w);
+        }
+        let (_, response) = row.children_with_response(|ui| {
+            ui.row().gap(6.0).items_center().min_w(0.0).children(|ui| {
+                tx(ui, None, display, 11.0, t.foreground, Tx { nowrap: true, ..Tx::default() });
+            });
+            paint_glyph(ui, cx, IconName::ChevronDown, 14.0, t.muted_foreground);
+        });
+        if response.hovered() {
+            ui.set_cursor(CursorIcon::Pointer);
+        }
+        let activated = response.clicked();
+        if activated {
+            cx.events.push(format!("click:Checkpoints open:{which}"));
+        }
+    });
+    if !open {
+        return;
+    }
+    overlay_surface(ui, Role::ListBox, &list_label, true, false, |ui| {
+        ui.column()
+            .w_fill()
+            .min_w(128.0)
+            .rounded(6.0)
+            .border(1.0, t.border)
+            .bg(t.popover)
+            .p(4.0)
+            .children(|ui| {
+                for (index, (opt_value, opt_label)) in options.iter().enumerate() {
+                    let selected = opt_value.as_str() == sel;
+                    let label = opt_label.clone();
+                    overlay_surface(ui, Role::ListBoxOption, &label, true, false, |ui| {
+                        ui.stack().w_fill().children(|ui| {
+                            let row = ui
+                                .row()
+                                .w_fill()
+                                .px(8.0)
+                                .py(6.0)
+                                .gap(6.0)
+                                .rounded(4.0)
+                                .items_center();
+                            let (_, response) = row.children_with_response(|ui| {
+                                if selected {
+                                    paint_glyph(ui, cx, IconName::Check, 14.0, t.muted_foreground);
+                                }
+                                tx(
+                                    ui,
+                                    None,
+                                    &label,
+                                    14.0,
+                                    t.foreground,
+                                    Tx { nowrap: true, ..Tx::default() },
+                                );
+                            });
+                            if response.hovered() {
+                                ui.set_cursor(CursorIcon::Pointer);
+                            }
+                            let activated = response.clicked();
+                            if activated {
+                                cx.events
+                                    .push(format!("click:Checkpoints pick:{which}:{index}"));
+                            }
+                            ui.canvas(Sizing::FILL, Sizing::FILL)
+                                .aria_role(Role::ListBoxOption)
+                                .aria_label(label.clone())
+                                .paint(|_| {});
+                        });
+                    });
+                }
+            });
+    });
+}
+
+/// Live `checkpoint_list` — same rows/meta/badges as the fixture;
+/// activation emits `click:Checkpoints select:{id}` (the host
+/// toggles: re-selecting the open row is the "back to list" path).
+fn live_checkpoint_list(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: &Sink,
+    result: &CheckpointsListResult,
+    selected_id: Option<&str>,
+) {
+    let t = cx.tokens;
+    ui.column().w_fill().max_h(288.0).gap(2.0).children(|ui| {
+        for entry in &result.checkpoints {
+            let selected = Some(entry.id.as_str()) == selected_id;
+            let title = checkpoint_title(entry);
+            let meta = format!(
+                "{} · {}{}",
+                repo_label(&entry.repo_root),
+                format_time(Some(&entry.created_at)),
+                entry
+                    .branch
+                    .as_deref()
+                    .map(|b| format!(" · {b}"))
+                    .unwrap_or_default()
+            );
+            let mut acc = title.clone();
+            acc.push_str(&meta);
+            if let Some(g) = &entry.group_id {
+                acc.push_str(g);
+            }
+            if entry.kind != "manual" {
+                acc.push_str(&kind_label(&entry.kind));
+            }
+            if !entry.submodules.is_empty() {
+                acc.push_str("submodules");
+            }
+            ui.stack().w_fill().min_w(0.0).children(|ui| {
+                let row = ui
+                    .row()
+                    .w_fill()
+                    .min_w(0.0)
+                    .items_center()
+                    .gap(8.0)
+                    .rounded(2.0)
+                    .px(6.0)
+                    .py(6.0)
+                    .when(selected, |r| r.bg(t.accent));
+                let (_, response) = row.children_with_response(|ui| {
+                    ui.column().w_fill().min_w(0.0).children(|ui| {
+                        tx(
+                            ui, Some(sn), &title, 12.0, t.foreground,
+                            Tx { medium: true, nowrap: true, ..Tx::default() },
+                        );
+                        tx(
+                            ui, Some(sn), &meta, 11.0, t.muted_foreground,
+                            Tx { mono: true, nowrap: true, ..Tx::default() },
+                        );
+                    });
+                    if let Some(gid) = &entry.group_id {
+                        tx(
+                            ui, Some(sn), gid, 11.0, t.muted_foreground,
+                            Tx { mono: true, nowrap: true, ..Tx::default() },
+                        );
+                    }
+                    if entry.kind != "manual" {
+                        kind_badge(ui, sn, &entry.kind, cx);
+                    }
+                    if !entry.submodules.is_empty() {
+                        ptxt(ui, sn, "submodules", 11.0, t.muted_foreground);
+                    }
+                });
+                if response.hovered() {
+                    ui.set_cursor(CursorIcon::Pointer);
+                }
+                let activated = response.clicked();
+                ui.canvas(Sizing::FILL, Sizing::FILL)
+                    .aria_role(Role::Button)
+                    .aria_label(acc.clone())
+                    .paint(|_| {});
+                if activated {
+                    cx.events.push(format!("click:Checkpoints select:{}", entry.id));
+                }
+            });
+        }
+        if result.truncated {
+            let text = format!(
+                "showing {} of {} — raise the limit or narrow the repo filter",
+                result.count, result.total
+            );
+            note(ui, Some(sn), &text, Tone::Muted, cx);
+        }
+    });
+}
+
+/// Live `checkpoint_detail` — the read half only: entry id, the `dl`
+/// metadata block with the `ref` exists/missing badge, the `show`
+/// slot's stat/files blocks, and the missing-ref warning. Mutation
+/// buttons, plan preview and dialogs are fixture-only.
+fn live_checkpoint_detail(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: &Sink,
+    entry: &CheckpointEntry,
+    show_res: &Option<Res<CheckpointShowResult>>,
+) {
+    let t = cx.tokens;
+    let ref_missing = match show_res {
+        Some(Res::Ready(s)) => s.ref_.as_ref().map(|r| !r.exists).unwrap_or(false),
+        _ => false,
+    };
+    let show_auto = match show_res {
+        Some(Res::Ready(s)) => s.auto_captures.clone(),
+        _ => None,
+    };
+
+    ui.column().w_fill().min_w(0.0).gap(8.0).children(|ui| {
+        ui.row().w_fill().items_center().gap(8.0).children(|ui| {
+            ui.row().w_fill().min_w(0.0).children(|ui| {
+                tx(
+                    ui, Some(sn), &entry.id, 11.0, t.foreground,
+                    Tx { mono: true, nowrap: true, ..Tx::default() },
+                );
+            });
+        });
+
+        ui.column().w_fill().gap(4.0).children(|ui| {
+            dl_row(ui, sn, cx, "repo", |ui| {
+                tx(
+                    ui, Some(sn), &entry.repo_root, 12.0, t.foreground,
+                    Tx { mono: true, nowrap: true, ..Tx::default() },
+                );
+            });
+            dl_row(ui, sn, cx, "ref", |ui| {
+                ui.row().w_fill().items_center().gap(6.0).children(|ui| {
+                    tx(
+                        ui, Some(sn), &entry.ref_, 12.0, t.foreground,
+                        Tx { mono: true, nowrap: true, ..Tx::default() },
+                    );
+                    if let Some(Res::Ready(show)) = show_res {
+                        if let Some(r) = &show.ref_ {
+                            let (status, badge) = if r.exists {
+                                ("ok", "exists")
+                            } else {
+                                ("warning", "ref missing")
+                            };
+                            status_badge(ui, sn, status, badge, cx);
+                        }
+                    }
+                });
+            });
+            dl_row(ui, sn, cx, "commit", |ui| {
+                tx(
+                    ui, Some(sn), &entry.commit, 12.0, t.foreground,
+                    Tx { mono: true, nowrap: true, ..Tx::default() },
+                );
+            });
+            dl_row(ui, sn, cx, "head", |ui| {
+                let head = match &entry.branch {
+                    Some(b) => format!("{} ({b})", entry.head_sha),
+                    None => format!("{} (detached)", entry.head_sha),
+                };
+                tx(
+                    ui, Some(sn), &head, 12.0, t.foreground,
+                    Tx { mono: true, nowrap: true, ..Tx::default() },
+                );
+            });
+            dl_row(ui, sn, cx, "created", |ui| {
+                let when = format_time(Some(&entry.created_at));
+                ptxt(ui, sn, &when, 12.0, t.foreground);
+            });
+            dl_row(ui, sn, cx, "kind", |ui| {
+                kind_badge(ui, sn, &entry.kind, cx);
+            });
+            if let Some(gid) = &entry.group_id {
+                let gid = gid.clone();
+                dl_row(ui, sn, cx, "group", move |ui| {
+                    tx(
+                        ui, Some(sn), &gid, 12.0, t.foreground,
+                        Tx { mono: true, nowrap: true, ..Tx::default() },
+                    );
+                });
+            }
+            if let Some(label) = &entry.label {
+                let label = label.clone();
+                dl_row(ui, sn, cx, "label", move |ui| {
+                    ptxt(ui, sn, &label, 12.0, t.foreground);
+                });
+            }
+        });
+
+        auto_note(ui, Some(sn), show_auto.as_ref(), cx);
+
+        if ref_missing {
+            note(
+                ui, Some(sn),
+                "The hidden ref no longer exists — the state entry is still shown honestly; the checkpoint payload may be gone.",
+                Tone::Warning, cx,
+            );
+        }
+
+        match show_res {
+            None | Some(Res::Loading) => loading_rows_n(ui, sn, "Loading checkpoint", 3, cx),
+            Some(Res::Failed(e)) => {
+                note(ui, Some(sn), &format!("checkpoint unavailable: {e}"), Tone::Error, cx)
+            }
+            Some(Res::Ready(show)) => {
+                if let Some(summary) = &show.summary {
+                    group_header(
+                        ui, sn, "Stat",
+                        if summary.truncated { Some("(truncated)") } else { None },
+                        cx,
+                    );
+                    pre_block(ui, sn, &summary.output, cx);
+                } else if let Some(e) = &show.summary_error {
+                    note(ui, Some(sn), &format!("stat unavailable: {e}"), Tone::Error, cx);
+                }
+                if let Some(files) = &entry.files_summary {
+                    group_header(
+                        ui, sn, "Changed files",
+                        if entry.files_summary_truncated {
+                            Some("(truncated)")
+                        } else {
+                            None
+                        },
+                        cx,
+                    );
+                    pre_block(ui, sn, files, cx);
+                }
+                if !entry.submodules.is_empty() {
+                    let text = format!(
+                        "submodule gitlinks recorded (worktree contents not captured): {}",
+                        entry.submodules.join(", ")
+                    );
+                    note(ui, Some(sn), &text, Tone::Muted, cx);
+                }
+            }
+        }
+    });
+}
+
+/// Live `diff_pane` — A/B selects (`HEAD` + listed checkpoints),
+/// the Compare button and the bounded patch block. Side changes
+/// clear the result host-side; `diff` unsupported renders the
+/// fixture's unsupported note instead of the controls.
+#[allow(clippy::too_many_arguments)]
+fn live_diff_pane(
+    ui: &mut Ui<'_>,
+    cx: &mut MountCx,
+    sn: &Sink,
+    entries: &[CheckpointEntry],
+    side_a: &str,
+    side_b: &str,
+    diff_res: &Option<Res<CheckpointDiffResult>>,
+    open_a: bool,
+    open_b: bool,
+    diff_supported: Option<bool>,
+) {
+    let options: Vec<(String, String)> = std::iter::once(("HEAD".to_string(), "HEAD".to_string()))
+        .chain(entries.iter().map(|e| (e.id.clone(), checkpoint_title(e))))
+        .collect();
+    let t = cx.tokens;
+
+    ui.column().w_fill().gap(8.0).children(|ui| {
+        if diff_supported == Some(false) {
+            note(
+                ui, Some(sn),
+                &format!("{UNSUPPORTED_TEXT} (diff)"),
+                Tone::Muted, cx,
+            );
+            return;
+        }
+        let loading = matches!(diff_res, Some(Res::Loading));
+        ui.row().w_fill().items_end().gap(8.0).children(|ui| {
+            ui.column().w_fill().min_w(0.0).gap(4.0).children(|ui| {
+                label(ui, sn, "A", cx);
+                let display_a = options
+                    .iter()
+                    .find(|(v, _)| v == side_a)
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_else(|| side_a.to_string());
+                live_select(
+                    ui, cx, Some(sn), "diffA", side_a, &display_a, &options, None, open_a,
+                );
+            });
+            ptxt(ui, sn, "→", 12.0, t.muted_foreground);
+            ui.column().w_fill().min_w(0.0).gap(4.0).children(|ui| {
+                label(ui, sn, "B", cx);
+                let display_b = options
+                    .iter()
+                    .find(|(v, _)| v == side_b)
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_else(|| side_b.to_string());
+                live_select(
+                    ui, cx, Some(sn), "diffB", side_b, &display_b, &options, None, open_b,
+                );
+            });
+            live_btn(
+                ui, cx, Some(sn),
+                if loading { "Comparing…" } else { "Compare" },
+                "", BtnKind::Secondary, BtnSize::Xs,
+                loading || side_a == side_b || (side_a == "HEAD" && side_b == "HEAD"),
+                None, "Checkpoints compare",
+            );
+        });
+        if side_a == side_b {
+            note(ui, Some(sn), "pick two different sides", Tone::Muted, cx);
+        }
+        match diff_res {
+            Some(Res::Failed(e)) => {
+                note(ui, Some(sn), &format!("diff unavailable: {e}"), Tone::Error, cx)
+            }
+            Some(Res::Ready(result)) => {
+                if result.truncated {
+                    let text = format!(
+                        "patch truncated at {} bytes — narrow the selection or raise --max-bytes via the CLI for the full diff",
+                        result.bytes
+                    );
+                    note(ui, Some(sn), &text, Tone::Muted, cx);
+                }
+                let patch = if result.patch.is_empty() {
+                    "(empty diff)"
+                } else {
+                    result.patch.as_str()
+                };
+                pre_block(ui, sn, patch, cx);
+                auto_note(ui, Some(sn), result.auto_captures.as_ref(), cx);
+            }
+            _ => {}
+        }
+    });
+}
+
+/// The mounted Checkpoints surface — capability tri-state →
+/// repo-filtered list → selected `show` detail → A/B diff. Read-only
+/// by construction: no mutation sections, dialogs or footer exist on
+/// this path.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
+    let sn = Sink::default();
+    let cap = match props.get("cap") {
+        // Absent key = the capability probe is still in flight.
+        None => CapState::Probing,
+        Some(Value::Null) => CapState::Unavailable,
+        Some(v) => CapState::Ready(cap_from_fixture(v)),
+    };
+    let repo = props.get("repo").and_then(Value::as_str).map(str::to_string);
+    let repos: Vec<String> = props
+        .get("repos")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let selected_id = props.get("selected").and_then(Value::as_str).map(str::to_string);
+    let list_res = live_slot::<CheckpointsListResult>(props.get("list"));
+    let show_res = live_slot::<CheckpointShowResult>(props.get("show"));
+    let diff_res = live_slot::<CheckpointDiffResult>(props.get("diff"));
+    let diff_a = props
+        .get("diffA")
+        .and_then(Value::as_str)
+        .unwrap_or("HEAD")
+        .to_string();
+    let diff_b = props
+        .get("diffB")
+        .and_then(Value::as_str)
+        .unwrap_or("HEAD")
+        .to_string();
+    let open_select = props.get("openSelect").and_then(Value::as_str);
+
+    ui.column()
+        .w_fill()
+        .min_h(0.0)
+        .gap(16.0)
+        .p(24.0)
+        .children(|ui| {
+            drop(
+                ui.text(
+                    "Worktree checkpoints from the rebuildup.checkpoints plugin — synthetic commits under hidden git refs."
+                        .to_string(),
+                )
+                .text_size(12.0)
+                .text_color(cx.tokens.muted_foreground),
+            );
+
+            match &cap {
+                CapState::Unavailable => {
+                    ui.column()
+                        .w_fill()
+                        .py(24.0)
+                        .items_center()
+                        .gap(8.0)
+                        .children(|ui| {
+                            drop(
+                                ui.text("Checkpoints plugin unavailable".to_string())
+                                    .text_size(14.0)
+                                    .font_semibold()
+                                    .text_color(cx.tokens.foreground)
+                                    .text_align(cpui::Align::Center)
+                                    .w_fill(),
+                            );
+                            drop(
+                                ui.text(
+                                    "Install or enable rebuildup.checkpoints on this host and reopen."
+                                        .to_string(),
+                                )
+                                .text_size(12.0)
+                                .text_color(cx.tokens.muted_foreground)
+                                .text_align(cpui::Align::Center)
+                                .w_fill(),
+                            );
+                        });
+                }
+                CapState::Probing => {
+                    loading_rows_n(ui, &sn, "Checking plugin capabilities", 4, cx);
+                }
+                CapState::Ready(cap) => {
+                    // `CapabilityLookup` — `Some(Some(cap))` for the
+                    // ready branch.
+                    let lookup = Some(Some(cap));
+                    let diff_supported = supports(lookup, "diff");
+
+                    let list_res2 = list_res.clone();
+                    let list_entries: Vec<CheckpointEntry> = match &list_res {
+                        Some(Res::Ready(l)) => l.checkpoints.clone(),
+                        _ => Vec::new(),
+                    };
+                    let list_count = match &list_res {
+                        Some(Res::Ready(l)) => Some(l.count),
+                        _ => None,
+                    };
+                    let list_auto = match &list_res {
+                        Some(Res::Ready(l)) => l.auto_captures.clone(),
+                        _ => None,
+                    };
+                    let list_loading = matches!(list_res, Some(Res::Loading));
+                    // `selectedEntry` — only a selection still present
+                    // in the current list resolves (the host evicts
+                    // vanished ids, this is the render-side guard).
+                    let selected_entry = list_entries
+                        .iter()
+                        .find(|e| Some(e.id.as_str()) == selected_id.as_deref())
+                        .cloned();
+                    let detail_title = selected_entry
+                        .as_ref()
+                        .map(checkpoint_title)
+                        .unwrap_or_else(|| "Checkpoint".to_string());
+                    // `show` only renders for the selected entry — a
+                    // stale slot for another id is ignored.
+                    let entry_show = if selected_entry.is_some() {
+                        show_res.clone()
+                    } else {
+                        None
+                    };
+
+                    ui.row().w_fill().items_start().gap(16.0).children(|ui| {
+                        ui.column().w_fill().min_w(0.0).gap(16.0).children(|ui| {
+                            details_section(
+                                ui, cx, true, "Checkpoints", list_count,
+                                |ui, cx| {
+                                    live_btn(
+                                        ui, cx, None, "", "Refresh checkpoints",
+                                        BtnKind::Ghost, BtnSize::IconXs, list_loading,
+                                        Some((IconName::Refresh, 16.0)),
+                                        "Refresh checkpoints",
+                                    );
+                                },
+                                |ui, sn, cx| {
+                                    // Repo switcher — "All
+                                    // repositories" + the roots seen
+                                    // in list documents (`repos`
+                                    // prop, already sorted).
+                                    let repo_options: Vec<(String, String)> =
+                                        std::iter::once((
+                                            String::new(),
+                                            "All repositories".to_string(),
+                                        ))
+                                        .chain(repos.iter().map(|r| {
+                                            (r.clone(), repo_label(r))
+                                        }))
+                                        .collect();
+                                    let repo_display = repo
+                                        .as_deref()
+                                        .map(repo_label)
+                                        .unwrap_or_else(|| "All repositories".to_string());
+                                    live_select(
+                                        ui, cx, Some(sn), "repo",
+                                        repo.as_deref().unwrap_or(""),
+                                        &repo_display, &repo_options, None,
+                                        open_select == Some("repo"),
+                                    );
+                                    auto_note(ui, Some(sn), list_auto.as_ref(), cx);
+                                    match &list_res2 {
+                                        None => {}
+                                        Some(Res::Loading) => {
+                                            loading_rows_n(ui, sn, "Loading checkpoints", 5, cx)
+                                        }
+                                        Some(Res::Failed(e)) => note(
+                                            ui, Some(sn),
+                                            &format!("checkpoints unavailable: {e}"),
+                                            Tone::Error, cx,
+                                        ),
+                                        Some(Res::Ready(result)) => {
+                                            if result.checkpoints.is_empty() {
+                                                surface_empty(
+                                                    ui, sn, "No checkpoints recorded",
+                                                    None, 24.0, cx,
+                                                );
+                                            } else {
+                                                live_checkpoint_list(
+                                                    ui, cx, sn, result,
+                                                    selected_id.as_deref(),
+                                                );
+                                            }
+                                        }
+                                    }
+                                },
+                            );
+                        });
+                        ui.column().w_fill().min_w(0.0).gap(16.0).children(|ui| {
+                            let selected_entry2 = selected_entry.clone();
+                            let entry_show2 = entry_show.clone();
+                            details_section(
+                                ui, cx, true, &detail_title, None,
+                                |_, _| {},
+                                |ui, sn, cx| match &selected_entry2 {
+                                    Some(entry) => live_checkpoint_detail(
+                                        ui, cx, sn, entry, &entry_show2,
+                                    ),
+                                    None => surface_empty(
+                                        ui, sn,
+                                        "Select a checkpoint to inspect it",
+                                        None, 16.0, cx,
+                                    ),
+                                },
+                            );
+                            let list_entries2 = list_entries.clone();
+                            details_section(
+                                ui, cx, false, "Diff", None,
+                                |_, _| {},
+                                |ui, sn, cx| {
+                                    // `defaultA = selectedEntry?.id
+                                    // ?? null` — the host already
+                                    // re-based `diffA` on selection;
+                                    // render the props verbatim.
+                                    live_diff_pane(
+                                        ui, cx, sn, &list_entries2,
+                                        &diff_a, &diff_b, &diff_res,
+                                        open_select == Some("diffA"),
+                                        open_select == Some("diffB"),
+                                        diff_supported,
+                                    );
+                                },
+                            );
+                        });
+                    });
+                }
+            }
+        });
+}
