@@ -847,6 +847,7 @@ impl ShellView {
         let mut passthrough = Vec::new();
         let now = self.panel.now_ms();
         self.panel.data.sync_projects(bridge, &machine, true);
+        self.panel.data.sync_scripts(bridge, &machine, true);
         self.panel.data.poll(bridge, &mut passthrough, now);
         // Inbox organize chains claim their `inb-` rpc_results out of
         // the same passthrough, then lifecycle/refresh kickoff runs —
@@ -958,6 +959,9 @@ impl ShellView {
             });
             if !state.surfaces.iter().any(|s| s.kind() == "projects") {
                 self.panel.data.sync_projects(bridge, &machine, false);
+            }
+            if !state.surfaces.iter().any(|s| s.kind() == "scripts") {
+                self.panel.data.sync_scripts(bridge, &machine, false);
             }
             // Canonical: the panel renders whenever `isOpen` — zero
             // surfaces shows the "Open a surface" launcher, not nothing.
@@ -6030,6 +6034,9 @@ fn right_panel(
                         for surface in &state.surfaces {
                             match surface.kind() {
                                 "projects" => panel.data.ensure_projects(bridge, machine),
+                                // Project Scripts (`scripts`) — read-only
+                                // repo → scripts → runs → logs chain (#1814).
+                                "scripts" => panel.data.ensure_scripts(bridge, machine),
                                 "machines" => panel.data.ensure_machines(bridge, machine, pump_now),
                                 "sessions" => panel.data.ensure_sessions(bridge, machine, pump_now),
                                 // `McpSurface` mount effect — refresh while the
@@ -6108,6 +6115,13 @@ fn right_panel(
                                 Some("projects") => {
                                     if let Some(registry) = panel.data.projects(machine) {
                                         crate::components::projects_surface::render_live(ui, registry, &mut panel.cx);
+                                    }
+                                }
+                                Some("scripts") => {
+                                    if let Some(props) = panel.data.scripts_props(machine) {
+                                        crate::components::project_scripts_surface::render_live(
+                                            ui, &props, &mut panel.cx,
+                                        );
                                     }
                                 }
                                 Some("machines") => machines_surface(ui, panel, bridge, machine),
@@ -6208,6 +6222,9 @@ fn right_panel(
             }
         } else if active_kind == Some("projects") {
             panel.data.projects_action(bridge, machine, &event);
+            ui.request_repaint();
+        } else if active_kind == Some("scripts") {
+            panel.data.scripts_action(bridge, machine, &event);
             ui.request_repaint();
         }
     }

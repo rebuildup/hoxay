@@ -81,6 +81,8 @@ use protocol_codec::{SessionSnapshot};
 
 #[path = "code/projects_panel.rs"]
 pub(crate) mod projects_panel;
+#[path = "code/scripts_panel.rs"]
+pub(crate) mod scripts_panel;
 #[path = "usage_panel.rs"]
 mod usage_panel;
 
@@ -176,6 +178,8 @@ fn note_surface_state(surface: &str, machine: &str, status: &Value) {
 #[derive(Debug)]
 enum PendingCall {
     Projects(projects_panel::Request),
+    /// Project Scripts surface read (`capability`/`list`/`scripts *`).
+    Scripts(scripts_panel::Request),
     /// `plugin_list` step of the machines refresh chain.
     MachinesPluginList { machine: String },
     /// `capability` step — follows a successful plugin_list gate.
@@ -721,6 +725,10 @@ pub struct SurfaceDataHost {
     /// keyed `{scope}\n{project_id}\n{name}`.
     /// `pushNotice` queue — `runScript` outcomes.
     card_notices: Vec<AutomationsNotice>,
+    /// Project Scripts surface panel (`ProjectScriptsSurface`
+    /// container port, issue #1814) — read-only repo → scripts →
+    /// runs → logs chain; no run/stop issuance.
+    scripts_panel: Option<scripts_panel::Panel>,
 }
 
 /// One queued `pushNotice` — `(kind, title, body)`; the shell maps
@@ -998,6 +1006,11 @@ impl SurfaceDataHost {
                 return; // A foreign result cannot consume the real machine's request.
             }
         }
+        if let Some(PendingCall::Scripts(request)) = self.pending.get(&frame.id) {
+            if request.machine != frame.machine {
+                return; // A foreign result cannot consume the real machine's request.
+            }
+        }
         // A misrouted result must not consume the intended machine's id.
         if let Some(machine) = self
             .pending
@@ -1013,6 +1026,7 @@ impl SurfaceDataHost {
         };
         match pending {
             PendingCall::Projects(request) => self.projects_result(bridge, request, frame),
+            PendingCall::Scripts(request) => self.scripts_result(bridge, request, frame),
             PendingCall::MachinesPluginList { machine } => {
                 self.machines_plugin_list_result(&machine, frame, bridge);
                 self.finish_machines_readback(&machine);
