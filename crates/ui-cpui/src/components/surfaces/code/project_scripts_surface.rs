@@ -374,12 +374,14 @@ fn paint_glyph(ui: &mut Ui<'_>, cx: &mut MountCx, name: IconName, size: f32, col
 
 /// Semantic button surface for composite picker rows — full-size
 /// canvas carries `Role::Button` + the DOM `textContent` label and
-/// records `click:{label}` (evidence-only; the fixture toggle is a
-/// noop). Mirrors `controls_surface::row_button`.
+/// records `click:{action}` (the fixture passes the label itself —
+/// evidence-only; the live path passes stable `Scripts *` actions).
+/// Mirrors `controls_surface::row_button` / `projects_surface`'s.
 fn row_button(
     ui: &mut Ui<'_>,
     cx: &mut MountCx,
     label: &str,
+    action: &str,
     build: impl FnOnce(&mut Ui<'_>, &mut MountCx),
 ) {
     ui.stack().w_fill().children(|ui| {
@@ -390,11 +392,14 @@ fn row_button(
             .aria_label(label.to_string())
             .keys(&[Key::Space, Key::Enter])
             .paint(|_| {});
+        if canvas.hovered() {
+            ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
         if canvas.clicked()
             || ui.key_pressed_on(&canvas, Key::Space)
             || ui.key_pressed_on(&canvas, Key::Enter)
         {
-            cx.events.push(format!("click:{label}"));
+            cx.events.push(format!("click:{action}"));
         }
     });
 }
@@ -691,11 +696,24 @@ fn project_row_label(project: &ProjectSummaryProps) -> String {
 }
 
 /// One project picker row — `flex w-full items-center gap-2 px-3
-/// py-2.5 text-left` + `bg-accent` when selected.
-fn project_row(ui: &mut Ui<'_>, project: &ProjectSummaryProps, selected: bool, cx: &mut MountCx) {
+/// py-2.5 text-left` + `bg-accent` when selected. `live` swaps the
+/// evidence-only label event for the stable `Scripts project:<id>`
+/// action the panel host routes.
+fn project_row(
+    ui: &mut Ui<'_>,
+    project: &ProjectSummaryProps,
+    selected: bool,
+    live: bool,
+    cx: &mut MountCx,
+) {
     let t = cx.tokens;
     let label = project_row_label(project);
-    row_button(ui, cx, &label, |ui, cx| {
+    let action = if live {
+        format!("Scripts project:{}", project.id)
+    } else {
+        label.clone()
+    };
+    row_button(ui, cx, &label, &action, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
         if selected {
             row = row.bg(t.accent);
@@ -743,11 +761,18 @@ fn run_row_label(run: &ScriptRunProps) -> String {
 }
 
 /// One run picker row — `flex w-full items-center gap-2 px-3 py-2.5
-/// text-left` + `bg-accent` when selected.
-fn run_row(ui: &mut Ui<'_>, run: &ScriptRunProps, selected: bool, cx: &mut MountCx) {
+/// text-left` + `bg-accent` when selected. `live` swaps the
+/// evidence-only label event for the stable `Scripts run:<id>`
+/// action the panel host routes.
+fn run_row(ui: &mut Ui<'_>, run: &ScriptRunProps, selected: bool, live: bool, cx: &mut MountCx) {
     let t = cx.tokens;
     let label = run_row_label(run);
-    row_button(ui, cx, &label, |ui, cx| {
+    let action = if live {
+        format!("Scripts run:{}", run.run_id)
+    } else {
+        label.clone()
+    };
+    row_button(ui, cx, &label, &action, |ui, cx| {
         let mut row = ui.row().w_fill().items_center().gap(8.0).px(16.0).py(10.0);
         if selected {
             row = row.bg(t.accent);
@@ -841,7 +866,11 @@ fn field_label(
 /* ---------------------------- scripts pane ---------------------------- */
 
 /// `ScriptsPane` — left column: project header, repo/shell selects,
-/// then the scripts group states.
+/// then the scripts group states. `live` swaps the paint-only repo
+/// `Select` for the native one that emits `click:Scripts repo:*`;
+/// mutation controls stay hidden because `render_live` strips
+/// `mutation_commands` from the capability (read-back only, #1814).
+#[allow(clippy::too_many_arguments)]
 fn scripts_pane(
     ui: &mut Ui<'_>,
     cap: &CapState,
@@ -849,6 +878,7 @@ fn scripts_pane(
     repo_root: Option<&str>,
     shell: &str,
     scripts: &ScriptsSlotProps,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -889,7 +919,27 @@ fn scripts_pane(
                 .or_else(|| project.repos.first().map(|r| r.root.clone()))
                 .unwrap_or_default();
             field_label(ui, "Repo", cx, |ui, cx| {
-                render_node(ui, &select_node(&value, &value), cx, false);
+                if live {
+                    // Native select — the repo pick re-issues
+                    // `scripts list <project> --repo ROOT`.
+                    let options: Vec<(String, String)> = project
+                        .repos
+                        .iter()
+                        .map(|r| (r.root.clone(), r.root.clone()))
+                        .collect();
+                    let mut selected = value.clone();
+                    if ui
+                        .select(&mut selected, &options)
+                        .w_fill()
+                        .small()
+                        .aria_label("Repo")
+                        .changed()
+                    {
+                        cx.events.push(format!("click:Scripts repo:{selected}"));
+                    }
+                } else {
+                    render_node(ui, &select_node(&value, &value), cx, false);
+                }
             });
         } else if project.repos.len() == 1 {
             styled_text(
@@ -1272,6 +1322,7 @@ fn run_detail(
 /// `RunsPane` — `SurfaceSection title="Runs"` with refresh action in
 /// the main branch; early-return branches render the section without
 /// the action (matching the Web markup).
+#[allow(clippy::too_many_arguments)]
 fn runs_pane(
     ui: &mut Ui<'_>,
     cap: &CapState,
@@ -1279,6 +1330,7 @@ fn runs_pane(
     selected_run_id: Option<&str>,
     logs: &RunLogsSlotProps,
     stop_busy: bool,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -1354,7 +1406,13 @@ fn runs_pane(
                     if i > 0 {
                         hairline(ui, t);
                     }
-                    run_row(ui, run, selected_run_id == Some(run.run_id.as_str()), cx);
+                    run_row(
+                        ui,
+                        run,
+                        selected_run_id == Some(run.run_id.as_str()),
+                        live,
+                        cx,
+                    );
                 }
             });
         }
@@ -1384,6 +1442,7 @@ fn render_view(
     props: &FixtureProps,
     cap: &CapState,
     selection: &ProjectSelection,
+    live: bool,
     cx: &mut MountCx,
 ) {
     let t = cx.tokens;
@@ -1496,6 +1555,7 @@ fn render_view(
                                                     ui,
                                                     project,
                                                     selected_project_id == Some(project.id.as_str()),
+                                                    live,
                                                     cx,
                                                 );
                                             }
@@ -1532,6 +1592,7 @@ fn render_view(
                                                         &props.shell
                                                     },
                                                     &props.scripts,
+                                                    live,
                                                     cx,
                                                 );
                                             } else if projects_result
@@ -1565,6 +1626,7 @@ fn render_view(
                             props.selected_run_id.as_deref(),
                             &props.run_logs,
                             props.stop_busy,
+                            live,
                             cx,
                         );
                     }
@@ -1575,10 +1637,9 @@ fn render_view(
 
 /* ------------------------------ fixture -------------------------------- */
 
-/// `ProjectScriptsSurfaceFixture` — the story entry point. Every
-/// data slot is prop-driven; `cap`/`selectedProjectId` keep their
-/// absent-vs-null tri-state via the raw manifest value.
-pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
+/// Shared prop/cap/selection parse — `cap` and `selectedProjectId`
+/// keep their absent-vs-null tri-state via the raw manifest value.
+fn parse_fixture(props: &Value) -> (FixtureProps, CapState, ProjectSelection) {
     let mut parsed: FixtureProps = serde_json::from_value(props.clone()).unwrap_or_default();
     // `shell` defaults to "auto" (the Web fixture's `?? "auto"`).
     if parsed.shell.is_empty() {
@@ -1600,7 +1661,32 @@ pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &m
             .map(|s| ProjectSelection::Id(s.to_string()))
             .unwrap_or(ProjectSelection::None),
     };
-    render_view(ui, &parsed, &cap, &selection, cx);
+    (parsed, cap, selection)
+}
+
+/// `ProjectScriptsSurfaceFixture` — the story entry point. Every
+/// data slot is prop-driven; `cap`/`selectedProjectId` keep their
+/// absent-vs-null tri-state via the raw manifest value.
+pub fn render_fixture(ui: &mut Ui<'_>, props: &Value, _children: &[Node], cx: &mut MountCx) {
+    let (parsed, cap, selection) = parse_fixture(props);
+    render_view(ui, &parsed, &cap, &selection, false, cx);
+}
+
+/// Live path (issue #1814) — the same view fed by
+/// `SurfaceDataHost::scripts_props`. The capability's
+/// `mutation_commands` are stripped before render: this surface is
+/// read-back only (repo → scripts → runs → logs), so `scripts run`/
+/// `scripts stop` gate to `Some(false)` — Run/Stop buttons and the
+/// shell select stay hidden and the "(scripts run)"/"(scripts stop)"
+/// unsupported notes render, the same posture `projects_surface`'s
+/// live path takes for mutations it does not wire.
+pub fn render_live(ui: &mut Ui<'_>, props: &Value, cx: &mut MountCx) {
+    let (parsed, mut cap, selection) = parse_fixture(props);
+    if let CapState::Ready(cap) = &mut cap {
+        cap.mutation_commands.clear();
+        cap.read_only = true;
+    }
+    render_view(ui, &parsed, &cap, &selection, true, cx);
 }
 
 /// `ProjectScriptsGlyph` — lucide-class icon for fixture internals.
